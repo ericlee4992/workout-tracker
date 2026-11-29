@@ -1,6 +1,6 @@
 # 05 — Buzz tooling (tools-buzz.md)
 
-Status: **in review — Codex round 3**
+Status: **in review — Codex round 4**
 Type: task (agent instructions only)
 Driver: Buzz (implementer Mac-opus, Claude Code in Buzz; the user's DM with Mac-opus). Reviews run on the Paseo
 reviewer: Buzz's own review path is what this ticket adds, so the first Buzz-reviewed ticket is the pilot.
@@ -117,6 +117,17 @@ Round-1 fixes (before round 2):
    history is not rewritten — the user's call.
 
 Round-2 fix checks: `git diff --cached --check` exit 0; relative links in the six changed docs (inline code excluded): 108 checked, 0 broken.
+
+### Codex round 3 — not clear (1 × P2)
+
+[Report](../codex-review-05c.md); all round-2 findings confirmed closed. Fix:
+
+1. *P2, a blocked Paseo reviewer has no Buzz reply channel* — tools-buzz *Codex reviewer* now gives a Paseo reviewer
+   its own return path: `paseo send --no-wait`, then status, replies and permission requests through `paseo inspect`,
+   `paseo logs` and `paseo permit ls|allow|deny` (allow only what the brief invites; otherwise the user decides); the
+   implementer posts the result or blocker in the thread. The report watch now also ends after a set time, so a
+   blocked reviewer cannot hold it forever; the `Verdict:` line stays the completion signal. Commands checked with
+   `paseo permit --help` (ls, allow, deny); `inspect`, `logs`, `send --no-wait` per round 3's help check.
 
 ### Verified / Not verified / Known flaky
 

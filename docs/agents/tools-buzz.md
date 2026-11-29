@@ -67,16 +67,21 @@ reverse). Before handing over:
   when Mac-astra is unavailable, stuck or near its context limit, and record the change in STATE.
 - Send (`review-round` step 4): mention the reviewer in the thread, for agents, with the one line naming the
   worktree's absolute path, the brief and report paths inside it, the branch and its pushed SHA (the reviewer checks
-  them as above). A Paseo reviewer (the fallback below, or one kept after a switch) gets the same line through
-  `paseo send <agent-id>`. The reviewer writes the report and then replies in the thread
-  mentioning the implementer.
+  them as above). A Buzz reviewer writes the report and then replies in the thread mentioning the implementer.
+- A **Paseo reviewer** (the fallback above, or one kept after a switch) cannot see the thread: send it the same line
+  with `paseo send --no-wait <agent-id> "<line>"`, and read its side through Paseo, not Buzz — `paseo inspect
+  <agent-id>` (status), `paseo logs <agent-id>` (its replies) and `paseo permit ls` (pending permission requests,
+  answered with `paseo permit allow|deny <agent-id> <request-id>` when the brief invites the command, otherwise the
+  user decides). The implementer posts the round's result or blocker in the thread itself.
 - Wait (`review-round` step 5, unchanged): watch the report with a background until-loop on its last line
   (`^Verdict: (clear|not clear)$`), so a missed reply cannot stall the round; the reply's mention is a hint. A Claude
-  Code agent in Buzz is woken when the background command ends (used for this file's own round 1). While the
-  reviewer builds and tests, run no builds or tests of your own. The report's `Verdict:` line is the result, read by
-  the implementer; the user must not have to relay it.
-- A reviewer that hit a permission or sandbox limit says so in its reply; the implementer reads it and asks the user
-  only for a decision the user must make.
+  Code agent in Buzz is woken when the background command ends (used for this file's own rounds). The loop also
+  ends after a set time (for example 30 minutes without a report), so a blocked reviewer cannot hold it forever; then
+  check the reviewer (its reply in the thread, or Paseo as above) and start a new watch. While the reviewer builds
+  and tests, run no builds or tests of your own. The report's `Verdict:` line is the result, read by the
+  implementer; the user must not have to relay it.
+- A reviewer that hit a permission or sandbox limit says so (a Buzz reviewer in its reply, a Paseo reviewer in its
+  logs or a permission request); the implementer reads it and asks the user only for a decision the user must make.
 
 ## Test progress tab
 
