@@ -4,7 +4,7 @@ Status: **findings reported 2026-11-29 — waiting for the user's go on the fix*
 Type: research
 Driver: Paseo
 Worktree: `~/.paseo/worktrees/1qmeipq9/set-complete-crash` (Paseo workspace `wks_dfb3503463a391fa`), branch
-`ericlee4992/set-complete-crash` off `origin/main` `2c9024f2`.
+`ericlee4992/set-complete-crash` off `origin/main` `2c9024f2`; rebased 2026-11-29 onto `e574451a` (tester-feedback 03, docs/tooling only) and force-pushed. The probes ran against the app code at `ef0a5938`, which `e574451a` does not change.
 
 ## The report (TestFlight crash feedback, build 10, 2026-11-12 02:07 EST, the user's own phone, iOS 27.0)
 
@@ -83,9 +83,11 @@ frames as the TestFlight report. A guard the app already uses for food entries (
 The only deletes of an `ExerciseEntry` from the main context while the workout screen is up:
 1. **Finish** — `finishInPlace` deletes every entry with no completed set (`e48ca60` `WorkoutSession.swift:157-168`;
    `main` `:151-170`, `context.delete(entry)` at `:166`). This also covers the template-drift resolution, which
-   finishes through it.
+   finishes through it: `TemplateDrift.swift:216-223` at `e48ca60` is `apply` then `WorkoutSession.finish`.
 2. **Delete Exercise** from the card's "…" menu — `deleteEntry` (`e48ca60` `:302-310`; `main` `:304-312`).
-3. Cancel workout (cascade from the workout).
+3. Cancel workout, or Finish with nothing logged (the workout is deleted and its entries cascade); h7 and h8 trap too.
+
+Also ruled out: a delete left unsaved and then committed by the completion's save (h6).
 
 Most likely (inferred, not proven): the user completed a set and then tapped **Finish** (or **Delete Exercise**). The
 workout came from a template or AI routine with rest times, and some exercises were never started. Finish deleted
@@ -105,12 +107,15 @@ derived data `build/dd-tf05`); marker log `build/captures/tf05/probe.log`.
 | p6 | `[8,8]`, `[8,nil]`, `[nil]`, `[nil,nil,12]`, same context and reopened store | all decode; **array decoding ruled out** |
 | p7 | an untouched planned entry dropped by `finish`, then read | **trap** at `plannedRepsBySet` (exit 65) |
 | p8 | template start → completion → `deleteEntry`, no read in between | **trap**, same message |
-| p9 | planned reps read, a later save, then delete | no trap: only an unread `[Int?]` traps |
+| p9 | planned reps read, a later save, then delete | no trap. A read before the delete can avoid the trap here, but h2 trapped on a card that had drawn, so the exact condition for the attribute fault is not established |
 | h1 | the real `ExerciseEntryCard`s in a plain `List` (as `ActiveWorkoutView` lays them out), 8 planned exercises, complete a set, `finish` | **trap** — `ExerciseEntryCard.body` `:52` → `plannedRepsBySet.getter` (`sim-repro-h1-finish.ips`) |
 | h2 | same, Delete Exercise on an on-screen entry | **trap**, same frames (`sim-repro-h2-delete-entry.ips`) |
 | h3 | delete an off-screen (never drawn) entry | no trap |
 | h4 | delete one set of an on-screen entry | no trap |
 | h5 | delete an on-screen entry **without** planned rest | no trap |
+| h6 | `context.delete` an on-screen entry **unsaved**, then complete another set (its save commits the delete) | no trap: "complete set" committing a pending delete is ruled out |
+| h7 | Cancel workout (cascade) with the List up | **trap**, `plannedRepsBySet` |
+| h8 | Finish with nothing completed (the workout is discarded, cascade) | **trap**, `plannedRepsBySet` |
 | h1, h2 with a scratch guard | card body draws nothing when `entry.isDeleted \|\| entry.modelContext == nil` | **no trap** (exit 0); guard reverted |
 
 The simulator stacks match the TestFlight one frame for frame: `_assertionFailure` ← SwiftData ×3 ←
@@ -135,10 +140,11 @@ drive the same data calls under the same cards in a List.
 2. `ExerciseEntryCard`: `body` draws nothing (a zero-height clear view) unless `entry.isLive`. Replace the card's
    `entry.isDeleted` checks (`orderedSets`, `loadType`, `orderedPresets`, `supersetLabel`, `groupWithNext`, `ungroup`, the My settings lookups at `:344`/`:351`)
    with `isLive`. This covers the Target line, the title, the equipment row and the presets in one place.
-3. `ActiveWorkoutView.entries` filters `isLive` entries, and the `badgeInputs`/`activityState` loops use `isLive`.
-   That way no other read of a dead entry happens in the same pass.
+3. `ActiveWorkoutView.entries` returns `[]` unless `workout.isLive`, and keeps only `isLive` entries; the
+   `badgeInputs`/`activityState` loops use `isLive`. That way no other read of a dead entry happens in the same pass,
+   including after a cascade (Cancel, discarded Finish: h7, h8).
 4. **Regression test** (unit, hosted): h1 and h2 as kept tests — the real `ExerciseEntryCard`s in a `List` for a
-   template workout with rest times; complete a set; then (a) `finish` and (b) `deleteEntry` on an on-screen card.
+   template workout with rest times; complete a set; then (a) `finish`, (b) `deleteEntry` on an on-screen card, (c) `cancel`, (d) Finish with nothing logged.
    Each must survive a short run of the run loop. Plus a domain test that a deleted-and-saved entry is `!isLive`
    while `isDeleted` is false. Without the fix the hosted tests trap the test process; that is the red step.
 5. Scope: targeted unit suites (the new tests + `WorkoutSessionTests`-area suites + Food suites touched by the move),
@@ -155,10 +161,10 @@ the same way (`LiveSetRow` checks `set.isDeleted` only). No crash was found ther
   was Delete Exercise. Either way the same fix covers it.
 - Go / no-go on the fix above.
 
-Verified: probes p1–p10 and h1–h5 on WT-Floodlight (iOS 27.0), each its own process, exit codes as tabled; the
+Verified: probes p1–p10 and h1–h8 on WT-Floodlight (iOS 27.0), each its own process, exit codes as tabled; the
 scratch guard turns h1 and h2 from exit 65 into exit 0. The working tree is clean (probes moved to git-ignored
 `build/captures/tf05/probes/`).
-Not verified: the full workout screen with a real Finish/Delete tap; the user's exact action; a device run.
+Not verified: the full workout screen with a real Finish / Delete Exercise / Cancel tap (Finish and Cancel also dismiss the cover there); the user's exact action; a device run.
 Known flaky: none seen.
 
 ## Comments
