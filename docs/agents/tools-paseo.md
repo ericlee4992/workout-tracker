@@ -32,3 +32,6 @@ none exists or it is busy. Tell the user it is there.
   <path>` (also keeps the branch) — never `release-build`, the detached TestFlight archive checkout.
 - A session in the home checkout given a task creates the task's workspace, starts a Claude agent there with a brief
   (`create_agent`, `notifyOnFinish: false`), tells the user which workspace to open, and stops.
+- Handing a task over to Buzz (or taking one from it) follows the checklist in
+  [tools-buzz → Switching between Buzz and Paseo](tools-buzz.md#switching-between-buzz-and-paseo): finish or stop the
+  open round, and record the new `Driver:`, the round and the reviewer in the ticket before the other side starts.

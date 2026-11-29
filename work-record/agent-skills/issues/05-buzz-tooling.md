@@ -1,6 +1,6 @@
 # 05 — Buzz tooling (tools-buzz.md)
 
-Status: **in review — Codex round 2**
+Status: **in review — Codex round 3**
 Type: task (agent instructions only)
 Driver: Buzz (implementer Mac-opus, Claude Code in Buzz; the user's DM with Mac-opus). Reviews run on the Paseo
 reviewer: Buzz's own review path is what this ticket adds, so the first Buzz-reviewed ticket is the pilot.
@@ -73,8 +73,8 @@ Round-1 fixes (before round 2):
 - Relative Markdown links in the seven changed files (the five docs, the ticket, the brief): 107 checked, 0 broken
   (the one hit was the literal `](path)` in this section's text).
 - `git diff --cached --check`: exit 0.
-- `rg "ericlee06|buzz://|08060029"` over the changed files: only two older STATE lines (270, 396) that predate this
-  branch; none added by it.
+- A scan of the changed files for the local login name, Buzz URIs and the conversation's channel ID: only two older
+  STATE lines that predate this branch (superseded by the round-2 check below, which this line failed).
 
 ### Codex round 1 — not clear (5 × P2, 1 × P3)
 
@@ -99,6 +99,24 @@ Round-1 fixes (before round 2):
    absolute path is now home-relative (`~/.paseo/…`).
 6. *P3, missing evidence* — this Verification section and the Verified / Not verified / Known flaky block below;
    the header names the implementation branch, SHAs and the reviewer session.
+
+### Codex round 2 — not clear (2 × P2, 1 × P3)
+
+[Report](../codex-review-05b.md); round-1 findings 3, 4 and 6 confirmed closed. Fixes:
+
+1. *P2, a switch discards a reachable reviewer* — *Switching* step 3 now keeps the recorded reviewer when the new
+   driver can reach it (a Paseo reviewer from Buzz with `paseo send`, from Paseo with `send_agent_prompt`; a Buzz
+   reviewer only from Buzz); only an unreachable one is the "gone" case; switching back reuses a reachable one. The
+   Buzz send step covers a Paseo reviewer. tools-paseo's *Worktrees and handoff* now points to the checklist.
+2. *P2, no route to the checkout* — every dispatch names the worktree's absolute path, the branch and the expected
+   commit, with file paths inside it; the recipient checks branch and HEAD first. The originator commits and pushes
+   the brief on the task branch before dispatching.
+3. *P3, the privacy check matched its own evidence line* — the line now describes the patterns generically. Rerun on
+   the branch's added lines (`git diff bbd0faba` with the fix-round changes staged, `+` lines only, patterns passed
+   through shell variables): 0 matches. The round-1 commit `ea92a25d` (pushed) still contains the removed Buzz link;
+   history is not rewritten — the user's call.
+
+Round-2 fix checks: `git diff --cached --check` exit 0; relative links in the six changed docs (inline code excluded): 108 checked, 0 broken.
 
 ### Verified / Not verified / Known flaky
 

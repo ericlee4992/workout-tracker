@@ -1,6 +1,6 @@
 # Current project state
 
-Updated **2026-11-29: [agent-skills 05, Buzz tooling](../work-record/agent-skills/issues/05-buzz-tooling.md) in Codex review (round 2) on branch `ericlee4992/buzz-tooling` (tasks can also be started from Buzz; Paseo stays the default). Earlier 2026-11-21: [0.2.0 (18)](../work-record/release/0.2.0-build-18.md) uploaded 00:28 EST — N16 pick a day on Today; no Gate S (the phone has build 17, the user 2026-11-21); no What's New. Earlier 2026-11-20: N16 merged (D92, Codex clear). Earlier: the prompt audit fixes merged (agent-skills 04); `scripts/sim-ui.sh` (agent-skills 03); [0.2.0 (17)](../work-record/release/0.2.0-build-17.md) (My settings) uploaded 2026-11-18 — Gate S on the phone before it installs build 17.** Earlier: 0.2.0 (13) N12 and (12) N13/N14. The previous STATE (Floodlight delivery, the Oct 10–11 free re-sign, the Oct 3 public-beta handoff) is
+Updated **2026-11-29: [agent-skills 05, Buzz tooling](../work-record/agent-skills/issues/05-buzz-tooling.md) in Codex review (round 3) on branch `ericlee4992/buzz-tooling` (tasks can also be started from Buzz; Paseo stays the default). Earlier 2026-11-21: [0.2.0 (18)](../work-record/release/0.2.0-build-18.md) uploaded 00:28 EST — N16 pick a day on Today; no Gate S (the phone has build 17, the user 2026-11-21); no What's New. Earlier 2026-11-20: N16 merged (D92, Codex clear). Earlier: the prompt audit fixes merged (agent-skills 04); `scripts/sim-ui.sh` (agent-skills 03); [0.2.0 (17)](../work-record/release/0.2.0-build-17.md) (My settings) uploaded 2026-11-18 — Gate S on the phone before it installs build 17.** Earlier: 0.2.0 (13) N12 and (12) N13/N14. The previous STATE (Floodlight delivery, the Oct 10–11 free re-sign, the Oct 3 public-beta handoff) is
 archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-before-testflight.md). Verify Git on resume.
 
 ## RESUME HERE (2026-11-29)
@@ -9,7 +9,7 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   (the user's request in Buzz): `docs/agents/tools-buzz.md` lets a task run from a Buzz conversation (Claude agents
   implement, Mac-astra reviews in the task's thread; the worktree is still a Paseo workspace). Paseo workspace "Buzz
   tooling: tools-buzz.md" (`wks_587d7deb1c93c6d3`, `~/.paseo/worktrees/1qmeipq9/buzz-tooling`), implementer Mac-opus
-  (Buzz). **Next:** Codex round 2 (Paseo reviewer `658d8ebd-…`; round 1 not clear, 6 findings fixed), then merge; the first Buzz-run ticket is the pilot.
+  (Buzz). **Next:** Codex round 3 (Paseo reviewer `658d8ebd-…`; rounds 1–2 not clear, findings fixed), then merge; the first Buzz-run ticket is the pilot.
 - **NOW (resume here) — [0.2.0 (18)](../work-record/release/0.2.0-build-18.md) uploaded 2026-11-21 00:28 EST** (`main`
   `a5534e4a`; N16 pick a day on Today, D92; no What's New; the user's What to Test note; no server change; **no
   stored-format change, no Gate S** — the phone has build 17 installed (the user, 2026-11-21); Codex release review

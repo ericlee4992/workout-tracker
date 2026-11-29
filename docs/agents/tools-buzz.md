@@ -29,12 +29,15 @@ Read the Buzz guide (`buzz_help`) and the `paseo` skill for tool details.
   path (`~/.paseo/worktrees/…/<task>`); record both in the ticket and STATE. Do not use Buzz's "Work in a new
   worktree" setting for this repository: it would put the worktree outside Paseo's layout and its archive.
 - **A Buzz session in the home checkout hands off and stops**, as AGENTS.md requires: it creates the worktree, writes
-  the brief into the ticket (task, ticket path, worktree path, branch, `Driver: Buzz`), starts the task's thread by
-  mentioning the implementer there with the ticket path (or, to implement itself, through Buzz's self-handoff into
-  that thread), tells the user which thread to open, and stops. Reading files and answering questions there are fine.
-- Buzz agents run in their Workspace folder (`~/.buzz` by default), not in the worktree: the implementer runs every
-  command in the worktree path from the ticket (`cd <path> && …` or `git -C <path>`) and never edits the home
-  checkout.
+  the brief into the ticket (task, worktree path, branch, `Driver: Buzz`), commits and pushes it on the task branch,
+  starts the task's thread by mentioning the implementer there (or, to implement itself, through Buzz's self-handoff
+  into that thread), tells the user which thread to open, and stops. Reading files and answering questions there are
+  fine.
+- Buzz agents run in their Workspace folder (`~/.buzz` by default), not in the worktree, and the ticket exists only on
+  the task branch. So **every dispatch names the worktree** — its absolute path, the branch and the expected commit —
+  and gives file paths inside it (`<worktree>/work-record/…`). The recipient first checks `git -C <worktree>
+  branch --show-current` and `git -C <worktree> rev-parse HEAD` against the dispatch, then runs every command there
+  (`cd <worktree> && …` or `git -C <worktree>`), and never edits the home checkout.
 - Once the branch is merged and its record written, `paseo workspace archive <workspace-id>`: Paseo removes the
   worktree it created; the branch stays.
 
@@ -48,8 +51,11 @@ reverse). Before handing over:
    `Driver:`, the current round and its brief and report paths, and the reviewer used so far (agent name or Paseo
    agent ID, and host).
 3. Start the other side with the resume prompt in the same worktree. It follows its own tooling file from then on,
-   including its own reviewer: the other host's reviewer cannot be reached from there, so this is AGENTS.md's "gone"
-   case for the one-Codex-session rule and a new reviewer is expected; give it the previous reports.
+   but **keeps the recorded reviewer when it can reach it** (AGENTS.md's one Codex session per ticket): a Paseo
+   reviewer is reachable from Buzz with `paseo send <agent-id> "<one line>"` and from Paseo with
+   `send_agent_prompt`; a Buzz reviewer is reachable only from Buzz. Only an unreachable reviewer is AGENTS.md's
+   "gone" case: then start the new side's reviewer and give it the previous reports. Switching back to a host whose
+   reviewer is still recorded and reachable reuses it.
 
 ## Codex reviewer
 
@@ -59,8 +65,10 @@ reverse). Before handing over:
   context. If it cannot be confirmed, run that round with the Paseo reviewer ([tools-paseo](tools-paseo.md)) and
   say so in the ticket. The same check applies to a Claude reviewer on a Codex-implemented ticket. Use Mac-sol only
   when Mac-astra is unavailable, stuck or near its context limit, and record the change in STATE.
-- Send (`review-round` step 4): mention the reviewer in the thread, for agents, with the one line naming the brief,
-  the branch and its pushed SHA, and the report path. The reviewer writes the report and then replies in the thread
+- Send (`review-round` step 4): mention the reviewer in the thread, for agents, with the one line naming the
+  worktree's absolute path, the brief and report paths inside it, the branch and its pushed SHA (the reviewer checks
+  them as above). A Paseo reviewer (the fallback below, or one kept after a switch) gets the same line through
+  `paseo send <agent-id>`. The reviewer writes the report and then replies in the thread
   mentioning the implementer.
 - Wait (`review-round` step 5, unchanged): watch the report with a background until-loop on its last line
   (`^Verdict: (clear|not clear)$`), so a missed reply cannot stall the round; the reply's mention is a hint. A Claude
