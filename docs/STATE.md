@@ -11,7 +11,7 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   read-only, config `~/.appstoreconnect/stacked.json` + the `.p8`; server/README → *Reading TestFlight feedback*) and
   the clean-up shared with `feedback.mjs` (`feedback-downloads.mjs`). Implemented and run live (3 known items; exit
   codes in the ticket); node tests 20/20, vitest 341/341. **Next:** Codex review round 1
-  (`work-record/tester-feedback/codex-review-03.md`), then merge. No TestFlight downloads are kept (no prune date due).
+  (`work-record/tester-feedback/codex-review-03.md`; Codex agent `a2317ae2-…` in this workspace, sent 1a2680ec), then merge. No TestFlight downloads are kept (no prune date due).
   **For the user:** the app's Apple ID was already in the repo before this task (this file, public-beta 01) and in the
   ticket's first commit; it is not a secret like the key, but rewriting history is the user's call.
 - **Done 2026-11-29 — [agent-skills 05, Buzz tooling](../work-record/agent-skills/issues/05-buzz-tooling.md)**

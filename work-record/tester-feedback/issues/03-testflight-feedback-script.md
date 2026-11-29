@@ -131,3 +131,9 @@ live links were valid).
 the same 3 entries in the same order as the one-page run, following `links.next`; `show` of the second screenshot
 submission (on its list's second page) exit 0.
 **Known flaky:** none.
+
+### Codex round 1 — sent 2026-11-29
+
+Brief `work-record/tester-feedback/codex-review-03-prompt.md` (diff `2c9024f2..53aa85eb`), sent at `1a2680ec` to
+Codex agent `a2317ae2-24fb-4217-81c4-6c778548a433` (Paseo workspace `wks_9fd426c595850813`). Report:
+`work-record/tester-feedback/codex-review-03.md`.
