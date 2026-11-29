@@ -1,7 +1,7 @@
 You are the independent reviewer (AGENTS.md T6) for agent-skills ticket 05: a new agent tooling file,
 `docs/agents/tools-buzz.md`, so the user can start a task from a Buzz conversation as well as from Paseo, plus pointer
 lines and STATE. Claude (Mac-opus, a Claude Code agent run by the Buzz desktop app) wrote it. Repository
-/Users/ericlee06/.paseo/worktrees/1qmeipq9/buzz-tooling, branch `ericlee4992/buzz-tooling`; diff
+~/.paseo/worktrees/1qmeipq9/buzz-tooling, branch `ericlee4992/buzz-tooling`; diff
 `git diff bbd0faba..HEAD`. Agent instructions only, no app code.
 
 Read first: AGENTS.md (Workflow and verification; Checkout layout; the handoff rules under "Where information

@@ -1,20 +1,22 @@
 # Agent tooling: Buzz (per task, alongside Paseo)
 
-Since 2026-11-29 the user can start a task from a Buzz conversation instead of Paseo. A task started in Buzz follows
-this file; every other task follows [tools-paseo](tools-paseo.md), which stays the default. The rest of the workflow
-(AGENTS.md, STATE, the ticket, `review-round`, `testflight-release`, the verification scope) is the same for both:
-only the steps below differ. Read the Buzz guide (`buzz_help`) and the `paseo` skill for tool details.
+Since 2026-11-29 the user can drive a task from a Buzz conversation instead of Paseo. A task **currently driven from
+Buzz** follows this file; a task driven from Paseo follows [tools-paseo](tools-paseo.md), which stays the default.
+The ticket's `Driver:` line (Buzz or Paseo) says which. The rest of the workflow (AGENTS.md, STATE, the ticket,
+`review-round`, `testflight-release`, the verification scope) is the same for both: only the steps below differ.
+Read the Buzz guide (`buzz_help`) and the `paseo` skill for tool details.
 
-## Agents and the task's conversation
+## Agents and the task's thread
 
 - Buzz runs its agents on this Mac, inside the Buzz desktop app: they answer only while the Mac is awake and Buzz is
   open. The user's agents here (Buzz → Agents): **Mac-fable** (Claude Code, Fable) and **Mac-opus** (Claude Code,
   Opus) implement; **Mac-astra** (Codex, `gpt-6.2-astra`, high) reviews; **Mac-sol** (Codex) is the spare reviewer.
   T6 is unchanged: when a ticket names Codex as implementer, a Claude agent reviews.
-- **One Buzz thread per task**, in the user's "Stacked" workspace (its folder is the home checkout). The thread is
-  what the user watches: post progress there for agents and mention the user only for a result, a blocker or a
-  decision they must make (picked up, each round's verdict, merged, blocked). The thread is not the record: STATE and
-  the ticket are. Put the thread's Buzz link in the ticket.
+- **One Buzz thread per task**, in the user's "Stacked" workspace; its first message names the ticket number (for
+  example "agent-skills 05"). The thread is what the user watches: post progress there for agents and mention the
+  user only for a result, a blocker or a decision they must make (picked up, each round's verdict, merged, blocked).
+  The thread is not the record: STATE and the ticket are, and anything a resuming agent needs goes there. Do not put
+  Buzz links or conversation IDs in the repository (it is public); the ticket number ties the thread to the work.
 - The implementer and the reviewer must be members of the task's conversation, or a mention cannot reach them. Make
   them the Stacked workspace's default agents (Buzz → Workspace settings), or add them before the first review round.
 
@@ -26,27 +28,45 @@ only the steps below differ. Read the Buzz guide (`buzz_help`) and the `paseo` s
   --no-background --json` (`<id>`: the home checkout's project in `paseo project ls`). It returns the workspace ID and
   path (`~/.paseo/worktrees/…/<task>`); record both in the ticket and STATE. Do not use Buzz's "Work in a new
   worktree" setting for this repository: it would put the worktree outside Paseo's layout and its archive.
-- A Buzz agent starts in its own folder (`~/.buzz`), not the worktree: run every command in the worktree
-  (`cd <path> && …` or `git -C <path>`), and never edit the home checkout. Given a task in a home-checkout
-  conversation, the agent creates the worktree and continues the task itself in the same thread (the thread is what
-  the user opens), or hands it to another agent there with a brief.
+- **A Buzz session in the home checkout hands off and stops**, as AGENTS.md requires: it creates the worktree, writes
+  the brief into the ticket (task, ticket path, worktree path, branch, `Driver: Buzz`), starts the task's thread by
+  mentioning the implementer there with the ticket path (or, to implement itself, through Buzz's self-handoff into
+  that thread), tells the user which thread to open, and stops. Reading files and answering questions there are fine.
+- Buzz agents run in their Workspace folder (`~/.buzz` by default), not in the worktree: the implementer runs every
+  command in the worktree path from the ticket (`cd <path> && …` or `git -C <path>`) and never edits the home
+  checkout.
 - Once the branch is merged and its record written, `paseo workspace archive <workspace-id>`: Paseo removes the
   worktree it created; the branch stays.
-- **Switching between Buzz and Paseo:** one driver per task at a time. The chat does not carry over (a Paseo agent
-  cannot read the Buzz thread, nor the reverse), so switch through the handoff in AGENTS.md: commit and push, update
-  STATE and the ticket's handoff, then start the other side with the resume prompt in the same worktree.
+
+## Switching between Buzz and Paseo
+
+One driver per task at a time; the chat does not carry over (a Paseo agent cannot read the Buzz thread, nor the
+reverse). Before handing over:
+
+1. Finish the open review round (its report ends in a `Verdict:` line), or stop it and say so in the ticket.
+2. Checkpoint as AGENTS.md requires (commit, push, STATE, the ticket's handoff) and record in the ticket: the new
+   `Driver:`, the current round and its brief and report paths, and the reviewer used so far (agent name or Paseo
+   agent ID, and host).
+3. Start the other side with the resume prompt in the same worktree. It follows its own tooling file from then on,
+   including its own reviewer: the other host's reviewer cannot be reached from there, so this is AGENTS.md's "gone"
+   case for the one-Codex-session rule and a new reviewer is expected; give it the previous reports.
 
 ## Codex reviewer
 
 - The reviewer is **Mac-astra** in the task's thread. Keep **one reviewer per ticket**: send every round to the same
-  agent in the same thread; with Buzz's "One session per thread" setting, that thread is its one Codex session. Use
-  Mac-sol only when Mac-astra is unavailable, stuck or near its context limit, and record the change in STATE.
+  agent in the same thread. **Before the first round, confirm the reviewer's session scope is "One session per
+  thread"** (its Buzz settings; ask the user if you cannot read it): otherwise two tickets' reviews may share one
+  context. If it cannot be confirmed, run that round with the Paseo reviewer ([tools-paseo](tools-paseo.md)) and
+  say so in the ticket. The same check applies to a Claude reviewer on a Codex-implemented ticket. Use Mac-sol only
+  when Mac-astra is unavailable, stuck or near its context limit, and record the change in STATE.
 - Send (`review-round` step 4): mention the reviewer in the thread, for agents, with the one line naming the brief,
-  the branch and its pushed SHA, and the report path. The reviewer writes the report and replies mentioning the
-  implementer when it ends with the `Verdict:` line.
-- Completion: the report file's `Verdict:` line is the result, read by the implementer; the reviewer's reply is a
-  hint. Do not wait with a sleeping command or a background until-loop (this replaces `review-round` step 5's
-  watch): end the turn, and the reply's mention wakes the implementer. The user must not have to relay results.
+  the branch and its pushed SHA, and the report path. The reviewer writes the report and then replies in the thread
+  mentioning the implementer.
+- Wait (`review-round` step 5, unchanged): watch the report with a background until-loop on its last line
+  (`^Verdict: (clear|not clear)$`), so a missed reply cannot stall the round; the reply's mention is a hint. A Claude
+  Code agent in Buzz is woken when the background command ends (used for this file's own round 1). While the
+  reviewer builds and tests, run no builds or tests of your own. The report's `Verdict:` line is the result, read by
+  the implementer; the user must not have to relay it.
 - A reviewer that hit a permission or sandbox limit says so in its reply; the implementer reads it and asks the user
   only for a decision the user must make.
 
