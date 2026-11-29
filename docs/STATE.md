@@ -13,7 +13,8 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   Exercise, machine page Add Exercise…/remove, export v16. **Stored-format change** `802d4257…` (from `016aa14c…`,
   builds 17–18; fixture `Fixtures/Build18.store`) → **Gate S before the phone installs it**. Unit + MachineLinkUITests
   green; captures `work-record/tester-feedback/captures/04/`. **Next:** Codex round 1
-  (`work-record/tester-feedback/codex-review-04-prompt.md`), then the Unit plan and merge.
+  (`work-record/tester-feedback/codex-review-04-prompt.md`; Codex agent `1a10f20e-…` in this workspace, sent at `a19a541f`),
+  then the Unit plan and merge.
 - **Done 2026-11-29 — [agent-skills 05, Buzz tooling](../work-record/agent-skills/issues/05-buzz-tooling.md)**
   (Codex clear round 4; merged; branch `ericlee4992/buzz-tooling` kept): [tools-buzz](agents/tools-buzz.md) — a task
   whose ticket says `Driver: Buzz` runs from a Buzz thread (Claude agents implement, Mac-astra reviews; the worktree
