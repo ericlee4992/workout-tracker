@@ -8,4 +8,4 @@ What's New and the What to Test note are the user's decisions.
 |---|---|---|
 | 01 | [One machine scan: remove "Read label on device"](issues/01-one-machine-scan.md) | done — Codex clear, merged (privacy page deploy waits for the user) |
 | 02 | [Add a gym from the Train screen](issues/02-add-gym-from-train.md) | done — option C (D89), Codex clear, merged |
-| 04 | [Add an existing exercise to a machine](issues/04-add-existing-exercise-to-machine.md) | prototype — waiting for the user's pick (D93 proposed) |
+| 04 | [Add an existing exercise to a machine](issues/04-add-existing-exercise-to-machine.md) | in progress — the user picked (D93); real build |
