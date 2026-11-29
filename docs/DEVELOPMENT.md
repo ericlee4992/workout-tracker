@@ -434,7 +434,8 @@ TestFlight build **without launching**; if installation demands a delete, stop; 
   bypass it. The tooling key in `Config/anthropic.key` is distinct from the phone's keychain key.
 - Shell details: zsh does not word-split `$VAR`; use arrays for argument lists. Quote heredoc
   delimiters in review prompts so backticks and substitutions are not executed.
-- For agent reviews, follow the active agent tooling file ([Paseo](agents/tools-paseo.md) now). A report file's
+- For agent reviews, follow the active agent tooling file ([Paseo](agents/tools-paseo.md) now; [Buzz](agents/tools-buzz.md)
+  for a task started in Buzz). A report file's
   completion/content is stronger evidence than an idle or finished signal from the agent.
 - Read the archived background-alarm incident before changing timed background behavior.
   A scheduled notification does not prove app code executed. The working rest alarm queues

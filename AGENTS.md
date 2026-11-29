@@ -81,8 +81,9 @@ work on a branch in another worktree keeps its STATE there, not in the main chec
     full-history fetches per row or per render;
   - *claims*: README, ticket and doc comments that say more than the code does; a regression test for each fix.
 - **Agent tooling: Paseo** (since 2026-11-11) — follow [tools-paseo](docs/agents/tools-paseo.md) for the Codex
-  reviewer, the test progress tab, worktrees and handoff. The Orca setup is kept in
-  [tools-orca](docs/agents/tools-orca.md); to switch back, point this line there.
+  reviewer, the test progress tab, worktrees and handoff. A task the user starts in a Buzz conversation follows
+  [tools-buzz](docs/agents/tools-buzz.md) instead (the user, 2026-11-29); its worktree is still a Paseo workspace. The
+  Orca setup is kept in [tools-orca](docs/agents/tools-orca.md); to switch back, point this line there.
 - Keep **one Codex session** for every review round and ticket, visible to the user. Start a new one only when it is
   gone, stuck in an approval/error state, near its context limit, or in another worktree.
 - **Checkout layout** (the user, 2026-11-06): the home checkout `…/orca/projects/Health App` stays on

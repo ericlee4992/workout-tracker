@@ -1,7 +1,7 @@
 # Agent tooling: Paseo (active since 2026-11-11)
 
 Paseo manages the agents, terminals and worktrees. Read the `paseo` skill for tool details. The previous Orca setup
-is kept in [tools-orca](tools-orca.md).
+is kept in [tools-orca](tools-orca.md). A task the user starts in Buzz follows [tools-buzz](tools-buzz.md) instead.
 
 ## Codex reviewer
 
