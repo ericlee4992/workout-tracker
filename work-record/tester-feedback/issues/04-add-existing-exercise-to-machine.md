@@ -1,6 +1,6 @@
 # 04 — Add an existing exercise to a machine
 
-Status: **in progress** — the user picked (D93, 2026-11-29); real build next. UI-first; Claude implements, Codex reviews (T6).
+Status: **done** — D93, Codex clear (round 1), merged 2026-11-29. UI-first; Claude implements, Codex reviews (T6).
 Type: task
 Driver: Paseo
 Worktree: `~/.paseo/worktrees/1qmeipq9/machine-link-exercise` (Paseo workspace `wks_cb49d01bb0845e35`), branch
@@ -182,3 +182,17 @@ own build (exit 0), the ten named Unit suites 131/131 (exit 0) and `AAAWarmUpUIT
 behaviour tests 4/4 (exit 0) on WT-Redesign-2; capture tests excluded, captures inspected. Its "not verified": no full
 Unit/Workout plan, no failure-injection test for `createExercise(offeredAt:)`'s cleanup (source-reviewed), no live
 CloudKit sync, no runtime VoiceOver/Reduce Motion pass.
+
+### Done — merged 2026-11-29
+
+Unit plan (`build/results/tf04-unitplan.xcresult`): **1365/1365 passed**, exit 0 — after Codex's clear, on the
+reviewed code. `main` had moved (tester-feedback 03: server scripts and docs only); merged into the branch (STATE and
+the README table resolved), then `main` fast-forwarded.
+
+**Verified:** build exit 0; Unit plan 1365/1365; MachineLinkUITests 7/7 (`tf04-ui1` 6/7 + the cold-launch one rerun
+after the warm-up in `tf04-ui2`); Codex's independent 131/131 unit + 4/4 UI.
+**Not verified:** the rest of the Workout UI plan (only MachineLinkUITests in it was touched; the shared views changed
+are the station list, New Exercise and the machine page, which it drives); a phone install (needs Gate S first); a real
+catalog bump on a device; CloudKit sync of duplicate rows (unit-tested); a failure-injection test of
+`createExercise(offeredAt:)`'s cleanup (source-reviewed by Codex).
+**Known flaky:** the first UI test of a run without `AAAWarmUpUITests` can miss the 20 s live-workout wait.

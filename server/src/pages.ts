@@ -1,7 +1,7 @@
 // Ticket 08: the privacy policy (GET /privacy) and support page (GET /support), approved by the user. The policy is a
 // promise about the code and the deployment: the one-year feedback expiry (feedback.ts), invocation logs off
-// (wrangler.jsonc), the 30-day download and export clean-ups (scripts/feedback.mjs, README). Change those and this
-// text together, and have the reviewer recheck it. Source draft: work-record/public-beta/privacy-policy-draft.md.
+// (wrangler.jsonc), the 30-day download and export clean-ups (scripts/feedback-downloads.mjs, used by feedback.mjs and
+// testflight-feedback.mjs; README). Change those and this text together, and have the reviewer recheck it. Source draft: work-record/public-beta/privacy-policy-draft.md.
 
 /** The day the policy went live (the user, 2026-10-15). Change it with the text; `npm run deploy` refuses a placeholder. */
 // Release R (2026-11-11): the user approved the nutrition, Apple Health and barcode/search wording and this date (the
