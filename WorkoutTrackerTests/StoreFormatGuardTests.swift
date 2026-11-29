@@ -67,7 +67,15 @@ struct StoreFormatGuardTests {
     /// `MachineSettingsNote` (owned by `MachineInstance`, cascade) and `MachineInstance.settingsNotes` — additive;
     /// `MachineSettingsMigrationTests` opens build 16's format with it, behind N1's safety copy. Gate S before the phone
     /// installs the build that carries it.
-    static let approvedFingerprint = "016aa14c5d14bc707a3b7019c7c692484efd1560fd9889908774c9a8bd53c06b"
+    /// **Shipped in 0.2.0 (17) and unchanged in (18)** — the format on testers' phones now
+    /// (`MachineExerciseLinksMigrationTests` opens a fixture in it, `Fixtures/Build18.store`).
+    static let build18Fingerprint = "016aa14c5d14bc707a3b7019c7c692484efd1560fd9889908774c9a8bd53c06b"
+
+    /// **Tester feedback 04 (D93; the user 2026-11-29 approved the stored-format change: "yes"):** the new
+    /// `MachineExerciseLink` (owned by `MachineInstance` for a machine's own links, cascade; none for the links every
+    /// cable station shares) and `MachineInstance.exerciseLinks` — additive; `MachineExerciseLinksMigrationTests` opens
+    /// build 18's format with it, behind N1's safety copy. Gate S before the phone installs the build that carries it.
+    static let approvedFingerprint = "802d4257d0b153e813d31eb79556246bb6b0c963cadc008c75ec5a0277a66854"
 
     static func fingerprint(of types: [any PersistentModel.Type] = WorkoutTrackerStore.modelTypes) throws -> String {
         let model = try #require(NSManagedObjectModel.makeManagedObjectModel(for: types))

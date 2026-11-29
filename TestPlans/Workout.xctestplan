@@ -27,7 +27,8 @@
         "FloodlightSystemUITests",
         "LivePrefillUITests",
         "LiveRecentUITests",
-        "MySettingsUITests"
+        "MySettingsUITests",
+        "MachineLinkUITests"
       ],
       "target": {
         "containerPath": "container:WorkoutTracker.xcodeproj",
