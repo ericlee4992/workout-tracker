@@ -15,7 +15,7 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   the existing `isLive` pattern (`FoodLog.swift:561`) stops it. **Fix (the user's go; they don't remember the tap):** commit `d4cf8c5a` — shared
   `isLive` (`Domain/ModelLiveness.swift`), the card draws nothing for a gone entry, `ActiveWorkoutView` uses `isLive`;
   `DeletedEntryCardTests` 5/5 (red before), Unit 1350/1350, Workout UI classes 44/47 parallel + the 3 load flakes 3/3
-  serially. **Now:** Codex round 1 (`work-record/tester-feedback/codex-review-05-prompt.md`), agent CODEX_ID.
+  serially. **Now:** Codex round 1 (`work-record/tester-feedback/codex-review-05-prompt.md`), agent `1bb959ae-b99d-47ad-b8d8-16a67a749043` (Paseo, this workspace).
 - **Done 2026-11-29 — [tester-feedback 03, read TestFlight feedback](../work-record/tester-feedback/issues/03-testflight-feedback-script.md)**
   (Codex clear round 2; merged; branch `ericlee4992/testflight-feedback` kept). `cd server && node
   scripts/testflight-feedback.mjs list | show <id> | screenshot <id> | crashlog <id> [--print] | prune` — read-only;

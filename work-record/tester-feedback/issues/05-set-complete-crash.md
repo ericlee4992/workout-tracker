@@ -216,4 +216,9 @@ Not verified: a real tap on Finish / Delete Exercise / Cancel for a workout with
 UI fixture has planned rest; the hosted tests drive the same calls under the real cards); a device run.
 Known flaky: the three UI tests above, under 2-worker parallel load only (they pass serially); no follow-up yet.
 
+### Codex round 1 — sent 2026-11-29
+
+Brief `work-record/tester-feedback/codex-review-05-prompt.md`, branch tip `5388b430`; reviewer: Paseo Codex agent
+`1bb959ae-b99d-47ad-b8d8-16a67a749043` in this workspace. Report: `work-record/tester-feedback/codex-review-05.md`.
+
 ## Comments
