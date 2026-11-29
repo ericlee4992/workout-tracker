@@ -1,10 +1,20 @@
 # Current project state
 
-Updated **2026-11-29: [tester-feedback 05, set-complete crash](../work-record/tester-feedback/issues/05-set-complete-crash.md) fixed and merged (Codex clear, round 1): the workout card and screen skip an exercise deleted+saved by Finish, Delete Exercise or Cancel (shared `isLive`); ships in the next TestFlight build (the user's call). Earlier 2026-11-29: [tester feedback 04, add an existing exercise to a machine](../work-record/tester-feedback/issues/04-add-existing-exercise-to-machine.md) merged (D93; Codex clear round 1; Unit plan 1365/1365): type an existing name in New Exercise at a machine → "Use “…” at <machine>"; added at a cable station → every cable station. **Stored-format change `802d4257…` → Gate S before the phone installs the next build.** Earlier 2026-11-29: [tester-feedback 03, TestFlight feedback script](../work-record/tester-feedback/issues/03-testflight-feedback-script.md) merged (Codex clear, round 2): `server/scripts/testflight-feedback.mjs` reads TestFlight's own feedback. Earlier 2026-11-29: [agent-skills 05, Buzz tooling](../work-record/agent-skills/issues/05-buzz-tooling.md) merged (Codex clear, round 4) — a task can also be driven from Buzz ([tools-buzz](agents/tools-buzz.md)); Paseo stays the default. Earlier 2026-11-21: [0.2.0 (18)](../work-record/release/0.2.0-build-18.md) uploaded 00:28 EST — N16 pick a day on Today; no Gate S (the phone has build 17, the user 2026-11-21); no What's New. Earlier 2026-11-20: N16 merged (D92, Codex clear). Earlier: the prompt audit fixes merged (agent-skills 04); `scripts/sim-ui.sh` (agent-skills 03); [0.2.0 (17)](../work-record/release/0.2.0-build-17.md) (My settings) uploaded 2026-11-18 — Gate S on the phone before it installs build 17.** Earlier: 0.2.0 (13) N12 and (12) N13/N14. The previous STATE (Floodlight delivery, the Oct 10–11 free re-sign, the Oct 3 public-beta handoff) is
+Updated **2026-11-29 16:40 EST: [0.2.0 (19)](../work-record/release/0.2.0-build-19.md) uploaded** (`main` `eeebc939`; tester-feedback 04 + 05; no What's New; Codex release review clear; not in any group yet — Developer only for now, Friends later). **Gate S before the phone (build 17) installs 19** (format `802d4257…`). Earlier 2026-11-29: [tester-feedback 05, set-complete crash](../work-record/tester-feedback/issues/05-set-complete-crash.md) fixed and merged (Codex clear, round 1): the workout card and screen skip an exercise deleted+saved by Finish, Delete Exercise or Cancel (shared `isLive`); ships in build 19. Earlier 2026-11-29: [tester feedback 04, add an existing exercise to a machine](../work-record/tester-feedback/issues/04-add-existing-exercise-to-machine.md) merged (D93; Codex clear round 1; Unit plan 1365/1365): type an existing name in New Exercise at a machine → "Use “…” at <machine>"; added at a cable station → every cable station. Stored-format change `802d4257…` (the Gate S for build 19). Earlier 2026-11-29: [tester-feedback 03, TestFlight feedback script](../work-record/tester-feedback/issues/03-testflight-feedback-script.md) merged (Codex clear, round 2): `server/scripts/testflight-feedback.mjs` reads TestFlight's own feedback. Earlier 2026-11-29: [agent-skills 05, Buzz tooling](../work-record/agent-skills/issues/05-buzz-tooling.md) merged (Codex clear, round 4) — a task can also be driven from Buzz ([tools-buzz](agents/tools-buzz.md)); Paseo stays the default. Earlier 2026-11-21: [0.2.0 (18)](../work-record/release/0.2.0-build-18.md) uploaded 00:28 EST — N16 pick a day on Today; no Gate S (the phone has build 17, the user 2026-11-21); no What's New. Earlier 2026-11-20: N16 merged (D92, Codex clear). Earlier: the prompt audit fixes merged (agent-skills 04); `scripts/sim-ui.sh` (agent-skills 03); [0.2.0 (17)](../work-record/release/0.2.0-build-17.md) (My settings) uploaded 2026-11-18 — Gate S on the phone before it installs build 17. Earlier: 0.2.0 (13) N12 and (12) N13/N14. The previous STATE (Floodlight delivery, the Oct 10–11 free re-sign, the Oct 3 public-beta handoff) is
 archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-before-testflight.md). Verify Git on resume.
 
 ## RESUME HERE (2026-11-29)
 
+- **Uploaded 2026-11-29 16:40 EST — [0.2.0 (19)](../work-record/release/0.2.0-build-19.md)** (`main` `eeebc939`,
+  archive `/tmp/stacked-release-0.2.0-19/Stacked-0.2.0-19-eeebc939.xcarchive`): tester-feedback 05 crash fix and 04
+  add an existing exercise to a machine (D93); no What's New; the user's What to Test note (in the record); no server
+  deploy (03 is Mac scripts only). Codex release review clear (agent `1b2e62ee-…`), no tests rerun (the user's
+  decision; CI Tests 46242096427 / Server 46242096384 green on the same app code). **Not added to any group** (the
+  user: Developer only for now, Friends later). **Gate S before the phone installs 19** — the phone has build 17 and
+  19 changes the stored format to `802d4257…`: keep 19 out of Developer (or Automatic Updates off) until the backup is
+  done. **The user's steps:** processing → Gate S → Developer → install → try it → Friends later.
+  **Cleanup (the user's go):** archive the Paseo workspace `wks_abf0f0ecb87deb12`
+  (`~/.paseo/worktrees/1qmeipq9/release-0-2-0-19`) and its Codex agent `1b2e62ee-…` (branch kept).
 - **Done 2026-11-29 — [tester-feedback 05, crash after completing a set (build 10)](../work-record/tester-feedback/issues/05-set-complete-crash.md)**
   (Codex clear round 1, no findings; merged into `main`; branch `ericlee4992/set-complete-crash` kept). Cause: after
   Finish (it deletes untouched exercises), Delete Exercise or Cancel, the List redrew the card of the deleted+saved
@@ -13,7 +23,7 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   `isLive` (`Domain/ModelLiveness.swift`); the card draws nothing for a gone entry; `ActiveWorkoutView` uses `isLive`.
   `DeletedEntryCardTests` 5/5 (red before); Unit 1350/1350, merged with 04 1370/1370; Workout UI classes 47/47 (Codex);
   GitHub Tests 46240390662 on `main` `33de3f7e` green. Adds no stored-format change
-  (04's Gate S still applies to the next build). **Not yet on a phone** — it ships in the next TestFlight build (the user's call). Follow-up candidates
+  (04's Gate S still applies to the next build). **Not yet on a phone** — it ships in 0.2.0 (19), uploaded 2026-11-29. Follow-up candidates
   (the user to pick): `LiveSetRow`/`MachinePickerSheet` liveness hardening, a UI fixture with planned rest.
   **Cleanup (the user's go):** archive the Paseo workspace `wks_dfb3503463a391fa`
   (`~/.paseo/worktrees/1qmeipq9/set-complete-crash`) and its Codex agent `1bb959ae-…`.
@@ -24,7 +34,7 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   machine page gets Add Exercise… and "Added by you" rows with remove. Added at a cable station (cable model whose own
   list has Cable Crossover) → every cable station at any gym; elsewhere → that machine. `MachineExerciseLink` rows,
   export v16. **Stored-format change** `802d4257…` (from `016aa14c…`, builds 17–18; fixture `Fixtures/Build18.store`)
-  → **Gate S before the phone installs the next build**; ships in the next TestFlight build (the user's call).
+  → **Gate S before the phone installs build 19**; ships in 0.2.0 (19), uploaded 2026-11-29.
   Verified: Unit plan 1365/1365 (`build/results/tf04-unitplan.xcresult`), MachineLinkUITests 7/7 (`tf04-ui1` + `tf04-ui2`); GitHub Tests 46237379756 on `main` `d59cf832` green.
   **Cleanup (the user's go):** archive the Paseo workspace `wks_cb49d01bb0845e35` (`~/.paseo/worktrees/1qmeipq9/machine-link-exercise`)
   and its Codex agent `1a10f20e-…`.
