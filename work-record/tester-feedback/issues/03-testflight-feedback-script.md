@@ -132,8 +132,20 @@ the same 3 entries in the same order as the one-page run, following `links.next`
 submission (on its list's second page) exit 0.
 **Known flaky:** none.
 
-### Codex round 1 — sent 2026-11-29
+### Codex round 1 — not clear (1 × P3)
 
 Brief `work-record/tester-feedback/codex-review-03-prompt.md` (diff `2c9024f2..53aa85eb`), sent at `1a2680ec` to
 Codex agent `a2317ae2-24fb-4217-81c4-6c778548a433` (Paseo workspace `wks_9fd426c595850813`). Report:
 `work-record/tester-feedback/codex-review-03.md`.
+
+[Report](../codex-review-03.md). Codex ran `npm run test:scripts` 20/20, `npm test` (vitest 341/341 + 20/20), typecheck
+(all exit 0), and an offline harness (fetch replaced) for the clean-up's failure paths: copies kept on network failure,
+503, a page without data, the page guard and a limited list; deleted only on complete empty lists. It inspected (did
+not rerun) the live evidence.
+
+1. **P3 — a `.jpeg` download name did not round-trip** (`image/jpg` or an unmapped type with a `.jpeg` URL gave
+   `testflight-<id>.1.jpeg`, which `submissionIdOfDownload` did not read, so the "gone" clean-up kept it; the 15-day
+   rule still removed it). **Fix (`1a0b34e1`):** `screenshotFileName` maps `image/jpg` (any case) and a `.jpeg`/`.JPEG`
+   path to `jpg`; the parser also accepts `jpeg`. **Regression test:** "every screenshot name made round-trips and is
+   deleted once gone, whatever the type and URL" — 8 content types × 7 URLs, each name parsed back and deleted when
+   absent from the lists. `npm run test:scripts` **21/21**; `npm test` exit 0 (vitest 341/341 + 21/21); typecheck exit 0.
