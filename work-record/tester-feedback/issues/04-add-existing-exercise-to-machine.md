@@ -196,3 +196,4 @@ are the station list, New Exercise and the machine page, which it drives); a pho
 catalog bump on a device; CloudKit sync of duplicate rows (unit-tested); a failure-injection test of
 `createExercise(offeredAt:)`'s cleanup (source-reviewed by Codex).
 **Known flaky:** the first UI test of a run without `AAAWarmUpUITests` can miss the 20 s live-workout wait.
+**CI:** GitHub Tests 46237379756 on `main` `d59cf832`: success.

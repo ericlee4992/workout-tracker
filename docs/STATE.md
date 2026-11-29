@@ -13,7 +13,7 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   list has Cable Crossover) → every cable station at any gym; elsewhere → that machine. `MachineExerciseLink` rows,
   export v16. **Stored-format change** `802d4257…` (from `016aa14c…`, builds 17–18; fixture `Fixtures/Build18.store`)
   → **Gate S before the phone installs the next build**; ships in the next TestFlight build (the user's call).
-  Verified: Unit plan 1365/1365 (`build/results/tf04-unitplan.xcresult`), MachineLinkUITests 7/7 (`tf04-ui1` + `tf04-ui2`).
+  Verified: Unit plan 1365/1365 (`build/results/tf04-unitplan.xcresult`), MachineLinkUITests 7/7 (`tf04-ui1` + `tf04-ui2`); GitHub Tests 46237379756 on `main` `d59cf832` green.
   **Cleanup (the user's go):** archive the Paseo workspace `wks_cb49d01bb0845e35` (`~/.paseo/worktrees/1qmeipq9/machine-link-exercise`)
   and its Codex agent `1a10f20e-…`.
 - **Done 2026-11-29 — [tester-feedback 03, read TestFlight feedback](../work-record/tester-feedback/issues/03-testflight-feedback-script.md)**
