@@ -175,6 +175,24 @@ test("download names round-trip to their submission ID, also for IDs with '-' an
   assert.ok(!isTestflightDownload("11111111-1111-4111-8111-111111111111.jpg"));
 });
 
+test("every screenshot name made round-trips and is deleted once gone, whatever the type and URL (codex-review-03 #1)", () => {
+  const types = ["image/jpeg", "image/jpg", "IMAGE/JPEG; charset=x", "image/png", "image/heic", "image/webp", "", null];
+  const urls = ["https://x.apple.com/a.jpeg", "https://x.apple.com/a.JPEG", "https://x.apple.com/a.jpg",
+    "https://x.apple.com/a.png", "https://x.apple.com/a.heic", "https://x.apple.com/a", "https://x.apple.com/a.jpeg?s=1"];
+  for (const type of types) {
+    for (const url of urls) {
+      const name = screenshotFileName("Fake-ID_1", 0, type, url);
+      assert.equal(submissionIdOfDownload(name), "Fake-ID_1", `${type} ${url} → ${name}`);
+      assert.deepEqual(goneDownloads([name], new Set()), [name], name);
+      assert.deepEqual(goneDownloads([name], new Set(["Fake-ID_1"])), [], name);
+    }
+  }
+  assert.equal(screenshotFileName("a", 0, "image/jpg", "https://x.apple.com/p.jpeg"), "testflight-a.1.jpg");
+  assert.equal(screenshotFileName("a", 0, "image/webp", "https://x.apple.com/p.jpeg"), "testflight-a.1.jpg");
+  // A .jpeg name from anywhere (an older run, a hand copy) is still recognised.
+  assert.equal(submissionIdOfDownload("testflight-a.1.jpeg"), "a");
+});
+
 test("gone downloads: only TestFlight copies whose submission is not listed; unparsable names stay", () => {
   const names = ["testflight-live.1.jpg", "testflight-live.crash.ips", "testflight-gone.1.jpg", "testflight-gone.crash.ips",
     "testflight-weird", "11111111-1111-4111-8111-111111111111.jpg"];

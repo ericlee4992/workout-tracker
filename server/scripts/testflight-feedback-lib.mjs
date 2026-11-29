@@ -161,8 +161,10 @@ export function findSubmission(rows, id) {
 
 /** A screenshot's download name: `testflight-<id>.<n>.<ext>` (n from 1). "." cannot occur in an ID, so it splits back. */
 export function screenshotFileName(id, index, contentType, url) {
-  const byType = { "image/jpeg": "jpg", "image/png": "png", "image/heic": "heic" }[(contentType ?? "").split(";")[0].trim()];
-  const byPath = /\.(jpe?g|png|heic)$/i.exec(new URL(url).pathname)?.[1]?.toLowerCase();
+  const byType = { "image/jpeg": "jpg", "image/jpg": "jpg", "image/png": "png", "image/heic": "heic" }[
+    (contentType ?? "").split(";")[0].trim().toLowerCase()];
+  // "jpeg" is written as "jpg", so every name this makes is one submissionIdOfDownload reads back (codex-review-03 #1).
+  const byPath = /\.(jpe?g|png|heic)$/i.exec(new URL(url).pathname)?.[1]?.toLowerCase().replace("jpeg", "jpg");
   return `testflight-${id}.${index + 1}.${byType ?? byPath ?? "jpg"}`;
 }
 
@@ -170,7 +172,7 @@ export const crashLogFileName = (id) => `testflight-${id}.crash.ips`;
 
 /** The submission ID a TestFlight download belongs to, or null for any other name. */
 export function submissionIdOfDownload(name) {
-  const match = /^testflight-([A-Za-z0-9_-]{1,100})\.(?:\d+\.(?:jpg|png|heic)|crash\.ips)$/.exec(name);
+  const match = /^testflight-([A-Za-z0-9_-]{1,100})\.(?:\d+\.(?:jpe?g|png|heic)|crash\.ips)$/.exec(name);
   return match ? match[1] : null;
 }
 
