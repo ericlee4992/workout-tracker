@@ -1,6 +1,6 @@
 # 04 — Add an existing exercise to a machine
 
-Status: **ready** — UI-first; Claude implements, Codex reviews (T6).
+Status: **in progress** — prototype shown, waiting for the user's pick (2026-11-29). UI-first; Claude implements, Codex reviews (T6).
 Type: task
 Driver: Paseo
 Worktree: `~/.paseo/worktrees/1qmeipq9/machine-link-exercise` (Paseo workspace `wks_cb49d01bb0845e35`), branch
