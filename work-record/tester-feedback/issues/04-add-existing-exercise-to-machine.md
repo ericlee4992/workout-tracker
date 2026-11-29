@@ -101,3 +101,18 @@ Lateral Raise (catalog) start added to the station; Face Pull is left to try.
 
 **Captures:** [`../captures/04-prototype/`](../captures/04-prototype/) — `1-station-A`, `2-picker-A`, `3-search-B`,
 `4-taken-C`, `5-page-station`, `6-page-single`, each light/dark × default/axl, and `7-picker-model-scope`.
+
+### 2026-11-29 — the user's pick
+
+After the prototype, in conversation:
+- Why not just allow the duplicate name? Explained: a second "Face Pull" would split history (D23/D36); the machine
+  already separates numbers per machine (D1/D8 layers), so the existing exercise added to the station is what keeps
+  "Face Pull on this Cable Station" apart without losing the combined view.
+- The user: "a cable machine is likely universal even though different brands. the only difference would be weight
+  feels. The exercise lists would be similar right?" — the catalog agrees: 141 of its 163 cable models serve the same
+  five exercises; the rest are single-purpose (pulldown, row). Weight feel is handled by per-machine history.
+- **Scope (the user: "yes"):** an exercise added at a cable station is offered on **every cable station, at any gym**;
+  numbers stay per machine. Single-purpose cable machines, other machines and model-less machines: that machine only.
+- **Entry point (the user: "typing in new exercise is enough"):** no "Add Existing Exercise…" list, no station search.
+  In New Exercise, a name that already exists turns the dead end into using that exercise at the machine (option C).
+  The machine page's "Add Exercise…" (needed for one-exercise machines) opens the same New Exercise typing.
