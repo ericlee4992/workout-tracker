@@ -13,6 +13,7 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   user: Developer only for now, Friends later). **Gate S before the phone installs 19** — the phone has build 17 and
   19 changes the stored format to `802d4257…`: keep 19 out of Developer (or Automatic Updates off) until the backup is
   done. **The user's steps:** processing → Gate S → Developer → install → try it → Friends later.
+  GitHub Tests 46313521281 on `main` `c01292bd` green (the `eeebc939` run was cancelled when the later push replaced it).
   **Cleanup (the user's go):** archive the Paseo workspace `wks_abf0f0ecb87deb12`
   (`~/.paseo/worktrees/1qmeipq9/release-0-2-0-19`) and its Codex agent `1b2e62ee-…` (branch kept).
 - **Done 2026-11-29 — [tester-feedback 05, crash after completing a set (build 10)](../work-record/tester-feedback/issues/05-set-complete-crash.md)**
