@@ -1,6 +1,6 @@
 # 05 — Crash after completing a set (TestFlight crash report, build 10)
 
-Status: **findings reported 2026-11-29 — waiting for the user's go on the fix** (and their answer on what was tapped).
+Status: **fix implemented 2026-11-29 (the user's go) — Codex round 1 sent.**
 Type: research
 Driver: Paseo
 Worktree: `~/.paseo/worktrees/1qmeipq9/set-complete-crash` (Paseo workspace `wks_dfb3503463a391fa`), branch
@@ -166,5 +166,54 @@ scratch guard turns h1 and h2 from exit 65 into exit 0. The working tree is clea
 `build/captures/tf05/probes/`).
 Not verified: the full workout screen with a real Finish / Delete Exercise / Cancel tap (Finish and Cancel also dismiss the cover there); the user's exact action; a device run.
 Known flaky: none seen.
+
+## The user's answers (2026-11-29)
+
+1. What was tapped right after the set: "i dont remember". The fix covers Finish, Delete Exercise and Cancel alike.
+2. The fix: "go".
+
+## Fix (2026-11-29, Claude) — commit `d4cf8c5a`
+
+- `Domain/ModelLiveness.swift` (new): `extension PersistentModel { var isLive: Bool { modelContext != nil &&
+  !isDeleted } }`, moved out of `FoodLog.swift`, where it was private. `FoodSaving` drops its own copy of the function
+  and uses it.
+- `ExerciseEntryCard`: `body` draws the card only while `entry.isLive`, otherwise a zero-height clear view. Every
+  `entry.isDeleted` / `workout.isDeleted` / `machine.isDeleted` check in the card is now `isLive`: `orderedSets`,
+  `loadType`, `orderedPresets`, `supersetLabel`, `groupWithNext`, `ungroup`, `mySettingsMachine`, `mySettingsRow`.
+- `ActiveWorkoutView`: `entries` is `[]` unless `workout.isLive`, and otherwise only the `isLive` entries. Every
+  `isDeleted` check on the workout, entries, sets, gym and recent exercises is `isLive`. In
+  `pushActivityState`/`reopenActivity`, `!isDeleted, modelContext != nil` became `isLive`, with the same meaning.
+  Before a save these behave exactly as before (`isLive == !isDeleted` while the model is in its context). They
+  differ only for a model whose delete has been saved, which `isDeleted` called "live".
+- Not changed (out of scope, as the findings say): `LiveSetRow` (`set.isDeleted`), `MachinePickerSheet(entry:)`, the
+  My settings sheet. No crash was found there (h4).
+
+**Regression tests** — `WorkoutTrackerTests/DeletedEntryCardTests.swift` (serialized, on-disk store, the real
+`ExerciseEntryCard`s hosted in a `List` in a window):
+`aDeletedEntryIsNotLiveBeforeOrAfterTheSave`, `finishingDropsUntouchedPlannedExercisesWithoutCrashing`,
+`deletingAnOnScreenPlannedExerciseDoesNotCrash`, `cancellingAPlannedWorkoutDoesNotCrash`,
+`finishingWithNothingLoggedDiscardsWithoutCrashing`.
+- **Red** before the card/screen change (the shared `isLive` already in place so the tests compile): the 4 hosted
+  tests each exit 65 with `Fatal error: This backing data was detached … - \ExerciseEntry.plannedRepsBySet`; the
+  `isLive` test passes (`build/captures/tf05/red-*.log`, `red-*.xcresult`).
+- **Green** with the fix: 5/5, exit 0, `build/results/tf05-green.xcresult`.
+
+**Scope** (DEVELOPMENT → Verification scope: the shared domain check has food callers → the Unit plan whole; the
+workout screen's lifecycle → the Workout area's classes for logging, Finish, the live screen and the card's My
+settings line):
+- Unit plan: 1350/1350, exit 0, `build/results/tf05-unit.xcresult`.
+- UI: `AAAWarmUpUITests`, `CoreLoopUITests`, `FloodlightFinishUITests`, `FloodlightLiveUITests`, `MySettingsUITests`
+  (Workout plan, 2 parallel workers): 44/47, exit 65, `build/results/tf05-ui.xcresult`. Three failures, each in a
+  parallel run only: `MySettingsUITests/testCaptureLightAccessibility` ("Cable Station's page"),
+  `FloodlightFinishUITests/testCaptureReceiptDarkAccessibility` ("the exercises are reachable"),
+  `CoreLoopUITests/testCoreLoopFromEmptyStoreToOneTapRepeatSet` (keyboard bar unit switch kg ≠ lb). Rerun alone,
+  serially, as DEVELOPMENT says: **3/3, exit 0**, `build/results/tf05-ui-rerun.xcresult`.
+
+Verified: `DeletedEntryCardTests` 5/5, exit 0 (`tf05-green.xcresult`; red before the fix, `red-*.log`); Unit plan
+1350/1350, exit 0 (`tf05-unit.xcresult`); Workout UI classes 44/47 in parallel, the 3 failures 3/3 serially, exit 0
+(`tf05-ui.xcresult`, `tf05-ui-rerun.xcresult`).
+Not verified: a real tap on Finish / Delete Exercise / Cancel for a workout with rest times on the full screen (no
+UI fixture has planned rest; the hosted tests drive the same calls under the real cards); a device run.
+Known flaky: the three UI tests above, under 2-worker parallel load only (they pass serially); no follow-up yet.
 
 ## Comments
