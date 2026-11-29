@@ -17,6 +17,8 @@ struct ExerciseDetailView: View {
     @Query private var matches: [Exercise]
     @Query private var allPreferences: [AppPreferences]
     @Query private var machines: [MachineInstance]
+    /// D93: the exercises every cable station offers (a machine's own links come with the machine).
+    @Query(filter: #Predicate<MachineExerciseLink> { $0.everyCableStation }) private var stationLinks: [MachineExerciseLink]
     @Query(filter: #Predicate<Workout> { $0.finishedAt != nil }) private var finished: [Workout]
     @State private var titleInBar = false
     @State private var charting: ChartRequest?
@@ -77,7 +79,8 @@ struct ExerciseDetailView: View {
             sets: sets, inputs: inputs, variations: variations, labels: labels,
             sessions: ExerciseOverview.recentSessions(exerciseID: exerciseID, finishedEntries: finishedEntries),
             machineUses: ExerciseOverview.machineUses(exerciseID: exerciseID, currentLoadType: exercise.loadType,
-                                                      sets: sets, machines: machines))
+                                                      sets: sets, machines: machines,
+                                                      stationWide: MachineExerciseLinking.activeIDs(stationLinks)))
     }
 
     private func content(_ exercise: Exercise) -> some View {

@@ -116,3 +116,9 @@ After the prototype, in conversation:
 - **Entry point (the user: "typing in new exercise is enough"):** no "Add Existing Exercise…" list, no station search.
   In New Exercise, a name that already exists turns the dead end into using that exercise at the machine (option C).
   The machine page's "Add Exercise…" (needed for one-exercise machines) opens the same New Exercise typing.
+- **Follow-up answers (the user: "yes", 2026-11-29):** (1) a brand-new exercise typed at a machine follows the same
+  rule (cable station → every cable station; elsewhere → that machine) instead of joining the model's list;
+  (2) the stored-format change is approved (Gate S before the phone installs the build); (3) "cable station" = a
+  machine whose model is cable-type and whose own list includes Cable Crossover (144 of the catalog's 163 cable models;
+  pulldown/row combos and single-purpose cable machines are not; a custom model counts when typed cable with Cable
+  Crossover). Machines with no list of their own (they show the full catalog) get no links and no "Add Exercise…".

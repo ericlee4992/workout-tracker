@@ -50,6 +50,8 @@ struct ExportCollector {
         let bodyWeights = try context.fetch(FetchDescriptor<BodyWeightEntry>())
         // Machine settings 01 (v15).
         let settingsNotes = try context.fetch(FetchDescriptor<MachineSettingsNote>())
+        // Tester feedback 04 (v16).
+        let machineLinks = try context.fetch(FetchDescriptor<MachineExerciseLink>())
         let preferences = AppPreferences.canonical(
             of: try context.fetch(FetchDescriptor<AppPreferences>()))
 
@@ -68,7 +70,7 @@ struct ExportCollector {
         let referenced = referencedCatalogIDs(
             machines: machines, workouts: exportedWorkouts,
             templates: templates, memories: memories, overrides: overrides,
-            settingsNotes: settingsNotes, presets: presets, models: models,
+            settingsNotes: settingsNotes, machineLinks: machineLinks, presets: presets, models: models,
             userExerciseIDs: Set(exercises.lazy.filter { !$0.isSeeded }.map(\.id)))
 
         // A seeded row the user has CORRECTED is user-authored data, not
@@ -120,7 +122,8 @@ struct ExportCollector {
                 savedFoods: savedFoods.count,
                 savedMeals: savedMeals.count,
                 bodyWeights: bodyWeights.count,
-                machineSettings: settingsNotes.count),
+                machineSettings: settingsNotes.count,
+                machineExerciseLinks: machineLinks.count),
             preferences: preferences.map(self.preferences(from:)),
             gyms: exportedGyms,
             presets: presets
@@ -161,7 +164,10 @@ struct ExportCollector {
                 .map(bodyWeight(from:)),
             machineSettings: settingsNotes
                 .sorted { ($0.updatedAt, $0.id.uuidString) < ($1.updatedAt, $1.id.uuidString) }
-                .map(machineSettings(from:)))
+                .map(machineSettings(from:)),
+            machineExerciseLinks: machineLinks
+                .sorted { ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString) }
+                .map(machineExerciseLink(from:)))
     }
 
     // MARK: Nutrition (v12, N2)
@@ -255,6 +261,7 @@ struct ExportCollector {
         memories: [GymExerciseMemory],
         overrides: [ExerciseRestOverride],
         settingsNotes: [MachineSettingsNote],
+        machineLinks: [MachineExerciseLink],
         presets: [ExercisePreset],
         models: [EquipmentModel],
         userExerciseIDs: Set<UUID>
@@ -295,6 +302,8 @@ struct ExportCollector {
         for override in overrides { referenced.exerciseIDs.insert(override.exerciseID) }
         // A "My settings" note names its exercise; the exercise exports with it, or a restored note points at nothing.
         for note in settingsNotes { referenced.exerciseIDs.insert(note.exerciseID) }
+        // D93: an exercise the user added to a machine exports with the link, or a restored link points at nothing.
+        for link in machineLinks { referenced.exerciseIDs.insert(link.exerciseID) }
         return referenced
     }
 
@@ -535,6 +544,13 @@ struct ExportCollector {
         ExportSnapshot.MachineSettingsRow(
             id: note.id, machineID: note.machine?.id, exerciseID: note.exerciseID, text: note.text,
             updatedAt: dateFormat.string(from: note.updatedAt))
+    }
+
+    private func machineExerciseLink(from link: MachineExerciseLink) -> ExportSnapshot.MachineExerciseLinkRow {
+        ExportSnapshot.MachineExerciseLinkRow(
+            id: link.id, exerciseID: link.exerciseID, everyCableStation: link.everyCableStation,
+            machineID: link.machine?.id, isRemoved: link.isRemoved,
+            createdAt: dateFormat.string(from: link.createdAt), updatedAt: dateFormat.string(from: link.updatedAt))
     }
 
     private func restOverride(from override: ExerciseRestOverride) -> ExportSnapshot.RestOverride {

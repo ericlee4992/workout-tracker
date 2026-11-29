@@ -77,21 +77,22 @@ struct EquipmentLifecycle {
     }
 
     /// Creates a user-owned exercise (`isSeeded == false`, D24's user ID
-    /// space) and optionally links it to `model` by appending its id to the
-    /// model's `exerciseIDs` — which is what makes an unlisted movement on a
-    /// known station selectable there next time (D7, ticket 19).
+    /// space). `offeredAt` offers it on the machine it was invented at (D93:
+    /// that machine, or every cable station) in the same save, so a failed
+    /// save leaves neither the exercise nor the link — what makes an unlisted
+    /// movement selectable there next time (D7, ticket 19).
     ///
-    /// Linking to a *seeded* model is deliberately allowed: the station the
-    /// user is standing at is usually a catalog one. `exerciseIDs` is an
-    /// allowlisted seeded field (D24), so `CatalogSeeder` re-merges these
-    /// user-added links on a catalog version bump rather than dropping them.
+    /// `linkedTo` is ticket 19's older way (appending to the model's
+    /// `exerciseIDs`, re-merged by `CatalogSeeder` per D27); the app no longer
+    /// uses it (D93), links made that way stay.
     @discardableResult
     func createExercise(
         name: String,
         loadType: LoadType = .weighted,
         equipmentTypeTags: [EquipmentTag] = [],
         muscleGroup: String? = nil,
-        linkedTo model: EquipmentModel? = nil
+        linkedTo model: EquipmentModel? = nil,
+        offeredAt machine: MachineInstance? = nil
     ) throws -> Exercise {
         let exercise = Exercise(
             name: try validated(name),
@@ -100,10 +101,21 @@ struct EquipmentLifecycle {
             muscleGroup: normalized(muscleGroup),
             isSeeded: false)
         context.insert(exercise)
-        if let model, !model.exerciseIDs.contains(exercise.id) {
-            model.exerciseIDs.append(exercise.id)
+        let appended = model.map { !$0.exerciseIDs.contains(exercise.id) } ?? false
+        if appended { model?.exerciseIDs.append(exercise.id) }
+        // Undo exactly this creation on a failed save (never `rollback()`, which would drop unrelated pending edits).
+        var undoLink: (() -> Void)?
+        do {
+            if let machine, MachineExerciseLinking.acceptsLinks(machine) {
+                undoLink = try MachineExerciseLinking(context: context).insertLink(exercise.id, at: machine)
+            }
+            try context.save()
+        } catch {
+            undoLink?()
+            if appended { model?.exerciseIDs.removeAll { $0 == exercise.id } }
+            context.delete(exercise)
+            throw error
         }
-        try context.save()
         return exercise
     }
 

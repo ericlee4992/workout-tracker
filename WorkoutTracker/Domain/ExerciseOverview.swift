@@ -111,15 +111,17 @@ enum ExerciseOverview {
         var best: RecordSetInput?
     }
 
-    /// Live machines (not archived, at a live gym) that serve the exercise or that it was logged
-    /// on; most used first, then gym, then label.
+    /// Live machines (not archived, at a live gym) that serve the exercise — their own list or the user's links (D93;
+    /// `stationWide` is `MachineExerciseLinking.stationWideIDs`) — or that it was logged on; most used first, then
+    /// gym, then label.
     static func machineUses(
-        exerciseID: UUID, currentLoadType: LoadType, sets: [ExerciseLoggedSet], machines: [MachineInstance]
+        exerciseID: UUID, currentLoadType: LoadType, sets: [ExerciseLoggedSet], machines: [MachineInstance],
+        stationWide: [UUID] = []
     ) -> [MachineUse] {
         let live = machines.filter { !$0.archived && $0.gym?.archived != true }
         let logged = Dictionary(grouping: sets.filter { $0.input.machineID != nil }) { $0.input.machineID! }
         return live
-            .filter { $0.supportedExerciseIDs.contains(exerciseID) || logged[$0.id] != nil }
+            .filter { $0.offeredExerciseIDs(stationWide: stationWide).contains(exerciseID) || logged[$0.id] != nil }
             .map { machine in
                 let used = logged[machine.id] ?? []
                 return MachineUse(

@@ -190,6 +190,10 @@ final class MachineInstance {
     /// Machine settings 01 (D91): the user's "My settings" notes, one per exercise. Owned: they go with the machine.
     @Relationship(deleteRule: .cascade, inverse: \MachineSettingsNote.machine)
     var settingsNotes: [MachineSettingsNote]?
+    /// Tester feedback 04 (D93): exercises the user added to this machine only (`everyCableStation == false`).
+    /// Owned: they go with the machine. The links shared by every cable station have no machine.
+    @Relationship(deleteRule: .cascade, inverse: \MachineExerciseLink.machine)
+    var exerciseLinks: [MachineExerciseLink]?
 
     init(
         id: UUID = UUID(),
@@ -889,6 +893,8 @@ enum WorkoutTrackerStore {
         BodyWeightEntry.self,
         // Machine settings 01 (D91, MachineSettings.swift).
         MachineSettingsNote.self,
+        // Tester feedback 04 (D93, MachineExerciseLinks.swift).
+        MachineExerciseLink.self,
     ]
 
     static var schema: Schema { Schema(modelTypes) }

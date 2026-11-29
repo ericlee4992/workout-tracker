@@ -404,7 +404,6 @@ struct ActiveWorkoutView: View {
             } content: {
                 MaxHeartRateSheet()
             }
-            .machineLinkPrototypeSwitcher(workout) // PROTOTYPE (tester-feedback 04)
             .onAppear(perform: refreshRest)
             // Minimised or dismissed: the runtime evaluates D43 itself and tells the Watch, alarm and card
             // (codex-review-04 R3) — a dismissed screen can no longer redraw or push anything.

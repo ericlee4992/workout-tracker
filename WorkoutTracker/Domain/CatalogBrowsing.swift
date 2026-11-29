@@ -474,10 +474,11 @@ extension CatalogExerciseRow {
 }
 
 extension MachineBrowseRow {
-    /// A machine's groups come from its model's linked exercises; a model-less
-    /// machine has none and lands in "Uncategorized" (never hidden).
-    init(_ machine: MachineInstance, exercisesByID: [UUID: Exercise]) {
-        let exercises = (machine.supportedExerciseIDs).compactMap { exercisesByID[$0] }
+    /// A machine's groups come from the exercises it offers — its model's, then the user's links (D93;
+    /// `stationWide` is `MachineExerciseLinking.stationWideIDs`); a model-less machine has none and lands in
+    /// "Uncategorized" (never hidden).
+    init(_ machine: MachineInstance, exercisesByID: [UUID: Exercise], stationWide: [UUID] = []) {
+        let exercises = machine.offeredExerciseIDs(stationWide: stationWide).compactMap { exercisesByID[$0] }
         self.init(
             id: machine.id,
             label: machine.label,

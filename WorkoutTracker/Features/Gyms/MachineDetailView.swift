@@ -5,8 +5,9 @@ import SwiftUI
 /// through a context menu). Identity (equipment glyph, label, model, tags), its history here
 /// (times used, last used, sets), the bests it holds per exercise / preset as the bold element
 /// with the most-used one charted, then Setup (name, default unit, usual preset — each applies
-/// immediately, D2), the exercises it serves, the model with Correct / Choose / Rename Model…,
-/// and Delete Machine… (confirmed). Every best opens its progress chart on that exact variation.
+/// immediately, D2), the exercises it serves (with the ones the user added and Add Exercise…, D93), the model with
+/// Correct / Choose / Rename Model…, and Delete Machine… (confirmed). Every best opens its progress chart on that exact
+/// variation.
 struct MachineDetailView: View {
     var machine: MachineInstance
     @Environment(\.modelContext) private var modelContext
@@ -16,6 +17,8 @@ struct MachineDetailView: View {
     @Query(sort: \Exercise.name) private var exercises: [Exercise]
     @Query private var allPreferences: [AppPreferences]
     @Query(filter: #Predicate<Workout> { $0.finishedAt != nil }) private var finished: [Workout]
+    /// D93: the links shared by every cable station (this machine's own come through `machine.exerciseLinks`).
+    @Query(filter: #Predicate<MachineExerciseLink> { $0.everyCableStation }) private var stationLinks: [MachineExerciseLink]
     @State private var use = MachineUse.unused
     @State private var sets: [RecordSetInput] = []
     @State private var nameDraft = ""
@@ -28,6 +31,9 @@ struct MachineDetailView: View {
     @State private var modelName = ""
     @State private var savedTick = 0
     @State private var editingSettings: Exercise?
+    /// D93: New Exercise opened from "Add Exercise…".
+    @State private var addingExercise: NewExerciseRequest?
+    @State private var linkFailure: String?
     @FocusState private var nameFocused: Bool
 
     var body: some View {
@@ -39,8 +45,7 @@ struct MachineDetailView: View {
                 }
                 bests
                 setup
-                // PROTOTYPE (tester-feedback 04): Exercises with the user's links and Add Exercise….
-                if MachineLinkPrototype.isEnabled { MachineLinkPrototypePageSection(machine: machine) } else { exercisesSection }
+                exercisesSection
                 modelSection
                 DestructiveRowButton("Delete Machine…") { deleting = machine }
                     .accessibilityIdentifier("machineDetail.delete")
@@ -50,7 +55,6 @@ struct MachineDetailView: View {
             .padding(.bottom, 40)
         }
         .scrollDismissesKeyboard(.interactively)
-        .machineLinkPrototypeCaptureScroll() // PROTOTYPE (tester-feedback 04)
         .lookScreenBackground()
         .onScrollGeometryChange(for: Bool.self) { geo in
             geo.contentOffset.y + geo.contentInsets.top > 56
@@ -89,6 +93,15 @@ struct MachineDetailView: View {
                 try MachineSettings(context: modelContext).save(text, on: machine, exerciseID: exercise.id)
             }
             .presentationDetents([.medium, .large])
+        }
+        .sheet(item: $addingExercise) { request in
+            NewExerciseSheet(initialName: request.name, machine: request.machine)
+        }
+        .alert("Couldn’t Remove", isPresented: Binding(
+            get: { linkFailure != nil }, set: { if !$0 { linkFailure = nil } })) {
+            Button("OK") {}
+        } message: {
+            Text(linkFailure ?? "")
         }
     }
 
@@ -364,7 +377,8 @@ struct MachineDetailView: View {
     }
 
     /// The machine form's rule: presets are offered only when the machine serves exactly one
-    /// exercise that has them.
+    /// exercise that has them. Its own list only (D93): an exercise the user added does not hide the usual preset
+    /// already chosen for the machine's own exercise.
     private var presetExercise: Exercise? {
         let ids = machine.supportedExerciseIDs
         guard ids.count == 1, let exercise = exercises.first(where: { $0.id == ids[0] }),
@@ -389,28 +403,67 @@ struct MachineDetailView: View {
         return served + exercises.filter { noted.contains($0.id) }
     }
 
+    /// What the machine offers (D93): its own list, then the exercises the user added.
     private var servedExercises: [Exercise] {
-        machine.supportedExerciseIDs.compactMap { id in exercises.first { $0.id == id } }
+        offeredIDs.compactMap { id in exercises.first { $0.id == id } }
+    }
+
+    private var stationWideIDs: [UUID] { MachineExerciseLinking.activeIDs(stationLinks) }
+
+    private var offeredIDs: [UUID] { machine.offeredExerciseIDs(stationWide: stationWideIDs) }
+
+    /// The ones the user added (not the machine's own list): these say so and can be removed.
+    private var addedIDs: Set<UUID> { Set(machine.addedExerciseIDs(stationWide: stationWideIDs)) }
+
+    /// "Remove from Every Cable Station" when it is one (the link is shared), else "Remove from <machine>".
+    private var removeTitle: String {
+        CableStation.contains(machine) ? "Remove from Every Cable Station" : "Remove from \(machine.label)"
+    }
+
+    private func remove(_ exercise: Exercise) {
+        do {
+            try MachineExerciseLinking(context: modelContext).remove(exercise.id, from: machine)
+            savedTick += 1
+        } catch {
+            linkFailure = "“\(exercise.name)” is still on \(machine.label). Try again."
+        }
     }
 
     // MARK: Exercises served
 
+    /// The exercises it serves, then the ones the user added ("Added by you"; long press → remove), then Add
+    /// Exercise… (D93) — the only way to reach a one-exercise machine, which then asks which exercise (D7). A machine
+    /// with no list of its own offers every exercise already: no section, as before.
     @ViewBuilder
     private var exercisesSection: some View {
         let served = servedExercises
+        let added = addedIDs
         if !served.isEmpty {
             VStack(alignment: .leading, spacing: look.space.header) {
                 SectionHeader("Exercises")
                 LookList {
                     // Each opens the exercise's own page (Floodlight ticket 08, user decision 1).
                     ForEach(served) { exercise in
+                        let isAdded = added.contains(exercise.id)
                         NavigationLink { ExerciseDetailView(exerciseID: exercise.id) } label: {
-                            LookRow(exercise.name, subtitle: exercise.muscleGroup,
+                            LookRow(exercise.name, subtitle: isAdded ? "Added by you" : exercise.muscleGroup,
                                     value: exercise.loadType == .weighted ? nil : exercise.loadType.badge)
                         }
                         .buttonStyle(ExercisesRowPressStyle())
+                        .contextMenu {
+                            if isAdded {
+                                Button(removeTitle, systemImage: "minus.circle", role: .destructive) { remove(exercise) }
+                            }
+                        }
+                        .accessibilityActions {
+                            if isAdded { Button(removeTitle) { remove(exercise) } }
+                        }
                         .accessibilityIdentifier("machineExercise.\(exercise.name)")
                     }
+                    LookRow("Add Exercise…", symbol: "plus") {
+                        addingExercise = NewExerciseRequest(machine: machine)
+                    }
+                    .accessibilityIdentifier("machineDetail.addExercise")
                 }
             }
         }
