@@ -174,3 +174,11 @@ classes before merge.
 **Not verified:** the Unit plan as a whole and the rest of the Workout plan (next, before merge); a real catalog
 version bump on a phone; CloudKit sync of duplicates (unit-tested by inserting rows).
 **Known flaky:** the first UI test of a run without the warm-up can miss the 20 s live-workout wait.
+
+### Codex round 1 — clear
+
+[Report](../codex-review-04.md) (Codex agent `1a10f20e-…`, reviewed `2c9024f2..4a5761ed`): no findings. Codex ran its
+own build (exit 0), the ten named Unit suites 131/131 (exit 0) and `AAAWarmUpUITests` + MachineLinkUITests' three
+behaviour tests 4/4 (exit 0) on WT-Redesign-2; capture tests excluded, captures inspected. Its "not verified": no full
+Unit/Workout plan, no failure-injection test for `createExercise(offeredAt:)`'s cleanup (source-reviewed), no live
+CloudKit sync, no runtime VoiceOver/Reduce Motion pass.
