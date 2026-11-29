@@ -39,7 +39,8 @@ struct MachineDetailView: View {
                 }
                 bests
                 setup
-                exercisesSection
+                // PROTOTYPE (tester-feedback 04): Exercises with the user's links and Add Exercise….
+                if MachineLinkPrototype.isEnabled { MachineLinkPrototypePageSection(machine: machine) } else { exercisesSection }
                 modelSection
                 DestructiveRowButton("Delete Machine…") { deleting = machine }
                     .accessibilityIdentifier("machineDetail.delete")
@@ -49,6 +50,7 @@ struct MachineDetailView: View {
             .padding(.bottom, 40)
         }
         .scrollDismissesKeyboard(.interactively)
+        .machineLinkPrototypeCaptureScroll() // PROTOTYPE (tester-feedback 04)
         .lookScreenBackground()
         .onScrollGeometryChange(for: Bool.self) { geo in
             geo.contentOffset.y + geo.contentInsets.top > 56

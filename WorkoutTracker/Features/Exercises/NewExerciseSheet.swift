@@ -99,6 +99,13 @@ struct NewExerciseSheet: View {
                 ExercisesErrorLine(text: "“\(trimmedName)” is already an exercise.")
                     .accessibilityIdentifier("newExerciseTaken")
                     .transition(.opacity)
+                // PROTOTYPE (tester-feedback 04): option C — use it at this machine instead of a dead end.
+                if MachineLinkPrototype.isEnabled {
+                    MachineLinkPrototypeUseButton(name: trimmedName) { existing in
+                        onCreate?(existing)
+                        dismiss()
+                    }
+                }
             }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: taken)

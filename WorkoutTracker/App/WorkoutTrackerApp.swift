@@ -93,6 +93,11 @@ struct WorkoutTrackerApp: App {
             }
             catch { assertionFailure("Design sample fixture failed: \(error)") }
         }
+        // PROTOTYPE (tester-feedback 04): the machine-link sample exercises and links, after the design sample.
+        if MachineLinkPrototype.isEnabled {
+            do { try MachineLinkPrototype.shared.seed(in: modelContainer.mainContext) }
+            catch { assertionFailure("Machine link prototype failed: \(error)") }
+        }
         // P1's heavy store: months of history and a long live workout (see PerfFixture).
         if PerfFixture.isEnabled {
             do { try PerfFixture.seed(in: modelContainer.mainContext) }
@@ -186,6 +191,7 @@ struct WorkoutTrackerApp: App {
         WindowGroup {
             if let container = store.container {
                 mainApp
+                    .machineLinkPrototypeRoot() // PROTOTYPE (tester-feedback 04)
                     .modelContainer(container)
                     .environment(store)
                     // N1: "Data restored", once, after a restore at this launch.

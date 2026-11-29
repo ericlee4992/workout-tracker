@@ -54,3 +54,50 @@ UI-first — show the user real Default and AccessibilityL captures of 2–3 opt
 - If it changes the stored format, Gate S applies before the phone installs the build (DEVELOPMENT).
 
 ## Comments
+
+### 2026-11-29 — findings (Claude)
+
+- **Every place a machine's exercise list is read:** `MachineInstance.supportedExerciseIDs` (`Domain/Models.swift`,
+  the model's `exerciseIDs`, else the machine's `recognizedExerciseIDs`) feeds the Machines tab's station list
+  (`AddByMachineSheet.select` → `MachineExerciseList`), the template Machines tab (`TemplateMachinesTab`, the same
+  `MachineExerciseList`), the machine page's Exercises (`MachineDetailView`), template/AI-routine machine matching
+  (`WorkoutTemplates`, `AIRoutine`, `AIRoutineSheet`, `TemplateDetailView`), the gym page's grouping
+  (`CatalogBrowsing`), an exercise's machines (`ExerciseOverview`) and model correction (`MachineModelCorrectionSheet`).
+  A link that joins `supportedExerciseIDs` reaches all of them.
+- **One-exercise machines** auto-fill (D7) and never show a list, so only the machine page can add a second
+  exercise to them; once a second is added, the machine asks which (D7's station prompt).
+- **The tester's case:** the Cable Station is a catalog model (Life Fitness Dual Adjustable Pulley: crossover,
+  pulldown, low row, pushdown, curl). Face Pull and External Rotation are not catalog exercises (the catalog has 90),
+  so the tester had made them earlier — today's `createExercise(linkedTo:)` path only runs for a *new* name.
+- **D27 check (as the ticket asked):** confirmed. `CatalogSeeder.merged` keeps only links to `isSeeded == false`
+  exercises; a link from a catalog model to a *catalog* exercise (e.g. Lateral Raise) would be dropped at the next
+  catalog bump, and nothing stored can tell it from a link the catalog itself removed. So covering catalog exercises
+  needs a stored marker either way → **a stored-format change and Gate S**, whichever scope the user picks.
+- **Export (D28):** there is no JSON import in the app (export only; restore is the safety copy, which copies the
+  store). "Round-trips" therefore means the export carries the link and the safety copy keeps it.
+
+### 2026-11-29 — prototype (UI-first), waiting for the user
+
+Throwaway, in the app, links in memory only (no schema change): `WorkoutTracker/Features/ActiveWorkout/MachineLinkPrototype.swift`
+behind `-uiTestReset -machineLinkPrototype` with `-uiTestDesignSample -uiTestDesignLive -uiTestDesignGyms`. Hooks,
+each marked `PROTOTYPE (tester-feedback 04)` and a no-op without the flag: `AddByMachineSheet` (select, station rows,
+option A's row, B's search, C's machine), `NewExerciseSheet` (C's button), `MachineDetailView` (Exercises section,
+capture scroll), `ActiveWorkoutView` (switcher), `WorkoutTrackerApp` (seed; root host for captures).
+
+Sample: Iron Temple's Cable Station; user-made "Face Pull" and "External Rotation"; External Rotation (user-made) and
+Lateral Raise (catalog) start added to the station; Face Pull is left to try.
+
+- **A** — "Add Existing Exercise…" under the station's list (above New Exercise…) → "Add to Cable Station", a
+  searchable list of every exercise by body area, the station's own ticked and dimmed; a tap adds it to the machine
+  and to the workout in one step.
+- **B** — the station's list gets the search field; a search shows "On Cable Station" matches, then "Other
+  exercises" with a ⊕; a tap adds it to the machine and the workout.
+- **C** (with A or B) — New Exercise's "“Face Pull” is already an exercise." gets "Use “Face Pull” at Cable Station"
+  (the exact row the name matched), which adds it to the machine and the workout.
+- **Every option:** the machine page's Exercises gets "Add Exercise…" (the same list), the rows the user added say
+  "Added by you" and have "Remove from Cable Station" (long press); catalog rows stay as they are (D24).
+- **Scope** (switcher): "Offered on Cable Station from now on." vs "Offered on every Life Fitness Dual Adjustable
+  Pulley, at any gym, from now on."
+
+**Captures:** [`../captures/04-prototype/`](../captures/04-prototype/) — `1-station-A`, `2-picker-A`, `3-search-B`,
+`4-taken-C`, `5-page-station`, `6-page-single`, each light/dark × default/axl, and `7-picker-model-scope`.

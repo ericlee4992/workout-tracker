@@ -129,7 +129,12 @@ struct AddByMachineSheet: View {
     /// D7 branch point: one linked exercise → auto-fill, several → restricted
     /// chooser, none (model-less) → full exercise picker.
     private func select(machine: MachineInstance) {
-        let linked = (try? session.exercisesFor(machine: machine)) ?? []
+        var linked = (try? session.exercisesFor(machine: machine)) ?? []
+        // PROTOTYPE (tester-feedback 04): the links the user added, in memory.
+        if MachineLinkPrototype.isEnabled {
+            linked = MachineLinkPrototype.shared.exercises(
+                on: machine, among: (try? modelContext.fetch(FetchDescriptor<Exercise>())) ?? [])
+        }
         if linked.count == 1 {
             add(exercise: linked[0], machine: machine)
         } else {
@@ -179,6 +184,10 @@ struct MachineExerciseList: View {
 
     var body: some View {
         List {
+            // PROTOTYPE (tester-feedback 04): the station's rows with the user's links (and B's search).
+            if MachineLinkPrototype.isEnabled, choice.linked != nil {
+                MachineLinkPrototypeStationRows(machine: choice.machine, searchText: searchText) { select($0) }
+            } else {
             Section {
                 ForEach(exercises) { exercise in
                     Button {
@@ -199,7 +208,12 @@ struct MachineExerciseList: View {
                 }
             }
             .lookListRows()
+            }
             Section {
+                // PROTOTYPE (tester-feedback 04): option A's row.
+                if MachineLinkPrototype.isEnabled, choice.linked != nil {
+                    MachineLinkPrototypeAddRow(machine: choice.machine) { select($0) }
+                }
                 Button("New Exercise…", systemImage: "plus") {
                     creating = request(named: trimmedSearch)
                 }
@@ -210,12 +224,26 @@ struct MachineExerciseList: View {
             }
         }
         .lookGroupedList()
-        .modifier(FullCatalogSearch(enabled: choice.linked == nil, text: $searchText))
+        .modifier(FullCatalogSearch(
+            enabled: choice.linked == nil
+                || (MachineLinkPrototype.isEnabled && MachineLinkPrototype.shared.option == .search), // PROTOTYPE
+            text: $searchText))
+        .onAppear { // PROTOTYPE (tester-feedback 04): a capture's search text.
+            if MachineLinkPrototype.isEnabled, choice.linked != nil, searchText.isEmpty,
+               MachineLinkPrototype.shared.option == .search {
+                searchText = MachineLinkPrototype.shared.initialSearch
+            }
+        }
         .navigationTitle(choice.linked == nil ? "Pick Exercise" : choice.machine.label)
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $creating) { request in
+        .sheet(item: $creating, onDismiss: {
+            if MachineLinkPrototype.isEnabled { MachineLinkPrototype.shared.creatingAt = nil } // PROTOTYPE
+        }) { request in
             NewExerciseSheet(initialName: request.name, linkTo: request.linkTo) { exercise in
                 select(exercise)
+            }
+            .onAppear { // PROTOTYPE (tester-feedback 04): where New Exercise was opened, for option C.
+                if MachineLinkPrototype.isEnabled { MachineLinkPrototype.shared.creatingAt = choice.machine }
             }
         }
     }
