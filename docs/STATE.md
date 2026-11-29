@@ -1,10 +1,20 @@
 # Current project state
 
-Updated **2026-11-29: [tester-feedback 03, TestFlight feedback script](../work-record/tester-feedback/issues/03-testflight-feedback-script.md) merged (Codex clear, round 2): `server/scripts/testflight-feedback.mjs` reads TestFlight's own feedback. Earlier 2026-11-29: [agent-skills 05, Buzz tooling](../work-record/agent-skills/issues/05-buzz-tooling.md) merged (Codex clear, round 4) — a task can also be driven from Buzz ([tools-buzz](agents/tools-buzz.md)); Paseo stays the default. Earlier 2026-11-21: [0.2.0 (18)](../work-record/release/0.2.0-build-18.md) uploaded 00:28 EST — N16 pick a day on Today; no Gate S (the phone has build 17, the user 2026-11-21); no What's New. Earlier 2026-11-20: N16 merged (D92, Codex clear). Earlier: the prompt audit fixes merged (agent-skills 04); `scripts/sim-ui.sh` (agent-skills 03); [0.2.0 (17)](../work-record/release/0.2.0-build-17.md) (My settings) uploaded 2026-11-18 — Gate S on the phone before it installs build 17.** Earlier: 0.2.0 (13) N12 and (12) N13/N14. The previous STATE (Floodlight delivery, the Oct 10–11 free re-sign, the Oct 3 public-beta handoff) is
+Updated **2026-11-29: [tester-feedback 05, set-complete crash](../work-record/tester-feedback/issues/05-set-complete-crash.md) researched (branch `ericlee4992/set-complete-crash`, not merged): still live on `main` — a card redraws an exercise deleted+saved by Finish or Delete Exercise; fix proposed, waiting for the user's go. Earlier 2026-11-29: [tester-feedback 03, TestFlight feedback script](../work-record/tester-feedback/issues/03-testflight-feedback-script.md) merged (Codex clear, round 2): `server/scripts/testflight-feedback.mjs` reads TestFlight's own feedback. Earlier 2026-11-29: [agent-skills 05, Buzz tooling](../work-record/agent-skills/issues/05-buzz-tooling.md) merged (Codex clear, round 4) — a task can also be driven from Buzz ([tools-buzz](agents/tools-buzz.md)); Paseo stays the default. Earlier 2026-11-21: [0.2.0 (18)](../work-record/release/0.2.0-build-18.md) uploaded 00:28 EST — N16 pick a day on Today; no Gate S (the phone has build 17, the user 2026-11-21); no What's New. Earlier 2026-11-20: N16 merged (D92, Codex clear). Earlier: the prompt audit fixes merged (agent-skills 04); `scripts/sim-ui.sh` (agent-skills 03); [0.2.0 (17)](../work-record/release/0.2.0-build-17.md) (My settings) uploaded 2026-11-18 — Gate S on the phone before it installs build 17.** Earlier: 0.2.0 (13) N12 and (12) N13/N14. The previous STATE (Floodlight delivery, the Oct 10–11 free re-sign, the Oct 3 public-beta handoff) is
 archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-before-testflight.md). Verify Git on resume.
 
 ## RESUME HERE (2026-11-29)
 
+- **NOW — [tester-feedback 05, crash after completing a set (build 10)](../work-record/tester-feedback/issues/05-set-complete-crash.md)**
+  (research; worktree `~/.paseo/worktrees/1qmeipq9/set-complete-crash`, Paseo workspace `wks_dfb3503463a391fa`,
+  branch `ericlee4992/set-complete-crash`, not merged). **Still live on `main`:** after Finish (it deletes untouched
+  exercises) or Delete Exercise, `ExerciseEntryCard` redraws the deleted+saved entry and reads `plannedRepsBySet`
+  (`ExerciseEntryCard.swift:52`). SwiftData traps ("detached from a context without resolving attribute faults").
+  Only exercises with a planned rest are exposed (template with rest times, AI routine, Repeat). `isDeleted` is false
+  again after the save, so the card's guards miss it. Reproduced on the iOS 27.0 simulator with the TestFlight frames;
+  the existing `isLive` pattern (`FoodLog.swift:561`) stops it. **Waiting for the user:** go on the proposed fix
+  (shared `isLive`, card + entries guard, hosted regression tests), and which tap followed the set (Finish or Delete
+  Exercise). No Codex agent yet: it starts with the fix round.
 - **Done 2026-11-29 — [tester-feedback 03, read TestFlight feedback](../work-record/tester-feedback/issues/03-testflight-feedback-script.md)**
   (Codex clear round 2; merged; branch `ericlee4992/testflight-feedback` kept). `cd server && node
   scripts/testflight-feedback.mjs list | show <id> | screenshot <id> | crashlog <id> [--print] | prune` — read-only;

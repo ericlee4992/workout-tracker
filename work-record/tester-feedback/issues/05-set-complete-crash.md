@@ -1,6 +1,6 @@
 # 05 — Crash after completing a set (TestFlight crash report, build 10)
 
-Status: **ready** — investigation first; a fix only after the findings are reported to the user.
+Status: **findings reported 2026-11-29 — waiting for the user's go on the fix** (and their answer on what was tapped).
 Type: research
 Driver: Paseo
 Worktree: `~/.paseo/worktrees/1qmeipq9/set-complete-crash` (Paseo workspace `wks_dfb3503463a391fa`), branch
@@ -41,5 +41,124 @@ Append findings under `## Findings` with evidence (file:line on both commits, th
 result). If the crash is still live, propose the fix (and its regression test) and stop for the user's go; if it was
 already fixed, cite the fixing commit and close this ticket. Add this ticket's row to
 `work-record/tester-feedback/README.md`.
+
+## Findings (2026-11-29, Claude)
+
+**Short answer:** the crash is **still live on `main`**. The cause is not in "complete set" itself. The workout screen
+redraws the card of an exercise that has just been **deleted and saved**, and reads its planned reps. After the save
+SwiftData has already detached that entry, so the read traps. Reproduced on the iOS 27.0 simulator with the same
+frames as the TestFlight report. A guard the app already uses for food entries (`isLive`) stops it.
+
+### What the crash is (the trapping read)
+
+- Build 10 is `main` `e48ca60` (work-record/nutrition/issues/11-combined-release.md, items 7–9). Crashing read:
+  `ExerciseEntryCard.swift:48` at `e48ca60` = `ExerciseEntryCard.swift:52` on `main`, unchanged:
+  `if entry.plannedRestSeconds != nil, !entry.plannedRepsBySet.isEmpty`. The `plannedRestSeconds` read succeeded and
+  was non-nil, so the entry came from a template with a rest time, an AI routine or Repeat
+  (`WorkoutTemplates.swift:177-178`, `:226-227` at `e48ca60`).
+- SwiftData's message (the TestFlight log has no message; the simulator's has it): `SwiftData/BackingData.swift:293:
+  Fatal error: This backing data was detached from a context without resolving attribute faults … -
+  \ExerciseEntry.plannedRepsBySet`.
+- **Why the existing guards miss it:** after `context.delete(entry)` **and `save()`**, the entry reports
+  `isDeleted == false` and `modelContext == nil` (probes p1, p3, p7, p8). The card's guards check only `isDeleted`:
+  `orderedSets`/`loadType` at `e48ca60` `:26`/`:33`, `main` `:30`/`:37`. The title row, the Target line, the
+  equipment row and `selectedPresetID` check nothing.
+- Only the `[Int?]` attribute traps. Scalars and relationships already read are still returned from the detached
+  entry (p1–p9: `exercise?.name`, `snapshotExerciseName` and `plannedRestSeconds` all read fine). An entry **without**
+  a planned rest skips the `plannedRepsBySet` read, and deleting it does not crash (h5). That explains why no test
+  caught it: `TemplateFixture` has no rest times.
+
+### What deletes an entry while its card is on screen (question 1)
+
+"Complete set" does not. At `e48ca60`, `LiveSetRow.toggleCompletion` → `WorkoutSession.toggleCompletion`
+(`WorkoutSession.swift:833-849`) stamps the set, snapshots and upserts memory, then saves. `ActiveWorkoutView`'s
+`completionChanged` (`:168-171`) only updates the rest timer and the new-best band. Ruled out at `e48ca60`:
+- the rest timer and heart-rate rest (`updateRest`, `evaluateHeartRateRest`, `refreshRest`: no deletes);
+- the Live Activity commands (`WorkoutActivityCommands`: +15 s / Skip; Lock Screen **Done** arrived in build 16,
+  live-workout 04);
+- supersets, and preset or equipment splits (`split`, `WorkoutSession.swift:441-510`: inserts, never deletes);
+- rollback (the only `rollback()` is `AIRoutinePersistence`'s own context; no `reset()` anywhere);
+- a second context (only startup recovery and the AI routine save use one, with no live entries).
+
+The only deletes of an `ExerciseEntry` from the main context while the workout screen is up:
+1. **Finish** — `finishInPlace` deletes every entry with no completed set (`e48ca60` `WorkoutSession.swift:157-168`;
+   `main` `:151-170`, `context.delete(entry)` at `:166`). This also covers the template-drift resolution, which
+   finishes through it.
+2. **Delete Exercise** from the card's "…" menu — `deleteEntry` (`e48ca60` `:302-310`; `main` `:304-312`).
+3. Cancel workout (cascade from the workout).
+
+Most likely (inferred, not proven): the user completed a set and then tapped **Finish** (or **Delete Exercise**). The
+workout came from a template or AI routine with rest times, and some exercises were never started. Finish deleted
+those entries and saved, and a card still in the List redrew before the List dropped it.
+
+### Reproduction (question 2) — iOS 27.0 simulator (24A434; the phone was 27.0 24A437), Xcode 27.2, `main` code
+
+Scratch probes, not committed. Copies are in `build/captures/tf05/probes/` (git-ignored), with logs, xcresults and
+crash reports in `build/captures/tf05/`. Each probe ran alone (`-only-testing:…/<probe>()`, `test-without-building`,
+derived data `build/dd-tf05`); marker log `build/captures/tf05/probe.log`.
+
+| Probe | What | Result |
+|---|---|---|
+| p1, p3 | entry deleted (or workout cascade-deleted) + saved, planned reps read before | `isDeleted=false`, context nil; no trap |
+| p2 | deleted, not saved | `isDeleted=true`; no trap |
+| p4, p5 | rollback of an inserted entry / of an edit | no trap |
+| p6 | `[8,8]`, `[8,nil]`, `[nil]`, `[nil,nil,12]`, same context and reopened store | all decode; **array decoding ruled out** |
+| p7 | an untouched planned entry dropped by `finish`, then read | **trap** at `plannedRepsBySet` (exit 65) |
+| p8 | template start → completion → `deleteEntry`, no read in between | **trap**, same message |
+| p9 | planned reps read, a later save, then delete | no trap: only an unread `[Int?]` traps |
+| h1 | the real `ExerciseEntryCard`s in a plain `List` (as `ActiveWorkoutView` lays them out), 8 planned exercises, complete a set, `finish` | **trap** — `ExerciseEntryCard.body` `:52` → `plannedRepsBySet.getter` (`sim-repro-h1-finish.ips`) |
+| h2 | same, Delete Exercise on an on-screen entry | **trap**, same frames (`sim-repro-h2-delete-entry.ips`) |
+| h3 | delete an off-screen (never drawn) entry | no trap |
+| h4 | delete one set of an on-screen entry | no trap |
+| h5 | delete an on-screen entry **without** planned rest | no trap |
+| h1, h2 with a scratch guard | card body draws nothing when `entry.isDeleted \|\| entry.modelContext == nil` | **no trap** (exit 0); guard reverted |
+
+The simulator stacks match the TestFlight one frame for frame: `_assertionFailure` ← SwiftData ×3 ←
+`ExerciseEntry.plannedRepsBySet.getter` (macro line 9) ← `closure #1 in ExerciseEntryCard.body.getter` ← `VStack.init`
+← `ExerciseEntryCard.body.getter`.
+
+**Not reproduced:** the full `ActiveWorkoutView` with a tap on Finish or Delete Exercise, in the app or with
+`scripts/sim-ui.sh` (no fixture has a template with rest times). In the app, Finish also dismisses the cover. h1/h2
+drive the same data calls under the same cards in a List.
+
+### Existing guard pattern (question 3)
+
+- `FoodLog.swift:561` — `private extension PersistentModel { var isLive: Bool { modelContext != nil && !isDeleted } }`,
+  commented "after a save, a deleted model leaves its context". `FoodSaving.swift:148` has the same as a function.
+- `ActiveWorkoutView.swift:730`, `:877` (`main`) guard the workout with `!workout.isDeleted, workout.modelContext != nil`.
+- Workout entries use `isDeleted` alone, which is false again after the save.
+
+### Proposed fix (for the user's go — nothing changed yet)
+
+1. Make `isLive` shared: move `FoodLog.swift`'s private extension into the domain layer (e.g. `Domain/Models.swift`)
+   as an internal `PersistentModel` extension, and use it from FoodLog/FoodSaving too.
+2. `ExerciseEntryCard`: `body` draws nothing (a zero-height clear view) unless `entry.isLive`. Replace the card's
+   `entry.isDeleted` checks (`orderedSets`, `loadType`, `orderedPresets`, `supersetLabel`, `groupWithNext`, `ungroup`, the My settings lookups at `:344`/`:351`)
+   with `isLive`. This covers the Target line, the title, the equipment row and the presets in one place.
+3. `ActiveWorkoutView.entries` filters `isLive` entries, and the `badgeInputs`/`activityState` loops use `isLive`.
+   That way no other read of a dead entry happens in the same pass.
+4. **Regression test** (unit, hosted): h1 and h2 as kept tests — the real `ExerciseEntryCard`s in a `List` for a
+   template workout with rest times; complete a set; then (a) `finish` and (b) `deleteEntry` on an on-screen card.
+   Each must survive a short run of the run loop. Plus a domain test that a deleted-and-saved entry is `!isLive`
+   while `isDeleted` is false. Without the fix the hosted tests trap the test process; that is the red step.
+5. Scope: targeted unit suites (the new tests + `WorkoutSessionTests`-area suites + Food suites touched by the move),
+   then the Workout UI plan's focused classes for Finish/Delete Exercise. Codex review per T6.
+
+Out of this fix, noted for later: `MachinePickerSheet(entry:)`, the My settings sheet and `LiveSetRow` hold models
+the same way (`LiveSetRow` checks `set.isDeleted` only). No crash was found there (h4), but it is the same shape.
+
+### For the user
+
+- **What did you tap right after completing that set (Nov 12, about 02:06)?** Finish, or Delete Exercise on an
+  exercise? Was it a template or AI routine with rest times? If History shows that workout as finished around 02:06,
+  with the untouched exercises missing, it was Finish. If the app offered to resume the workout after the crash, it
+  was Delete Exercise. Either way the same fix covers it.
+- Go / no-go on the fix above.
+
+Verified: probes p1–p10 and h1–h5 on WT-Floodlight (iOS 27.0), each its own process, exit codes as tabled; the
+scratch guard turns h1 and h2 from exit 65 into exit 0. The working tree is clean (probes moved to git-ignored
+`build/captures/tf05/probes/`).
+Not verified: the full workout screen with a real Finish/Delete tap; the user's exact action; a device run.
+Known flaky: none seen.
 
 ## Comments

@@ -12,3 +12,4 @@ What's New and the What to Test note are the user's decisions.
 | 01 | [One machine scan: remove "Read label on device"](issues/01-one-machine-scan.md) | done — Codex clear, merged (privacy page deploy waits for the user) |
 | 02 | [Add a gym from the Train screen](issues/02-add-gym-from-train.md) | done — option C (D89), Codex clear, merged |
 | 03 | [Read TestFlight feedback from the command line](issues/03-testflight-feedback-script.md) | done — Codex clear (round 2), merged |
+| 05 | [Crash after completing a set (build 10)](issues/05-set-complete-crash.md) | findings reported — still live on `main`; fix proposed, waiting for the user's go |
