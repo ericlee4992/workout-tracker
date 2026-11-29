@@ -1,6 +1,6 @@
 # Current project state
 
-Updated **2026-11-29: [tester feedback 04, add an existing exercise to a machine](../work-record/tester-feedback/issues/04-add-existing-exercise-to-machine.md) — the user picked (D93, 2026-11-29): type the name in New Exercise; an exercise added at a cable station is offered on every cable station. Real build next (branch `ericlee4992/machine-link-exercise`, worktree `~/.paseo/worktrees/1qmeipq9/machine-link-exercise`). Earlier 2026-11-29: [agent-skills 05, Buzz tooling](../work-record/agent-skills/issues/05-buzz-tooling.md) merged (Codex clear, round 4) — a task can also be driven from Buzz ([tools-buzz](agents/tools-buzz.md)); Paseo stays the default. Earlier 2026-11-21: [0.2.0 (18)](../work-record/release/0.2.0-build-18.md) uploaded 00:28 EST — N16 pick a day on Today; no Gate S (the phone has build 17, the user 2026-11-21); no What's New. Earlier 2026-11-20: N16 merged (D92, Codex clear). Earlier: the prompt audit fixes merged (agent-skills 04); `scripts/sim-ui.sh` (agent-skills 03); [0.2.0 (17)](../work-record/release/0.2.0-build-17.md) (My settings) uploaded 2026-11-18 — Gate S on the phone before it installs build 17.** Earlier: 0.2.0 (13) N12 and (12) N13/N14. The previous STATE (Floodlight delivery, the Oct 10–11 free re-sign, the Oct 3 public-beta handoff) is
+Updated **2026-11-29: [tester feedback 04, add an existing exercise to a machine](../work-record/tester-feedback/issues/04-add-existing-exercise-to-machine.md) — built (D93: type the name in New Exercise; added at a cable station → every cable station); unit + UI tests green, captures done; **stored-format change `802d4257…` → Gate S**; Codex round 1 next (branch `ericlee4992/machine-link-exercise`, worktree `~/.paseo/worktrees/1qmeipq9/machine-link-exercise`). Earlier 2026-11-29: [agent-skills 05, Buzz tooling](../work-record/agent-skills/issues/05-buzz-tooling.md) merged (Codex clear, round 4) — a task can also be driven from Buzz ([tools-buzz](agents/tools-buzz.md)); Paseo stays the default. Earlier 2026-11-21: [0.2.0 (18)](../work-record/release/0.2.0-build-18.md) uploaded 00:28 EST — N16 pick a day on Today; no Gate S (the phone has build 17, the user 2026-11-21); no What's New. Earlier 2026-11-20: N16 merged (D92, Codex clear). Earlier: the prompt audit fixes merged (agent-skills 04); `scripts/sim-ui.sh` (agent-skills 03); [0.2.0 (17)](../work-record/release/0.2.0-build-17.md) (My settings) uploaded 2026-11-18 — Gate S on the phone before it installs build 17.** Earlier: 0.2.0 (13) N12 and (12) N13/N14. The previous STATE (Floodlight delivery, the Oct 10–11 free re-sign, the Oct 3 public-beta handoff) is
 archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-before-testflight.md). Verify Git on resume.
 
 ## RESUME HERE (2026-11-29)
@@ -8,12 +8,12 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
 - **NOW — [tester feedback 04, add an existing exercise to a machine](../work-record/tester-feedback/issues/04-add-existing-exercise-to-machine.md)**
   (branch `ericlee4992/machine-link-exercise`, worktree `~/.paseo/worktrees/1qmeipq9/machine-link-exercise`, Paseo
   workspace `wks_cb49d01bb0845e35`). Prototype committed (`84a2c845`, throwaway `MachineLinkPrototype.swift`, links in
-  memory); captures in `work-record/tester-feedback/captures/04-prototype/`. **The user's pick (D93):** typing an
-  existing name in New Exercise at a machine offers "Use “…” at <machine>"; added at a cable station → every cable
-  station; elsewhere → that machine; the machine page gets "Add Exercise…". A new stored table for the user's links
-  (**stored-format change → Gate S**); fixture `WorkoutTrackerTests/Fixtures/Build18.store` captured in the shipped
-  format `016aa14c…`. **Next:** the user's answers on new-exercise scope, format approval and the cable-station rule;
-  then tag + remove the prototype, build, captures of the machine page, tests, Codex round 1.
+  memory); captures in `work-record/tester-feedback/captures/04-prototype/`. **Built** (see the ticket's "built" note):
+  `MachineExerciseLink` rows (shared by every cable station, else per machine), "Use “…” at <machine>" in New
+  Exercise, machine page Add Exercise…/remove, export v16. **Stored-format change** `802d4257…` (from `016aa14c…`,
+  builds 17–18; fixture `Fixtures/Build18.store`) → **Gate S before the phone installs it**. Unit + MachineLinkUITests
+  green; captures `work-record/tester-feedback/captures/04/`. **Next:** Codex round 1
+  (`work-record/tester-feedback/codex-review-04-prompt.md`), then the Unit plan and merge.
 - **Done 2026-11-29 — [agent-skills 05, Buzz tooling](../work-record/agent-skills/issues/05-buzz-tooling.md)**
   (Codex clear round 4; merged; branch `ericlee4992/buzz-tooling` kept): [tools-buzz](agents/tools-buzz.md) — a task
   whose ticket says `Driver: Buzz` runs from a Buzz thread (Claude agents implement, Mac-astra reviews; the worktree

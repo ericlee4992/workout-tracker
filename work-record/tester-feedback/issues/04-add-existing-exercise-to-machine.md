@@ -122,3 +122,55 @@ After the prototype, in conversation:
   machine whose model is cable-type and whose own list includes Cable Crossover (144 of the catalog's 163 cable models;
   pulldown/row combos and single-purpose cable machines are not; a custom model counts when typed cable with Cable
   Crossover). Machines with no list of their own (they show the full catalog) get no links and no "Add Exercise…".
+
+### 2026-11-29 — built (Claude), ready for Codex round 1
+
+Prototype removed (kept at tag `design/machine-link-prototype`, `84a2c845`; `rg MachineLinkPrototype` finds nothing).
+
+- **Domain** (`Domain/MachineExerciseLinks.swift`): `MachineExerciseLink` (`exerciseID`, `everyCableStation`,
+  `isRemoved`, `createdAt`, `updatedAt`, `machine`) — explicit scope per row; a machine's own links cascade from
+  `MachineInstance.exerciseLinks`, the shared ones have no machine and an orphaned machine link never widens.
+  Canonical row per scope × exercise (latest `updatedAt`, then `id`); removal marks the row (MachineSettingsNote's
+  rule) so a failed save is undone exactly and a removal beats an older sync duplicate; re-adding revives the row.
+  `CableStation.contains` (cable-type model whose own list has Cable Crossover `5EED0001-…-016`).
+  `MachineInstance.offeredExerciseIDs(stationWide:)` = own list + added (empty when the machine has no list).
+- **Read path:** `WorkoutSession.exercisesFor` (Machines tab and template Machines tab), the machine page (Exercises
+  and its My settings rows), the exercise page's machines (`ExerciseOverview.machineUses`), the gym page's grouping
+  (`MachineBrowseRow`). Unchanged on purpose: the AI routine inventory and AI-plan machine matching (`AIRoutine`,
+  `AIRoutineSheet`, `WorkoutTemplates.resolvedMachine`, `TemplateDetailView`'s AI warning) — no new data reaches an AI
+  prompt; model correction and the scan (model's own list); the machine page's usual-preset rule (own list, so an
+  added exercise does not hide a chosen usual preset).
+- **New Exercise** (`NewExerciseSheet`): `machine:` replaces `linkTo:`; a taken name keeps the error and Add off and,
+  at a machine with a list, shows "Use “<exact name>” at <machine>" (or "Use “…”" when already offered) per exact
+  match (a button each if a rename/sync left two). A new name: `createExercise(offeredAt:)` creates and links in one
+  save; a failed save undoes exactly that (no `rollback()`), and the sheet stays open with an error line.
+- **Machine page:** Exercises lists own then added ("Added by you"), long press / VoiceOver action "Remove from Every
+  Cable Station" or "Remove from <machine>", then "Add Exercise…" → New Exercise at the machine. A failed remove
+  alerts.
+- **Export v16:** `machineExerciseLinks` (every row as stored, removed too) + count; a link's exercise counts as
+  referenced (D28). CSV unchanged. Safety copy copies the store.
+- **Stored format:** `StoreFormatGuardTests.approvedFingerprint` `802d4257…` (from `016aa14c…`, builds 17–18, now
+  `build18Fingerprint`); fixture `Fixtures/Build18.store` (design sample + Gyms + History + Live + My settings, written
+  in `016aa14c…` format before the change) + `MachineExerciseLinksMigrationTests`. **Gate S before the phone installs
+  the build that carries it.**
+- **Docs:** D93, SPEC (machine section + export), README (Gyms and machines), AGENTS.md delete rules.
+- **UI test fixture:** `-uiTestDesignMachineLinks` (the user's own Face Pull and External Rotation).
+
+**Verification scope** (DEVELOPMENT, "New feature" + persistence): the new unit suites, the format guard, the
+neighbouring creation/migration suites, the new UI class with captures; the Unit plan and the Workout plan's machine
+classes before merge.
+
+**Verified**
+- `xcodebuild build` exit 0 (WT-iPhone27).
+- Unit (`build/results/tf04-unit1.xcresult`): MachineExerciseLinksTests, MachineExerciseLinksMigrationTests,
+  StoreFormatGuardTests, MidWorkoutExerciseCreationTests, MachineSettingsMigrationTests — 34 tests, 33 passed, 1 failed
+  = the guard before the new fingerprint was pinned (expected; it printed `802d4257…`, then pinned).
+- UI (`build/results/tf04-ui1.xcresult`, exit 65): MachineLinkUITests 6/7 passed; `testAOneExerciseMachineTakesASecondOnItsOwn`
+  failed at launch ("the live workout opens", cold first launch without the warm-up). Rerun with `AAAWarmUpUITests`
+  first (`build/results/tf04-ui2.xcresult`): 2/2 passed, exit 0.
+- Captures: [`../captures/04/`](../captures/04/) — `tf04-new-exercise-use`, `tf04-page-station`, `tf04-page-remove`,
+  each light/dark × default/axl, and `sheet-*.png`.
+
+**Not verified:** the Unit plan as a whole and the rest of the Workout plan (next, before merge); a real catalog
+version bump on a phone; CloudKit sync of duplicates (unit-tested by inserting rows).
+**Known flaky:** the first UI test of a run without the warm-up can miss the 20 s live-workout wait.
