@@ -233,4 +233,13 @@ Sent:
 Brief `work-record/tester-feedback/codex-review-05-prompt.md`, branch tip `5388b430`; reviewer: Paseo Codex agent
 `1bb959ae-b99d-47ad-b8d8-16a67a749043` in this workspace. Report: `work-record/tester-feedback/codex-review-05.md`.
 
+### Merge (2026-11-29)
+
+`main` had moved on to tester-feedback 04 (`30a58baa`: machine–exercise links, stored-format change `802d4257…`).
+Merged into this branch as `663ea43f`. Only STATE and the tester-feedback list conflicted, and both entries were
+kept. 04 touches none of this fix's files (the card, `ActiveWorkoutView`, FoodLog/FoodSaving), and it declares no
+`isLive`. On the merged code: Unit plan **1370/1370, exit 0** (`build/results/tf05-merged-unit.xcresult`; 04's 1365
+plus `DeletedEntryCardTests` 5). The UI classes were not rerun: the merge changed no workout-screen code, and
+04's own UI runs cover its screens. This fix adds no stored-format change; 04's Gate S applies to the next build.
+
 ## Comments
