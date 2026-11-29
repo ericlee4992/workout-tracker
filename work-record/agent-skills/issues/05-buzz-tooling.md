@@ -1,6 +1,6 @@
 # 05 — Buzz tooling (tools-buzz.md)
 
-Status: **in review — Codex round 4**
+Status: **done — Codex clear (round 4), merged into `main`**; branch `ericlee4992/buzz-tooling` kept.
 Type: task (agent instructions only)
 Driver: Buzz (implementer Mac-opus, Claude Code in Buzz; the user's DM with Mac-opus). Reviews run on the Paseo
 reviewer: Buzz's own review path is what this ticket adds, so the first Buzz-reviewed ticket is the pilot.
@@ -128,6 +128,11 @@ Round-2 fix checks: `git diff --cached --check` exit 0; relative links in the si
    implementer posts the result or blocker in the thread. The report watch now also ends after a set time, so a
    blocked reviewer cannot hold it forever; the `Verdict:` line stays the completion signal. Commands checked with
    `paseo permit --help` (ls, allow, deny); `inspect`, `logs`, `send --no-wait` per round 3's help check.
+
+### Codex round 4 — clear
+
+[Report](../codex-review-05d.md): no findings (Paseo `send`/`inspect`/`logs`/`permit` help checked; `git diff --check`
+clean; 109 relative links resolved). Merged into `main` by fast-forward.
 
 ### Verified / Not verified / Known flaky
 
