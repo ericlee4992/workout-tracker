@@ -11,7 +11,8 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   config `~/.appstoreconnect/stacked.json` (`keyId`, `issuerId`, `appId`) + `~/.appstoreconnect/private_keys/AuthKey_<keyId>.p8`,
   outside the repo (server/README → *Reading TestFlight feedback*). The 15-day download clean-up is shared with
   `feedback.mjs` (`server/scripts/feedback-downloads.mjs`). Live: 3 known items (2 screenshot, 1 crash). No
-  TestFlight downloads kept (no prune date due). Not verified: `feedback.mjs` against production D1 after the refactor.
+  TestFlight downloads kept (no prune date due). GitHub Server 46232098095 and Tests 46232098067 on `main` `e574451a`
+  green. Not verified: `feedback.mjs` against production D1 after the refactor.
   **For the user:** the app's Apple ID was already in the repo before this task (this file, public-beta 01) and in
   the ticket's first commit `52240ebc`; not a secret like the key, so history was not rewritten (the user's call).
   **Cleanup (the user's go):** archive the Paseo workspace `wks_9fd426c595850813` (`~/.paseo/worktrees/1qmeipq9/testflight-feedback`)
