@@ -89,8 +89,10 @@ struct ActiveWorkoutView: View {
     /// session with one continuous set of samples.
     @State private var heartRate: HeartRateMonitor?
 
+    /// Live entries only (tester feedback 05): a delete that has been saved reports `isDeleted == false`, so `isLive`
+    /// is what keeps a removed exercise out of the List and out of every loop that reads it.
     private var entries: [ExerciseEntry] {
-        workout.isDeleted ? [] : WorkoutSession.orderedEntries(of: workout)
+        workout.isLive ? WorkoutSession.orderedEntries(of: workout).filter(\.isLive) : []
     }
 
     @Environment(\.look) private var appLook
@@ -184,9 +186,9 @@ struct ActiveWorkoutView: View {
                     }
                     .onMove(perform: moveEntries)
 
-                    if entries.isEmpty, let gym = workout.isDeleted ? nil : workout.gym,
+                    if entries.isEmpty, let gym = workout.isLive ? workout.gym : nil,
                        let cached = recentAtGym, cached.gymID == gym.id {
-                        let recent = cached.exercises.filter { !$0.isDeleted }
+                        let recent = cached.exercises.filter(\.isLive)
                         if !recent.isEmpty {
                             LiveRecentSection(gymName: gym.name, exercises: recent) { addEntry(for: $0) }
                                 .liveRow(top: 10, bottom: 8)
@@ -212,7 +214,7 @@ struct ActiveWorkoutView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if cardioFocus, let segment = workout.unfinishedCardio {
                     CardioControls(segment: segment, recorder: heartRateCoordinator.cardio)
-                } else if cardioFocus, !workout.isDeleted, !(workout.cardioSegments ?? []).isEmpty {
+                } else if cardioFocus, workout.isLive, !(workout.cardioSegments ?? []).isEmpty {
                     // Soft redesign S3 (Direction A): once the activity has ended, the tray's slot finishes the
                     // workout — the same action as the toolbar's Finish.
                     PrimaryButton("Finish Workout", symbol: "flag.checkered") { finishTapped() }
@@ -249,7 +251,7 @@ struct ActiveWorkoutView: View {
             .environment(\.look, screenLook)
             .environment(\.finishedHistory, finishedHistory)
             .sensoryFeedback(.restDone, trigger: restExpiryCount)
-            .navigationTitle(workout.isDeleted ? "Workout" : workout.historyTitle)
+            .navigationTitle(workout.isLive ? workout.historyTitle : "Workout")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 // The title is the name, and tapping it edits the name. A
@@ -258,11 +260,11 @@ struct ActiveWorkoutView: View {
                 // control on its own.
                 ToolbarItem(placement: .principal) {
                     Button {
-                        renameText = workout.isDeleted ? "" : (workout.name ?? "")
+                        renameText = workout.isLive ? (workout.name ?? "") : ""
                         renamingWorkout = true
                     } label: {
                         HStack(spacing: 6) {
-                            Text(workout.isDeleted ? "Workout" : workout.historyTitle)
+                            Text(workout.isLive ? workout.historyTitle : "Workout")
                                 .font(screenLook.font.navTitle)
                                 .foregroundStyle(screenLook.textPrimary)
                                 .lineLimit(1)
@@ -313,14 +315,14 @@ struct ActiveWorkoutView: View {
                 }
             }
             .alert("Workout Name", isPresented: $renamingWorkout) {
-                TextField(workout.isDeleted ? "Workout" : workout.derivedTitle, text: $renameText)
+                TextField(workout.isLive ? workout.derivedTitle : "Workout", text: $renameText)
                     .accessibilityIdentifier("workoutNameField")
                 Button("Save") {
                     do {
                         // false means the Domain refused: the workout is no
                         // longer running, so the live path must not name it.
                         if try !session.rename(workout, to: renameText),
-                           !workout.isDeleted, workout.finishedAt != nil,
+                           workout.isLive, workout.finishedAt != nil,
                            Workout.normalizedName(renameText) != workout.name {
                             renameRefused = true
                         }
@@ -410,7 +412,7 @@ struct ActiveWorkoutView: View {
             .onDisappear { heartRateCoordinator.releaseSamples(for: workout.id) }
             .onAppear(perform: refreshBadges)
             .onAppear(perform: loadRecentAtGym)
-            .onChange(of: workout.isDeleted ? nil : workout.gym?.id) { _, _ in loadRecentAtGym() }
+            .onChange(of: workout.isLive ? workout.gym?.id : nil) { _, _ in loadRecentAtGym() }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { refreshRest() }
             }
@@ -469,13 +471,13 @@ struct ActiveWorkoutView: View {
     private var header: some View {
         let sets = entries.flatMap { WorkoutSession.orderedSets(of: $0) }
         let completed = sets.filter { $0.completedAt != nil }.count
-        let live = !workout.isDeleted
+        let live = workout.isLive
         // Ticket 17: the ring on the cardio screen IS the workout's time, so the header does not repeat it.
         let ringIsWorkoutTime = live && workout.cardioClockIsWorkoutTime
         return LiveHeaderLine(
             gym: live ? (workout.gym?.name ?? "No gym") : "",
             startedAt: live ? workout.startedAt : .now,
-            elapsedAt: { workout.isDeleted ? 0 : workout.trainingSeconds(at: $0) },
+            elapsedAt: { workout.isLive ? workout.trainingSeconds(at: $0) : 0 },
             done: completed, total: sets.count, showsSets: !cardioFocus,
             showsClock: !(cardioFocus && ringIsWorkoutTime))
     }
@@ -485,7 +487,7 @@ struct ActiveWorkoutView: View {
     private var vitals: some View {
         LiveVitalsStrip(
             monitor: heartRate,
-            recordsHeartRate: !workout.isDeleted && workout.sensorConfiguration.recordsActivity,
+            recordsHeartRate: workout.isLive && workout.sensorConfiguration.recordsActivity,
             volume: WeightMath.convert(volumeKg, from: .kg, to: displayUnit),
             unit: displayUnit,
             editMaxHeartRate: { showMaxHeartRateSheet = true })
@@ -510,7 +512,7 @@ struct ActiveWorkoutView: View {
         let rows = (try? modelContext.fetch(FetchDescriptor<AppPreferences>())) ?? []
         return UnitPrecedence.defaultUnit(
             machineUnit: nil,
-            gymUnit: workout.isDeleted ? nil : workout.gym?.defaultUnit,
+            gymUnit: workout.isLive ? workout.gym?.defaultUnit : nil,
             appPreference: AppPreferences.canonical(of: rows)?.unitPreference)
     }
 
@@ -541,7 +543,7 @@ struct ActiveWorkoutView: View {
     /// The rest slab's next line: "Next · Set 3 · 110 × 8" in the same exercise, else
     /// "Next · <exercise>" (rest comes after the last superset member, D48).
     private var nextLabel: String? {
-        guard !workout.isDeleted, let next = WorkoutSession.nextSet(in: workout), let entry = next.entry else { return nil }
+        guard workout.isLive, let next = WorkoutSession.nextSet(in: workout), let entry = next.entry else { return nil }
         let startingEntryID = workout.restStartedBySetID.flatMap { restStartingSet($0) }?.entry?.id
         guard startingEntryID == entry.id else {
             return screenLook.nextExerciseLabel(entry.exercise?.name ?? entry.snapshotExerciseName)
@@ -566,10 +568,10 @@ struct ActiveWorkoutView: View {
     /// history is not in it: history cannot change while this screen is up (it is edited from
     /// History, and returning here refreshes on appear).
     private var badgeInputs: Int {
-        guard !workout.isDeleted else { return 0 }
+        guard workout.isLive else { return 0 }
         var hasher = Hasher()
         hasher.combine(workout.startedAt)
-        for entry in entries where !entry.isDeleted {
+        for entry in entries where entry.isLive {
             hasher.combine(entry.id)
             hasher.combine(entry.exercise?.id)
             hasher.combine(entry.machine?.id)
@@ -581,7 +583,7 @@ struct ActiveWorkoutView: View {
             hasher.combine(entry.snapshotMachineID)
             hasher.combine(entry.snapshotFreeWeightTag)
             hasher.combine(entry.snapshotPresetID)
-            for set in entry.sets ?? [] where !set.isDeleted {
+            for set in entry.sets ?? [] where set.isLive {
                 hasher.combine(set.id)
                 hasher.combine(set.type)
                 hasher.combine(set.completedAt)
@@ -606,7 +608,7 @@ struct ActiveWorkoutView: View {
 
     /// The band's content for `set`, or nil when it is not (or no longer) a new best in its scope.
     private func freshBest(for set: SetRecord) -> LiveFreshBest? {
-        guard !set.isDeleted, set.completedAt != nil, let entry = set.entry, !entry.isDeleted,
+        guard set.isLive, set.completedAt != nil, let entry = set.entry, entry.isLive,
               let finished = try? finishedHistory.finishedEntries(in: modelContext),
               let outcome = SetBadgeMath.outcomes(for: entry, finishedEntries: finished)[set.id],
               outcome.badge == .newBest, let reps = set.reps else { return nil }
@@ -632,7 +634,7 @@ struct ActiveWorkoutView: View {
 
     /// Reads "Recent at <gym>" for `recentAtGym`.
     private func loadRecentAtGym() {
-        guard !workout.isDeleted, let gym = workout.gym, !gym.isDeleted else { recentAtGym = nil; return }
+        guard workout.isLive, let gym = workout.gym, gym.isLive else { recentAtGym = nil; return }
         recentAtGym = (gym.id, LiveRecentSection.exercises(at: gym, in: modelContext))
     }
 
@@ -640,7 +642,7 @@ struct ActiveWorkoutView: View {
     /// band. Called on appear and when `badgeInputs` changes — not per frame: it reads the
     /// scope's whole history.
     private func refreshBadges() {
-        guard !workout.isDeleted else { badges = [:]; freshBest = nil; return }
+        guard workout.isLive else { badges = [:]; freshBest = nil; return }
         var result: [UUID: SetBadge] = [:]
         // One history read for every entry (P1); a failed read marks nothing, as a failed read per entry did.
         if let finished = try? finishedHistory.finishedEntries(in: modelContext) {
@@ -655,11 +657,11 @@ struct ActiveWorkoutView: View {
     }
 
     private func elapsedSeconds(at date: Date) -> Int {
-        workout.isDeleted ? 0 : Int(date.timeIntervalSince(workout.startedAt))
+        workout.isLive ? Int(date.timeIntervalSince(workout.startedAt)) : 0
     }
 
     private func elapsedMinutes(at date: Date) -> Int {
-        guard !workout.isDeleted else { return 0 }
+        guard workout.isLive else { return 0 }
         return max(0, Int(date.timeIntervalSince(workout.startedAt) / 60))
     }
 
@@ -694,7 +696,7 @@ struct ActiveWorkoutView: View {
         // site is what stops one of them being forgotten — an activity that
         // outlives its workout shows a heart rate for a session nobody is
         // doing, the same defect as an orphaned sensor session.
-        if !workout.isDeleted { workoutActivity.end(workoutID: workout.id) }
+        if workout.isLive { workoutActivity.end(workoutID: workout.id) }
         else { workoutActivity.endAny() }
     }
 
@@ -727,7 +729,7 @@ struct ActiveWorkoutView: View {
     private func pushActivityState() {
         // Ticket 21: once a cancel's deletion is saved, SwiftData reports the workout as not deleted
         // and not finished — only its context is gone. The controller also refuses an ended workout.
-        guard !workout.isDeleted, workout.modelContext != nil, workout.finishedAt == nil else { return }
+        guard workout.isLive, workout.finishedAt == nil else { return }
         workoutActivity.show(
             workoutID: workout.id,
             startedAt: workout.startedAt,
@@ -750,7 +752,7 @@ struct ActiveWorkoutView: View {
         hasher.combine(workout.historyTitle)
         // The next set follows superset grouping (D48), which `badgeInputs` does not read
         // (codex-review-11 #2).
-        for entry in entries where !entry.isDeleted {
+        for entry in entries where entry.isLive {
             hasher.combine(entry.id)
             hasher.combine(entry.supersetGroupID)
         }
@@ -771,7 +773,7 @@ struct ActiveWorkoutView: View {
     /// straight to the session, which owns the renumbering and the superset
     /// repair — translating them here is where an off-by-one would live.
     private func moveEntries(from source: IndexSet, to destination: Int) {
-        guard !workout.isDeleted else { return }
+        guard workout.isLive else { return }
         do {
             try session.moveEntries(
                 of: workout, fromOffsets: source, toOffset: destination)
@@ -855,7 +857,7 @@ struct ActiveWorkoutView: View {
             dismiss()
             return
         }
-        let saved = outcome == .saved && !workout.isDeleted
+        let saved = outcome == .saved && workout.isLive
             && workout.finishedAt != nil
         onFinished(saved ? workout : nil)
     }
@@ -874,7 +876,7 @@ struct ActiveWorkoutView: View {
     /// Codex review 21 #1: the card was ended before a finish or cancel that then failed, so the
     /// workout is still live — let its card come back when the workout is next shown.
     private func reopenActivity() {
-        guard !workout.isDeleted, workout.modelContext != nil, workout.finishedAt == nil else { return }
+        guard workout.isLive, workout.finishedAt == nil else { return }
         workoutActivity.reopen(workoutID: workout.id)
     }
 
@@ -931,7 +933,7 @@ struct ActiveWorkoutView: View {
     /// slab's expiry, a lock-screen command): say how it ended BEFORE `currentState` clears the
     /// facts it is read from (codex-review-11 #4).
     private func refreshRest() {
-        if !workout.isDeleted { heartRateCoordinator.noteRestFacts(for: workout.id) }
+        if workout.isLive { heartRateCoordinator.noteRestFacts(for: workout.id) }
         if let end = workout.restEndsAt, end <= .now {
             lastRestResult = activityState().shownResult(at: .now, isStale: true)
         }

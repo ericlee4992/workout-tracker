@@ -21,7 +21,7 @@ enum FoodSaving {
 
     /// The entry's food is in Saved foods.
     static func isSaved(_ entry: FoodEntry) -> Bool {
-        guard let food = entry.savedFood, isLive(food) else { return false }
+        guard let food = entry.savedFood, food.isLive else { return false }
         return food.isSaved
     }
 
@@ -30,7 +30,7 @@ enum FoodSaving {
     @discardableResult
     static func toggle(_ entry: FoodEntry, name: String, perServing: FoodNutrition, at date: Date = .now,
                        in context: ModelContext) throws -> SavedFood {
-        if let food = entry.savedFood, isLive(food) {
+        if let food = entry.savedFood, food.isLive {
             food.isSaved.toggle()
             food.updatedAt = date
             try context.save()
@@ -144,8 +144,6 @@ enum FoodSaving {
     }
 
     // MARK: Helpers
-
-    private static func isLive(_ model: some PersistentModel) -> Bool { model.modelContext != nil && !model.isDeleted }
 
     /// Carries nothing a photo item cannot: no brand, barcode, other facts, servings per container or other servings.
     private static func representsAnItem(_ food: SavedFood) -> Bool {

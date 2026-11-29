@@ -556,11 +556,6 @@ enum FoodLog {
     }
 }
 
-private extension PersistentModel {
-    /// Still in a context and not deleted (after a save, a deleted model leaves its context).
-    var isLive: Bool { modelContext != nil && !isDeleted }
-}
-
 /// A deleted entry's every field, held for Undo (N5).
 struct DeletedEntry {
     var id: UUID

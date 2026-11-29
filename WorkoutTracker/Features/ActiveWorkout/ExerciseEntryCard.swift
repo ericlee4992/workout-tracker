@@ -27,14 +27,14 @@ struct ExerciseEntryCard: View {
     private var session: WorkoutSession { WorkoutSession(context: modelContext) }
 
     private var orderedSets: [SetRecord] {
-        entry.isDeleted ? [] : WorkoutSession.orderedSets(of: entry)
+        entry.isLive ? WorkoutSession.orderedSets(of: entry) : []
     }
 
     /// D19/D23: the snapshot's load type once the entry is frozen, so the
     /// rules the rows validate and render under cannot change under a
     /// half-logged exercise.
     private var loadType: LoadType {
-        entry.isDeleted ? .weighted : entry.effectiveLoadType
+        entry.isLive ? entry.effectiveLoadType : .weighted
     }
 
     /// Environment-free inputs from the workout screen: the next set to do (whole workout), whether
@@ -46,7 +46,19 @@ struct ExerciseEntryCard: View {
     @Environment(\.look) private var look
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// Tester feedback 05 (TestFlight crash, build 10): Finish, Delete Exercise or Cancel deletes and saves this entry
+    /// while the List still holds its row, and the row can redraw once more before it goes. A saved delete reports
+    /// `isDeleted == false`, and reading `plannedRepsBySet` off the detached entry trapped — so the card checks
+    /// `isLive` and draws nothing for a gone entry.
     var body: some View {
+        if entry.isLive {
+            card
+        } else {
+            Color.clear.frame(height: 0)
+        }
+    }
+
+    private var card: some View {
         VStack(alignment: .leading, spacing: 10) {
             titleRow
             if entry.plannedRestSeconds != nil, !entry.plannedRepsBySet.isEmpty {
@@ -212,7 +224,7 @@ struct ExerciseEntryCard: View {
 
     /// The exercise's presets, in the order the user arranged them.
     private var orderedPresets: [ExercisePreset] {
-        guard !entry.isDeleted, let exercise = entry.exercise else { return [] }
+        guard entry.isLive, let exercise = entry.exercise else { return [] }
         return (exercise.presets ?? []).sorted { ($0.order, $0.name) < ($1.order, $1.name) }
     }
 
@@ -234,7 +246,7 @@ struct ExerciseEntryCard: View {
 
     /// A/B/C position when this entry is in a superset of two or more.
     private var supersetLabel: String? {
-        guard !entry.isDeleted, let workout = entry.workout, !workout.isDeleted
+        guard entry.isLive, let workout = entry.workout, workout.isLive
         else { return nil }
         return Supersets.memberLabel(for: entry, in: workout)
     }
@@ -244,8 +256,8 @@ struct ExerciseEntryCard: View {
     /// a selection mode for the rare three-way would cost more screen than it
     /// earns. A third exercise joins by supersetting the second with it.
     private func groupWithNext() {
-        guard !entry.isDeleted, let workout = entry.workout, !workout.isDeleted else { return }
-        let entries = WorkoutSession.orderedEntries(of: workout).filter { !$0.isDeleted }
+        guard entry.isLive, let workout = entry.workout, workout.isLive else { return }
+        let entries = WorkoutSession.orderedEntries(of: workout).filter(\.isLive)
         guard let index = entries.firstIndex(where: { $0.id == entry.id }),
               index + 1 < entries.count
         else { return }
@@ -263,7 +275,7 @@ struct ExerciseEntryCard: View {
     }
 
     private func ungroup() {
-        guard !entry.isDeleted, let workout = entry.workout, !workout.isDeleted else { return }
+        guard entry.isLive, let workout = entry.workout, workout.isLive else { return }
         Supersets.ungroup(entry, in: workout)
         save()
     }
@@ -341,14 +353,14 @@ struct ExerciseEntryCard: View {
 
     /// The machine the note belongs to: the entry's machine (live, as the equipment row shows it).
     private var mySettingsMachine: MachineInstance? {
-        guard !entry.isDeleted, let machine = entry.machine, !machine.isDeleted else { return nil }
+        guard entry.isLive, let machine = entry.machine, machine.isLive else { return nil }
         return machine
     }
 
     /// Under the machine: the note in full; the first-use chip; or nothing.
     @ViewBuilder
     private var mySettingsRow: some View {
-        if let note = MachineSettings.note(on: mySettingsMachine, exerciseID: entry.isDeleted ? nil : entry.exercise?.id) {
+        if let note = MachineSettings.note(on: mySettingsMachine, exerciseID: entry.isLive ? entry.exercise?.id : nil) {
             MySettingsCardLine(note: note) { showingMySettings = true }
         } else if mySettingsMachine != nil, entry.exercise != nil, mySettingsUsedBefore == false {
             MySettingsAddChip { showingMySettings = true }
