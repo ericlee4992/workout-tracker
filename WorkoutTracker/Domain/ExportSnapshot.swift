@@ -64,7 +64,10 @@ struct ExportSnapshot: Codable, Equatable {
     /// 15 — machine settings 01 (D91): `machineSettings` (the "My settings" notes: machine, exercise, text, when) and
     /// its count. Optional, so a v14 file still decodes. JSON only: a note is current, not history, so the CSV ledger of
     /// sets has no place for it.
-    static let currentSchemaVersion = 15
+    /// 16 — tester feedback 04 (D93): `machineExerciseLinks` (exercises the user added to a machine, or to every cable
+    /// station: exercise, scope, removed, when) and its count. Every row as stored, removed ones too (a removal must
+    /// win over an older duplicate). Optional, so a v15 file still decodes. JSON only.
+    static let currentSchemaVersion = 16
 
     var schemaVersion: Int = ExportSnapshot.currentSchemaVersion
     var exportedAt: String
@@ -95,6 +98,8 @@ struct ExportSnapshot: Codable, Equatable {
     var bodyWeights: [BodyWeightRow]?
     // Machine settings 01 (v15).
     var machineSettings: [MachineSettingsRow]?
+    // Tester feedback 04 (v16).
+    var machineExerciseLinks: [MachineExerciseLinkRow]?
 }
 
 // MARK: - Counts
@@ -120,6 +125,7 @@ extension ExportSnapshot {
         var savedMeals: Int? = nil
         var bodyWeights: Int? = nil
         var machineSettings: Int? = nil
+        var machineExerciseLinks: Int? = nil
     }
 }
 
@@ -189,6 +195,18 @@ extension ExportSnapshot {
         var machineID: UUID?
         var exerciseID: UUID
         var text: String
+        var updatedAt: String
+    }
+
+    /// An exercise the user added to a machine (D93). `everyCableStation`: offered on every cable station, and
+    /// `machineID` is nil; otherwise on `machineID` only. `isRemoved`: the user removed it (kept so the removal wins).
+    struct MachineExerciseLinkRow: Codable, Equatable {
+        var id: UUID
+        var exerciseID: UUID
+        var everyCableStation: Bool
+        var machineID: UUID?
+        var isRemoved: Bool
+        var createdAt: String
         var updatedAt: String
     }
 

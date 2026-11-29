@@ -56,6 +56,9 @@ enum DesignSampleFixture {
     /// Shoulder Press card — never used before, so it offers "Add My Settings". The Incline Press keeps its history
     /// and no note.
     static let mySettingsArgument = "-uiTestDesignMySettings"
+    /// Tester feedback 04 (D93): two exercises of the user's own, "Face Pull" and "External Rotation" (Shoulders,
+    /// Cable) — the tester's cases — on no machine yet, so a test can type one at the Cable Station.
+    static let machineLinksArgument = "-uiTestDesignMachineLinks"
     static var mySettingsIsEnabled: Bool {
         isEnabled && ProcessInfo.processInfo.arguments.contains(mySettingsArgument)
     }
@@ -299,6 +302,13 @@ enum DesignSampleFixture {
             try addMachinesExtras(press, at: gym, machine: machineFor["Seated Chest Press"], now: now, in: context)
         }
         try context.save()
+        if launchVariants && isEnabled && ProcessInfo.processInfo.arguments.contains(machineLinksArgument) {
+            for name in ["Face Pull", "External Rotation"] {
+                context.insert(Exercise(name: name, loadType: .weighted, equipmentTypeTags: [.cable],
+                                        muscleGroup: "Shoulders", isSeeded: false))
+            }
+            try context.save()
+        }
         try GymSelection.remember(gym, in: context)
         let barBest = launchVariants && ProcessInfo.processInfo.arguments.contains(barBestArgument)
             ? exercise("Bench Press") : nil

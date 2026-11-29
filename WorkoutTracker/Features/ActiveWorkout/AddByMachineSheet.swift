@@ -172,10 +172,10 @@ struct MachineExerciseList: View {
         searchText.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// Ticket 19: an exercise invented at a station is linked to that
-    /// station's model, so the movement is offered here next time. A
-    /// model-less machine has nothing to link to — plain creation then.
-    private var model: EquipmentModel? { choice.machine.model }
+    /// Ticket 19, D93: an exercise invented (or an existing one used) at a machine is offered there next time —
+    /// on every cable station when it is one. A machine with no list of its own (the full catalog here) takes no
+    /// link: plain creation then.
+    private var linkMachine: MachineInstance? { choice.linked == nil ? nil : choice.machine }
 
     var body: some View {
         List {
@@ -214,14 +214,14 @@ struct MachineExerciseList: View {
         .navigationTitle(choice.linked == nil ? "Pick Exercise" : choice.machine.label)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $creating) { request in
-            NewExerciseSheet(initialName: request.name, linkTo: request.linkTo) { exercise in
+            NewExerciseSheet(initialName: request.name, machine: request.machine) { exercise in
                 select(exercise)
             }
         }
     }
 
     private func request(named name: String) -> NewExerciseRequest {
-        NewExerciseRequest(name: name, linkTo: model)
+        NewExerciseRequest(name: name, machine: linkMachine)
     }
 
     private func select(_ exercise: Exercise) {

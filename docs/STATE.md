@@ -1,6 +1,6 @@
 # Current project state
 
-Updated **2026-11-29: [tester-feedback 05, set-complete crash](../work-record/tester-feedback/issues/05-set-complete-crash.md) fixed and merged (Codex clear, round 1): the workout card and screen skip an exercise deleted+saved by Finish, Delete Exercise or Cancel (shared `isLive`); ships in the next TestFlight build (the user's call). Earlier 2026-11-29: [tester-feedback 03, TestFlight feedback script](../work-record/tester-feedback/issues/03-testflight-feedback-script.md) merged (Codex clear, round 2): `server/scripts/testflight-feedback.mjs` reads TestFlight's own feedback. Earlier 2026-11-29: [agent-skills 05, Buzz tooling](../work-record/agent-skills/issues/05-buzz-tooling.md) merged (Codex clear, round 4) — a task can also be driven from Buzz ([tools-buzz](agents/tools-buzz.md)); Paseo stays the default. Earlier 2026-11-21: [0.2.0 (18)](../work-record/release/0.2.0-build-18.md) uploaded 00:28 EST — N16 pick a day on Today; no Gate S (the phone has build 17, the user 2026-11-21); no What's New. Earlier 2026-11-20: N16 merged (D92, Codex clear). Earlier: the prompt audit fixes merged (agent-skills 04); `scripts/sim-ui.sh` (agent-skills 03); [0.2.0 (17)](../work-record/release/0.2.0-build-17.md) (My settings) uploaded 2026-11-18 — Gate S on the phone before it installs build 17.** Earlier: 0.2.0 (13) N12 and (12) N13/N14. The previous STATE (Floodlight delivery, the Oct 10–11 free re-sign, the Oct 3 public-beta handoff) is
+Updated **2026-11-29: [tester-feedback 05, set-complete crash](../work-record/tester-feedback/issues/05-set-complete-crash.md) fixed and merged (Codex clear, round 1): the workout card and screen skip an exercise deleted+saved by Finish, Delete Exercise or Cancel (shared `isLive`); ships in the next TestFlight build (the user's call). Earlier 2026-11-29: [tester feedback 04, add an existing exercise to a machine](../work-record/tester-feedback/issues/04-add-existing-exercise-to-machine.md) merged (D93; Codex clear round 1; Unit plan 1365/1365): type an existing name in New Exercise at a machine → "Use “…” at <machine>"; added at a cable station → every cable station. **Stored-format change `802d4257…` → Gate S before the phone installs the next build.** Earlier 2026-11-29: [tester-feedback 03, TestFlight feedback script](../work-record/tester-feedback/issues/03-testflight-feedback-script.md) merged (Codex clear, round 2): `server/scripts/testflight-feedback.mjs` reads TestFlight's own feedback. Earlier 2026-11-29: [agent-skills 05, Buzz tooling](../work-record/agent-skills/issues/05-buzz-tooling.md) merged (Codex clear, round 4) — a task can also be driven from Buzz ([tools-buzz](agents/tools-buzz.md)); Paseo stays the default. Earlier 2026-11-21: [0.2.0 (18)](../work-record/release/0.2.0-build-18.md) uploaded 00:28 EST — N16 pick a day on Today; no Gate S (the phone has build 17, the user 2026-11-21); no What's New. Earlier 2026-11-20: N16 merged (D92, Codex clear). Earlier: the prompt audit fixes merged (agent-skills 04); `scripts/sim-ui.sh` (agent-skills 03); [0.2.0 (17)](../work-record/release/0.2.0-build-17.md) (My settings) uploaded 2026-11-18 — Gate S on the phone before it installs build 17.** Earlier: 0.2.0 (13) N12 and (12) N13/N14. The previous STATE (Floodlight delivery, the Oct 10–11 free re-sign, the Oct 3 public-beta handoff) is
 archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-before-testflight.md). Verify Git on resume.
 
 ## RESUME HERE (2026-11-29)
@@ -11,18 +11,30 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   exercise and read `plannedRepsBySet`; SwiftData trapped. Only exercises with a planned rest (templates with rest
   times, AI routines, Repeat) were exposed; present through build 18. The user doesn't remember the tap. Fix: shared
   `isLive` (`Domain/ModelLiveness.swift`); the card draws nothing for a gone entry; `ActiveWorkoutView` uses `isLive`.
-  `DeletedEntryCardTests` 5/5 (red before); Unit 1350/1350; Workout UI classes 47/47 (Codex). No stored-format change,
-  no Gate S. **Not yet on a phone** — it ships in the next TestFlight build (the user's call). Follow-up candidates
+  `DeletedEntryCardTests` 5/5 (red before); Unit 1350/1350; Workout UI classes 47/47 (Codex). Adds no stored-format change
+  (04's Gate S still applies to the next build). **Not yet on a phone** — it ships in the next TestFlight build (the user's call). Follow-up candidates
   (the user to pick): `LiveSetRow`/`MachinePickerSheet` liveness hardening, a UI fixture with planned rest.
   **Cleanup (the user's go):** archive the Paseo workspace `wks_dfb3503463a391fa`
   (`~/.paseo/worktrees/1qmeipq9/set-complete-crash`) and its Codex agent `1bb959ae-…`.
+- **Done 2026-11-29 — [tester feedback 04, add an existing exercise to a machine](../work-record/tester-feedback/issues/04-add-existing-exercise-to-machine.md)**
+  (D93; Codex clear round 1, [report](../work-record/tester-feedback/codex-review-04.md); merged into `main`; branch
+  `ericlee4992/machine-link-exercise` kept; prototype tag `design/machine-link-prototype`). In New Exercise opened from a
+  machine, a name that already exists gets "Use “Face Pull” at Cable Station" (never a duplicate exercise); the
+  machine page gets Add Exercise… and "Added by you" rows with remove. Added at a cable station (cable model whose own
+  list has Cable Crossover) → every cable station at any gym; elsewhere → that machine. `MachineExerciseLink` rows,
+  export v16. **Stored-format change** `802d4257…` (from `016aa14c…`, builds 17–18; fixture `Fixtures/Build18.store`)
+  → **Gate S before the phone installs the next build**; ships in the next TestFlight build (the user's call).
+  Verified: Unit plan 1365/1365 (`build/results/tf04-unitplan.xcresult`), MachineLinkUITests 7/7 (`tf04-ui1` + `tf04-ui2`); GitHub Tests 46237379756 on `main` `d59cf832` green.
+  **Cleanup (the user's go):** archive the Paseo workspace `wks_cb49d01bb0845e35` (`~/.paseo/worktrees/1qmeipq9/machine-link-exercise`)
+  and its Codex agent `1a10f20e-…`.
 - **Done 2026-11-29 — [tester-feedback 03, read TestFlight feedback](../work-record/tester-feedback/issues/03-testflight-feedback-script.md)**
   (Codex clear round 2; merged; branch `ericlee4992/testflight-feedback` kept). `cd server && node
   scripts/testflight-feedback.mjs list | show <id> | screenshot <id> | crashlog <id> [--print] | prune` — read-only;
   config `~/.appstoreconnect/stacked.json` (`keyId`, `issuerId`, `appId`) + `~/.appstoreconnect/private_keys/AuthKey_<keyId>.p8`,
   outside the repo (server/README → *Reading TestFlight feedback*). The 15-day download clean-up is shared with
   `feedback.mjs` (`server/scripts/feedback-downloads.mjs`). Live: 3 known items (2 screenshot, 1 crash). No
-  TestFlight downloads kept (no prune date due). Not verified: `feedback.mjs` against production D1 after the refactor.
+  TestFlight downloads kept (no prune date due). GitHub Server 46232098095 and Tests 46232098067 on `main` `e574451a`
+  green. Not verified: `feedback.mjs` against production D1 after the refactor.
   **For the user:** the app's Apple ID was already in the repo before this task (this file, public-beta 01) and in
   the ticket's first commit `52240ebc`; not a secret like the key, so history was not rewritten (the user's call).
   **Cleanup (the user's go):** archive the Paseo workspace `wks_9fd426c595850813` (`~/.paseo/worktrees/1qmeipq9/testflight-feedback`)

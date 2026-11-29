@@ -16,6 +16,8 @@ struct GymDetailView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     var gym: Gym
     @Query(sort: \Exercise.name) private var exercises: [Exercise]
+    /// D93: the exercises every cable station offers (a machine's own links come with the machine).
+    @Query(filter: #Predicate<MachineExerciseLink> { $0.everyCableStation }) private var stationLinks: [MachineExerciseLink]
     @Query private var allPreferences: [AppPreferences]
     @Query(filter: #Predicate<Workout> { $0.finishedAt != nil }) private var finished: [Workout]
     @State private var showingAddMachine = false
@@ -269,7 +271,8 @@ struct GymDetailView: View {
     /// The gym's machines, grouped the way this user last asked for. Pure display state (D23).
     private var machineSections: [CatalogSection<MachineBrowseRow>] {
         let exercisesByID = Dictionary(exercises.map { ($0.id, $0) }) { first, _ in first }
-        let rows = gym.activeMachines.map { MachineBrowseRow($0, exercisesByID: exercisesByID) }
+        let stationWide = MachineExerciseLinking.activeIDs(stationLinks)
+        let rows = gym.activeMachines.map { MachineBrowseRow($0, exercisesByID: exercisesByID, stationWide: stationWide) }
         return CatalogBrowsing.machineSections(rows, by: machineGrouping)
     }
 

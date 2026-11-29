@@ -272,7 +272,8 @@ struct WorkoutSession {
     /// (model-less machine, or no link resolves) → the UI falls back to the
     /// full exercise picker.
     func exercisesFor(machine: MachineInstance) throws -> [Exercise] {
-        let ids = machine.supportedExerciseIDs
+        // D93: its own list, then the exercises the user added (this machine's, and every cable station's).
+        let ids = try MachineExerciseLinking(context: context).offeredIDs(on: machine)
         guard !ids.isEmpty else { return [] }
         let fetched = try context.fetch(FetchDescriptor<Exercise>(
             predicate: #Predicate { ids.contains($0.id) }))

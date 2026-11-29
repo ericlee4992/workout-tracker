@@ -2,17 +2,17 @@ import SwiftData
 import SwiftUI
 
 /// What a caller wants a `NewExerciseSheet` opened with — a prefilled name
-/// (the search text that matched nothing) and, optionally, the equipment model
-/// the new exercise should be linked to. `Identifiable` so pickers can present
-/// the sheet with `.sheet(item:)` and re-present it with a different name.
+/// (the search text that matched nothing) and, optionally, the machine the
+/// exercise is for. `Identifiable` so pickers can present the sheet with
+/// `.sheet(item:)` and re-present it with a different name.
 struct NewExerciseRequest: Identifiable {
     let id = UUID()
     /// Prefilled into the name field — the user typed it once already.
     var name: String = ""
-    /// The station the exercise is being invented on (ticket 19): linking it
-    /// makes the movement selectable on that machine next time. nil = plain
-    /// creation (model-less machine, or the plain exercise picker).
-    var linkTo: EquipmentModel?
+    /// The machine the user is at (ticket 19, D93): a new exercise is offered there next time, and a name that
+    /// already exists can be used there instead. nil = plain creation (a machine with no list of its own, the plain
+    /// exercise picker, the Exercises tab).
+    var machine: MachineInstance?
 }
 
 /// User-created exercise creation (ticket 06; Floodlight ticket 08, E03), shared by the Exercises
@@ -21,6 +21,10 @@ struct NewExerciseRequest: Identifiable {
 /// exercises no longer fall into "Uncategorized" unless left unset) and the equipment. Add is the
 /// one filled command; it stays off while the name is blank or already an exercise's (decision 4).
 /// Lands in the user ID space (`isSeeded == false`).
+///
+/// Opened from a machine (D93, tester feedback 04), a name that already exists is not a dead end: under the error line
+/// "Use “Face Pull” at Cable Station" offers that exact exercise on the machine (every cable station, when it is one)
+/// and hands it to `onCreate` — never a second exercise with the same name, which would split its history (D23/D36).
 ///
 /// `onCreate` lets the caller act on the row the moment it exists — a mid-workout picker selects
 /// it for the entry being added; the Exercises tab opens it.
@@ -31,8 +35,8 @@ struct NewExerciseSheet: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query private var exercises: [Exercise]
     var initialName: String
-    /// Model to link the created exercise to (appended to its `exerciseIDs`).
-    var linkTo: EquipmentModel?
+    /// The machine the user is at (D93): a new exercise is offered there; an existing name can be used there.
+    var machine: MachineInstance?
     var onCreate: ((Exercise) -> Void)?
     @State private var name = ""
     @State private var loadType: LoadType = .weighted
@@ -40,10 +44,12 @@ struct NewExerciseSheet: View {
     @State private var tags: Set<EquipmentTag> = []
     @State private var loaded = false
     @State private var addedTick = 0
+    /// A save that failed, said under the name (the sheet stays open so nothing typed is lost).
+    @State private var saveFailure: String?
 
-    init(initialName: String = "", linkTo: EquipmentModel? = nil, onCreate: ((Exercise) -> Void)? = nil) {
+    init(initialName: String = "", machine: MachineInstance? = nil, onCreate: ((Exercise) -> Void)? = nil) {
         self.initialName = initialName
-        self.linkTo = linkTo
+        self.machine = machine
         self.onCreate = onCreate
     }
 
@@ -52,6 +58,22 @@ struct NewExerciseSheet: View {
         ExerciseNames.isTaken(trimmedName, among: exercises.filter { !$0.isDeleted }.map(\.name))
     }
     private var canAdd: Bool { !trimmedName.isEmpty && !taken }
+
+    /// D93: the exact rows the typed name matched (the comparison `isTaken` makes) — normally one; two only if a
+    /// rename or a sync left two exercises with one name, and then each gets its own button rather than a guess.
+    private var matches: [Exercise] {
+        let key = ExerciseNames.comparable(trimmedName)
+        guard !key.isEmpty else { return [] }
+        return exercises.filter { !$0.isDeleted && ExerciseNames.comparable($0.name) == key }
+            .sorted { ($0.name, $0.id.uuidString) < ($1.name, $1.id.uuidString) }
+    }
+
+    /// The machine the existing exercise can be used at: only one with a list of its own (the others already offer
+    /// every exercise, and the plain picker finds it by name).
+    private var useMachine: MachineInstance? {
+        guard let machine, !machine.isDeleted, MachineExerciseLinking.acceptsLinks(machine) else { return nil }
+        return machine
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -99,9 +121,35 @@ struct NewExerciseSheet: View {
                 ExercisesErrorLine(text: "“\(trimmedName)” is already an exercise.")
                     .accessibilityIdentifier("newExerciseTaken")
                     .transition(.opacity)
+                if let useMachine { useButtons(at: useMachine) }
+            }
+            if let saveFailure {
+                ExercisesErrorLine(text: saveFailure)
+                    .accessibilityIdentifier("newExerciseSaveFailed")
             }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: taken)
+    }
+
+    /// D93: use the existing exercise at this machine instead of a dead end.
+    @ViewBuilder
+    private func useButtons(at machine: MachineInstance) -> some View {
+        let matches = matches
+        let offered = Set((try? MachineExerciseLinking(context: modelContext).offeredIDs(on: machine)) ?? [])
+        ForEach(matches) { exercise in
+            let detail = matches.count > 1
+                ? " (" + ([exercise.muscleGroup].compactMap { $0 } + exercise.equipmentTypeTags.map(\.label))
+                    .joined(separator: " · ") + ")"
+                : ""
+            let title = offered.contains(exercise.id)
+                ? "Use “\(exercise.name)”\(detail)"
+                : "Use “\(exercise.name)”\(detail) at \(machine.label)"
+            Button(title, systemImage: "arrow.turn.down.right") { use(exercise, at: machine) }
+                .buttonStyle(.lookSecondary)
+                .accessibilityIdentifier("useExistingExercise")
+                .padding(.top, 6)
+                .transition(.opacity)
+        }
     }
 
     // MARK: Body area and equipment
@@ -169,12 +217,26 @@ struct NewExerciseSheet: View {
                 loadType: loadType,
                 equipmentTypeTags: orderedTags,
                 muscleGroup: muscleGroup,
-                linkedTo: linkTo)
+                offeredAt: machine)
             addedTick += 1
             onCreate?(exercise)
         } catch {
-            assertionFailure("Failed to save new exercise: \(error)")
+            saveFailure = "“\(trimmedName)” couldn’t be saved. Try again."
+            return
         }
+        dismiss()
+    }
+
+    /// D93: offers the existing exercise on the machine (a no-op when it is already there), then hands it on.
+    private func use(_ exercise: Exercise, at machine: MachineInstance) {
+        do {
+            try MachineExerciseLinking(context: modelContext).add(exercise.id, at: machine)
+        } catch {
+            saveFailure = "“\(exercise.name)” couldn’t be added to \(machine.label). Try again."
+            return
+        }
+        addedTick += 1
+        onCreate?(exercise)
         dismiss()
     }
 }

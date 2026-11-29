@@ -40,6 +40,8 @@ taken 2026-11-08 (Today and Log food added with nutrition, 2026-11-11; Today ret
   catalog of 1,877 equipment models from 23 manufacturers, or, signed in, let Scan Machine
   identify it from a photo. **My settings** keeps your own note per machine and exercise — seat 4, pins
   at 2, "hurt my elbow at 4" — on the workout card under the machine, editable there or on the machine's page.
+  A machine can take an exercise its model doesn't list: type the name in New Exercise there ("Use “Face Pull” at
+  Cable Station") or use Add Exercise… on its page. Added at a cable station, every cable station offers it.
 - **Fast logging.** Set rows arrive prefilled from your last session on that machine;
   confirming an untouched row is one tap. Add Exercise picks by name or by the gym's machines (a
   machine fills in its exercise). Weights keep the unit you entered, kg or lb, and
