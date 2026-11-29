@@ -222,9 +222,10 @@ node scripts/feedback.mjs screenshot <id>            # saves it to server/.feedb
 node scripts/feedback.mjs delete <id>                # a tester asked: the row, its R2 screenshot and any download
 ```
 
-Every run first deletes downloaded screenshots 15 days old or more (whether or not the database can be reached) and,
-in production, those whose feedback no longer exists; `--local` downloads go to `server/.feedback-local`. **While any
-download exists, run `node scripts/feedback.mjs prune` at least every 15 days** — so no copy outlives the 30 days the
+Every run first deletes downloaded copies 15 days old or more (whether or not the database can be reached; TestFlight's
+too, below) and, in production, the screenshots whose feedback no longer exists; `--local` downloads go to
+`server/.feedback-local`. **While any download exists, run `node scripts/feedback.mjs prune` (or `testflight-feedback.mjs
+prune`) at least every 15 days** — so no copy outlives the 30 days the
 privacy policy promises (ticket 08); a session that downloads a screenshot records the next prune date in STATE. The server deletes feedback and its screenshot about a year after it was sent
 (the hourly job; a failed screenshot delete is retried).
 
@@ -235,3 +236,41 @@ ticket in `work-record/`, describing the problem in your own words and citing th
 
 Add `--local` to read `wrangler dev`'s local copies. The Cloudflare dashboard (D1 → stacked → `feedback`; R2 →
 stacked-feedback) shows the same. Feedback is tester data: keep it out of the repository, issues and chats.
+
+### Reading TestFlight feedback
+
+Testers can also send feedback from the TestFlight app — a screenshot with a comment, or a crash report. Those stay in
+App Store Connect (TestFlight → Feedback); `scripts/testflight-feedback.mjs` reads them through the App Store Connect
+API (tester-feedback 03), read-only: it only sends GET requests.
+
+```sh
+cd server
+node scripts/testflight-feedback.mjs list [--limit 20]    # both kinds, newest first: ID, time (New York), kind, build, 📎, tester, device · iOS, comment's first line
+node scripts/testflight-feedback.mjs show <id>            # the whole comment and the details TestFlight collected
+node scripts/testflight-feedback.mjs screenshot <id>      # saves its screenshots to server/.feedback/testflight-<id>.<n>.jpg
+node scripts/testflight-feedback.mjs crashlog <id>        # saves the crash log to server/.feedback/testflight-<id>.crash.ips
+node scripts/testflight-feedback.mjs crashlog <id> --print  # or writes it to stdout instead
+node scripts/testflight-feedback.mjs prune                # only the download clean-up
+```
+
+**Setup (once per Mac; never in the repository — it is public):**
+
+- An App Store Connect API team key (Users and Access → Integrations → App Store Connect API), role Developer. Its
+  `.p8` file goes to `~/.appstoreconnect/private_keys/AuthKey_<Key ID>.p8`, mode 600.
+- `~/.appstoreconnect/stacked.json`, mode 600, holds the three IDs as strings:
+  `{"keyId": "<Key ID>", "issuerId": "<Issuer ID>", "appId": "<the app's Apple ID>"}`. The Key ID and Issuer ID are
+  on that same Integrations page; the app's Apple ID is App Store Connect → the app → App Information → Apple ID.
+
+The script fails with a message naming what is missing (exit 2) and never prints the IDs or the token; it only sends
+the token to `api.appstoreconnect.apple.com`.
+
+**Downloads** follow the clean-up above: every run deletes copies 15 days old or more, then the TestFlight copies whose
+submission App Store Connect no longer lists — but only after both lists were read to the end; when they cannot be read,
+the copies are kept for the next run. Screenshot links are pre-signed and expire after about a week (`show` says
+until when); after that, open the feedback in App Store Connect.
+
+**When in doubt, compare with App Store Connect → TestFlight → Feedback.** A developer-forum report (May 2026,
+unconfirmed by Apple) says these API endpoints sometimes stop returning new submissions for a while.
+
+The same rules as in-app feedback apply: it is tester data — keep it out of the repository, issues and chats; work that
+comes out of it becomes a ticket in your own words citing the submission ID, never the tester.

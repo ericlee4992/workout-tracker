@@ -12,18 +12,20 @@
 //   node scripts/feedback.mjs delete <id> [--local]      (a tester's request; asks nothing, so check the ID first)
 //   node scripts/feedback.mjs prune [--local]            (only the download clean-up)
 //
-// Every run first deletes downloaded screenshots 15 days old or more and, in production, those whose feedback no longer
-// exists (deleted on request, with its account, or after the server's one-year retention). The privacy policy promises
-// copies are gone within 30 days (ticket 08): keep downloads in server/.feedback (--local: .feedback-local), never
-// elsewhere, keep this clean-up, and run `prune` at least every 15 days while any download exists (README).
+// Every run first deletes downloaded copies 15 days old or more and, in production, the screenshots whose feedback no
+// longer exists (deleted on request, with its account, or after the server's one-year retention). The privacy policy
+// promises copies are gone within 30 days (ticket 08): keep downloads in server/.feedback (--local: .feedback-local),
+// never elsewhere, keep this clean-up, and run `prune` at least every 15 days while any download exists (README). The
+// clean-up is shared with testflight-feedback.mjs, whose copies live in the same folder (feedback-downloads.mjs).
 //
 // Feedback is tester data: do not paste it into the repository, an issue, or a chat. A status note (ticket 15) is the
 // developer's own words ("fixed in build 7") and lives on the feedback row, so it is deleted with it: no personal details.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
+import { mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { noteProblem, parseArgs } from "./feedback-args.mjs";
+import { isTestflightDownload, pruneExpiredDownloads, removeDownload } from "./feedback-downloads.mjs";
 
 const serverDir = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const parsed = parseArgs(process.argv.slice(2));
@@ -36,8 +38,6 @@ const option = (name, fallback) => {
 const where = parsed.local ? "--local" : "--remote";
 // Separate folders, so a production run never prunes local downloads and a local key never touches a production copy.
 const downloads = path.join(serverDir, where === "--remote" ? ".feedback" : ".feedback-local");
-/** Half the policy's 30 days, inclusive: with `prune` run at least every 15 days, no copy outlives 30 (08e #1). */
-const DOWNLOAD_PRUNE_AGE_MS = 15 * 24 * 60 * 60 * 1000;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const STATUS = { new: "new ", done: "done", wontfix: "won't" };
 
@@ -93,21 +93,12 @@ function who(row) {
 }
 
 /**
- * Downloaded screenshots 15 days old or more — always, even when the database cannot be reached — and then, in production,
- * those whose feedback row is gone. If that query fails, the unexpired files are kept (nothing proves them deleted).
+ * Downloaded copies 15 days old or more — always, even when the database cannot be reached — and then, in production,
+ * the screenshots whose feedback row is gone. If that query fails, the unexpired files are kept (nothing proves them
+ * deleted). TestFlight copies are testflight-feedback.mjs's to check: they are never in D1.
  */
 function pruneDownloads() {
-  let files;
-  try { files = readdirSync(downloads); } catch { return; }
-  const cutoff = Date.now() - DOWNLOAD_PRUNE_AGE_MS;
-  const remove = (name, why) => {
-    rmSync(path.join(downloads, name), { force: true });
-    console.error(`Deleted the downloaded copy ${name} (${why})`);
-  };
-  const kept = [];
-  for (const name of files) {
-    if (statSync(path.join(downloads, name)).mtimeMs <= cutoff) remove(name, "15 days"); else kept.push(name);
-  }
+  const kept = pruneExpiredDownloads(downloads).filter((name) => !isTestflightDownload(name));
   if (kept.length === 0 || where !== "--remote") return;
   let live;
   try {
@@ -117,7 +108,7 @@ function pruneDownloads() {
     console.error("Could not check downloaded copies against the database; kept them for the next run.");
     return;
   }
-  for (const name of kept) if (!live.has(name)) remove(name, "its feedback is gone");
+  for (const name of kept) if (!live.has(name)) removeDownload(downloads, name, "its feedback is gone");
 }
 
 if (["list", "show", "screenshot", "delete", "done", "wontfix", "reopen", "prune"].includes(command)) pruneDownloads();

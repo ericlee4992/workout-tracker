@@ -1,10 +1,19 @@
 # Current project state
 
-Updated **2026-11-29: [agent-skills 05, Buzz tooling](../work-record/agent-skills/issues/05-buzz-tooling.md) merged (Codex clear, round 4) — a task can also be driven from Buzz ([tools-buzz](agents/tools-buzz.md)); Paseo stays the default. Earlier 2026-11-21: [0.2.0 (18)](../work-record/release/0.2.0-build-18.md) uploaded 00:28 EST — N16 pick a day on Today; no Gate S (the phone has build 17, the user 2026-11-21); no What's New. Earlier 2026-11-20: N16 merged (D92, Codex clear). Earlier: the prompt audit fixes merged (agent-skills 04); `scripts/sim-ui.sh` (agent-skills 03); [0.2.0 (17)](../work-record/release/0.2.0-build-17.md) (My settings) uploaded 2026-11-18 — Gate S on the phone before it installs build 17.** Earlier: 0.2.0 (13) N12 and (12) N13/N14. The previous STATE (Floodlight delivery, the Oct 10–11 free re-sign, the Oct 3 public-beta handoff) is
+Updated **2026-11-29: [tester-feedback 03, TestFlight feedback script](../work-record/tester-feedback/issues/03-testflight-feedback-script.md) in Codex review round 1 (worktree `~/.paseo/worktrees/1qmeipq9/testflight-feedback`, branch `ericlee4992/testflight-feedback`). Earlier 2026-11-29: [agent-skills 05, Buzz tooling](../work-record/agent-skills/issues/05-buzz-tooling.md) merged (Codex clear, round 4) — a task can also be driven from Buzz ([tools-buzz](agents/tools-buzz.md)); Paseo stays the default. Earlier 2026-11-21: [0.2.0 (18)](../work-record/release/0.2.0-build-18.md) uploaded 00:28 EST — N16 pick a day on Today; no Gate S (the phone has build 17, the user 2026-11-21); no What's New. Earlier 2026-11-20: N16 merged (D92, Codex clear). Earlier: the prompt audit fixes merged (agent-skills 04); `scripts/sim-ui.sh` (agent-skills 03); [0.2.0 (17)](../work-record/release/0.2.0-build-17.md) (My settings) uploaded 2026-11-18 — Gate S on the phone before it installs build 17.** Earlier: 0.2.0 (13) N12 and (12) N13/N14. The previous STATE (Floodlight delivery, the Oct 10–11 free re-sign, the Oct 3 public-beta handoff) is
 archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-before-testflight.md). Verify Git on resume.
 
 ## RESUME HERE (2026-11-29)
 
+- **NOW — [tester-feedback 03, read TestFlight feedback](../work-record/tester-feedback/issues/03-testflight-feedback-script.md)**
+  (worktree `~/.paseo/worktrees/1qmeipq9/testflight-feedback`, Paseo workspace `wks_9fd426c595850813`, branch
+  `ericlee4992/testflight-feedback`): `server/scripts/testflight-feedback.mjs` (list/show/screenshot/crashlog/prune,
+  read-only, config `~/.appstoreconnect/stacked.json` + the `.p8`; server/README → *Reading TestFlight feedback*) and
+  the clean-up shared with `feedback.mjs` (`feedback-downloads.mjs`). Implemented and run live (3 known items; exit
+  codes in the ticket); node tests 20/20, vitest 341/341. **Next:** Codex review round 1
+  (`work-record/tester-feedback/codex-review-03.md`), then merge. No TestFlight downloads are kept (no prune date due).
+  **For the user:** the app's Apple ID was already in the repo before this task (this file, public-beta 01) and in the
+  ticket's first commit; it is not a secret like the key, but rewriting history is the user's call.
 - **Done 2026-11-29 — [agent-skills 05, Buzz tooling](../work-record/agent-skills/issues/05-buzz-tooling.md)**
   (Codex clear round 4; merged; branch `ericlee4992/buzz-tooling` kept): [tools-buzz](agents/tools-buzz.md) — a task
   whose ticket says `Driver: Buzz` runs from a Buzz thread (Claude agents implement, Mac-astra reviews; the worktree
@@ -12,7 +21,7 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   first: Mac-astra and the implementer as Stacked's default agents, Mac-astra's session scope "One session per
   thread"). **Cleanup (the user's go):** archive the Paseo workspace "Buzz tooling: tools-buzz.md"
   (`wks_587d7deb1c93c6d3`) and its Codex agent `658d8ebd-…`.
-- **NOW (resume here) — [0.2.0 (18)](../work-record/release/0.2.0-build-18.md) uploaded 2026-11-21 00:28 EST** (`main`
+- **Still open — [0.2.0 (18)](../work-record/release/0.2.0-build-18.md) uploaded 2026-11-21 00:28 EST** (`main`
   `a5534e4a`; N16 pick a day on Today, D92; no What's New; the user's What to Test note; no server change; **no
   stored-format change, no Gate S** — the phone has build 17 installed (the user, 2026-11-21); Codex release review
   clear, Unit 1345/1345). **The user's steps:** processing → Developer → install → try picking a day and logging to it
