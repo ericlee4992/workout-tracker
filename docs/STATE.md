@@ -11,7 +11,8 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   exercise and read `plannedRepsBySet`; SwiftData trapped. Only exercises with a planned rest (templates with rest
   times, AI routines, Repeat) were exposed; present through build 18. The user doesn't remember the tap. Fix: shared
   `isLive` (`Domain/ModelLiveness.swift`); the card draws nothing for a gone entry; `ActiveWorkoutView` uses `isLive`.
-  `DeletedEntryCardTests` 5/5 (red before); Unit 1350/1350; Workout UI classes 47/47 (Codex). Adds no stored-format change
+  `DeletedEntryCardTests` 5/5 (red before); Unit 1350/1350, merged with 04 1370/1370; Workout UI classes 47/47 (Codex);
+  GitHub Tests 46240390662 on `main` `33de3f7e` green. Adds no stored-format change
   (04's Gate S still applies to the next build). **Not yet on a phone** — it ships in the next TestFlight build (the user's call). Follow-up candidates
   (the user to pick): `LiveSetRow`/`MachinePickerSheet` liveness hardening, a UI fixture with planned rest.
   **Cleanup (the user's go):** archive the Paseo workspace `wks_dfb3503463a391fa`
