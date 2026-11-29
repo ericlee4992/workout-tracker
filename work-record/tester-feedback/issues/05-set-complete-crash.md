@@ -1,6 +1,6 @@
 # 05 — Crash after completing a set (TestFlight crash report, build 10)
 
-Status: **fix implemented 2026-11-29 (the user's go) — Codex round 1 sent.**
+Status: **done 2026-11-29 — Codex clear (round 1), merged into `main`.**
 Type: research
 Driver: Paseo
 Worktree: `~/.paseo/worktrees/1qmeipq9/set-complete-crash` (Paseo workspace `wks_dfb3503463a391fa`), branch
@@ -184,7 +184,8 @@ Known flaky: none seen.
   `isDeleted` check on the workout, entries, sets, gym and recent exercises is `isLive`. In
   `pushActivityState`/`reopenActivity`, `!isDeleted, modelContext != nil` became `isLive`, with the same meaning.
   Before a save these behave exactly as before (`isLive == !isDeleted` while the model is in its context). They
-  differ only for a model whose delete has been saved, which `isDeleted` called "live".
+  differ only for a model whose delete has been saved, which `isDeleted` called "live" (and for a never-inserted
+  model, which none of these screens holds — Codex round 1, question 4).
 - Not changed (out of scope, as the findings say): `LiveSetRow` (`set.isDeleted`), `MachinePickerSheet(entry:)`, the
   My settings sheet. No crash was found there (h4).
 
@@ -216,7 +217,18 @@ Not verified: a real tap on Finish / Delete Exercise / Cancel for a workout with
 UI fixture has planned rest; the hosted tests drive the same calls under the real cards); a device run.
 Known flaky: the three UI tests above, under 2-worker parallel load only (they pass serially); no follow-up yet.
 
-### Codex round 1 — sent 2026-11-29
+### Codex round 1 — clear (no findings)
+
+[Report](../codex-review-05.md), reviewed `4b14df26..8b355803`. No P0–P3 findings. Codex ran its own build (exit 0), the
+Unit plan 1350/1350 exit 0 (`build/results/tf05-codex-unit.xcresult`) and the five UI classes with 2 workers 47/47
+exit 0 (`build/results/tf05-codex-ui.xcresult`); the author's three parallel flakes did not recur. Its exit files and
+xcresult counts were checked by Claude. Notes it raised, not blockers: `entries` filters after `orderedEntries` sorts
+and `WorkoutSession.nextSet(in:)` reads the workout directly, so `isLive` is not a guard on every workout read; the
+hosted tests use a fixed 1.5 s settle and do not assert that a card rendered; follow-up hardening candidates are
+`LiveSetRow` (`set.isDeleted`), `MachinePickerSheet(entry:)`, a one-exercise Delete Exercise case, and a UI fixture
+with planned rest for a real full-screen tap.
+
+Sent:
 
 Brief `work-record/tester-feedback/codex-review-05-prompt.md`, branch tip `5388b430`; reviewer: Paseo Codex agent
 `1bb959ae-b99d-47ad-b8d8-16a67a749043` in this workspace. Report: `work-record/tester-feedback/codex-review-05.md`.

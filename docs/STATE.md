@@ -1,21 +1,21 @@
 # Current project state
 
-Updated **2026-11-29: [tester-feedback 05, set-complete crash](../work-record/tester-feedback/issues/05-set-complete-crash.md) fixed on branch `ericlee4992/set-complete-crash` (not merged; the user's go): the workout card and screen skip an exercise deleted+saved by Finish, Delete Exercise or Cancel (shared `isLive`); Codex round 1 sent. Earlier 2026-11-29: [tester-feedback 03, TestFlight feedback script](../work-record/tester-feedback/issues/03-testflight-feedback-script.md) merged (Codex clear, round 2): `server/scripts/testflight-feedback.mjs` reads TestFlight's own feedback. Earlier 2026-11-29: [agent-skills 05, Buzz tooling](../work-record/agent-skills/issues/05-buzz-tooling.md) merged (Codex clear, round 4) — a task can also be driven from Buzz ([tools-buzz](agents/tools-buzz.md)); Paseo stays the default. Earlier 2026-11-21: [0.2.0 (18)](../work-record/release/0.2.0-build-18.md) uploaded 00:28 EST — N16 pick a day on Today; no Gate S (the phone has build 17, the user 2026-11-21); no What's New. Earlier 2026-11-20: N16 merged (D92, Codex clear). Earlier: the prompt audit fixes merged (agent-skills 04); `scripts/sim-ui.sh` (agent-skills 03); [0.2.0 (17)](../work-record/release/0.2.0-build-17.md) (My settings) uploaded 2026-11-18 — Gate S on the phone before it installs build 17.** Earlier: 0.2.0 (13) N12 and (12) N13/N14. The previous STATE (Floodlight delivery, the Oct 10–11 free re-sign, the Oct 3 public-beta handoff) is
+Updated **2026-11-29: [tester-feedback 05, set-complete crash](../work-record/tester-feedback/issues/05-set-complete-crash.md) fixed and merged (Codex clear, round 1): the workout card and screen skip an exercise deleted+saved by Finish, Delete Exercise or Cancel (shared `isLive`); ships in the next TestFlight build (the user's call). Earlier 2026-11-29: [tester-feedback 03, TestFlight feedback script](../work-record/tester-feedback/issues/03-testflight-feedback-script.md) merged (Codex clear, round 2): `server/scripts/testflight-feedback.mjs` reads TestFlight's own feedback. Earlier 2026-11-29: [agent-skills 05, Buzz tooling](../work-record/agent-skills/issues/05-buzz-tooling.md) merged (Codex clear, round 4) — a task can also be driven from Buzz ([tools-buzz](agents/tools-buzz.md)); Paseo stays the default. Earlier 2026-11-21: [0.2.0 (18)](../work-record/release/0.2.0-build-18.md) uploaded 00:28 EST — N16 pick a day on Today; no Gate S (the phone has build 17, the user 2026-11-21); no What's New. Earlier 2026-11-20: N16 merged (D92, Codex clear). Earlier: the prompt audit fixes merged (agent-skills 04); `scripts/sim-ui.sh` (agent-skills 03); [0.2.0 (17)](../work-record/release/0.2.0-build-17.md) (My settings) uploaded 2026-11-18 — Gate S on the phone before it installs build 17.** Earlier: 0.2.0 (13) N12 and (12) N13/N14. The previous STATE (Floodlight delivery, the Oct 10–11 free re-sign, the Oct 3 public-beta handoff) is
 archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-before-testflight.md). Verify Git on resume.
 
 ## RESUME HERE (2026-11-29)
 
-- **NOW — [tester-feedback 05, crash after completing a set (build 10)](../work-record/tester-feedback/issues/05-set-complete-crash.md)**
-  (research; worktree `~/.paseo/worktrees/1qmeipq9/set-complete-crash`, Paseo workspace `wks_dfb3503463a391fa`,
-  branch `ericlee4992/set-complete-crash`, not merged). **Still live on `main`** (reproduced in a hosted List of the real cards; the full workout screen with a real tap
-  is not yet verified): after Finish (it deletes untouched exercises), Delete Exercise or Cancel, `ExerciseEntryCard` redraws the deleted+saved entry and reads `plannedRepsBySet`
-  (`ExerciseEntryCard.swift:52`). SwiftData traps ("detached from a context without resolving attribute faults").
-  Only exercises with a planned rest are exposed (template with rest times, AI routine, Repeat). `isDeleted` is false
-  again after the save, so the card's guards miss it. Reproduced on the iOS 27.0 simulator with the TestFlight frames;
-  the existing `isLive` pattern (`FoodLog.swift:561`) stops it. **Fix (the user's go; they don't remember the tap):** commit `d4cf8c5a` — shared
-  `isLive` (`Domain/ModelLiveness.swift`), the card draws nothing for a gone entry, `ActiveWorkoutView` uses `isLive`;
-  `DeletedEntryCardTests` 5/5 (red before), Unit 1350/1350, Workout UI classes 44/47 parallel + the 3 load flakes 3/3
-  serially. **Now:** Codex round 1 (`work-record/tester-feedback/codex-review-05-prompt.md`), agent `1bb959ae-b99d-47ad-b8d8-16a67a749043` (Paseo, this workspace).
+- **Done 2026-11-29 — [tester-feedback 05, crash after completing a set (build 10)](../work-record/tester-feedback/issues/05-set-complete-crash.md)**
+  (Codex clear round 1, no findings; merged into `main`; branch `ericlee4992/set-complete-crash` kept). Cause: after
+  Finish (it deletes untouched exercises), Delete Exercise or Cancel, the List redrew the card of the deleted+saved
+  exercise and read `plannedRepsBySet`; SwiftData trapped. Only exercises with a planned rest (templates with rest
+  times, AI routines, Repeat) were exposed; present through build 18. The user doesn't remember the tap. Fix: shared
+  `isLive` (`Domain/ModelLiveness.swift`); the card draws nothing for a gone entry; `ActiveWorkoutView` uses `isLive`.
+  `DeletedEntryCardTests` 5/5 (red before); Unit 1350/1350; Workout UI classes 47/47 (Codex). No stored-format change,
+  no Gate S. **Not yet on a phone** — it ships in the next TestFlight build (the user's call). Follow-up candidates
+  (the user to pick): `LiveSetRow`/`MachinePickerSheet` liveness hardening, a UI fixture with planned rest.
+  **Cleanup (the user's go):** archive the Paseo workspace `wks_dfb3503463a391fa`
+  (`~/.paseo/worktrees/1qmeipq9/set-complete-crash`) and its Codex agent `1bb959ae-…`.
 - **Done 2026-11-29 — [tester-feedback 03, read TestFlight feedback](../work-record/tester-feedback/issues/03-testflight-feedback-script.md)**
   (Codex clear round 2; merged; branch `ericlee4992/testflight-feedback` kept). `cd server && node
   scripts/testflight-feedback.mjs list | show <id> | screenshot <id> | crashlog <id> [--print] | prune` — read-only;
