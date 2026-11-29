@@ -103,7 +103,7 @@ user's call).
 
 ### Evidence (2026-11-29, branch tip before the Codex brief)
 
-Live runs against App Store Connect, output kept in `/tmp/tf-acc/` (outside the repo; tester details not recorded):
+Live runs against App Store Connect, output kept in `/tmp/tf-acc/` while testing and deleted afterwards (tester details not recorded):
 - `list` → exit 0; 3 submissions (2 screenshot, build 18, 📎; 1 crash, build 10), newest first; footer from
   `meta.paging.total`. `list --limit 2` → exit 0, 2 entries.
 - `show` × 3 → exit 0 each (7 lines; kind line, tester, build/device, details, screenshot/crash hint, comment).
@@ -160,3 +160,7 @@ typecheck exit 0, `git diff --check` exit 0, and its round-1 `.jpeg` reproductio
 341/341; typecheck; no Key ID, Issuer ID or key material in the tree or branch history (author and Codex scans).
 **Not verified:** `feedback.mjs` against production D1 after the clean-up refactor; an expired live screenshot link.
 **Known flaky:** none.
+**Smoke on the final tip (`b8a52060`, after the round-1 fix):** `list` exit 0, 3 entries; `screenshot` exit 0, saved
+`testflight-<id>.1.jpg`; the download deleted afterwards (`server/.feedback/` empty) and all temporary output in
+`/tmp` removed. `scripts/check-secrets.sh --all` clean; Key ID and Issuer ID absent from the tree and
+`origin/main..HEAD`.
