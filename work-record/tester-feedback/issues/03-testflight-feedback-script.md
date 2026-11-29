@@ -1,6 +1,6 @@
 # 03 — Read TestFlight feedback from the command line
 
-Status: **in review** — Claude implements, Codex reviews (T6).
+Status: **done** — Codex clear (round 2), merged into `main`. Claude implemented, Codex reviewed (T6).
 Type: task
 Driver: Paseo
 Worktree: `~/.paseo/worktrees/1qmeipq9/testflight-feedback` (Paseo workspace `wks_9fd426c595850813`), branch
@@ -149,3 +149,14 @@ not rerun) the live evidence.
    path to `jpg`; the parser also accepts `jpeg`. **Regression test:** "every screenshot name made round-trips and is
    deleted once gone, whatever the type and URL" — 8 content types × 7 URLs, each name parsed back and deleted when
    absent from the lists. `npm run test:scripts` **21/21**; `npm test` exit 0 (vitest 341/341 + 21/21); typecheck exit 0.
+
+### Codex round 2 — clear
+
+[Report](../codex-review-03b.md) (brief `codex-review-03b-prompt.md`, diff `53aa85eb..1a0b34e1`). No findings; #1
+resolved. Codex reran `npm run test:scripts` 21/21, `npm test` exit 0 (vitest 10 files 341/341, node 21/21),
+typecheck exit 0, `git diff --check` exit 0, and its round-1 `.jpeg` reproduction (now `….1.jpg`, round-trips).
+
+**Final — Verified:** the four commands and `prune` live (round-1 evidence above); node tests 21/21; server vitest
+341/341; typecheck; no Key ID, Issuer ID or key material in the tree or branch history (author and Codex scans).
+**Not verified:** `feedback.mjs` against production D1 after the clean-up refactor; an expired live screenshot link.
+**Known flaky:** none.
