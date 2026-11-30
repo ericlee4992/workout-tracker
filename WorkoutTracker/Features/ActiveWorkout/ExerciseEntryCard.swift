@@ -52,7 +52,12 @@ struct ExerciseEntryCard: View {
     /// `isLive` and draws nothing for a gone entry.
     var body: some View {
         if entry.isLive {
-            card
+            // PROTOTYPE (live-workout 05): the folded card instead of the card.
+            if FoldCardPrototype.isEnabled, FoldCardPrototype.shared.isFolded(entry) {
+                FoldCardPrototypeFolded(entry: entry, nextSetID: nextSetID, supersetLabel: supersetLabel)
+            } else {
+                card
+            }
         } else {
             Color.clear.frame(height: 0)
         }
@@ -302,8 +307,20 @@ struct ExerciseEntryCard: View {
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier(
                         "entryTitle.\(entry.exercise?.name ?? entry.snapshotExerciseName)")
+                // PROTOTYPE (live-workout 05): "header" — the name row folds; a small chevron says so.
+                if FoldCardPrototype.isEnabled, FoldCardPrototype.shared.control == .header {
+                    Image(systemName: "chevron.up")
+                        .font(.system(.footnote, weight: .bold))
+                        .foregroundStyle(look.textSecondary)
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+            .onTapGesture { // PROTOTYPE (live-workout 05)
+                if FoldCardPrototype.isEnabled, FoldCardPrototype.shared.control == .header {
+                    FoldCardPrototype.shared.toggle(entry, reduceMotion: reduceMotion)
+                }
+            }
             titleActions.padding(.top, ax ? 4 : 0)
         }
     }
@@ -313,7 +330,19 @@ struct ExerciseEntryCard: View {
             CardIconButton(look.previousPerformanceSymbol, accessibilityLabel: "Progress",
                            action: showPerformance)
                 .accessibilityIdentifier("entryChart")
+            // PROTOTYPE (live-workout 05): "chevron" — a third round button.
+            if FoldCardPrototype.isEnabled, FoldCardPrototype.shared.control == .chevron {
+                CardIconButton("chevron.up", accessibilityLabel: "Fold") {
+                    FoldCardPrototype.shared.toggle(entry, reduceMotion: reduceMotion)
+                }
+            }
             Menu {
+                // PROTOTYPE (live-workout 05): "menu" — Fold in the "⋯" menu.
+                if FoldCardPrototype.isEnabled, FoldCardPrototype.shared.control == .menu {
+                    Button("Fold", systemImage: "rectangle.compress.vertical") {
+                        FoldCardPrototype.shared.toggle(entry, reduceMotion: reduceMotion)
+                    }
+                }
                 if entry.exercise != nil {
                     Button("Rest Durations…", systemImage: "timer") {
                         showingRestSettings = true

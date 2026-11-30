@@ -169,6 +169,10 @@ struct ActiveWorkoutView: View {
                     }
 
                     let nextID = WorkoutSession.nextSet(in: workout)?.id
+                    // PROTOTYPE (live-workout 05): Fold all / Unfold all.
+                    if FoldCardPrototype.isEnabled, !entries.isEmpty {
+                        FoldCardPrototypeFoldAllRow(entries: entries).liveRow(top: 0, bottom: 0)
+                    }
                     ForEach(entries) { entry in
                         ExerciseEntryCard(
                             entry: entry,
@@ -177,6 +181,10 @@ struct ActiveWorkoutView: View {
                             completionChanged: { set, completed in
                                 updateRest(for: set, isCompleted: completed)
                                 celebrateIfNewBest(set, completed: completed)
+                                // PROTOTYPE (live-workout 05): auto-fold.
+                                if FoldCardPrototype.isEnabled {
+                                    FoldCardPrototype.shared.completionChanged(set, completed: completed, reduceMotion: reduceMotion)
+                                }
                             },
                             nextSetID: nextID,
                             isResting: restEnd != nil,
@@ -406,6 +414,7 @@ struct ActiveWorkoutView: View {
             } content: {
                 MaxHeartRateSheet()
             }
+            .foldCardPrototypeSwitcher() // PROTOTYPE (live-workout 05)
             .onAppear(perform: refreshRest)
             // Minimised or dismissed: the runtime evaluates D43 itself and tells the Watch, alarm and card
             // (codex-review-04 R3) — a dismissed screen can no longer redraw or push anything.

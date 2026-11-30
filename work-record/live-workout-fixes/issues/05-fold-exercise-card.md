@@ -1,6 +1,6 @@
 # 05 — Fold an exercise card during a workout
 
-Status: **ready** — UI-first; Claude implements, Codex reviews (T6).
+Status: **prototype shown, waiting for the user's pick** — UI-first; Claude implements, Codex reviews (T6).
 Type: task
 Driver: Buzz
 Implementer: Mac-fable (Buzz). Reviewer: Mac-astra (Buzz), one reviewer for every round.
@@ -48,3 +48,33 @@ Record the user's choices as a new D-number.
   `work-record/live-workout-fixes/codex-review-05*.md`). README if the workout screen description changes.
 
 ## Comments
+
+### 2026-11-30 — prototype (UI-first), waiting for the user
+
+Throwaway, in the app, folds in memory only (no stored-format change):
+`WorkoutTracker/Features/ActiveWorkout/FoldCardPrototype.swift` behind
+`-uiTestReset -uiTestDesignSample -uiTestDesignLive -uiTestDesignGyms -foldCardPrototype` (options in the file's
+header; a yellow switcher on the workout screen for a tappable run). Hooks, each marked `PROTOTYPE (live-workout 05)`
+and a no-op without the flag: `ExerciseEntryCard` (folded card, chevron button, name-row tap, "⋯" Fold),
+`ActiveWorkoutView` (Fold all row, auto-fold, switcher), `WorkoutTrackerApp` (sample). Build exit 0 (WT-iPhone27,
+`build/dd-fold`). Sample: Seated Chest Press 3/3 done, Incline Chest Press 1/3 (holds the next set), Machine Shoulder
+Press + Lateral Raise a superset, Triceps Pushdown untouched.
+
+Shown (captures in [`../captures/05-prototype/`](../captures/05-prototype/), light default/AccessibilityL, two dark;
+`sheet-1…3` are the contact sheets):
+- **Folded card** — A name only; B name + "Done · 3 sets" / "1 of 3 sets" / "3 sets", a "Next" tag on the card
+  holding the next set; C = B + the last completed set. The superset letter stays. The whole folded card unfolds.
+- **Fold control** — 1 a chevron button beside the chart and "⋯" (at AccessibilityL three buttons squeeze the name
+  to one word per line); 2 tapping the name row, with a small chevron after the name; 3 "Fold" in the "⋯" menu (no
+  capture: the card looks as today).
+- **Fold all / Unfold all** — a row above the first card. **Auto-fold** (switcher): a card folds when its last set is
+  completed.
+
+Found: with all five folded, the whole Push Day fits one screen at the default size. Plain view state would lose the
+folds on minimise (the cover is dismissed); holding them on the RootView-owned workout runtime keeps them through
+minimise and resume with no stored-format change; across an app relaunch needs a stored field (Gate S).
+
+Recommended to the user: B; control 2 (name row) plus "⋯" Fold; Fold all; auto-fold on the last set; a folded card
+does not unfold by itself (the "Next" tag marks it); remembered for this workout while the app runs (runtime, no
+stored-format change). Not decided: waiting for the user. The real build must remove the prototype (`rg
+FoldCardPrototype` empty) and keep the card's sheets reachable while folded.
