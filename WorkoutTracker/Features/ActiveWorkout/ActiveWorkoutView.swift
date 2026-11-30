@@ -169,10 +169,6 @@ struct ActiveWorkoutView: View {
                     }
 
                     let nextID = WorkoutSession.nextSet(in: workout)?.id
-                    // PROTOTYPE (live-workout 05): Fold all / Unfold all.
-                    if FoldCardPrototype.isEnabled, !entries.isEmpty {
-                        FoldCardPrototypeFoldAllRow(entries: entries).liveRow(top: 0, bottom: 0)
-                    }
                     ForEach(entries) { entry in
                         ExerciseEntryCard(
                             entry: entry,
@@ -181,11 +177,10 @@ struct ActiveWorkoutView: View {
                             completionChanged: { set, completed in
                                 updateRest(for: set, isCompleted: completed)
                                 celebrateIfNewBest(set, completed: completed)
-                                // PROTOTYPE (live-workout 05): auto-fold.
-                                if FoldCardPrototype.isEnabled {
-                                    FoldCardPrototype.shared.completionChanged(set, completed: completed, reduceMotion: reduceMotion)
-                                }
+                                if completed { foldFinishedCards(after: set) }
                             },
+                            isFolded: heartRateCoordinator.cardFolds.isFolded(entry.id, in: workout.id),
+                            setFolded: { setFolded($0, entry) },
                             nextSetID: nextID,
                             isResting: restEnd != nil,
                             badges: badges
@@ -414,7 +409,6 @@ struct ActiveWorkoutView: View {
             } content: {
                 MaxHeartRateSheet()
             }
-            .foldCardPrototypeSwitcher() // PROTOTYPE (live-workout 05)
             .onAppear(perform: refreshRest)
             // Minimised or dismissed: the runtime evaluates D43 itself and tells the Watch, alarm and card
             // (codex-review-04 R3) — a dismissed screen can no longer redraw or push anything.
@@ -675,6 +669,31 @@ struct ActiveWorkoutView: View {
     }
 
     // MARK: Actions
+
+    // MARK: Folding a card (live-workout 05, D94)
+
+    /// The chevron on the card, or a tap on a folded card. VoiceOver hears the new state.
+    private func setFolded(_ folded: Bool, _ entry: ExerciseEntry) {
+        guard workout.isLive, entry.isLive else { return }
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
+            heartRateCoordinator.cardFolds.setFolded(folded, entryID: entry.id, in: workout.id)
+        }
+        announceFold(entry, folded: folded)
+    }
+
+    /// Auto-fold: a set was logged in one exercise, so the other finished cards fold.
+    private func foldFinishedCards(after set: SetRecord) {
+        var folded: [ExerciseEntry] = []
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
+            folded = heartRateCoordinator.cardFolds.noteCompleted(set)
+        }
+        for entry in folded where entry.isLive { announceFold(entry, folded: true) }
+    }
+
+    private func announceFold(_ entry: ExerciseEntry, folded: Bool) {
+        let name = entry.exercise?.name ?? entry.snapshotExerciseName
+        AccessibilityNotification.Announcement("\(name) \(folded ? "folded" : "unfolded")").post()
+    }
 
     private func minimize() {
         // Deliberately nothing here: the workout is still running, so its

@@ -16,6 +16,10 @@ struct ExerciseEntryCard: View {
     var showMachinePicker: () -> Void
     var showPerformance: () -> Void
     var completionChanged: (SetRecord, Bool) -> Void
+    /// Live-workout 05 (D94): folded, the card is its name and a one-line summary. The fold is the workout screen's
+    /// (kept on the workout's runtime), so the card only reports the tap.
+    var isFolded: Bool = false
+    var setFolded: (Bool) -> Void = { _ in }
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showingRestSettings = false
     @State private var showingBarPicker = false
@@ -52,11 +56,38 @@ struct ExerciseEntryCard: View {
     /// `isLive` and draws nothing for a gone entry.
     var body: some View {
         if entry.isLive {
-            // PROTOTYPE (live-workout 05): the folded card instead of the card.
-            if FoldCardPrototype.isEnabled, FoldCardPrototype.shared.isFolded(entry) {
-                FoldCardPrototypeFolded(entry: entry, nextSetID: nextSetID, supersetLabel: supersetLabel)
-            } else {
-                card
+            // The sheets hang off both forms: a finished card that folds itself (a set logged elsewhere from the
+            // Lock Screen) must not drop a sheet that is open.
+            Group {
+                if isFolded { foldedCard } else { card }
+            }
+            .task(id: mySettingsKey) { checkMySettingsHistory() }
+            .sheet(isPresented: $showingMySettings) {
+                if let machine = mySettingsMachine, let exercise = entry.exercise {
+                    MySettingsSheet(
+                        machineLabel: machine.label, exerciseName: exercise.name,
+                        initialNote: MachineSettings.note(on: machine, exerciseID: exercise.id) ?? ""
+                    ) { text in
+                        try MachineSettings(context: modelContext).save(text, on: machine, exerciseID: exercise.id)
+                    }
+                    .presentationDetents([.medium, .large])
+                    .floodlightSheet(from: look)
+                }
+            }
+            .sheet(isPresented: $showingRestSettings) {
+                Group {
+                    if let exercise = entry.exercise {
+                        ExerciseRestSettingsSheet(exercise: exercise)
+                    }
+                }
+                .floodlightSheet(from: look)
+            }
+            .sheet(isPresented: $showingBarPicker) {
+                BarPickerSheet(
+                    barWeight: currentBar,
+                    initialUnit: currentBar?.unit ?? draftUnit,
+                    onSelect: chooseBar)
+                .floodlightSheet(from: look)
             }
         } else {
             Color.clear.frame(height: 0)
@@ -112,34 +143,62 @@ struct ExerciseEntryCard: View {
         .padding(.top, 12)
         .padding(.bottom, 14)
         .lookSurface(.panel)
-        .task(id: mySettingsKey) { checkMySettingsHistory() }
-        .sheet(isPresented: $showingMySettings) {
-            if let machine = mySettingsMachine, let exercise = entry.exercise {
-                MySettingsSheet(
-                    machineLabel: machine.label, exerciseName: exercise.name,
-                    initialNote: MachineSettings.note(on: machine, exerciseID: exercise.id) ?? ""
-                ) { text in
-                    try MachineSettings(context: modelContext).save(text, on: machine, exerciseID: exercise.id)
+    }
+
+    // MARK: Folded (live-workout 05, D94)
+
+    private var entryName: String { entry.exercise?.name ?? entry.snapshotExerciseName }
+
+    /// The folded card: the name (wraps), the superset letter, "Done · 3 sets" / "1 of 3 sets" / "3 sets" with a
+    /// "Next" tag when the workout's next set is in here, and a chevron. The whole card unfolds; it is one VoiceOver
+    /// element (the name, then "Folded, …"). Dragging to reorder works as on an open card.
+    private var foldedCard: some View {
+        let summary = FoldedCardSummary(entry: entry, nextSetID: nextSetID)
+        return Button { setFolded(false) } label: {
+            HStack(alignment: dynamicTypeSize.isAccessibilitySize ? .top : .center, spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        if let member = supersetLabel { TemplateSupersetTag(letter: member) }
+                        Text(entryName)
+                            .font(look.font.cardTitle)
+                            .foregroundStyle(summary.isDone ? look.textSecondary : look.textPrimary)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        if summary.isDone {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(.subheadline, weight: .semibold))
+                                .foregroundStyle(look.done)
+                        } else if summary.holdsNext {
+                            Text("Next")
+                                .font(.system(.caption, weight: .bold))
+                                .foregroundStyle(look.onDone)
+                                .padding(.horizontal, 7).padding(.vertical, 2)
+                                .background { Capsule().fill(look.done) }
+                        }
+                        Text(summary.text)
+                            .font(look.font.subhead)
+                            .foregroundStyle(look.textSecondary)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                .presentationDetents([.medium, .large])
-                .floodlightSheet(from: look)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                CardIconFace(symbol: "chevron.down")
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
         }
-        .sheet(isPresented: $showingRestSettings) {
-            Group {
-                if let exercise = entry.exercise {
-                    ExerciseRestSettingsSheet(exercise: exercise)
-                }
-            }
-            .floodlightSheet(from: look)
-        }
-        .sheet(isPresented: $showingBarPicker) {
-            BarPickerSheet(
-                barWeight: currentBar,
-                initialUnit: currentBar?.unit ?? draftUnit,
-                onSelect: chooseBar)
-            .floodlightSheet(from: look)
-        }
+        .buttonStyle(.plain)
+        .lookSurface(.panel)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(supersetLabel.map { "\(entryName), superset position \($0)" } ?? entryName)
+        .accessibilityValue(summary.spoken)
+        .accessibilityHint("Unfolds the exercise")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("entryFolded.\(entryName)")
     }
 
     /// D39: the bar this entry's plates go on. Offered wherever the entry is
@@ -292,9 +351,28 @@ struct ExerciseEntryCard: View {
 
     /// The name (wraps, never truncates) with the superset letter, and the previous-performance
     /// and "…" buttons. No muscle icon beside the name (ticket 11 — the user: "They don't match").
+    ///
+    /// Live-workout 05: with the fold chevron there are three buttons, and at accessibility sizes they left the name
+    /// a column one word wide — so there the buttons take their own row under the name.
+    @ViewBuilder
     private var titleRow: some View {
-        let ax = dynamicTypeSize.isAccessibilitySize
-        return HStack(alignment: ax ? .top : .center, spacing: 10) {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) {
+                titleName
+                HStack {
+                    Spacer(minLength: 0)
+                    titleActions
+                }
+            }
+        } else {
+            HStack(alignment: .center, spacing: 10) {
+                titleName
+                titleActions
+            }
+        }
+    }
+
+    private var titleName: some View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 if let member = supersetLabel {
                     TemplateSupersetTag(letter: member)
@@ -307,22 +385,8 @@ struct ExerciseEntryCard: View {
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier(
                         "entryTitle.\(entry.exercise?.name ?? entry.snapshotExerciseName)")
-                // PROTOTYPE (live-workout 05): "header" — the name row folds; a small chevron says so.
-                if FoldCardPrototype.isEnabled, FoldCardPrototype.shared.control == .header {
-                    Image(systemName: "chevron.up")
-                        .font(.system(.footnote, weight: .bold))
-                        .foregroundStyle(look.textSecondary)
-                }
             }
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .contentShape(Rectangle())
-            .onTapGesture { // PROTOTYPE (live-workout 05)
-                if FoldCardPrototype.isEnabled, FoldCardPrototype.shared.control == .header {
-                    FoldCardPrototype.shared.toggle(entry, reduceMotion: reduceMotion)
-                }
-            }
-            titleActions.padding(.top, ax ? 4 : 0)
-        }
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var titleActions: some View {
@@ -330,19 +394,10 @@ struct ExerciseEntryCard: View {
             CardIconButton(look.previousPerformanceSymbol, accessibilityLabel: "Progress",
                            action: showPerformance)
                 .accessibilityIdentifier("entryChart")
-            // PROTOTYPE (live-workout 05): "chevron" — a third round button.
-            if FoldCardPrototype.isEnabled, FoldCardPrototype.shared.control == .chevron {
-                CardIconButton("chevron.up", accessibilityLabel: "Fold") {
-                    FoldCardPrototype.shared.toggle(entry, reduceMotion: reduceMotion)
-                }
-            }
+            CardIconButton("chevron.up", accessibilityLabel: "Fold") { setFolded(true) }
+                .accessibilityHint("Shows only the name and the sets done")
+                .accessibilityIdentifier("entryFold")
             Menu {
-                // PROTOTYPE (live-workout 05): "menu" — Fold in the "⋯" menu.
-                if FoldCardPrototype.isEnabled, FoldCardPrototype.shared.control == .menu {
-                    Button("Fold", systemImage: "rectangle.compress.vertical") {
-                        FoldCardPrototype.shared.toggle(entry, reduceMotion: reduceMotion)
-                    }
-                }
                 if entry.exercise != nil {
                     Button("Rest Durations…", systemImage: "timer") {
                         showingRestSettings = true

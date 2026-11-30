@@ -314,6 +314,22 @@ struct WorkoutActivityContentTests {
         #expect(weightOnly.weight == "55" && weightOnly.setID == nil && !weightOnly.isLoggable)
     }
 
+    /// Live-workout 05 (D94): Done on the Lock Screen folds the other finished cards, as the set row's check does —
+    /// never the card the set is in.
+    @Test func doneFoldsTheFinishedCardTheUserMovedOnFrom() throws {
+        let rig = try rig()
+        rig.context.delete(rig.pressSets[3])
+        try rig.context.save()
+        let c = commands(rig)
+        #expect(c.commands.performLogSet(try shown(rig)))
+        #expect(rig.pressSets[2].completedAt != nil)
+        #expect(!c.commands.coordinator.cardFolds.isFolded(rig.press.id, in: rig.workout.id),
+                "its own last set: the card stays open")
+        #expect(c.commands.performLogSet(try shown(rig)), "the row's set, next on the card")
+        #expect(c.commands.coordinator.cardFolds.isFolded(rig.press.id, in: rig.workout.id), "moved on: it folds")
+        #expect(!c.commands.coordinator.cardFolds.isFolded(rig.row.id, in: rig.workout.id))
+    }
+
     @Test func doneLogsTheShownSetAndStartsItsRestAlarmAndCard() throws {
         let rig = try rig()
         let c = commands(rig)

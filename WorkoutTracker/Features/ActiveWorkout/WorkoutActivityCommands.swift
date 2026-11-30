@@ -169,6 +169,8 @@ final class WorkoutActivityCommands {
             }
             // From here the set IS logged.
             self.coordinator.lastRestResult = nil
+            // D94: the other finished cards fold, here as under the set row's check.
+            self.coordinator.cardFolds.noteCompleted(set)
             var restTimer = rest
             restTimer.persist = self.save
             do {

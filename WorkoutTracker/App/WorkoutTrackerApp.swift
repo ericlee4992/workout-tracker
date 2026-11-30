@@ -93,11 +93,6 @@ struct WorkoutTrackerApp: App {
             }
             catch { assertionFailure("Design sample fixture failed: \(error)") }
         }
-        // PROTOTYPE (live-workout 05): the fold sample, on the design sample's live workout.
-        if FoldCardPrototype.isEnabled {
-            do { try FoldCardPrototype.shared.seed(in: modelContainer.mainContext) }
-            catch { assertionFailure("Fold card prototype failed: \(error)") }
-        }
         // P1's heavy store: months of history and a long live workout (see PerfFixture).
         if PerfFixture.isEnabled {
             do { try PerfFixture.seed(in: modelContainer.mainContext) }

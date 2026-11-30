@@ -1,6 +1,6 @@
 # 05 — Fold an exercise card during a workout
 
-Status: **prototype shown, waiting for the user's pick** — UI-first; Claude implements, Codex reviews (T6).
+Status: **built, in Codex review (round 1)** — UI-first; Claude implements, Codex reviews (T6).
 Type: task
 Driver: Buzz
 Implementer: Mac-fable (Buzz). Reviewer: Mac-astra (Buzz), one reviewer for every round.
@@ -78,3 +78,58 @@ Recommended to the user: B; control 2 (name row) plus "⋯" Fold; Fold all; auto
 does not unfold by itself (the "Next" tag marks it); remembered for this workout while the app runs (runtime, no
 stored-format change). Not decided: waiting for the user. The real build must remove the prototype (`rg
 FoldCardPrototype` empty) and keep the card's sheets reachable while folded.
+
+### 2026-11-30 — the user's pick
+
+In the task's thread: folded card **B** (name + sets done, "Next" tag); **chevron button**; Fold all **no**;
+auto-fold **yes**; a folded card that becomes next **stays folded**; remembered **b** (this workout while the app
+runs, through minimise; not stored). Recorded as **D94**.
+
+**Auto-fold changed after the first build.** Built as "fold when the card's last set is done", the Workout plan
+failed 9 tests (CoreLoop, FloodlightLive, Barbell, ExercisePreset): an exercise added mid-workout has one set, so
+logging it folded the card at once and hid Add Set and the row just logged. Asked the user: A — fold a finished card
+when a set is logged in another exercise; B — auto-fold only planned exercises; C — as picked. The user: **A**.
+
+### 2026-11-30 — built
+
+Prototype removed (kept at tag `design/fold-card-prototype`, `a77d462e`; `rg FoldCardPrototype WorkoutTracker` finds
+nothing).
+
+- `Domain/CardFolds.swift` — `CardFolds` (the folded entry IDs of one workout; `noteCompleted(_:)` is the auto-fold:
+  every *other* finished card folds, the card logged in never does, a card reopened by hand stays open until a set
+  is logged in it again) and `FoldedCardSummary` ("Done · 3 sets" / "1 of 3 sets" / "3 sets" / "No sets", `holdsNext`,
+  VoiceOver's value).
+- `WorkoutHeartRateCoordinator.cardFolds` — on the workout's runtime (survives minimise), cleared in `releaseAlarm`
+  with the workout; never stored. **No stored-format change** (no model, schema or export field).
+- `ExerciseEntryCard` — `isFolded` / `setFolded`; the folded card (one VoiceOver button: the name and superset
+  position, value "Folded, …", hint); the "Fold" chevron beside the chart and "⋯"; at accessibility sizes the three
+  buttons take their own row under the name; the card's sheets and the My settings task moved to a container both
+  forms share.
+- `ActiveWorkoutView` — passes the fold, animates it (not under Reduce Motion), announces "<name> folded/unfolded".
+- `WorkoutActivityCommands.performLogSet` — the Lock Screen's Done runs the same auto-fold.
+- Tests: `CardFoldsTests` (11), `WorkoutActivityContentTests.doneFoldsTheFinishedCardTheUserMovedOnFrom`,
+  `FoldCardUITests` (9: fold/unfold and minimise, logging after unfolding and the auto-fold, a typed value kept
+  through a fold, supersets and delete around a folded card, reorder by dragging a folded card, four captures); the
+  class is in the Workout plan (`scripts/test-plans.py`).
+- Docs: D94, SPEC (Folding a card), README (the sentence and `docs/readme/live-workout.png`, retaken).
+- Captures: [`../captures/05/`](../captures/05/) — open, folded with "Next", folded done; light/dark ×
+  default/AccessibilityL; `sheet-light.jpg`, `sheet-dark.jpg`.
+
+Found on the way: a first version of the rule never refolded a card that was reopened and then logged in again (a
+unit test and the UI test caught it; fixed, `aCardTheUserReopenedStaysOpenUntilItIsFinishedAgain`). A typed value in
+edit when the chevron folds the card is kept without any change to `LiveSetRow` (removing the row ends editing): the
+UI test is a guard only.
+
+```
+Verified: Unit plan — 1382/1382, exit 0, build/results/lw05-unitplan.xcresult
+Verified: Workout plan, 2 workers — 100/104, exit 65, build/results/lw05-workout.xcresult; the 4 failures
+  (FloodlightLiveUITests/testTheKeyboardUnitSwitchFollowsTheFocusedWeight, MachineLinkUITests/testCaptureDarkAccessibility,
+  MachineLinkUITests/testCaptureLightAccessibility, FloodlightFinishUITests/testCaptureReceiptDarkAccessibility) rerun
+  serially — 4/4, exit 0, build/results/lw05-workout-rerun.xcresult
+Verified: FoldCardUITests (after adding the reorder test; app source unchanged since the plan runs) — 9/9, exit 0,
+  build/results/lw05-fold-ui.xcresult
+Not verified: VoiceOver by ear and the Lock Screen's Done on a phone (unit-tested only); the fold's animation and
+  Reduce Motion by eye; a workout with many exercises on a phone. The reviewer's session scope in Buzz could not be
+  read by the implementer (asked the user in the thread).
+Known flaky: the four Workout-plan tests above failed only with 2 parallel workers (load); none is a fold test.
+```

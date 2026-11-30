@@ -28,6 +28,7 @@
         "LivePrefillUITests",
         "LiveRecentUITests",
         "MySettingsUITests",
+        "FoldCardUITests",
         "MachineLinkUITests"
       ],
       "target": {
