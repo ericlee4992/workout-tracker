@@ -192,6 +192,37 @@ struct CardFoldsTests {
         #expect(folded.map(\.id) == [rig.press.id], "finished now, and never reopened as a finished card")
     }
 
+    /// codex-review-05c: a card the auto-fold already dealt with keeps no exemption once the user reopens it while it
+    /// is unfinished. `reopenedFinishedFirst`: the reviewer's first sequence (reopened finished, a draft added, folded
+    /// and reopened by hand); otherwise the draft arrives while the card is still folded (the bar picker adds one),
+    /// so its first reopen is already unfinished.
+    @Test(arguments: [true, false])
+    func anEarlierAutoFoldDoesNotExemptACardReopenedWhileUnfinished(reopenedFinishedFirst: Bool) throws {
+        let rig = try rig()
+        var folds = CardFolds()
+        rig.pressSets[1].completedAt = .now
+        let rowSets = [try #require(WorkoutSession.orderedSets(of: rig.row).first),
+                       SetRecord(order: 1, reps: 10, weightValue: 40, entry: rig.row)]
+        rig.context.insert(rowSets[1])
+        rowSets[0].completedAt = .now
+        try rig.context.save()
+        let first = folds.noteCompleted(rowSets[0])
+        #expect(first.map(\.id) == [rig.press.id], "auto-folded")
+
+        if reopenedFinishedFirst { folds.setFolded(false, entry: rig.press, in: rig.workout.id) }
+        let draft = SetRecord(order: 2, reps: 8, weightValue: 50, entry: rig.press)
+        rig.context.insert(draft)
+        try rig.context.save()
+        if reopenedFinishedFirst { folds.setFolded(true, entry: rig.press, in: rig.workout.id) }
+        folds.setFolded(false, entry: rig.press, in: rig.workout.id) // reopened with the draft open
+
+        try WorkoutSession(context: rig.context).deleteSet(draft)
+        rowSets[1].completedAt = .now
+        try rig.context.save()
+        let after = folds.noteCompleted(rowSets[1])
+        #expect(after.map(\.id) == [rig.press.id], "finished again and not reopened as a finished card: it folds")
+    }
+
     // MARK: Edited drafts (codex-review-05 #1)
 
     @Test func anEditedDraftIsRememberedForItsWorkoutOnly() {

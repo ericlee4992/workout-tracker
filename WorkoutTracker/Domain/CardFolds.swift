@@ -44,8 +44,9 @@ struct CardFolds: Equatable {
             foldedEntryIDs.remove(entryID)
             // A FINISHED card reopened by hand: the auto-fold leaves it open until a set is logged in it again.
             // Reopening an unfinished card promises nothing (codex-review-05b #2): once it is finished and the user
-            // logs elsewhere, it folds like any other.
-            if isFinished { settledEntryIDs.insert(entryID) }
+            // logs elsewhere, it folds like any other — and it also loses a protection it still had from an earlier
+            // auto-fold (codex-review-05c).
+            if isFinished { settledEntryIDs.insert(entryID) } else { settledEntryIDs.remove(entryID) }
         }
     }
 

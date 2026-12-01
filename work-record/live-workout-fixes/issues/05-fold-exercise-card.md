@@ -1,6 +1,6 @@
 # 05 — Fold an exercise card during a workout
 
-Status: **built, in Codex review (round 3)** — UI-first; Claude implements, Codex reviews (T6).
+Status: **built, in Codex review (round 4)** — UI-first; Claude implements, Codex reviews (T6).
 Type: task
 Driver: Buzz
 Implementer: Mac-fable (Buzz). Reviewer: Mac-astra (Buzz), one reviewer for every round.
@@ -214,4 +214,25 @@ Verified: the cleared-fields UI test red without the fix and green with it — b
 Not verified: as round 1's block (VoiceOver by ear, the Lock Screen's Done on a phone, the animation by eye). The
   whole Workout plan was not rerun for this round (last whole run: round 1's fixes, 103/106).
 Known flaky: as above; testAddSetCarriesForwardTheLastCompletedSet under 2 workers.
+```
+
+### Codex round 3 — not clear (1 × P3)
+
+[Report](../codex-review-05c.md), on `fd959773`. Its own runs: build exit 0; the three unit suites 54/54; the five UI
+classes 42/42 with 2 workers. Round 2's fixes confirmed (the reviewer repeated its read-only SwiftData probe).
+
+1. **P3 — an earlier auto-fold kept a later unfinished reopen exempt** (the auto-fold's own mark stayed when the
+   user reopened the card unfinished). Fix: an unfinished manual reopen removes the card from the protected set
+   (`CardFolds.setFolded`, the reviewer's one-line change). Test:
+   `CardFoldsTests.anEarlierAutoFoldDoesNotExemptACardReopenedWhileUnfinished` (both of the reviewer's sequences).
+   The red run is the reviewer's (its temporary regression, 17/18 on `fd959773`, 18/18 with the change); mine ran
+   only with the fix.
+
+```
+Verified: Unit plan — 1389/1389, exit 0, build/results/lw05d-unitplan.xcresult (one attempt before it ended "The test
+  runner hung before establishing connection"; passed after the app was terminated and the simulator prepared again)
+Not verified: UI tests were not rerun for this round (a Domain-only fix: `CardFolds.swift` and its unit test; no UI
+  or UI-test code changed since round 3's 42/42). Otherwise as round 1's block.
+Known flaky: as above; the unit runner's launch hang on WT-iPhone27 (three times today, each cleared by preparing
+  the simulator again).
 ```
