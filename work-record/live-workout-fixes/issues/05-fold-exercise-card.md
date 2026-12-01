@@ -1,6 +1,6 @@
 # 05 — Fold an exercise card during a workout
 
-Status: **built, in Codex review (round 4)** — UI-first; Claude implements, Codex reviews (T6).
+Status: **built, Codex review clear (round 4); not merged — waiting for the user on the reviewer's session scope** — UI-first; Claude implements, Codex reviews (T6).
 Type: task
 Driver: Buzz
 Implementer: Mac-fable (Buzz). Reviewer: Mac-astra (Buzz), one reviewer for every round.
@@ -236,3 +236,14 @@ Not verified: UI tests were not rerun for this round (a Domain-only fix: `CardFo
 Known flaky: as above; the unit runner's launch hang on WT-iPhone27 (three times today, each cleared by preparing
   the simulator again).
 ```
+
+### Codex round 4 — clear
+
+[Report](../codex-review-05d.md), on `2edccb4b`: no open findings. Its own runs: build exit 0; the three unit suites
+55/55; it inspected the author's Unit plan (1389/1389). UI tests were not rerun in round 4 (a Domain-only fix); its
+last UI run is round 3's 42/42 on `fd959773`.
+
+**Before the merge:** tools-buzz asks that the reviewer's Buzz session scope be "One session per thread" before the
+first round. The implementer could not read that setting (not in the agent's profile or Buzz's readable settings)
+and asked the user when round 1 was sent; no answer yet. All four rounds ran with Mac-astra in the task's thread.
+The merge waits for the user's answer (or a Paseo-reviewer round if the scope is not per thread).
