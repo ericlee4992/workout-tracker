@@ -488,10 +488,16 @@ struct LiveSetRow: View {
     /// change only when it happened AND was saved (codex-review-05 #3): the toggle stamps the set before its save,
     /// so after a failed save the stamp was still there, the caller was told "completed", and the rest and the
     /// auto-fold ran for a set that was never logged. A failure is rolled back whole, as the Lock Screen's Done
-    /// does it.
+    /// does it — and like it, edits already pending in the context are saved FIRST (codex-review-05b #1): they are
+    /// the user's, and a rollback after a failed field save would have taken them too. If that first save fails,
+    /// nothing is rolled back: they stay pending for a retry.
     static func toggleCompletion(of set: SetRecord, weightText: String, repsText: String,
                                  session: WorkoutSession) -> CompletionOutcome {
         let wasCompleted = set.completedAt != nil
+        if session.context.hasChanges {
+            do { try session.persist(session.context) }
+            catch { return .failed(error) }
+        }
         do {
             try session.commitPerSide(weightText, for: set)
             try session.commitReps(repsText, for: set)

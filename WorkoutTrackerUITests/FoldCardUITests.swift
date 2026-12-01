@@ -169,9 +169,8 @@ final class FoldCardUITests: XCTestCase {
     }
 
     /// codex-review-05 #1: fields the user cleared stay cleared through a fold. The incline press has history and no
-    /// completed set, so a rebuilt row that forgot the edit could prefill 55 × 10 again. A guard: on the simulator
-    /// the fields stayed cleared even before the runtime remembered edited drafts (the rule itself is unit-tested,
-    /// `CardFoldsTests.aClearedDraftIsNotPrefilledAgainOnceItIsKnownEdited`).
+    /// completed set, so a rebuilt row that forgot the edit prefills 55 × 10 again (red with the runtime's memory
+    /// switched off, once the fold is followed by minimise and resume).
     func testClearedFieldsStayClearedThroughAFold() {
         launch()
         // Fold the chest press first: the incline press's rows come up clear of the rest slab and are the first rows.
@@ -193,6 +192,14 @@ final class FoldCardUITests: XCTestCase {
         firstFold.tap() // the incline press: the first open card
         let folded = any("entryFolded.Incline Chest Press")
         XCTAssertTrue(folded.waitForExistence(timeout: 5))
+        // An immediate unfold is not enough (codex-review-05b #3: SwiftUI kept the row's own dirty flag): minimise
+        // and resume while folded rebuilds the row with none, so only the runtime's memory protects the clear.
+        app.buttons["minimizeWorkout"].tap()
+        let resume = app.buttons["resumeWorkout"].firstMatch
+        XCTAssertTrue(resume.waitForExistence(timeout: 5))
+        resume.tap()
+        XCTAssertTrue(app.buttons["finishWorkout"].waitForExistence(timeout: 5))
+        XCTAssertTrue(folded.waitForExistence(timeout: 5), "still folded")
         folded.tap()
         XCTAssertTrue(any("entryTitle.Incline Chest Press").waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 1.5) // the rebuilt row's prefill task runs as it appears

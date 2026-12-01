@@ -676,7 +676,7 @@ struct ActiveWorkoutView: View {
     private func setFolded(_ folded: Bool, _ entry: ExerciseEntry) {
         guard workout.isLive, entry.isLive else { return }
         withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
-            heartRateCoordinator.cardFolds.setFolded(folded, entryID: entry.id, in: workout.id)
+            heartRateCoordinator.cardFolds.setFolded(folded, entry: entry, in: workout.id)
         }
         announceFold(entry, folded: folded)
     }

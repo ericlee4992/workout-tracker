@@ -1,6 +1,6 @@
 # 05 — Fold an exercise card during a workout
 
-Status: **built, in Codex review (round 2)** — UI-first; Claude implements, Codex reviews (T6).
+Status: **built, in Codex review (round 3)** — UI-first; Claude implements, Codex reviews (T6).
 Type: task
 Driver: Buzz
 Implementer: Mac-fable (Buzz). Reviewer: Mac-astra (Buzz), one reviewer for every round.
@@ -179,4 +179,39 @@ Not verified: as round 1's block (VoiceOver by ear, the Lock Screen's Done on a 
 Known flaky (parallel load only, none in fold code): testCaptureReceiptDarkAccessibility,
   testCardioOnlyPauseStopsTheWorkoutClock, testTheKeyboardUnitSwitchFollowsTheFocusedWeight, the two MachineLink
   AccessibilityL captures.
+```
+
+### Codex round 2 — not clear (2 × P2, 1 × P3)
+
+[Report](../codex-review-05b.md), on `14c6c268`. Its own runs: build exit 0; the three unit suites 52/52; the five UI
+classes 42/42 with 2 workers. Round 1's findings are confirmed fixed.
+
+1. **P2 — a failed first field save could discard another pending edit** (one catch rolled back everything in the
+   shared context). Fix: `LiveSetRow.toggleCompletion(of:…)` saves edits already pending before it touches the row
+   (through `session.persist`); if that save fails it returns `.failed` with no rollback, so they stay pending.
+   After that boundary a rollback takes only the check's own changes. Test:
+   `CardFoldsTests.aCheckDoesNotDiscardAnEditThatWasPendingBeforeIt` (the edit survives the failure and is saved by
+   the retry).
+2. **P2 — reopening an unfinished card exempted it from auto-fold once finished.** Fix: `CardFolds.setFolded(_:entryID:in:isFinished:)`
+   protects a reopened card only if it is finished at that moment (`setFolded(_:entry:in:)` reads it off the entry).
+   Test: `aCardReopenedWhileUnfinishedFoldsOnceItIsFinishedAndTheUserMovesOn`.
+3. **P3 — the cleared-fields UI test did not lose the row's state.** The reviewer found why round 1's fix-off run
+   passed: on an immediate unfold the row kept its own dirty flag; fold, minimise, resume, unfold resets it, and
+   without the fix the set refilled to 55 lb × 10. The test now minimises and resumes while folded. Red with the
+   runtime's memory switched off (`build/results/lw05c-clear-red.xcresult`: "55" is equal to "55"), green with it
+   (`lw05c-clear.xcresult`). This replaces round 1's "not reproduced" note.
+
+```
+Verified: Unit plan — 1388/1388, exit 0, build/results/lw05c-unitplan.xcresult (two earlier attempts ended "The test
+  runner hung before establishing connection": the simulator had been shut down after the parallel UI run; passed
+  once it was booted again)
+Verified: FoldCardUITests, CoreLoopUITests, FloodlightLiveUITests, LivePrefillUITests, BarbellUITests, 2 workers —
+  41/42, exit 65, build/results/lw05c-ui.xcresult; the failure
+  (CoreLoopUITests/testAddSetCarriesForwardTheLastCompletedSet, "Train → Gyms" not reached) — 1/1 serially, exit 0,
+  build/results/lw05c-ui-rerun.xcresult
+Verified: the cleared-fields UI test red without the fix and green with it — build/results/lw05c-clear-red.xcresult
+  (0/1, exit 65), build/results/lw05c-clear.xcresult (1/1, exit 0)
+Not verified: as round 1's block (VoiceOver by ear, the Lock Screen's Done on a phone, the animation by eye). The
+  whole Workout plan was not rerun for this round (last whole run: round 1's fixes, 103/106).
+Known flaky: as above; testAddSetCarriesForwardTheLastCompletedSet under 2 workers.
 ```

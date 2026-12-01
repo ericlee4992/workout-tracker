@@ -34,16 +34,26 @@ struct CardFolds: Equatable {
         self.workoutID == workoutID && foldedEntryIDs.contains(entryID)
     }
 
-    /// The user's own fold or unfold (the chevron, a tap on the folded card).
-    mutating func setFolded(_ folded: Bool, entryID: UUID, in workoutID: UUID) {
+    /// The user's own fold or unfold (the chevron, a tap on the folded card). `isFinished`: every set of the card is
+    /// done right now.
+    mutating func setFolded(_ folded: Bool, entryID: UUID, in workoutID: UUID, isFinished: Bool) {
         adopt(workoutID)
         if folded {
             foldedEntryIDs.insert(entryID)
         } else {
             foldedEntryIDs.remove(entryID)
-            // Reopened by hand: the auto-fold leaves it open until a set is logged in it again.
-            settledEntryIDs.insert(entryID)
+            // A FINISHED card reopened by hand: the auto-fold leaves it open until a set is logged in it again.
+            // Reopening an unfinished card promises nothing (codex-review-05b #2): once it is finished and the user
+            // logs elsewhere, it folds like any other.
+            if isFinished { settledEntryIDs.insert(entryID) }
         }
+    }
+
+    /// As above, reading the card's state off the entry.
+    mutating func setFolded(_ folded: Bool, entry: ExerciseEntry, in workoutID: UUID) {
+        let sets = entry.isLive ? WorkoutSession.orderedSets(of: entry) : []
+        setFolded(folded, entryID: entry.id, in: workoutID,
+                  isFinished: Self.isFinished(setsCompleted: sets.map { $0.completedAt != nil }))
     }
 
     /// The workout ended (finished or cancelled): its folds go with it. Another workout's folds are left alone.

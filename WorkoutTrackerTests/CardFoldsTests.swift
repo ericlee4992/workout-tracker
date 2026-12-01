@@ -47,15 +47,15 @@ struct CardFoldsTests {
         var folds = CardFolds()
         let workout = UUID(), other = UUID(), entry = UUID(), second = UUID()
         #expect(!folds.isFolded(entry, in: workout))
-        folds.setFolded(true, entryID: entry, in: workout)
-        folds.setFolded(true, entryID: second, in: workout)
+        folds.setFolded(true, entryID: entry, in: workout, isFinished: false)
+        folds.setFolded(true, entryID: second, in: workout, isFinished: false)
         #expect(folds.isFolded(entry, in: workout) && folds.isFolded(second, in: workout))
         #expect(!folds.isFolded(entry, in: other), "not another workout's")
-        folds.setFolded(false, entryID: entry, in: workout)
+        folds.setFolded(false, entryID: entry, in: workout, isFinished: false)
         #expect(!folds.isFolded(entry, in: workout) && folds.isFolded(second, in: workout), "only that card unfolds")
 
         // Another workout starts folding: the first workout's folds do not carry over.
-        folds.setFolded(true, entryID: entry, in: other)
+        folds.setFolded(true, entryID: entry, in: other, isFinished: false)
         #expect(folds.isFolded(entry, in: other))
         #expect(!folds.isFolded(second, in: workout) && !folds.isFolded(second, in: other))
     }
@@ -63,7 +63,7 @@ struct CardFoldsTests {
     @Test func endingAWorkoutForgetsItsFoldsButNotAnotherWorkouts() {
         var folds = CardFolds()
         let workout = UUID(), other = UUID(), entry = UUID()
-        folds.setFolded(true, entryID: entry, in: workout)
+        folds.setFolded(true, entryID: entry, in: workout, isFinished: false)
         folds.end(other)
         #expect(folds.isFolded(entry, in: workout), "another workout ending changes nothing")
         folds.end(workout)
@@ -123,7 +123,7 @@ struct CardFoldsTests {
         let first = folds.noteCompleted(rowSet)
         #expect(first.map(\.id) == [rig.press.id])
 
-        folds.setFolded(false, entryID: rig.press.id, in: rig.workout.id)
+        folds.setFolded(false, entry: rig.press, in: rig.workout.id)
         rowSecond.completedAt = .now
         try rig.context.save()
         let afterReopen = folds.noteCompleted(rowSecond)
@@ -158,7 +158,7 @@ struct CardFoldsTests {
         try rig.context.save()
         let first = folds.noteCompleted(rowSets[0])
         #expect(first.map(\.id) == [rig.press.id])
-        folds.setFolded(false, entryID: rig.press.id, in: rig.workout.id)
+        folds.setFolded(false, entry: rig.press, in: rig.workout.id)
 
         let draft = SetRecord(order: 2, reps: 8, weightValue: 50, entry: rig.press)
         rig.context.insert(draft)
@@ -175,6 +175,21 @@ struct CardFoldsTests {
         let after = folds.noteCompleted(rowSets[2])
         #expect(after.isEmpty, "nothing more was logged in the reopened card")
         #expect(!folds.isFolded(rig.press.id, in: rig.workout.id))
+    }
+
+    /// codex-review-05b #2: reopening a card that still has an open set grants no protection. Once its last draft is
+    /// deleted it is finished, and a set logged elsewhere folds it.
+    @Test func aCardReopenedWhileUnfinishedFoldsOnceItIsFinishedAndTheUserMovesOn() throws {
+        let rig = try rig()
+        var folds = CardFolds()
+        folds.setFolded(true, entry: rig.press, in: rig.workout.id)
+        folds.setFolded(false, entry: rig.press, in: rig.workout.id) // the warm-up done, set 1 still a draft
+        try WorkoutSession(context: rig.context).deleteSet(rig.pressSets[1])
+        let rowSet = try #require(WorkoutSession.orderedSets(of: rig.row).first)
+        rowSet.completedAt = .now
+        try rig.context.save()
+        let folded = folds.noteCompleted(rowSet)
+        #expect(folded.map(\.id) == [rig.press.id], "finished now, and never reopened as a finished card")
     }
 
     // MARK: Edited drafts (codex-review-05 #1)
@@ -208,6 +223,27 @@ struct CardFoldsTests {
 
     // MARK: A failed save (codex-review-05 #3)
 
+    /// codex-review-05b #1: an edit pending in the context before the check is the user's. If saving it fails, the
+    /// check fails without a rollback, and the edit is still there to be saved on a retry.
+    @Test func aCheckDoesNotDiscardAnEditThatWasPendingBeforeIt() throws {
+        struct SaveFailed: Error {}
+        let rig = try rig()
+        rig.workout.notes = "pending edit"
+        #expect(rig.context.hasChanges)
+        var failing = WorkoutSession(context: rig.context)
+        failing.persist = { _ in throw SaveFailed() }
+        let draft = rig.pressSets[1]
+        let outcome = LiveSetRow.toggleCompletion(of: draft, weightText: "45", repsText: "8", session: failing)
+        guard case .failed = outcome else { Issue.record("expected a failure, got \(outcome)"); return }
+        #expect(rig.workout.notes == "pending edit" && rig.context.hasChanges, "not rolled back")
+        #expect(draft.completedAt == nil)
+
+        let retry = LiveSetRow.toggleCompletion(of: draft, weightText: "45", repsText: "8",
+                                                session: WorkoutSession(context: rig.context))
+        guard case .changed(true) = retry else { Issue.record("expected a completion, got \(retry)"); return }
+        #expect(rig.workout.notes == "pending edit" && !rig.context.hasChanges, "saved with the retry")
+    }
+
     @Test func aCheckWhoseSaveFailsReportsNoCompletionAndLeavesTheSetOpen() throws {
         struct SaveFailed: Error {}
         let rig = try rig()
@@ -235,7 +271,7 @@ struct CardFoldsTests {
         var folds = CardFolds()
         rig.pressSets[1].completedAt = .now
         try rig.context.save()
-        folds.setFolded(true, entryID: rig.press.id, in: rig.workout.id)
+        folds.setFolded(true, entry: rig.press, in: rig.workout.id)
         let rowSet = try #require(WorkoutSession.orderedSets(of: rig.row).first)
         rowSet.completedAt = .now
         try rig.context.save()
