@@ -12,8 +12,9 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   `9c49d134` (the same app code). **Not added to any group** (the user: Developer only for now). **Gate S before the
   phone installs 20** — the phone has build 17 and builds 19–20 have the stored format `802d4257…`: keep 20 out of
   Developer (or Automatic Updates off) until the backup is done. **The user's steps:** processing → Gate S → Developer
-  → install → try it → Friends later. **Cleanup (the user's go):** archive the Paseo workspaces `wks_c1d69ba2447659c0`
-  (`~/.paseo/worktrees/1qmeipq9/release-0-2-0-20`) and `wks_10625ef00070d565` (fold-exercise-card); branches kept.
+  → install → try it → Friends later. Paseo workspaces `wks_c1d69ba2447659c0` (release-0-2-0-20) and `wks_10625ef00070d565`
+  (fold-exercise-card) archived 2026-11-30 on the user's go; branches kept (their local `build/` results went with
+  the worktrees).
 - **Done 2026-11-30 — [live-workout 05, fold an exercise card](../work-record/live-workout-fixes/issues/05-fold-exercise-card.md)**
   (Driver: Buzz; implementer Mac-fable, reviewer Mac-astra; branch `ericlee4992/fold-exercise-card`, worktree
   `~/.paseo/worktrees/1qmeipq9/fold-exercise-card`, Paseo workspace `wks_10625ef00070d565`). Built:
@@ -28,8 +29,7 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   3 (Mac-astra 42/42). Round 4 (`…/codex-review-05d.md`): **clear**, no findings.
   **Merged into `main`** on the user's "merge" (the reviewer's Buzz session scope was not confirmed; the ticket says
   why that was accepted). Branch `ericlee4992/fold-exercise-card` kept. **Left for the user:** VoiceOver by ear and
-  the Lock Screen's Done on a phone; pull `main` in the home checkout. **Cleanup (the user's go):** archive the Paseo
-  workspace `wks_10625ef00070d565` (`~/.paseo/worktrees/1qmeipq9/fold-exercise-card`).
+  the Lock Screen's Done on a phone; pull `main` in the home checkout. Its Paseo workspace is archived.
 - **Uploaded 2026-11-29 16:40 EST — [0.2.0 (19)](../work-record/release/0.2.0-build-19.md)** (`main` `eeebc939`,
   archive `/tmp/stacked-release-0.2.0-19/Stacked-0.2.0-19-eeebc939.xcarchive`): tester-feedback 05 crash fix and 04
   add an existing exercise to a machine (D93); no What's New; the user's What to Test note (in the record); no server
