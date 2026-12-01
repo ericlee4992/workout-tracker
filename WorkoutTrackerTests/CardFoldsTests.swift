@@ -109,7 +109,7 @@ struct CardFoldsTests {
         #expect(!folds.isFolded(rig.press.id, in: rig.workout.id) && !folds.isFolded(rig.row.id, in: rig.workout.id))
     }
 
-    @Test func aCardTheUserReopenedStaysOpenUntilItIsFinishedAgain() throws {
+    @Test func aCardTheUserReopenedStaysOpenUntilASetIsLoggedInItAgain() throws {
         let rig = try rig()
         var folds = CardFolds()
         rig.pressSets[1].completedAt = .now
@@ -129,7 +129,7 @@ struct CardFoldsTests {
         let afterReopen = folds.noteCompleted(rowSecond)
         #expect(afterReopen.isEmpty && !folds.isFolded(rig.press.id, in: rig.workout.id), "reopened by the user: left open")
 
-        // A set added to the reopened card makes it unfinished; finished again, it folds on the next set elsewhere.
+        // A set added to the reopened card and logged there: the user worked in it again, so it folds when they move on.
         let added = SetRecord(order: 2, reps: 8, weightValue: 50, entry: rig.press)
         rig.context.insert(added)
         added.completedAt = .now
@@ -140,6 +140,94 @@ struct CardFoldsTests {
         try rig.context.save()
         let again = folds.noteCompleted(rowThird)
         #expect(again.map(\.id) == [rig.press.id], "finished again, and the user moved on again")
+    }
+
+    /// codex-review-05 #2: a draft added to a reopened card and deleted unlogged must not cost the card its
+    /// "reopened" protection — whether or not a set was logged elsewhere while the draft was there.
+    @Test(arguments: [true, false])
+    func anUnloggedDraftAddedAndDeletedLeavesAReopenedCardOpen(loggedElsewhereMeanwhile: Bool) throws {
+        let rig = try rig()
+        var folds = CardFolds()
+        rig.pressSets[1].completedAt = .now
+        let rowSets = [try #require(WorkoutSession.orderedSets(of: rig.row).first),
+                       SetRecord(order: 1, reps: 10, weightValue: 40, entry: rig.row),
+                       SetRecord(order: 2, reps: 10, weightValue: 40, entry: rig.row)]
+        rig.context.insert(rowSets[1])
+        rig.context.insert(rowSets[2])
+        rowSets[0].completedAt = .now
+        try rig.context.save()
+        let first = folds.noteCompleted(rowSets[0])
+        #expect(first.map(\.id) == [rig.press.id])
+        folds.setFolded(false, entryID: rig.press.id, in: rig.workout.id)
+
+        let draft = SetRecord(order: 2, reps: 8, weightValue: 50, entry: rig.press)
+        rig.context.insert(draft)
+        try rig.context.save()
+        if loggedElsewhereMeanwhile {
+            rowSets[1].completedAt = .now
+            try rig.context.save()
+            let meanwhile = folds.noteCompleted(rowSets[1])
+            #expect(meanwhile.isEmpty)
+        }
+        try WorkoutSession(context: rig.context).deleteSet(draft)
+        rowSets[2].completedAt = .now
+        try rig.context.save()
+        let after = folds.noteCompleted(rowSets[2])
+        #expect(after.isEmpty, "nothing more was logged in the reopened card")
+        #expect(!folds.isFolded(rig.press.id, in: rig.workout.id))
+    }
+
+    // MARK: Edited drafts (codex-review-05 #1)
+
+    @Test func anEditedDraftIsRememberedForItsWorkoutOnly() {
+        var folds = CardFolds()
+        let workout = UUID(), other = UUID(), set = UUID()
+        #expect(!folds.wasEdited(set, in: workout))
+        folds.noteEdited(set, in: workout)
+        #expect(folds.wasEdited(set, in: workout) && !folds.wasEdited(set, in: other))
+        folds.end(workout)
+        #expect(!folds.wasEdited(set, in: workout))
+    }
+
+    /// The store cannot tell a cleared draft from an untouched one, so the prefill must be told it was edited.
+    @Test func aClearedDraftIsNotPrefilledAgainOnceItIsKnownEdited() throws {
+        let rig = try rig()
+        let session = WorkoutSession(context: rig.context)
+        let draft = try #require(WorkoutSession.orderedSets(of: rig.row).first)
+        try session.commitWeight("", for: draft)
+        try session.commitReps("", for: draft)
+        #expect(draft.weightValue == nil && draft.reps == nil && !PerformanceHistory.holdsTypedValues(draft))
+        let last = PreviousSetValue(id: UUID(), order: 0, type: .working, reps: 10, weightValue: 40, weightUnit: .kg,
+                                    normalizedKg: 40, barWeight: nil, completedAt: .now.addingTimeInterval(-86_400))
+        let history = PerformanceHistory(context: rig.context)
+        let asEdited = try history.applyPrefill(last, to: draft, isDirty: true)
+        #expect(!asEdited && draft.weightValue == nil && draft.reps == nil, "edited: it stays cleared")
+        let asRebuilt = try history.applyPrefill(last, to: draft, isDirty: false)
+        #expect(asRebuilt && draft.reps == 10, "a rebuilt row that forgot the edit would refill it")
+    }
+
+    // MARK: A failed save (codex-review-05 #3)
+
+    @Test func aCheckWhoseSaveFailsReportsNoCompletionAndLeavesTheSetOpen() throws {
+        struct SaveFailed: Error {}
+        let rig = try rig()
+        var failing = WorkoutSession(context: rig.context)
+        failing.persist = { _ in throw SaveFailed() }
+        let draft = rig.pressSets[1]
+        let outcome = LiveSetRow.toggleCompletion(of: draft, weightText: "45", repsText: "8", session: failing)
+        guard case .failed = outcome else { Issue.record("expected a failure, got \(outcome)"); return }
+        #expect(draft.completedAt == nil, "the stamp is rolled back: nothing is drawn or folded as logged")
+        #expect(rig.press.snapshotCapturedAt == nil, "and so is the snapshot it took")
+
+        let saved = LiveSetRow.toggleCompletion(of: draft, weightText: "45", repsText: "8",
+                                                session: WorkoutSession(context: rig.context))
+        guard case .changed(true) = saved else { Issue.record("expected a completion, got \(saved)"); return }
+        #expect(draft.completedAt != nil)
+
+        // Un-checking with a failing save: still completed, and no change is reported.
+        let undo = LiveSetRow.toggleCompletion(of: draft, weightText: "45", repsText: "8", session: failing)
+        guard case .failed = undo else { Issue.record("expected a failure, got \(undo)"); return }
+        #expect(draft.completedAt != nil)
     }
 
     @Test func aFinishedCardTheUserFoldedIsNotReportedAgain() throws {

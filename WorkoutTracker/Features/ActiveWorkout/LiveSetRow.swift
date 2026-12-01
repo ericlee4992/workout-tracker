@@ -16,6 +16,10 @@ struct LiveSetRow: View {
     /// The live screen's shared finished history (P1); nil elsewhere, where the row reads it itself.
     @Environment(\.finishedHistory) private var finishedHistory
     @Environment(\.look) private var look
+    /// The workout's runtime, which remembers the drafts the user edited across a rebuilt row (live-workout 05,
+    /// codex-review-05 #1). Optional: previews and hosted tests draw rows without one. Read only in actions, never
+    /// in `body`, so a fold does not redraw every row.
+    @Environment(WorkoutHeartRateCoordinator.self) private var runtime: WorkoutHeartRateCoordinator?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     var set: SetRecord
@@ -110,6 +114,10 @@ struct LiveSetRow: View {
             case nil: break
             }
         }
+        .onChange(of: isDirty) { _, dirty in
+            guard dirty, !set.isDeleted, let workoutID = set.entry?.workout?.id else { return }
+            runtime?.cardFolds.noteEdited(set.id, in: workoutID)
+        }
         .onChange(of: weightText) { _, _ in if focusedField == .weight { isDirty = true } }
         .onChange(of: repsText) { _, _ in if focusedField == .reps { isDirty = true } }
         // Picking or clearing a bar changes what the field MEANS, so the text is re-read.
@@ -120,7 +128,7 @@ struct LiveSetRow: View {
         // Preset/equipment changes select a different history context. The session clears
         // untouched inherited values in the model; mirror that before stale values can be logged.
         .onChange(of: prefillTaskID) { _, _ in
-            guard !set.isDeleted, !isDirty else { return }
+            guard !set.isDeleted, !wasEdited else { return }
             weightText = Self.weightFieldText(for: set)
             repsText = set.reps.map(String.init) ?? ""
         }
@@ -457,19 +465,52 @@ struct LiveSetRow: View {
 
     private func toggleCompletion() {
         guard !set.isDeleted, canComplete else { return }
+        switch Self.toggleCompletion(of: set, weightText: weightText, repsText: repsText, session: session) {
+        case .changed(let completed):
+            if completed { focusedField = nil }
+            onCompletionChanged(completed)
+        case .unchanged:
+            // A1: the button is disabled until the row is loggable, so this is unreachable.
+            break
+        case .failed(let error):
+            assertionFailure("Failed to toggle completion: \(error)")
+        }
+    }
+
+    enum CompletionOutcome {
+        /// The set is now completed (true) or un-completed (false), and that is saved.
+        case changed(Bool)
+        case unchanged
+        case failed(any Error)
+    }
+
+    /// The check's work: commit the on-screen values (completion is a commit boundary), then toggle. Reports a
+    /// change only when it happened AND was saved (codex-review-05 #3): the toggle stamps the set before its save,
+    /// so after a failed save the stamp was still there, the caller was told "completed", and the rest and the
+    /// auto-fold ran for a set that was never logged. A failure is rolled back whole, as the Lock Screen's Done
+    /// does it.
+    static func toggleCompletion(of set: SetRecord, weightText: String, repsText: String,
+                                 session: WorkoutSession) -> CompletionOutcome {
+        let wasCompleted = set.completedAt != nil
         do {
-            // Completion is a commit boundary: on-screen values first.
             try session.commitPerSide(weightText, for: set)
             try session.commitReps(repsText, for: set)
             try session.toggleCompletion(of: set)
         } catch WorkoutSessionError.setNotLoggable {
-            // A1: the button is disabled until the row is loggable, so this is unreachable.
+            return .unchanged
         } catch {
-            assertionFailure("Failed to toggle completion: \(error)")
+            session.context.rollback()
+            return .failed(error)
         }
         let completed = set.completedAt != nil
-        if completed { focusedField = nil }
-        onCompletionChanged(completed)
+        return completed == wasCompleted ? .unchanged : .changed(completed)
+    }
+
+    /// Edited by the user in this row's lifetime, or earlier in this workout (a row rebuilt by a fold).
+    private var wasEdited: Bool {
+        if isDirty { return true }
+        guard !set.isDeleted, let workoutID = set.entry?.workout?.id else { return false }
+        return runtime?.cardFolds.wasEdited(set.id, in: workoutID) ?? false
     }
 
     /// Snapshot-keyed ticket-11 query. PREVIOUS always shows the selected historical row;
@@ -486,7 +527,7 @@ struct LiveSetRow: View {
                 return
             }
             previous = candidate
-            guard try history.applyPrefill(candidate, to: set, isDirty: isDirty) else { return }
+            guard try history.applyPrefill(candidate, to: set, isDirty: wasEdited) else { return }
             // Read the field back off the row: the prefill carries the bar too, so in bar mode
             // the field must show the plates it implies, not last session's total.
             weightText = Self.weightFieldText(for: set)

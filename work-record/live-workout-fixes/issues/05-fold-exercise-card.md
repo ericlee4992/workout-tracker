@@ -1,6 +1,6 @@
 # 05 — Fold an exercise card during a workout
 
-Status: **built, in Codex review (round 1)** — UI-first; Claude implements, Codex reviews (T6).
+Status: **built, in Codex review (round 2)** — UI-first; Claude implements, Codex reviews (T6).
 Type: task
 Driver: Buzz
 Implementer: Mac-fable (Buzz). Reviewer: Mac-astra (Buzz), one reviewer for every round.
@@ -132,4 +132,51 @@ Not verified: VoiceOver by ear and the Lock Screen's Done on a phone (unit-teste
   Reduce Motion by eye; a workout with many exercises on a phone. The reviewer's session scope in Buzz could not be
   read by the implementer (asked the user in the thread).
 Known flaky: the four Workout-plan tests above failed only with 2 parallel workers (load); none is a fold test.
+```
+
+### Codex round 1 — not clear (3 findings, all P2)
+
+[Report](../codex-review-05.md), on `61aa8385`. Its own runs: build exit 0; the three unit suites 48/48; the five UI
+classes 53/55 with 2 workers, the 2 failures (the folded-card reorder, the dark AccessibilityL finish receipt) 1/1
+each serially.
+
+1. **A fold can restore values the user cleared** (a rebuilt row has no memory of the edit, and a cleared draft is
+   nil in the store like an untouched one). Fix: the runtime remembers the drafts edited in this workout
+   (`CardFolds.noteEdited` / `wasEdited`, with the folds' lifetime); `LiveSetRow` notes an edit when the row turns
+   dirty and passes `wasEdited` to the prefill and to the preset/equipment refresh. Tests:
+   `CardFoldsTests.anEditedDraftIsRememberedForItsWorkoutOnly`, `aClearedDraftIsNotPrefilledAgainOnceItIsKnownEdited`;
+   `FoldCardUITests.testClearedFieldsStayClearedThroughAFold`. **Not reproduced on the simulator:** with the fix
+   switched off the UI test still passed (the fields read empty after the unfold, `build/lw05b-clear-red.log`), so
+   the UI test is a guard and the unit tests carry the rule. Why the rebuilt row did not prefill there is not known.
+2. **Logging elsewhere could erase a manual reopen** (a card left the protected set whenever it was seen with an open
+   set). Fix: a card leaves it only when a set is logged in that card. Tests:
+   `anUnloggedDraftAddedAndDeletedLeavesAReopenedCardOpen` (both orders),
+   `aCardTheUserReopenedStaysOpenUntilASetIsLoggedInItAgain`.
+3. **The in-app check could fold cards (and start the rest) after a failed save.** Fix:
+   `LiveSetRow.toggleCompletion(of:weightText:repsText:session:)` reports `.changed` only for a saved transition, and
+   rolls a failed one back (as the Lock Screen's Done does); the row calls `onCompletionChanged` only then. Test:
+   `aCheckWhoseSaveFailsReportsNoCompletionAndLeavesTheSetOpen` (injected save error, both directions). Behaviour
+   change beyond the fold: a failed save no longer starts the rest either; a not-loggable row (unreachable, the check
+   is disabled) no longer calls back.
+
+Test code: the reorder test retries its drag while the order is unchanged (the synthesized long press did not always
+pick the row up under two parallel workers — it failed there in round 1's reviewer run and in mine), the launch wait
+is 40 s, and the typed-value test waits for the keyboard's scroll to settle before tapping the chevron (a tap aimed
+too early landed on the equipment row; 4/4 over four iterations after).
+
+```
+Verified: Unit plan — 1386/1386, exit 0, build/results/lw05b-unitplan.xcresult
+Verified: Workout plan, 2 workers — 103/106, exit 65, build/results/lw05b-workout.xcresult; the 3 failures:
+  FloodlightFinishUITests/testCaptureReceiptDarkAccessibility — 1/1 serially (build/results/lw05b-workout-rerun.xcresult;
+  that run's other test did not launch: "Simulator device failed to launch");
+  FloodlightCardioUITests/testCardioOnlyPauseStopsTheWorkoutClock — 1/1 serially, exit 0 (build/results/lw05b-cardio-rerun.xcresult);
+  FoldCardUITests/testAFoldedCardIsDraggedToReorder — the drag retry above, then in the class run below
+Verified: FoldCardUITests after the test-code changes (app source unchanged since the plan runs) — 10/10, exit 0,
+  build/results/lw05b-fold-ui.xcresult; the typed-value test alone, 4 iterations — 4/4, exit 0,
+  build/results/lw05b-typed-x4.xcresult
+Not verified: as round 1's block (VoiceOver by ear, the Lock Screen's Done on a phone, the animation by eye);
+  finding 1's failure on a device.
+Known flaky (parallel load only, none in fold code): testCaptureReceiptDarkAccessibility,
+  testCardioOnlyPauseStopsTheWorkoutClock, testTheKeyboardUnitSwitchFollowsTheFocusedWeight, the two MachineLink
+  AccessibilityL captures.
 ```

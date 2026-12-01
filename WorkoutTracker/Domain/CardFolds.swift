@@ -2,7 +2,7 @@ import Foundation
 
 // Live-workout 05 (D94): folding an exercise card during a workout.
 //
-// The folds are view state of ONE running workout, kept on the workout's runtime
+// The folds (and the draft sets the user edited) are view state of ONE running workout, kept on the workout's runtime
 // (`WorkoutHeartRateCoordinator.cardFolds`) rather than on the screen, so they survive minimise and resume. They are
 // never stored: closing the app forgets them (the user's choice; storing them would change the stored format).
 
@@ -11,10 +11,24 @@ struct CardFolds: Equatable {
     /// The workout these folds belong to. Folds never carry over to another workout.
     private(set) var workoutID: UUID?
     private(set) var foldedEntryIDs: Set<UUID> = []
-    /// Finished cards the auto-fold has already dealt with — folded once, or reopened by the user — so a card the
-    /// user reopened is not folded again under them. A card leaves this when a set is logged in it again, or when it
-    /// is seen with an open set.
+    /// Cards the auto-fold leaves alone — it folded them once, or the user reopened them — so a card the user
+    /// reopened is not folded again under them. A card leaves this only when a set is logged in IT again
+    /// (codex-review-05 #2: leaving on "seen with an open set" made the outcome depend on whether a set happened to
+    /// be logged elsewhere while a draft was there).
     private var settledEntryIDs: Set<UUID> = []
+    /// Draft sets the user edited in this workout (codex-review-05 #1). A set row's own "edited" memory dies with the
+    /// row, and folding removes the rows: a row rebuilt on unfold would prefill last time's values over fields the
+    /// user cleared on purpose (a cleared field is nil in the store, like an untouched one).
+    private var editedSetIDs: Set<UUID> = []
+
+    func wasEdited(_ setID: UUID, in workoutID: UUID) -> Bool {
+        self.workoutID == workoutID && editedSetIDs.contains(setID)
+    }
+
+    mutating func noteEdited(_ setID: UUID, in workoutID: UUID) {
+        adopt(workoutID)
+        editedSetIDs.insert(setID)
+    }
 
     func isFolded(_ entryID: UUID, in workoutID: UUID) -> Bool {
         self.workoutID == workoutID && foldedEntryIDs.contains(entryID)
@@ -27,7 +41,7 @@ struct CardFolds: Equatable {
             foldedEntryIDs.insert(entryID)
         } else {
             foldedEntryIDs.remove(entryID)
-            // Reopened by hand: the auto-fold leaves it open until it has an open set again.
+            // Reopened by hand: the auto-fold leaves it open until a set is logged in it again.
             settledEntryIDs.insert(entryID)
         }
     }
@@ -43,6 +57,7 @@ struct CardFolds: Equatable {
             self.workoutID = workoutID
             foldedEntryIDs = []
             settledEntryIDs = []
+            editedSetIDs = []
         }
     }
 
@@ -66,11 +81,9 @@ struct CardFolds: Equatable {
         var folded: [ExerciseEntry] = []
         for other in WorkoutSession.orderedEntries(of: workout) where other.isLive {
             let sets = WorkoutSession.orderedSets(of: other)
-            guard Self.isFinished(setsCompleted: sets.map { $0.completedAt != nil }) else {
-                settledEntryIDs.remove(other.id)
-                continue
-            }
-            guard other.id != entry.id, !settledEntryIDs.contains(other.id) else { continue }
+            guard other.id != entry.id, !settledEntryIDs.contains(other.id),
+                  Self.isFinished(setsCompleted: sets.map { $0.completedAt != nil })
+            else { continue }
             settledEntryIDs.insert(other.id)
             if foldedEntryIDs.insert(other.id).inserted { folded.append(other) }
         }

@@ -30,7 +30,7 @@ final class FoldCardUITests: XCTestCase {
                                "-appearance", appearance]
         if large { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"] }
         app.launch()
-        XCTAssertTrue(pressTitle.waitForExistence(timeout: 20), "the live workout opens")
+        XCTAssertTrue(pressTitle.waitForExistence(timeout: 40), "the live workout opens")
     }
 
     private var pressTitle: XCUIElement { any("entryTitle.Seated Chest Press") }
@@ -145,6 +145,9 @@ final class FoldCardUITests: XCTestCase {
         let typed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "125"), object: weight)
         XCTAssertEqual(XCTWaiter.wait(for: [typed], timeout: 5), .completed, "the field shows what was typed")
 
+        // The list scrolls as the keyboard comes up: a tap aimed before it settles lands on the row that moved under it
+        // (it once opened the equipment sheet).
+        Thread.sleep(forTimeInterval: 1.5)
         XCTAssertTrue(firstFold.isHittable, "the chevron is above the keyboard")
         firstFold.tap()
         XCTAssertTrue(pressFolded.waitForExistence(timeout: 5))
@@ -154,6 +157,53 @@ final class FoldCardUITests: XCTestCase {
         XCTAssertTrue(again.waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 1) // the row's prefill task runs as it appears
         XCTAssertEqual(again.value as? String, "125", "the typed weight survived the fold")
+    }
+
+    /// Taps the field's trailing edge (the cursor after its text) until it has the keyboard.
+    private func focus(_ field: XCUIElement) {
+        for _ in 0..<3 {
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+            Thread.sleep(forTimeInterval: 0.5)
+            if (field.value(forKey: "hasKeyboardFocus") as? Bool) == true { return }
+        }
+    }
+
+    /// codex-review-05 #1: fields the user cleared stay cleared through a fold. The incline press has history and no
+    /// completed set, so a rebuilt row that forgot the edit could prefill 55 × 10 again. A guard: on the simulator
+    /// the fields stayed cleared even before the runtime remembered edited drafts (the rule itself is unit-tested,
+    /// `CardFoldsTests.aClearedDraftIsNotPrefilledAgainOnceItIsKnownEdited`).
+    func testClearedFieldsStayClearedThroughAFold() {
+        launch()
+        // Fold the chest press first: the incline press's rows come up clear of the rest slab and are the first rows.
+        firstFold.tap()
+        XCTAssertTrue(pressFolded.waitForExistence(timeout: 5))
+        let weight = app.textFields.matching(identifier: "setRow.weight").firstMatch
+        let reps = app.textFields.matching(identifier: "setRow.reps").firstMatch
+        XCTAssertTrue(weight.waitForExistence(timeout: 5))
+        XCTAssertEqual(weight.value as? String, "55", "prefilled from last time")
+        XCTAssertEqual(reps.value as? String, "10")
+        focus(weight)
+        weight.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4))
+        focus(reps)
+        reps.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4))
+        app.buttons["keyboardDone"].firstMatch.tap()
+        XCTAssertNotEqual(weight.value as? String, "55", "the weight is cleared")
+        XCTAssertNotEqual(reps.value as? String, "10", "the reps are cleared")
+
+        firstFold.tap() // the incline press: the first open card
+        let folded = any("entryFolded.Incline Chest Press")
+        XCTAssertTrue(folded.waitForExistence(timeout: 5))
+        folded.tap()
+        XCTAssertTrue(any("entryTitle.Incline Chest Press").waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1.5) // the rebuilt row's prefill task runs as it appears
+
+        let weightAgain = app.textFields.matching(identifier: "setRow.weight").firstMatch
+        let repsAgain = app.textFields.matching(identifier: "setRow.reps").firstMatch
+        XCTAssertTrue(weightAgain.waitForExistence(timeout: 5))
+        XCTAssertNotEqual(weightAgain.value as? String, "55", "the cleared weight is not prefilled again")
+        XCTAssertNotEqual(repsAgain.value as? String, "10", "nor the reps")
+        let check = app.buttons.matching(identifier: "setRow.complete").firstMatch
+        XCTAssertFalse(check.isEnabled, "an empty row cannot be logged")
     }
 
     func testDeletingAndSupersetsStillWorkAroundAFoldedCard() {
@@ -191,10 +241,14 @@ final class FoldCardUITests: XCTestCase {
         XCTAssertTrue(inclineFolded.waitForExistence(timeout: 5))
         XCTAssertLessThan(pressFolded.frame.minY, inclineFolded.frame.minY, "the chest press starts first")
 
-        let from = pressFolded.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5))
-        let to = inclineFolded.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 1.6))
-        from.press(forDuration: 1.2, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.5)
-        Thread.sleep(forTimeInterval: 1)
+        // The drag is a synthesized long press: under load (parallel clones) the List sometimes does not pick the row
+        // up, so it is tried again while the order is unchanged.
+        for _ in 0..<3 where pressFolded.frame.minY < inclineFolded.frame.minY {
+            let from = pressFolded.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5))
+            let to = inclineFolded.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 1.6))
+            from.press(forDuration: 1.5, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.8)
+            Thread.sleep(forTimeInterval: 1)
+        }
         XCTAssertTrue(pressFolded.exists && inclineFolded.exists, "both stay folded")
         XCTAssertLessThan(inclineFolded.frame.minY, pressFolded.frame.minY, "the chest press moved below the incline press")
     }
