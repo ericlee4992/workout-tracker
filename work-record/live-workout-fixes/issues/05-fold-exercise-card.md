@@ -1,6 +1,6 @@
 # 05 — Fold an exercise card during a workout
 
-Status: **built, Codex review clear (round 4); not merged — waiting for the user on the reviewer's session scope** — UI-first; Claude implements, Codex reviews (T6).
+Status: **done — merged into `main` 2026-11-30 (Codex clear, round 4)** — UI-first; Claude implements, Codex reviews (T6).
 Type: task
 Driver: Buzz
 Implementer: Mac-fable (Buzz). Reviewer: Mac-astra (Buzz), one reviewer for every round.
@@ -247,3 +247,12 @@ last UI run is round 3's 42/42 on `fd959773`.
 first round. The implementer could not read that setting (not in the agent's profile or Buzz's readable settings)
 and asked the user when round 1 was sent; no answer yet. All four rounds ran with Mac-astra in the task's thread.
 The merge waits for the user's answer (or a Paseo-reviewer round if the scope is not per thread).
+
+### 2026-11-30 — merged
+
+The user, asked about the reviewer's session scope: "why does it matter?", then "merge". The scope ("One session per
+thread", tools-buzz) was **not confirmed**; accepted because Mac-astra reviewed no other ticket during these rounds
+(as far as the task's channel shows) and each finding was reproduced by its own builds and runs, recorded in the four
+reports. Fast-forwarded `main` to this branch's tip and pushed. No stored-format change, so no Gate S for this ticket.
+Not on a phone yet: it ships in the next build. Left for the user: VoiceOver by ear and the Lock Screen's Done on a
+phone; archive the Paseo workspace `wks_10625ef00070d565` (the branch is kept); pull `main` in the home checkout.
