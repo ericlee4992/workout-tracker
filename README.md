@@ -62,7 +62,7 @@ taken 2026-11-08 (Today and Log food added with nutrition, 2026-11-11; Today ret
   workouts as JSON (the fullest record, with heart-rate series and routes) or CSV (a table of
   sets and cardio). The JSON (format v12) also carries the nutrition data — food log, saved
   foods, My meals, nutrition goals, body weights and Personal details; the CSV stays sets and cardio. *New in build 11
-  (0.2.0):* v13 adds each goal's desired weight and weekly pace. *Unreleased, on `main`:* v14 marks goals whose numbers
+  (0.2.0):* v13 adds each goal's desired weight and weekly pace. *Since then:* v14 marks goals whose numbers
   came from the server (`generated`).
 - **Progress.** A tab of the charts you pin — lifts per machine or weight (best set, volume,
   1RM) and cardio activities (distance, pace or speed, time) — each with its latest value and
@@ -72,17 +72,16 @@ taken 2026-11-08 (Today and Log food added with nutrition, 2026-11-11; Today ret
 - **Optional account and AI.** Sign in with Apple or Google to identify a machine from a
   photo (Scan Machine) or have Ask AI build a week of templates from your training profile;
   signed out, pick the machine's model from the catalog yourself. Each training AI feature asks first; every AI feature has a daily limit.
-- **Food logging** *(on `main`, not yet in TestFlight)*. On Today each day's ring fills toward that day's calorie goal
+- **Food logging**. On Today each day's ring fills toward that day's calorie goal
   in protein · carbs · fat colours; the fuel card shows what's left (or over), what you ate and burned — burned never
   changes the goal — and protein to go; without goals it offers to set them. Today's log lists the food by meal; tap an
   entry to change its servings, meal or numbers, or delete it with Undo — or bookmark it into Saved foods (the food
-  it came from, or a new food made from the entry) *(on this branch)*.
-  **Pick a day** *(on this branch, not yet in TestFlight)*: tap a ring and Today turns into that day — its calories
+  it came from, or a new food made from the entry).
+  **Pick a day**: tap a ring and Today turns into that day — its calories
   against that day's goal, its food and workouts — and Log food and the camera log to it (at the meal's usual time);
   tap today's ring to go back, and ‹ › or a swipe on the week reach earlier weeks.
   **Log food** opens the meal (preset by the time of day), tabs **All / My foods / My meals / Saved foods** and a
-  search: your own foods first, then (signed in) more foods from USDA FoodData Central — or, for a search in Korean
-  *(on this branch, not yet in TestFlight)*, Korean dishes, plain foods and products from Korea's Ministry of Food and
+  search: your own foods first, then (signed in) more foods from USDA FoodData Central — or, for a search in Korean, Korean dishes, plain foods and products from Korea's Ministry of Food and
   Drug Safety (식품영양성분DB) — each with its servings. Each food or meal has a **+** that logs one serving at once, with Undo; tapping a food
   picks the servings. **Manual Add** logs a one-off entry (a name is optional, so calories alone are enough);
   **Add food** creates one of My foods in two steps (brand, description, serving, servings per container → nutrition);
@@ -92,22 +91,22 @@ taken 2026-11-08 (Today and Log food added with nutrition, 2026-11-11; Today ret
   closes at once and Today's log shows the photo with a progress ring; the estimate is logged as one entry named for
   the meal, its photo kept on the iPhone with it (a photo chosen from the library is logged when it was taken). Tap it
   to edit the name, meal or any item, or delete it with Undo; its bookmark saves the whole meal to My meals, and each
-  item's bookmark saves that item to Saved foods *(on this branch)*. *Food label*: the label inside the box is read and opens
+  item's bookmark saves that item to Saved foods. *Food label*: the label inside the box is read and opens
   as a food to name and log, saved to My foods if you like. *Barcode*: a product's barcode is read as soon as it is in
   the band and looked up at Open Food Facts, then USDA (a Korean product's also through the ministry's Food QR and
   barcode list); the food opens to log, credited to its source, and stays on the iPhone, so it scans offline next time.
   Not found offers the label scan or Manual Add — and, when a source knows the product's name, the foods matching it
   ("Is this it?"): the one you log is remembered for that barcode. Typing in Log food's search
   also offers **Estimate "…"**, logged the same way. Meal photos stay out of the JSON export (it carries their items).
-- **Body weight** *(on `main`, not yet in TestFlight)*. Profile → Body weight shows your
+- **Body weight**. Profile → Body weight shows your
   latest weight and its history; Log weight takes the figure with ± steps in your unit (kg or lb, kept as entered) and
   the time; tap an entry to change or delete it. When your weight is more than about 2 kg from the one your nutrition
   goals were calculated at, it offers to recalculate them.
-- **Body and food progress** *(on `main`, not yet in TestFlight)*. Progress → Add Chart → Nutrition pins body weight,
+- **Body and food progress**. Progress → Add Chart → Nutrition pins body weight,
   a 7-day weight trend, calories and protein per day against your goal, and macros per day; a chart opens with longer
   spans. History shows each day's food ("1,240 cal eaten · 1,048 under goal"), days with food and no workout too; it
   opens that day's food, where an entry can be changed or deleted.
-- **Apple Health for food and weight** *(on `main`, not yet in TestFlight)*. Profile → Apple Health has a switch for
+- **Apple Health for food and weight**. Profile → Apple Health has a switch for
   each part, each asking Health's permission when first turned on: read your body weight (shown in Body weight's
   history as "Apple Health", read-only), read the day's active energy (shown as Burned on Today, never added to the
   budget), save the weights you log, and save each food entry's calories, protein, carbs and fat. Edits and deletes
@@ -116,14 +115,14 @@ taken 2026-11-08 (Today and Log food added with nutrition, 2026-11-11; Today ret
   used by the heart-rate zones. A goal setup — sex, date of birth, height and weight, workouts a week, lose / maintain
   / gain, the weight you're aiming for and how fast (slow / recommended / fast, within safe weekly rates) — makes the
   plan: daily calories, protein, carbs and fat, every number editable; a change dates a new goal so past days keep
-  theirs. A new install goes from the welcome page straight into it (in build 11, 0.2.0). *Unreleased, on `main`:*
+  theirs. A new install goes from the welcome page straight into it (in build 11, 0.2.0). *Since then:*
   Profile → Nutrition goals shows the numbers and one button, **Generate Goals**, which runs the setup again; signed
   in, the plan comes from the server (the answers, with the current weight as entered in Stacked — never one read
   from Apple Health — are sent through it to OpenAI), and signed out or when the server can't answer it is calculated
   on the phone (Mifflin–St Jeor, the pace, a calorie floor). Generated numbers stay until you generate again or
   Recalculate. The Ask AI section in Profile is gone: the training AI features (Scan Machine and Ask AI for
   Templates) ask at first use; food scanning and goal generation have no separate prompt.
-- **A safety copy before data changes** *(on `main`, not yet in TestFlight)*. Before an update first opens your data
+- **A safety copy before data changes**. Before an update first opens your data
   in a new stored format, the app copies it on the phone (the newest two copies are kept, inside the iPhone's own
   backup); Profile → Export & backup → Safety copy restores one, at the next launch.
 - **Onboarding and feedback.** A guided tour of the real app on sample data, a one-time
@@ -194,5 +193,6 @@ process with captures at the default and accessibility text sizes; and tests are
 what a change can affect ([verification scope](docs/DEVELOPMENT.md#verification-scope)), with the
 full UI suite for broad changes. The decision log and the work record are the paper trail.
 
-**Status:** TestFlight beta for invited testers (October 2026); App Store release later. The
+**Status:** TestFlight beta for invited testers (since October 2026); testers have build 0.2.0 (20) as of
+2026-11-30, which includes everything described above. App Store release later. The
 current work is in [`docs/STATE.md`](docs/STATE.md).
