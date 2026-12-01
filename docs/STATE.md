@@ -1,10 +1,32 @@
 # Current project state
 
-Updated **2026-11-30 23:08 EST: [0.2.0 (20)](../work-record/release/0.2.0-build-20.md) uploaded** (`main` `7dc623f3`; live-workout 05, fold an exercise card; no What's New; release review clear; not in any group — Developer only, the user's step). **Gate S before the phone (build 17) installs 20** (build 19's format `802d4257…`; 20 adds no format change). Earlier 2026-11-30: [live-workout 05, fold an exercise card](../work-record/live-workout-fixes/issues/05-fold-exercise-card.md) — merged into `main`** (D94; Codex clear round 4; Driver: Buzz; no stored-format change, so no Gate S for it; not on a phone yet — it ships in the next build). Earlier 2026-11-29 16:40 EST: [0.2.0 (19)](../work-record/release/0.2.0-build-19.md) uploaded** (`main` `eeebc939`; tester-feedback 04 + 05; no What's New; Codex release review clear; not in any group yet — Developer only for now, Friends later). **Gate S before the phone (build 17) installs 19** (format `802d4257…`). Earlier 2026-11-29: [tester-feedback 05, set-complete crash](../work-record/tester-feedback/issues/05-set-complete-crash.md) fixed and merged (Codex clear, round 1): the workout card and screen skip an exercise deleted+saved by Finish, Delete Exercise or Cancel (shared `isLive`); ships in build 19. Earlier 2026-11-29: [tester feedback 04, add an existing exercise to a machine](../work-record/tester-feedback/issues/04-add-existing-exercise-to-machine.md) merged (D93; Codex clear round 1; Unit plan 1365/1365): type an existing name in New Exercise at a machine → "Use “…” at <machine>"; added at a cable station → every cable station. Stored-format change `802d4257…` (the Gate S for build 19). Earlier 2026-11-29: [tester-feedback 03, TestFlight feedback script](../work-record/tester-feedback/issues/03-testflight-feedback-script.md) merged (Codex clear, round 2): `server/scripts/testflight-feedback.mjs` reads TestFlight's own feedback. Earlier 2026-11-29: [agent-skills 05, Buzz tooling](../work-record/agent-skills/issues/05-buzz-tooling.md) merged (Codex clear, round 4) — a task can also be driven from Buzz ([tools-buzz](agents/tools-buzz.md)); Paseo stays the default. Earlier 2026-11-21: [0.2.0 (18)](../work-record/release/0.2.0-build-18.md) uploaded 00:28 EST — N16 pick a day on Today; no Gate S (the phone has build 17, the user 2026-11-21); no What's New. Earlier 2026-11-20: N16 merged (D92, Codex clear). Earlier: the prompt audit fixes merged (agent-skills 04); `scripts/sim-ui.sh` (agent-skills 03); [0.2.0 (17)](../work-record/release/0.2.0-build-17.md) (My settings) uploaded 2026-11-18 — Gate S on the phone before it installs build 17. Earlier: 0.2.0 (13) N12 and (12) N13/N14. The previous STATE (Floodlight delivery, the Oct 10–11 free re-sign, the Oct 3 public-beta handoff) is
+Updated **2026-11-30 23:08 EST: [0.2.0 (20)](../work-record/release/0.2.0-build-20.md) uploaded** (shipped commit `7dc623f3`; live-workout 05, fold an exercise card; no What's New; release review clear; not in any group — Developer only, the user's step). **Nothing is in progress: `main` is clean and the home checkout matches it; no Paseo worktree is open.** **Gate S before the phone (build 17) installs 20** (build 19's format `802d4257…`; 20 adds no format change). Earlier 2026-11-30: [live-workout 05, fold an exercise card](../work-record/live-workout-fixes/issues/05-fold-exercise-card.md) — merged into `main` (D94; Codex clear round 4; Driver: Buzz; no stored-format change; shipped in build 20). Earlier 2026-11-29 16:40 EST: [0.2.0 (19)](../work-record/release/0.2.0-build-19.md) uploaded** (`main` `eeebc939`; tester-feedback 04 + 05; no What's New; Codex release review clear; not in any group yet — Developer only for now, Friends later). **Gate S before the phone (build 17) installs 19** (format `802d4257…`). Earlier 2026-11-29: [tester-feedback 05, set-complete crash](../work-record/tester-feedback/issues/05-set-complete-crash.md) fixed and merged (Codex clear, round 1): the workout card and screen skip an exercise deleted+saved by Finish, Delete Exercise or Cancel (shared `isLive`); ships in build 19. Earlier 2026-11-29: [tester feedback 04, add an existing exercise to a machine](../work-record/tester-feedback/issues/04-add-existing-exercise-to-machine.md) merged (D93; Codex clear round 1; Unit plan 1365/1365): type an existing name in New Exercise at a machine → "Use “…” at <machine>"; added at a cable station → every cable station. Stored-format change `802d4257…` (the Gate S for build 19). Earlier 2026-11-29: [tester-feedback 03, TestFlight feedback script](../work-record/tester-feedback/issues/03-testflight-feedback-script.md) merged (Codex clear, round 2): `server/scripts/testflight-feedback.mjs` reads TestFlight's own feedback. Earlier 2026-11-29: [agent-skills 05, Buzz tooling](../work-record/agent-skills/issues/05-buzz-tooling.md) merged (Codex clear, round 4) — a task can also be driven from Buzz ([tools-buzz](agents/tools-buzz.md)); Paseo stays the default. Earlier 2026-11-21: [0.2.0 (18)](../work-record/release/0.2.0-build-18.md) uploaded 00:28 EST — N16 pick a day on Today; no Gate S (the phone has build 17, the user 2026-11-21); no What's New. Earlier 2026-11-20: N16 merged (D92, Codex clear). Earlier: the prompt audit fixes merged (agent-skills 04); `scripts/sim-ui.sh` (agent-skills 03); [0.2.0 (17)](../work-record/release/0.2.0-build-17.md) (My settings) uploaded 2026-11-18 — Gate S on the phone before it installs build 17. Earlier: 0.2.0 (13) N12 and (12) N13/N14. The previous STATE (Floodlight delivery, the Oct 10–11 free re-sign, the Oct 3 public-beta handoff) is
 archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-before-testflight.md). Verify Git on resume.
 
 ## RESUME HERE (2026-11-30)
 
+- **Starting a new task (checked 2026-11-30, after build 20):** no task is in progress. `main` holds everything; the
+  home checkout `~/orca/projects/Health App` is on a clean `main` at the remote's tip (verify with `git fetch` and
+  `git status`). No task worktree exists (`~/.paseo/worktrees/1qmeipq9/` is empty; `paseo workspace ls` lists none
+  for this project), so every "Cleanup (the user's go): archive the Paseo workspace …" note further down is already
+  done for the workspace; the branches are kept. The release archive checkout
+  `~/orca/workspaces/Health App/release-build` is detached at build 20's commit `7dc623f3`. GitHub Tests and Server
+  were green on `main` `3dec84d1` (the docs commit after the upload). The home checkout's `graft/` index (local,
+  gitignored) was rebuilt 2026-11-30 (`graft check`: in sync; structural only). The last task used the Buzz driver
+  ([tools-buzz](agents/tools-buzz.md)); Paseo stays the default.
+- **Waiting on the user (nothing blocks new work):** Gate S on the phone (it has build 17), then Developer → build 20
+  → install; a phone check of the fold, VoiceOver by ear and the Lock Screen's Done; Friends for builds 18–20 (their
+  call; each record has its What to Test note). **README's release notes may be behind:** several features still say
+  "(on `main`, not yet in TestFlight)" or "on this branch" (food logging, Pick a day, body weight, Apple Health, the
+  safety copy) although builds 11–20 were uploaded — which builds testers actually have is the user's to say before
+  those lines are rewritten. The fold sentence in README carries no such marker.
+- **Notes from the first Buzz-driven task, not yet written into the guides** (propose as an agent-skills ticket):
+  the implementer cannot read the reviewer's Buzz session scope, so tools-buzz's check needs the user or the
+  dispatcher to confirm it at dispatch; Buzz posts can fail for minutes ("identity service is unreachable") — keep
+  working and retry; a release from Buzz needs its own worktree and the reviewer told the new path; the unit runner
+  on WT-iPhone27 sometimes "hung before establishing connection" until `scripts/prepare-test-simulator.sh` was run
+  again; in live-workout UI tests the List is lazy (an index means a different row after a scroll), a slow swipe over
+  a set row is its swipe-to-delete, and a tap right after the keyboard opens can land on a row that scrolled under it.
 - **Uploaded 2026-11-30 23:08 EST — [0.2.0 (20)](../work-record/release/0.2.0-build-20.md)** (`main` `7dc623f3`,
   archive `/tmp/stacked-release-0.2.0-20/Stacked-0.2.0-20-7dc623f3.xcarchive`): live-workout 05, fold an exercise card
   (D94); no What's New; a one-line What to Test note (in the record); no server deploy. Release review clear
@@ -16,8 +38,8 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   (fold-exercise-card) archived 2026-11-30 on the user's go; branches kept (their local `build/` results went with
   the worktrees).
 - **Done 2026-11-30 — [live-workout 05, fold an exercise card](../work-record/live-workout-fixes/issues/05-fold-exercise-card.md)**
-  (Driver: Buzz; implementer Mac-fable, reviewer Mac-astra; branch `ericlee4992/fold-exercise-card`, worktree
-  `~/.paseo/worktrees/1qmeipq9/fold-exercise-card`, Paseo workspace `wks_10625ef00070d565`). Built:
+  (Driver: Buzz; implementer Mac-fable, reviewer Mac-astra; branch `ericlee4992/fold-exercise-card`; its worktree
+  and Paseo workspace `wks_10625ef00070d565` are archived). Built:
   a chevron folds a card to its name and sets done ("Next" tag); a finished card folds itself when a set is logged in
   another exercise (the user's option A); folds live on the workout's runtime (through minimise, never stored — no
   Gate S). D94, SPEC, README updated; prototype at tag `design/fold-card-prototype`. Round 1 (Mac-astra, `…/codex-review-05.md`): not clear, three P2 —
@@ -28,8 +50,8 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   auto-fold kept an unfinished reopen exempt) — fixed, one line. Verified: Unit plan 1389/1389; UI last run in round
   3 (Mac-astra 42/42). Round 4 (`…/codex-review-05d.md`): **clear**, no findings.
   **Merged into `main`** on the user's "merge" (the reviewer's Buzz session scope was not confirmed; the ticket says
-  why that was accepted). Branch `ericlee4992/fold-exercise-card` kept. **Left for the user:** VoiceOver by ear and
-  the Lock Screen's Done on a phone; pull `main` in the home checkout. Its Paseo workspace is archived.
+  why that was accepted). Branch `ericlee4992/fold-exercise-card` kept. **Shipped in 0.2.0 (20).** **Left for the
+  user:** VoiceOver by ear and the Lock Screen's Done on a phone.
 - **Uploaded 2026-11-29 16:40 EST — [0.2.0 (19)](../work-record/release/0.2.0-build-19.md)** (`main` `eeebc939`,
   archive `/tmp/stacked-release-0.2.0-19/Stacked-0.2.0-19-eeebc939.xcarchive`): tester-feedback 05 crash fix and 04
   add an existing exercise to a machine (D93); no What's New; the user's What to Test note (in the record); no server

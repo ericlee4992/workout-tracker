@@ -256,3 +256,11 @@ thread", tools-buzz) was **not confirmed**; accepted because Mac-astra reviewed 
 reports. Fast-forwarded `main` to this branch's tip and pushed. No stored-format change, so no Gate S for this ticket.
 Not on a phone yet: it ships in the next build. Left for the user: VoiceOver by ear and the Lock Screen's Done on a
 phone; archive the Paseo workspace `wks_10625ef00070d565` (the branch is kept); pull `main` in the home checkout.
+
+### 2026-11-30 — after the merge
+
+Shipped in [0.2.0 (20)](../../release/0.2.0-build-20.md), uploaded 2026-11-30 23:08 EST (not in any group yet). The
+home checkout was fast-forwarded to `main`; the Paseo workspace `wks_10625ef00070d565` was archived on the user's go
+(the branch is kept; the local `build/results/lw05*.xcresult` evidence went with the worktree, so the counts above
+rest on this record, the reviewer's reports and CI). Still for the user: VoiceOver by ear and the Lock Screen's Done
+on a phone.
