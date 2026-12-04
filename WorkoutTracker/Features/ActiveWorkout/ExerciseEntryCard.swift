@@ -57,6 +57,10 @@ struct ExerciseEntryCard: View {
     @State private var failedPresetChange: PresetChange?
     /// The question or error that follows one being answered — shown once that one has gone (codex-review-05d #1).
     @State private var nextPrompt: PresetPrompt?
+    /// While a question or error is being dismissed, nothing new can be presented; `nextPrompt` stays replaceable
+    /// until then, and the newest choice wins (codex-review-05e #1). The wait is owned here so it can be cancelled.
+    @State private var promptSettling = false
+    @State private var settleTask: Task<Void, Never>?
 
     private var session: WorkoutSession { WorkoutSession(context: modelContext) }
 
@@ -92,6 +96,8 @@ struct ExerciseEntryCard: View {
                 if isFolded { foldedCard } else { card }
             }
             .task(id: mySettingsKey) { checkMySettingsHistory() }
+            // A card that goes away (deleted, finished, folded) drops a question or error still waiting to be shown.
+            .onDisappear { cancelPendingPrompt() }
             .sheet(isPresented: $showingMySettings) {
                 if let machine = mySettingsMachine, let exercise = entry.exercise {
                     MySettingsSheet(
@@ -393,27 +399,36 @@ struct ExerciseEntryCard: View {
     /// Asks about the sets logged under None right now.
     private func ask(_ preset: ExercisePreset) { prompt(.question(preset)) }
 
-    /// Shows a question or error now, or — when one is on screen, i.e. this comes from its button — once it has gone.
-    /// Setting the new one straight from the old one's button was lost: the dismissal that followed cleared the very
-    /// state just set, so the updated question or the second "Couldn't Save" never appeared (codex-review-05d #1).
+    /// Shows a question or error now, or — when one is on screen (this comes from its button) or still going away —
+    /// once it has gone. Setting the new one straight from the old one's button was lost: the dismissal that followed
+    /// cleared the very state just set (codex-review-05d #1). A later request replaces a waiting one.
     private func prompt(_ next: PresetPrompt) {
-        if adopting != nil || failedPresetChange != nil {
+        if adopting != nil || failedPresetChange != nil || promptSettling {
             nextPrompt = next
         } else {
             present(next)
         }
     }
 
-    /// Called when a question or error has been dismissed. The next one waits for the dismissal to finish (a
-    /// presentation started during it is dropped), and is checked again then: the workout may have been finished, or
-    /// the sets changed, in the meantime.
+    /// Called when a question or error has been dismissed: nothing is presented until the dismissal has finished (a
+    /// presentation started during it is dropped). Whatever `nextPrompt` holds *then* is shown — the user's newest
+    /// choice in that window replaces or clears it (codex-review-05e #1) — and is checked again first.
     private func showNextPrompt() {
-        guard let next = nextPrompt else { return }
-        nextPrompt = nil
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(450))
+        settleTask?.cancel()
+        promptSettling = true
+        settleTask = Task { @MainActor in
+            do { try await Task.sleep(for: .milliseconds(450)) } catch { return }
+            promptSettling = false
+            settleTask = nil
+            guard let next = nextPrompt else { return }
+            nextPrompt = nil
             present(next)
         }
+    }
+
+    /// The user made a newer choice (or the card went away): whatever was waiting to be shown is out of date.
+    private func cancelPendingPrompt() {
+        nextPrompt = nil
     }
 
     private func present(_ next: PresetPrompt) {
@@ -430,6 +445,9 @@ struct ExerciseEntryCard: View {
     }
 
     private func choose(_ preset: ExercisePreset?) {
+        // The newest choice wins: a question or error still waiting from an earlier one is dropped — an explicit None
+        // included, even when None is already selected (codex-review-05e #1).
+        cancelPendingPrompt()
         // A preset deleted while this choice was pending is not "None" (codex-review-05b #3): nothing happens.
         if let preset, WorkoutSession.usablePreset(preset, for: entry) == nil { return }
         // Exercise-presets 05 (option B): sets already logged under None — ask whether they were this preset too.

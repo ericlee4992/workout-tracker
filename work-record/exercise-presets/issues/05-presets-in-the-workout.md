@@ -298,3 +298,26 @@ ExercisePresetUITests serial **3/4** (`build/results/ps05e-ui.xcresult`) — the
 ("Train → Gyms" not reached, before any preset code), then passed alone 1/1, exit 0 (`build/results/ps05e-ui2.xcresult`).
 Counts read with `xcresulttool`.
 
+### 2026-12-04 — Codex round 5: not clear (1 finding) → fix
+
+Report: [`../codex-review-05e.md`](../codex-review-05e.md) — round 4's finding resolved (both cases, normal motion and
+Reduce Motion). New: during the 450 ms hand-off the waiting question was an untracked task — a newer None was followed
+by the old question; a newer Wide grip choice could be lost.
+
+1. → The waiting prompt stays on the card and replaceable until it is shown: `promptSettling` marks the dismissal
+   window (owned `settleTask`, cancelled and re-armed on each dismissal; returns if its sleep is cancelled); `prompt`
+   queues into `nextPrompt` while a dialog is up **or settling**, so the newest request replaces an older one; every
+   choice starts with `cancelPendingPrompt()` (an explicit None clears it, also when None is already selected); the
+   card clears it on disappear; at the end of the window it presents whatever `nextPrompt` holds then, re-checked.
+
+Checked with the reviewer's fixtures (its round-5 `rapid` = None during the window, `wide` = Wide grip during the
+window, plus the original two), copied and pointed at this build, on WT-iPhone27:
+- Reduce Motion on: original 2/2, rapid 3/3, wide 3/3; wide again twice: 3/3, 3/3.
+- Normal motion: rapid 3/3; `testFreshQuestion` (in the original and wide copies) failed 2 of 2 — "filed" still read
+  None when read the instant after the second Yes (log: the two-set question appeared at 30.02 s, Yes was synthesised at
+  30.29 s, the label was read at 31.05 s). With the read changed to wait up to 4 s for the label, 3/3 passed. So the
+  Yes is applied; the immediate read races the update. (The reviewer's own runs of that test passed on `9ee6e21e`.)
+
+Round-6 evidence: `build-for-testing` exit 0; Unit plan 1418/1418 (`build/results/ps05f-unit.xcresult`);
+ExercisePresetUITests serial 4/4, exit 0 (`build/results/ps05f-ui.xcresult`). Counts read with `xcresulttool`.
+
