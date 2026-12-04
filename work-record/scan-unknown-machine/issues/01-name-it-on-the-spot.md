@@ -265,3 +265,14 @@ Captures: `../captures/build/` (Default + AccessibilityL: New Machine empty/fill
   Model empty and Add off, Uncertain: "Not identified", signed out: "Type it in instead" → New Machine);
   `testEditingMakerAndModelKeepsTheFieldsAndTheNameFollows` → `testEditingTheScannedModelSavesItAsTypedWithoutTheLink`;
   the generic-toggle and scan exercise-picker captures removed with their screens.
+
+### Evidence for Codex round 1 (tip after `12b61f12`)
+
+```
+Verified: Unit plan — 1431/1431, exit 0, build/unit2.xcresult
+Verified: UI rerun after the self-check fixes — NewMachineUITests, CoreLoopUITests, MachineDeletionUITests, ExercisePresetUITests, CodexScreenshotUITests, RedesignScreenshotUITests, FloodlightScanUITests/testCaptureOutcomesLightAccessibility — 50/51, build/ui-rerun.xcresult; the 1 failure (ExercisePresetUITests.testChangingPresetClearsPrefilledInputsBeforeTheyCanBeLogged, definePresets: "preset.Narrow grip" not found after typing — the Exercises tab's preset sheet, untouched here) passed on a rerun of the class: 4/4, exit 0, build/ui-preset1.xcresult
+Verified: helper-agent runs on the same test code before the row content-shape fix — AskAIUITests 31/31 (build/ui-AskAIUITests.xcresult), FloodlightGymsUITests 12/12, FloodlightAIAccessUITests 6/6, FloodlightScanUITests 19/20 + the failing capture passed alone (build/ui-FloodlightScanUITests*.xcresult)
+Verified: server — vitest 341/341, node 21/21; deployed version 48018d36 (health 200)
+Not verified: a real signed-in scan on device/simulator against the deployed server; VoiceOver by ear; FloodlightScan/AskAI/Gyms not rerun after the row content-shape fix (their rows are not the changed ones)
+Known flaky: ExercisePresetUITests.testChangingPresetClearsPrefilledInputsBeforeTheyCanBeLogged — a tap right after the keyboard opens (STATE's known pitfall) — none filed
+```
