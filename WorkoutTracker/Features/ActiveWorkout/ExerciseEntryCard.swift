@@ -128,7 +128,7 @@ struct ExerciseEntryCard: View {
             }) {
                 if let exercise = entry.exercise {
                     ExercisePresetsSheet(
-                        exercise: exercise, machineCategory: entry.machine?.model?.equipmentType,
+                        exercise: exercise, machineCategory: entry.machine?.shownEquipmentType,
                         machineExerciseIDs: entry.machine?.model?.exerciseIDs ?? [],
                         freeWeightTag: entry.machine == nil ? entry.freeWeightTag : nil,
                         onAdd: { addedPreset = $0 })
@@ -667,7 +667,11 @@ struct ExerciseEntryCard: View {
     private var machineRow: some View {
         EquipmentRow(
             title: entry.equipmentDisplayLabel,
-            subtitle: entry.machine?.model?.displayName,
+            // D96: not repeated when the machine is named after its catalog model.
+            subtitle: entry.machine?.model.flatMap { model in
+                ExerciseNames.comparable(model.displayName) == ExerciseNames.comparable(entry.equipmentDisplayLabel)
+                    ? nil : model.displayName
+            },
             symbol: entry.machine != nil ? LookIcon.machine : "dumbbell",
             action: showMachinePicker)
         .accessibilityIdentifier("entryEquipment")

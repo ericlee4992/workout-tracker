@@ -16,6 +16,10 @@ struct GymDetailView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     var gym: Gym
     @Query(sort: \Exercise.name) private var exercises: [Exercise]
+    /// D96: the line under a model-less machine's name is its exercises.
+    private var exerciseNameMap: [UUID: String] {
+        Dictionary(exercises.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+    }
     /// D93: the exercises every cable station offers (a machine's own links come with the machine).
     @Query(filter: #Predicate<MachineExerciseLink> { $0.everyCableStation }) private var stationLinks: [MachineExerciseLink]
     @Query private var allPreferences: [AppPreferences]
@@ -197,7 +201,7 @@ struct GymDetailView: View {
         let last = facts.lastUsed(among: exercises)
         let ax = typeSize.isAccessibilitySize
         return HStack(alignment: ax ? .top : .center, spacing: 12) {
-            EquipmentTile(category: machine.model?.equipmentType, size: 40)
+            EquipmentTile(category: machine.shownEquipmentType, size: 40)
             VStack(alignment: .leading, spacing: 6) {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
@@ -207,10 +211,13 @@ struct GymDetailView: View {
                             .lineLimit(ax ? nil : 1)
                         if let unit = machine.defaultUnit { GymTag(unit.rawValue) }
                     }
-                    Text(machine.model?.modelName ?? "No model")
-                        .font(look.font.footnote)
-                        .foregroundStyle(machine.model == nil ? look.textTertiary : look.textSecondary)
-                        .lineLimit(ax ? nil : 1)
+                    if let subtitle = MachineSubtitle.text(for: machine, modelName: machine.model?.modelName,
+                                                           names: exerciseNameMap) {
+                        Text(subtitle)
+                            .font(look.font.footnote)
+                            .foregroundStyle(machine.model == nil ? look.textTertiary : look.textSecondary)
+                            .lineLimit(ax ? nil : 1)
+                    }
                 }
                 if ax { numbers(best: best, last: last, alignment: .leading) }
             }

@@ -248,3 +248,24 @@ struct MachineAddAttempt {
         return try then(done)
     }
 }
+
+// MARK: - The line under a machine's name
+
+/// D96: what a machine row says under the machine's name (its model, e.g. "Hammer Strength"). Two machines named after
+/// one maker must read apart, so a machine with no catalog model says what it is for — its exercises — rather than
+/// "No model"; a catalog model is named unless the machine's name already says it (a scanned machine is named after its
+/// model, which would otherwise print twice).
+enum MachineSubtitle {
+    static func text(label: String, modelName: String?, exerciseNames: [String]) -> String? {
+        if let modelName {
+            return ExerciseNames.comparable(modelName) == ExerciseNames.comparable(label) ? nil : modelName
+        }
+        return exerciseNames.isEmpty ? "No model" : exerciseNames.joined(separator: ", ")
+    }
+
+    /// `text` for a machine, its exercises' names looked up in `names` (one dictionary per screen, not a fetch per row).
+    static func text(for machine: MachineInstance, modelName: String?, names: [UUID: String]) -> String? {
+        text(label: machine.label, modelName: modelName,
+             exerciseNames: machine.model == nil ? machine.recognizedExerciseIDs.compactMap { names[$0] } : [])
+    }
+}

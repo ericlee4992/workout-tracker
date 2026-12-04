@@ -17,6 +17,7 @@
         "GymsFlowsUITests",
         "MachineDeletionUITests",
         "FloodlightScanUITests",
+        "NewMachineUITests",
         "FloodlightExercisesUITests"
       ],
       "target": {

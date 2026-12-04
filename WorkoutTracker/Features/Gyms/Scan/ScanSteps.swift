@@ -232,7 +232,7 @@ struct ScanSignInStep: View {
                 ScanBottomBar {
                     ScanPrimaryButton("Sign In", symbol: "person.crop.circle", action: onSignIn)
                         .accessibilityIdentifier("scannerSignIn")
-                    Button("Choose a catalog model", action: onManual)
+                    Button("Type it in instead", action: onManual)
                         .buttonStyle(.lookSecondary)
                         .accessibilityIdentifier("scanManual")
                 }
@@ -603,7 +603,7 @@ struct ScanErrorStep: View {
     }
 
     private var manualButton: some View {
-        Button("Choose a catalog model", action: onManual)
+        Button("Type it in instead", action: onManual)
             .buttonStyle(.lookSecondary)
             .accessibilityIdentifier("scanManual")
     }
@@ -708,10 +708,13 @@ struct ScanAddedStep: View {
                         .foregroundStyle(look.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Text(machine.model?.displayName ?? "No model")
-                    .font(look.font.subhead)
-                    .foregroundStyle(look.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                if let name = machine.model?.displayName,
+                   ExerciseNames.comparable(name) != ExerciseNames.comparable(machine.label) {
+                    Text(name)
+                        .font(look.font.subhead)
+                        .foregroundStyle(look.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if !exerciseNames.isEmpty {
                     Text(exerciseNames.joined(separator: ", "))
                         .font(look.font.footnote)

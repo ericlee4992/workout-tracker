@@ -259,4 +259,15 @@ struct MachineDraftTests {
         let (plain, _) = try MachineCreation.resolve(unlinked, in: context)
         #expect(plain.model == nil && plain.recognizedExerciseIDs == [pressID, flyID])
     }
+
+    // MARK: The line under a machine's name
+
+    @Test func aModelLessMachineSaysItsExercisesAndANameIsNotRepeated() {
+        #expect(MachineSubtitle.text(label: "Hammer Strength", modelName: nil, exerciseNames: ["Chest Press"]) == "Chest Press")
+        #expect(MachineSubtitle.text(label: "Hammer Strength", modelName: nil, exerciseNames: []) == "No model")
+        #expect(MachineSubtitle.text(label: "Life Fitness Insignia Series Chest Press",
+                                     modelName: "Life Fitness Insignia Series Chest Press", exerciseNames: []) == nil)
+        #expect(MachineSubtitle.text(label: "Chest Press", modelName: "Life Fitness Insignia Series Chest Press",
+                                     exerciseNames: []) == "Life Fitness Insignia Series Chest Press")
+    }
 }

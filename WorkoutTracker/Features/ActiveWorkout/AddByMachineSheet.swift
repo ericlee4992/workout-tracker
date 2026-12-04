@@ -16,6 +16,13 @@ struct AddByMachineSheet: View {
     var mode: Binding<Int>? = nil
     @State private var chooser: ExerciseChoice?
     @State private var showingAddMachine = false
+    /// D96: the line under a model-less machine's name is its exercises — one lookup per screen.
+    @Query private var namedExercises: [Exercise]
+    private var exerciseNames: [UUID: String] {
+        Dictionary(namedExercises.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+    }
+    /// D96: New Machine's "Add and Log" logged the new machine's exercise — closing the form closes this sheet too.
+    @State private var loggedFromNewMachine = false
     /// Deleting a machine mid-workout (2026-09-10): the same swipe, menu and
     /// dialog as the Gyms tab, archival underneath (D10). An entry already
     /// logged on it this workout keeps its snapshot.
@@ -102,9 +109,14 @@ struct AddByMachineSheet: View {
                     add(exercise: exercise, machine: choice.machine)
                 }
             }
-            .sheet(isPresented: $showingAddMachine) {
+            .sheet(isPresented: $showingAddMachine, onDismiss: { if loggedFromNewMachine { dismiss() } }) {
                 if let gym {
-                    MachineEditorSheet(gym: gym)
+                    // D96: the new machine's first exercise is logged on it in the same step (the user: "Save and log it").
+                    MachineEditorSheet(gym: gym, addTitle: "Add and Log", onAdded: { machine, exercises in
+                        guard let first = exercises.first else { return }
+                        try session.addEntry(machine: machine, exercise: first, to: workout)
+                        loggedFromNewMachine = true
+                    })
                 }
             }
         }
@@ -115,9 +127,11 @@ struct AddByMachineSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(machine.label)
                     .font(.body.weight(.medium))
-                Text(machine.model?.displayName ?? "No model")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                if let subtitle = MachineSubtitle.text(for: machine, modelName: machine.model?.displayName, names: exerciseNames) {
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
             Spacer()
             if let unit = machine.defaultUnit {

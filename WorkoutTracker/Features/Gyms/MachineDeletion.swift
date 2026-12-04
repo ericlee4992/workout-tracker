@@ -150,7 +150,7 @@ private struct DeletedMachineRow: View {
             : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
         layout {
             HStack(alignment: .center, spacing: 12) {
-                EquipmentTile(category: machine.model?.equipmentType, size: 40, dimmed: true)
+                EquipmentTile(category: machine.shownEquipmentType, size: 40, dimmed: true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(machine.label)
                         .font(.system(.body, weight: .semibold))

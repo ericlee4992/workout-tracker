@@ -6,6 +6,11 @@ struct MachinePickerSheet: View {
     @Environment(\.dismiss) private var dismiss
     var entry: ExerciseEntry
     @State private var showingAddMachine = false
+    /// D96: the line under a model-less machine's name is its exercises — one lookup per screen.
+    @Query private var namedExercises: [Exercise]
+    private var exerciseNames: [UUID: String] {
+        Dictionary(namedExercises.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+    }
 
     private var session: WorkoutSession { WorkoutSession(context: modelContext) }
 
@@ -104,7 +109,8 @@ struct MachinePickerSheet: View {
             }
             .sheet(isPresented: $showingAddMachine) {
                 if let gym {
-                    MachineEditorSheet(gym: gym)
+                    // D96: a machine added from an entry's equipment starts with the entry's exercise.
+                    MachineEditorSheet(gym: gym, initialExercise: entry.exercise?.name)
                 }
             }
         }
@@ -115,9 +121,11 @@ struct MachinePickerSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(machine.label)
                     .font(.body.weight(.medium))
-                Text(machine.model?.displayName ?? "No model")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                if let subtitle = MachineSubtitle.text(for: machine, modelName: machine.model?.displayName, names: exerciseNames) {
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
             Spacer()
             if let unit = machine.defaultUnit {

@@ -110,20 +110,24 @@ struct MachineDetailView: View {
     private var hero: some View {
         let model = machine.model
         return HStack(alignment: .top, spacing: 14) {
-            EquipmentTile(category: model?.equipmentType, size: typeSize.isAccessibilitySize ? 48 : 60)
+            EquipmentTile(category: machine.shownEquipmentType, size: typeSize.isAccessibilitySize ? 48 : 60)
             VStack(alignment: .leading, spacing: 4) {
                 Text(machine.label)
                     .font(look.font.title)
                     .foregroundStyle(look.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                Text(model?.displayName ?? "No model")
-                    .font(look.font.subhead)
-                    .foregroundStyle(model == nil ? look.textTertiary : look.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                if model?.equipmentType != nil || model?.isSeeded == false || machine.defaultUnit != nil {
+                // D96: a machine named after its catalog model does not print the name twice.
+                if let name = model?.displayName,
+                   ExerciseNames.comparable(name) != ExerciseNames.comparable(machine.label) {
+                    Text(name)
+                        .font(look.font.subhead)
+                        .foregroundStyle(look.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if machine.shownEquipmentType != nil || model?.isSeeded == false || machine.defaultUnit != nil {
                     WrapLayout(spacing: 6, lineSpacing: 6) {
-                        if let type = model?.equipmentType { GymTag(type.label, category: .some(type)) }
+                        if let type = machine.shownEquipmentType { GymTag(type.label, category: .some(type)) }
                         if let model, !model.isSeeded { GymTag("Custom") }
                         if let unit = machine.defaultUnit { GymTag(unit.rawValue) }
                     }
@@ -478,7 +482,7 @@ struct MachineDetailView: View {
             LookList {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(model?.modelName ?? "No model")
+                        Text(model?.modelName ?? "No catalog model")
                             .font(.system(.body, weight: .semibold))
                             .foregroundStyle(model == nil ? look.textSecondary : look.textPrimary)
                             .fixedSize(horizontal: false, vertical: true)

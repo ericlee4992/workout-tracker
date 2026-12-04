@@ -15,6 +15,11 @@ struct TemplateMachinesTab: View {
     @Environment(\.look) private var look
     @Query(sort: \Gym.name) private var allGyms: [Gym]
     @Query private var allPreferences: [AppPreferences]
+    /// D96: the line under a model-less machine's name is its exercises — one lookup per screen.
+    @Query private var namedExercises: [Exercise]
+    private var exerciseNames: [UUID: String] {
+        Dictionary(namedExercises.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+    }
     @State private var chooser: AddByMachineSheet.ExerciseChoice?
     @State private var addingMachine = false
 
@@ -87,7 +92,8 @@ struct TemplateMachinesTab: View {
     }
 
     private func row(_ machine: MachineInstance) -> some View {
-        LookRow(machine.label, subtitle: machine.model?.displayName ?? "No model", symbol: LookIcon.machine,
+        LookRow(machine.label, subtitle: MachineSubtitle.text(for: machine, modelName: machine.model?.displayName, names: exerciseNames),
+                symbol: LookIcon.machine,
                 showsChevron: false, action: { select(machine) }) {
             Image(systemName: picked.contains(machine.id) ? "checkmark.circle.fill" : "plus.circle")
                 .font(.system(.title3, weight: .semibold))

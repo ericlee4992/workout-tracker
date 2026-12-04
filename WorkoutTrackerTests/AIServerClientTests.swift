@@ -417,9 +417,9 @@ struct AIServerClientTests {
             #expect(!routine.what.localizedCaseInsensitiveContains("continue manually"), "\(text)")
         }
         #expect(ScanErrorText.shown(AIServerError.rejected("x").localizedDescription)
-                == "Couldn't take this request. Choose a catalog model.")
+                == "Couldn't take this request. Type it in instead.")
         #expect(ScanErrorText.shown(AIServerError.paused.localizedDescription)
-                == "This feature is paused right now. You can choose a catalog model.")
+                == "This feature is paused right now. You can type it in instead.")
         #expect(AIRoutineErrorText.split(AIServerError.paused.localizedDescription) == ("This feature is paused right now.", nil))
         #expect(AIRoutineErrorText.split(AIServerError.rejected("x").localizedDescription)
                 == ("Couldn't take this request.", nil))

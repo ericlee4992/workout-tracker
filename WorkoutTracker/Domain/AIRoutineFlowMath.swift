@@ -164,10 +164,10 @@ enum AIRoutineErrorText {
 }
 
 enum ScanErrorText {
-    /// Scan Machine's error copy, its last clause matched to the button beside it ("Choose a catalog model"),
+    /// Scan Machine's error copy, its last clause matched to the button beside it ("Type it in instead", D96),
     /// whether the clause starts its sentence or not.
     static func shown(_ message: String) -> String {
-        message.replacingOccurrences(of: "Continue manually", with: "Choose a catalog model")
-            .replacingOccurrences(of: "continue manually", with: "choose a catalog model")
+        message.replacingOccurrences(of: "Continue manually", with: "Type it in instead")
+            .replacingOccurrences(of: "continue manually", with: "type it in instead")
     }
 }

@@ -2,19 +2,14 @@ import SwiftUI
 import SwiftData
 import UIKit
 
-/// One photograph, one AI request through the app's server (D56, D60), then an editable proposal.
+/// One photograph, one AI request through the app's server (D56, D60), then the machine's three answers filled in.
 ///
 /// Floodlight redesign ticket 07: one "Scan Machine" sheet driven by its step — consent (before
-/// the camera, user decision 2) → sign in (ticket 06) → camera → identifying → error / result → added. Two
-/// ways in (user decision 1): **add** mode (the gym page's Scan Machine, AI routine setup) saves
-/// the confirmed machine itself and shows the Added step; **fill-form** mode (the machine form's
-/// "Scan Machine" row) hands the confirmed proposal back to the form and saves nothing here.
+/// the camera, user decision 2) → sign in (ticket 06) → camera → identifying → error / result → added.
+/// Scan unknown machine 01 (D96): the result is always the editable Exercise / Model / Category screen and the sheet
+/// always saves the machine itself (one save, `MachineCreation`). From the gym page and AI routine setup it then shows
+/// the Added step; from New Machine (`onAdded`) it hands the machine back — in a workout, to be logged — and closes.
 struct IdentifyEquipmentSheet: View {
-    enum Mode {
-        case fillForm((EquipmentIdentification) -> Void)
-        case add
-    }
-
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(\.look) private var look
@@ -22,10 +17,16 @@ struct IdentifyEquipmentSheet: View {
     @Query private var models: [EquipmentModel]
     @AppStorage(TerraAccess.photoConsentKey) private var consent = false
     @Environment(AccountStore.self) private var account
-    /// The gym the machine is for: add mode saves there; both modes check it for duplicates.
-    var gym: Gym?
-    var mode: Mode
-    /// "Choose a catalog model" (signed out, error): add mode hands over to the machine form.
+    /// The gym the machine is saved at.
+    var gym: Gym
+    /// What New Machine already had (typed answers, its unit): the scan fills only what it left empty.
+    var seed: MachineDraft
+    var defaultUnit: WeightUnit?
+    var commitTitle: String
+    /// From New Machine: the saved machine and its exercises (the first is the one a workout logs). Throws to keep the
+    /// sheet open with the error; Add again then reuses the same machine (`MachineAddAttempt`). Nil: the Added step.
+    var onAdded: ((MachineInstance, [Exercise]) throws -> Void)?
+    /// "Type it in instead" (signed out, error): the gym page hands over to New Machine; from the form, back to it.
     var onManual: (() -> Void)?
 
     @State private var signingIn = false
@@ -40,31 +41,26 @@ struct IdentifyEquipmentSheet: View {
     /// Why identification failed (the error step, beside the photo).
     @State private var identifyError: String?
     @State private var photo: UIImage?
-    @State private var proposal: EquipmentIdentification?
-    /// The AI's own label, kept so an unedited name can follow the identity back and forth.
-    @State private var aiLabel = ""
-    /// "Use generic identity": the AI's answer stays in `proposal`, so this is reversible.
-    @State private var genericChosen = false
+    /// The AI's answer (what it read) and the answers it filled in, which the user edits.
+    @State private var answer: EquipmentIdentification?
+    @State private var draft = MachineDraft()
+    @State private var attempt = MachineAddAttempt()
     @State private var added: MachineInstance?
     @State private var saveFailure: String?
     @State private var torch = false
-    @State private var path: [ScanPage] = []
     @State private var shutterTaps = 0
-    @State private var picks = 0
 
-    enum Field: Hashable { case label, manufacturer, model }
-    @FocusState private var focusedField: Field?
+    @FocusState private var focusedField: MachineDraftField?
 
-    /// The form's scan button.
-    init(gym: Gym? = nil, onIdentify: @escaping (EquipmentIdentification) -> Void) {
+    /// Saves the machine at `gym`. `onAdded` nil (the gym page, AI routine setup): the Added step follows.
+    init(addingTo gym: Gym, seed: MachineDraft = MachineDraft(), defaultUnit: WeightUnit? = nil,
+         commitTitle: String? = nil, onAdded: ((MachineInstance, [Exercise]) throws -> Void)? = nil,
+         onManual: (() -> Void)? = nil) {
         self.gym = gym
-        self.mode = .fillForm(onIdentify)
-    }
-
-    /// The gym page's Scan Machine and AI routine setup: Add saves the machine at `gym`.
-    init(addingTo gym: Gym, onManual: (() -> Void)? = nil) {
-        self.gym = gym
-        self.mode = .add
+        self.seed = seed
+        self.defaultUnit = defaultUnit
+        self.commitTitle = commitTitle ?? "Add to \(gym.name)"
+        self.onAdded = onAdded
         self.onManual = onManual
     }
 
@@ -76,14 +72,12 @@ struct IdentifyEquipmentSheet: View {
         if added != nil { return .added }
         if busy { return .identifying }
         if identifyError != nil { return .error }
-        if proposal != nil { return .result }
+        if answer != nil { return .result }
         return .camera
     }
 
-    private var isAddMode: Bool { if case .add = mode { true } else { false } }
-
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack {
             ZStack {
                 switch step {
                 case .consent:
@@ -96,7 +90,7 @@ struct IdentifyEquipmentSheet: View {
                     ScanSignInStep(onCancel: close, onSignIn: { signingIn = true }, onManual: chooseManually)
                         .transition(stepTransition)
                 case .camera:
-                    ScanCameraStep(gymName: gym?.name, machineCount: machineCount, started: started,
+                    ScanCameraStep(gymName: gym.name, machineCount: machineCount, started: started,
                                    notice: cameraNotice, captureID: captureID, torch: $torch,
                                    onCancel: close, onShutter: shutter, onLibrary: { showingLibrary = true },
                                    onPhoto: { captured in
@@ -105,7 +99,7 @@ struct IdentifyEquipmentSheet: View {
                                    },
                                    onFailure: { id, message in
                                        // Camera teardown after a photo must not cancel the AI request or overwrite its result.
-                                       guard !busy, proposal == nil else { return }
+                                       guard !busy, answer == nil else { return }
                                        if let id, id != captureID { return }
                                        captureID = nil; work?.cancel(); cameraNotice = message
                                    })
@@ -118,19 +112,15 @@ struct IdentifyEquipmentSheet: View {
                                   onRetake: reset, onManual: chooseManually)
                         .transition(stepTransition)
                 case .result:
-                    if let proposal {
-                        ScanResultStep(
-                            proposal: Binding(get: { self.proposal ?? proposal }, set: { self.proposal = $0 }),
-                            photo: photo, gym: gym, isAddMode: isAddMode, genericChosen: $genericChosen,
-                            resolution: resolution, catalogMatches: catalogMatches, effectiveIDs: effectiveIDs,
-                            exercises: exercises, saveFailure: saveFailure, focusedField: $focusedField,
-                            onCancel: close, onRetake: reset, onCommit: commit,
-                            onChangeExercises: { path.append(.exercises) })
+                    if let answer {
+                        ScanResultStep(draft: $draft, answer: answer, photo: photo, gym: gym, commitTitle: commitTitle,
+                                       exercises: exerciseOptions, saveFailure: saveFailure, focus: $focusedField,
+                                       onCancel: close, onRetake: reset, onCommit: commit)
                         .transition(stepTransition)
                     }
                 case .added:
                     if let added {
-                        ScanAddedStep(machine: added, photo: photo, gymName: gym?.name ?? "", machineCount: machineCount,
+                        ScanAddedStep(machine: added, photo: photo, gymName: gym.name, machineCount: machineCount,
                                       exerciseNames: names(of: added.supportedExerciseIDs),
                                       onDone: { dismiss() }, onScanAnother: scanAnother)
                         .transition(stepTransition)
@@ -144,11 +134,6 @@ struct IdentifyEquipmentSheet: View {
                     Spacer()
                     Button("Done") { focusedField = nil }.accessibilityIdentifier("dismissEquipmentKeyboard")
                 }
-            }
-            .navigationDestination(for: ScanPage.self) { _ in
-                ScanExercisePicker(exercises: exercises, proposed: proposal?.exerciseIDs ?? [],
-                                   selected: Binding(get: { proposal?.exerciseIDs ?? [] },
-                                                     set: { proposal?.exerciseIDs = $0 }))
             }
         }
         .lookSheetGround()
@@ -165,10 +150,7 @@ struct IdentifyEquipmentSheet: View {
         .onDisappear { cancel() }
         // Signed out or another session meanwhile: a request still out is abandoned, not shown later.
         .onChange(of: account.token) { _, _ in if busy { cancel(); photo = nil } }
-        .onChange(of: consent) { _, allowed in if !allowed { cancel(); proposal = nil } }
-        // Editing maker/model can move the answer to another catalog row (or none): the unedited
-        // name follows it, so both modes save the name the result shows (codex-review-07).
-        .onChange(of: catalogModelID) { _, _ in reconcileLabel() }
+        .onChange(of: consent) { _, allowed in if !allowed { cancel(); answer = nil } }
         .sensoryFeedback(.success, trigger: added?.id)
     }
 
@@ -184,48 +166,30 @@ struct IdentifyEquipmentSheet: View {
     }
 
     private var machineCount: Int {
-        (gym?.machines ?? []).filter { !$0.archived }.count
+        (gym.machines ?? []).filter { !$0.archived }.count
     }
 
     private func names(of ids: [UUID]) -> [String] {
         ids.compactMap { id in exercises.first { $0.id == id }?.name }
     }
 
-    // MARK: Resolution
+    // MARK: Answers
 
     private var seededNames: [String] { exercises.filter(\.isSeeded).map(\.name) }
 
-    private var resolution: EquipmentIdentityResolution {
-        proposal.map { EquipmentIdentityResolution.resolve($0, among: models, exerciseNames: seededNames) } ?? .generic
+    private var exerciseOptions: [ExerciseNameOption] {
+        exercises.filter { !$0.isDeleted }.map { ExerciseNameOption(id: $0.id, name: $0.name, muscleGroup: $0.muscleGroup) }
     }
 
-    private var catalogModelID: UUID? {
-        if case .catalog(let model) = resolution { return model.id }
-        return nil
-    }
-
-    private func reconcileLabel() {
-        guard var current = proposal else { return }
-        var model: EquipmentModel?
-        if case .catalog(let match) = resolution { model = match }
-        let label = ScanMachine.reconciledLabel(current, aiLabel: aiLabel, catalogModelName: model?.modelName,
-                                                modelExerciseNames: model.map { names(of: $0.exerciseIDs) } ?? [])
-        guard label != current.label else { return }
-        current.label = label
-        proposal = current
-    }
-
-    private var catalogMatches: [EquipmentModel] {
-        guard let proposal, case .ambiguous = resolution else { return [] }
-        return EquipmentIdentityResolution.exactMatches(manufacturer: proposal.manufacturer,
-                                                        modelName: proposal.modelName, among: models)
-            .sorted { $0.displayName < $1.displayName }
-    }
-
-    /// The exercises Add would save: a catalog match's own, unless the answer is set aside.
-    private var effectiveIDs: [UUID] {
-        guard let proposal else { return [] }
-        return ScanMachine.confirmed(proposal, resolution: resolution, genericChosen: genericChosen).exerciseIDs
+    /// The AI's answer as the screen's answers, then what New Machine already had for anything the scan left empty.
+    private func filledDraft(from answer: EquipmentIdentification) -> MachineDraft {
+        let match = MachineDraft.catalogMatch(for: answer, among: models, exerciseNames: seededNames)
+        let names = Dictionary(exercises.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        var filled = MachineDraft.from(answer, catalogMatch: match, exerciseNames: names)
+        if filled.trimmedModel.isEmpty { filled.model = seed.model }
+        if filled.filledRows.isEmpty, !seed.filledRows.isEmpty { filled.exercises = seed.exercises }
+        if filled.equipmentType == nil { filled.equipmentType = seed.equipmentType }
+        return filled
     }
 
     // MARK: Actions
@@ -241,22 +205,26 @@ struct IdentifyEquipmentSheet: View {
         onManual?()
     }
 
+    /// D96: one save of the machine and any new exercise; a failure keeps every answer, and Add again reuses a machine
+    /// already saved (the hand-back or the workout's log failed after it).
     private func commit() {
-        guard let proposal else { return }
+        guard draft.canSave else { return }
         focusedField = nil
-        let confirmed = ScanMachine.confirmed(proposal, resolution: resolution, genericChosen: genericChosen)
-        switch mode {
-        case .fillForm(let onIdentify):
-            onIdentify(confirmed)
-            dismiss()
-        case .add:
-            guard let gym else { return }
-            do {
-                let machine = try ScanMachine.add(confirmed, to: gym, context: modelContext)
-                withAnimation(stepAnimation) { added = machine }
-            } catch {
-                saveFailure = error.localizedDescription
-            }
+        let gymID = gym.id
+        let unit = defaultUnit
+        let draft = draft
+        do {
+            let machine = try attempt.run(
+                create: { try MachineCreation.create(draft, at: gymID, defaultUnit: unit, in: modelContext.container) },
+                then: { created -> MachineInstance in
+                    let (machine, exercises) = try MachineCreation.resolve(created, in: modelContext)
+                    try onAdded?(machine, exercises)
+                    return machine
+                })
+            saveFailure = nil
+            if onAdded != nil { dismiss() } else { withAnimation(stepAnimation) { added = machine } }
+        } catch {
+            saveFailure = (error as? MachineCreationError)?.errorDescription ?? "The machine couldn’t be saved. Try again."
         }
     }
 
@@ -273,8 +241,8 @@ struct IdentifyEquipmentSheet: View {
     }
     private func cancel() { work?.cancel(); work = nil; requestID = nil; captureID = nil; busy = false }
     private func reset() {
-        cancel(); proposal = nil; cameraNotice = nil; identifyError = nil; photo = nil
-        genericChosen = false; saveFailure = nil; path = []
+        cancel(); answer = nil; draft = MachineDraft(); cameraNotice = nil; identifyError = nil; photo = nil
+        saveFailure = nil; attempt = MachineAddAttempt()
         start()
     }
     private func shutter() {
@@ -299,21 +267,28 @@ struct IdentifyEquipmentSheet: View {
         let session = AISessionBinding.bind(account)
         let allowed = Set(exercises.filter(\.isSeeded).map(\.id))
         let fixtureID = exercises.first { $0.name == "Seated Chest Press" }?.id ?? exercises.first?.id
+        let fixtureAllowed = Set(exercises.map(\.id))
         work = Task {
             do {
                 let answer: EquipmentIdentification
                 if TerraAccess.fixture {
                     try await TerraAccess.fixtureDelay()
                     let flags = ProcessInfo.processInfo.arguments
+                    let proposed = fixtureID.map { [$0] } ?? []
+                    let fixture: EquipmentIdentification
                     if flags.contains("-uiTestTerraUncertain") {
-                        answer = EquipmentIdentification(identity: "uncertain", label: "", manufacturer: "", modelName: "", visibleText: "", exerciseIDs: [])
+                        fixture = EquipmentIdentification(identity: "uncertain", label: "", manufacturer: "", modelName: "", visibleText: "", exerciseIDs: [], equipmentType: "unknown")
                     } else if flags.contains("-uiTestTerraSpecific") || flags.contains("-uiTestTerraAmbiguous") {
-                        answer = EquipmentIdentification(identity: "specific", label: "Chest press", manufacturer: "Life Fitness", modelName: "Insignia Series Chest Press", visibleText: "Life Fitness Insignia Series Chest Press", exerciseIDs: fixtureID.map { [$0] } ?? [])
+                        fixture = EquipmentIdentification(identity: "specific", label: "Chest press", manufacturer: "Life Fitness", modelName: "Insignia Series Chest Press", visibleText: "Life Fitness Insignia Series Chest Press", exerciseIDs: proposed, equipmentType: "selectorized")
                     } else if flags.contains("-uiTestTerraNewModel") {
-                        answer = EquipmentIdentification(identity: "specific", label: "Chest press", manufacturer: "Fixture Brand", modelName: "Printed Test Press", visibleText: "Fixture Brand Printed Test Press", exerciseIDs: fixtureID.map { [$0] } ?? [])
+                        fixture = EquipmentIdentification(identity: "specific", label: "Chest press", manufacturer: "Fixture Brand", modelName: "Printed Test Press", visibleText: "Fixture Brand Printed Test Press", exerciseIDs: proposed, equipmentType: "plateLoaded")
+                    } else if flags.contains("-uiTestTerraMakerOnly") {
+                        // D96: a maker read on the frame, no model — it prefills Model.
+                        fixture = EquipmentIdentification(identity: "specific", label: "Chest press", manufacturer: "Life Fitness", modelName: "", visibleText: "LIFE FITNESS", exerciseIDs: proposed, equipmentType: "selectorized")
                     } else {
-                        answer = EquipmentIdentification(identity: "generic", label: "Chest press", manufacturer: "", modelName: "", visibleText: "", exerciseIDs: fixtureID.map { [$0] } ?? [])
+                        fixture = EquipmentIdentification(identity: "generic", label: "Chest press", manufacturer: "", modelName: "", visibleText: "", exerciseIDs: proposed, equipmentType: "selectorized")
                     }
+                    answer = try fixture.validated(allowed: fixtureAllowed)
                 } else {
                     guard let client else { throw AIServerError.signedOut }
                     guard let jpeg else { throw AIServerError.invalid }
@@ -322,8 +297,8 @@ struct IdentifyEquipmentSheet: View {
                     answer = try JSONDecoder().decode(EquipmentIdentification.self, from: data).validated(allowed: allowed)
                 }
                 guard !Task.isCancelled, requestID == id, session.isCurrent() else { return }
-                aiLabel = answer.label
-                proposal = prefilled(answer); genericChosen = false; busy = false
+                draft = filledDraft(from: answer); self.answer = answer
+                attempt = MachineAddAttempt(); saveFailure = nil; busy = false
             } catch {
                 guard !Task.isCancelled, requestID == id, session.isCurrent() else { return }
                 // Refused session: signed out, so the sheet shows its sign-in step (the client's 401 does the same).
@@ -338,21 +313,6 @@ struct IdentifyEquipmentSheet: View {
         }
     }
 
-    /// D3: an answer that matched a catalog model arrives named by its movement, as picking that
-    /// model in the form names it — what the field shows is what Add saves.
-    private func prefilled(_ answer: EquipmentIdentification) -> EquipmentIdentification {
-        guard case .catalog(let model) = EquipmentIdentityResolution.resolve(answer, among: models, exerciseNames: seededNames)
-        else { return answer }
-        var result = answer
-        result.label = ScanMachine.prefilledLabel(for: answer, catalogModelName: model.modelName,
-                                                  modelExerciseNames: names(of: model.exerciseIDs))
-        return result
-    }
-}
-
-/// Pages pushed inside the scan sheet.
-enum ScanPage: Hashable {
-    case exercises
 }
 
 /// Upright pixel rendering deliberately strips the original EXIF/GPS metadata.
