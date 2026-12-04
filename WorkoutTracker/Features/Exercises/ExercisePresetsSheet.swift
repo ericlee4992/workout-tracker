@@ -19,7 +19,15 @@ struct ExercisePresetsSheet: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query private var allPreferences: [AppPreferences]
     @Query(filter: #Predicate<Workout> { $0.finishedAt != nil }) private var finished: [Workout]
+    /// Every preset, for the names the user gave similar exercises (exercise-presets 05).
+    @Query private var allPresets: [ExercisePreset]
     var exercise: Exercise
+    /// Exercise-presets 05: the machine the entry is on when opened from a workout card (a cable station suggests
+    /// attachments), nil from the Exercises tab.
+    var machineCategory: EquipmentCategory? = nil
+    var freeWeightTag: EquipmentTag? = nil
+    /// Opened from a workout card: an added preset is handed back (the card selects it) and the sheet closes.
+    var onAdd: ((ExercisePreset) -> Void)? = nil
 
     @State private var newName = ""
     @State private var editing: ExercisePreset?
@@ -29,6 +37,7 @@ struct ExercisePresetsSheet: View {
     @State private var addedTick = 0
     @State private var headerHeight: CGFloat = 0
     @State private var bodyHeight: CGFloat = 0
+    @State private var showingMore = false
 
     private var presets: [ExercisePreset] {
         (exercise.presets ?? []).filter { !$0.isDeleted }.sorted { ($0.order, $0.name) < ($1.order, $1.name) }
@@ -36,8 +45,18 @@ struct ExercisePresetsSheet: View {
 
     private var existingNames: [String] { presets.map(\.name) }
 
-    private var unusedSuggestions: [String] {
-        ExercisePresets.suggestions.filter { !ExercisePresets.isDuplicate($0, among: existingNames) }
+    /// Exercise-presets 05: suggestions that fit this exercise (and the machine, from a workout), the user's own
+    /// names from similar exercises first; the rest one tap away under "More".
+    private var suggestions: PresetSuggestions.Result {
+        let clues = PresetSuggestions.Clues(
+            name: exercise.name, tags: exercise.equipmentTypeTags, muscleGroup: exercise.muscleGroup,
+            machineCategory: machineCategory, freeWeightTag: freeWeightTag)
+        let elsewhere = allPresets.compactMap { preset -> (name: String, clues: PresetSuggestions.Clues)? in
+            guard !preset.isDeleted, let owner = preset.exercise, owner.id != exercise.id else { return nil }
+            return (preset.name, PresetSuggestions.Clues(
+                name: owner.name, tags: owner.equipmentTypeTags, muscleGroup: owner.muscleGroup))
+        }
+        return PresetSuggestions.suggest(for: clues, existing: existingNames, usedElsewhere: elsewhere)
     }
 
     private var displayUnit: WeightUnit {
@@ -74,9 +93,10 @@ struct ExercisePresetsSheet: View {
                     addRow
                         .plainListRow()
                 }
-                if !unusedSuggestions.isEmpty {
+                let offers = suggestions
+                if !offers.primary.isEmpty || !offers.more.isEmpty {
                     Section {
-                        suggestionCloud
+                        suggestionCloud(offers)
                             .plainListRow()
                     }
                 }
@@ -261,16 +281,42 @@ struct ExercisePresetsSheet: View {
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: duplicate)
     }
 
-    private var suggestionCloud: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Common")
+    /// The groups that fit, each under its title, then "More" for the rest (open from the start when nothing fits).
+    private func suggestionCloud(_ offers: PresetSuggestions.Result) -> some View {
+        let showMore = showingMore || offers.primary.isEmpty
+        return VStack(alignment: .leading, spacing: 16) {
+            ForEach(offers.primary, id: \.title) { offer in suggestionGroup(offer) }
+            if !offers.more.isEmpty {
+                if showMore {
+                    ForEach(offers.more, id: \.title) { offer in suggestionGroup(offer) }
+                } else {
+                    Button {
+                        if reduceMotion { showingMore = true } else { withAnimation(.easeOut(duration: 0.2)) { showingMore = true } }
+                    } label: {
+                        Label("More suggestions", systemImage: "chevron.down")
+                            .font(look.font.subhead.weight(.semibold))
+                            .foregroundStyle(look.actionText)
+                            .frame(minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.leading, 4)
+                    .accessibilityHint("Shows grips, attachments and the other kinds of preset")
+                    .accessibilityIdentifier("presetSuggestionsMore")
+                }
+            }
+        }
+    }
+
+    private func suggestionGroup(_ offer: PresetSuggestions.Offer) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(offer.title)
                 .font(look.font.tileTitle)
                 .foregroundStyle(look.textPrimary)
                 // The row has no inset: the expanded face overhangs its leading edge and was clipped.
                 .padding(.leading, 4)
                 .accessibilityAddTraits(.isHeader)
             WrapLayout(spacing: 8, lineSpacing: 2) {
-                ForEach(unusedSuggestions, id: \.self) { suggestion in
+                ForEach(offer.names, id: \.self) { suggestion in
                     ExercisesSelectChip(suggestion, isSelected: false, action: { add(named: suggestion) }) {
                         Image(systemName: "plus").font(.system(.caption, weight: .bold))
                     }
@@ -295,6 +341,10 @@ struct ExercisePresetsSheet: View {
         save()
         newName = ""
         addedTick += 1
+        if let onAdd {
+            onAdd(preset)
+            dismiss()
+        }
     }
 
     private func rename(_ preset: ExercisePreset) {

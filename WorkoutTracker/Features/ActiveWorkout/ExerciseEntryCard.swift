@@ -27,6 +27,11 @@ struct ExerciseEntryCard: View {
     /// this exercise (nil until known; the first-use chip shows only on a known false).
     @State private var showingMySettings = false
     @State private var mySettingsUsedBefore: Bool?
+    /// Exercise-presets 05: the add sheet, a preset it added (selected once the sheet is gone), and a preset waiting on
+    /// "were the sets already logged this too?".
+    @State private var showingAddPreset = false
+    @State private var addedPreset: ExercisePreset?
+    @State private var adopting: ExercisePreset?
 
     private var session: WorkoutSession { WorkoutSession(context: modelContext) }
 
@@ -81,6 +86,29 @@ struct ExerciseEntryCard: View {
                     }
                 }
                 .floodlightSheet(from: look)
+            }
+            .sheet(isPresented: $showingAddPreset, onDismiss: {
+                if let preset = addedPreset { addedPreset = nil; choose(preset) }
+            }) {
+                if let exercise = entry.exercise {
+                    ExercisePresetsSheet(
+                        exercise: exercise, machineCategory: entry.machine?.model?.equipmentType,
+                        freeWeightTag: entry.machine == nil ? entry.freeWeightTag : nil,
+                        onAdd: { addedPreset = $0 })
+                    .floodlightSheet(from: look)
+                }
+            }
+            .confirmationDialog(
+                adoptQuestion, isPresented: Binding(get: { adopting != nil }, set: { if !$0 { adopting = nil } }),
+                titleVisibility: .visible, presenting: adopting
+            ) { preset in
+                Button("Yes, they were \(preset.name)") { adopt(preset) }
+                    .accessibilityIdentifier("presetAdoptYes")
+                Button("No, start \(preset.name) from the next set") { split(to: preset) }
+                    .accessibilityIdentifier("presetAdoptNo")
+                Button("Cancel", role: .cancel) {}
+            } message: { _ in
+                Text("Yes counts them toward \(adopting?.name ?? "its") records. No keeps them under None.")
             }
             .sheet(isPresented: $showingBarPicker) {
                 BarPickerSheet(
@@ -258,7 +286,7 @@ struct ExerciseEntryCard: View {
     @ViewBuilder
     private var presetRow: some View {
         let presets = orderedPresets
-        if !presets.isEmpty {
+        if !presets.isEmpty || offersAddChip {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(presets) { preset in
@@ -270,10 +298,19 @@ struct ExerciseEntryCard: View {
                     // Escape hatch: the user did something the presets do not
                     // describe, and pretending otherwise would file the set
                     // under a variation they did not perform.
-                    presetChip("None", isSelected: selectedPresetID == nil) {
-                        choose(nil)
+                    if !presets.isEmpty {
+                        presetChip("None", isSelected: selectedPresetID == nil) {
+                            choose(nil)
+                        }
+                        .accessibilityIdentifier("presetChip.None")
                     }
-                    .accessibilityIdentifier("presetChip.None")
+                    if offersAddChip {
+                        // PROTOTYPE (exercise-presets 05): variant A's way in.
+                        Chip(presets.isEmpty ? "Add Preset" : "Add", symbol: "plus") { showingAddPreset = true }
+                            .accessibilityLabel("Add Preset")
+                            .accessibilityHint("Adds a grip, attachment or other variation and uses it for this exercise")
+                            .accessibilityIdentifier("presetAdd")
+                    }
                 }
                 .padding(.vertical, 1)
             }
@@ -298,7 +335,33 @@ struct ExerciseEntryCard: View {
         entry.snapshotCapturedAt == nil ? entry.preset?.id : entry.snapshotPresetID
     }
 
+    /// PROTOTYPE (exercise-presets 05): A shows the add chip on every card; B only "Add Preset…" in "⋯".
+    private var offersAddChip: Bool {
+        PresetsPrototype.isEnabled && !PresetsPrototype.variantB && entry.isLive && entry.exercise != nil
+    }
+
+    private var adoptQuestion: String {
+        let count = orderedSets.filter { $0.completedAt != nil }.count
+        let sets = count == 1 ? "the set" : "the \(count) sets"
+        return "Were \(sets) already logged also \(adopting?.name ?? "this")?"
+    }
+
+    private func adopt(_ preset: ExercisePreset) {
+        do { try session.adoptPreset(preset, forLoggedSetsOf: entry) }
+        catch { assertionFailure("Failed to adopt preset: \(error)") }
+    }
+
+    private func split(to preset: ExercisePreset) {
+        do { try session.choosePreset(preset, for: entry) }
+        catch { assertionFailure("Failed to choose preset: \(error)") }
+    }
+
     private func choose(_ preset: ExercisePreset?) {
+        // Exercise-presets 05 (option B): sets already logged under None — ask whether they were this preset too.
+        if let preset, preset.id != selectedPresetID, WorkoutSession.asksToAdoptLoggedSets(entry) {
+            adopting = preset
+            return
+        }
         do {
             // Switching after a set has completed splits the entry rather than
             // relabelling completed work — the service owns that rule.
@@ -402,6 +465,11 @@ struct ExerciseEntryCard: View {
                     Button("Rest Durations…", systemImage: "timer") {
                         showingRestSettings = true
                     }
+                }
+                // PROTOTYPE (exercise-presets 05): variant B's way in.
+                if PresetsPrototype.variantB, entry.exercise != nil {
+                    Button("Add Preset…", systemImage: "plus") { showingAddPreset = true }
+                        .accessibilityIdentifier("presetAddMenu")
                 }
                 // D91: only when the entry has a machine (a note belongs to a machine × exercise).
                 if mySettingsMachine != nil, entry.exercise != nil {

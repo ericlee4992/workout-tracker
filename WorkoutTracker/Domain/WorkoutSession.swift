@@ -393,6 +393,31 @@ struct WorkoutSession {
             entry, machine: entry.machine, freeWeightTag: entry.freeWeightTag, preset: preset)
     }
 
+    /// Whether choosing a preset for `entry` should first ask if the sets already logged were that preset too
+    /// (exercise-presets 05, the user's option B): only when completed sets are filed under "None". Switching from one
+    /// named preset to another never asks — that is D36's new entry.
+    static func asksToAdoptLoggedSets(_ entry: ExerciseEntry) -> Bool {
+        entry.isLive && entry.snapshotCapturedAt != nil && entry.snapshotPresetID == nil
+            && orderedSets(of: entry).contains { $0.completedAt != nil }
+    }
+
+    /// The user's answer "yes, those sets were <preset> too" (exercise-presets 05, option B, amending D36): files the
+    /// entry — and so every set already logged in it — under `preset`, so their records, "last time" and prefill count
+    /// there. D36's rule that a logged set is never relabelled into a variation it was not performed in still holds:
+    /// this runs only on the user's own word, and only from "None" (`asksToAdoptLoggedSets`). Returns false, changing
+    /// nothing, when that does not hold or the preset belongs to another exercise (D37).
+    @discardableResult
+    func adoptPreset(_ preset: ExercisePreset, forLoggedSetsOf entry: ExerciseEntry) throws -> Bool {
+        guard Self.asksToAdoptLoggedSets(entry), let preset = validated(preset, for: entry) else { return false }
+        entry.preset = preset
+        entry.snapshotPresetID = preset.id
+        entry.snapshotPresetName = preset.name
+        // Values auto-filled from the "None" history are not evidence about this preset (as `choosePreset`).
+        clearUntouchedDrafts(of: entry)
+        try context.save()
+        return true
+    }
+
     /// Starts a new entry carrying `machine`/`freeWeightTag`/`preset`, ordered
     /// right after `entry`, and moves its uncompleted rows across.
     ///

@@ -91,3 +91,22 @@ Name: the user calls them "customization settings"; ask whether the UI word stay
   README updated if the presets description changes.
 
 ## Comments
+
+### 2026-12-03 — prototype (UI-first), waiting for the user
+
+Implementer Mac-opus. Throwaway hooks marked `PROTOTYPE (exercise-presets 05)` behind
+`-uiTestReset -uiTestDesignSample -uiTestDesignLive -uiTestDesignGyms -presetsPrototype [-presetsPrototypeB]`
+(`Features/ActiveWorkout/PresetsPrototype.swift`: Leg Press with two sets logged and no presets, Machine Biceps Curl on
+the Cable Station with Straight bar / Rope, put first in Push Day). Kept for the build, not throwaway: the pure
+`Domain/PresetSuggestions.swift` (groups from name keywords, tags, muscle group, the machine's `equipmentType`; the
+user's names from similar exercises first; the rest under "More"), the grouped suggestions in `ExercisePresetsSheet`
+(which the card opens, with `onAdd`), and `WorkoutSession.asksToAdoptLoggedSets` / `adoptPreset(_:forLoggedSetsOf:)`
+(option B). Build exit 0 (WT-iPhone27, `build/dd-presets`). No tests yet.
+
+Captures in [`../captures/05-prototype/`](../captures/05-prototype/): A, an "Add Preset" / "+ Add" chip on every card
+(`card-A-*`); B, only "Add Preset…" in "⋯" (`card-B-menu`); the sheet for Leg Press and for the curl on a cable station
+(`sheet-*`); the option-B question (`ask-logged-sets*`); the card after Yes (`after-yes`: the two sets read "First time"
+under Single leg — records follow). AccessibilityL: `*-axl`. Found: at AccessibilityL the chip row scrolls sideways and
+cuts "+ Add" off — the build should wrap the chips there.
+
+Questions to the user: A or B; the suggestion table; "Presets" or "Variations".
