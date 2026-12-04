@@ -240,3 +240,28 @@ Captures: `../captures/build/` (Default + AccessibilityL: New Machine empty/fill
   scan against it (the app build carrying D96 isn't installed anywhere yet).
 - 2026-12-04 — **the user: "when everything is clear, release on testflight"** → after Codex clear and the ff-merge,
   the `testflight-release` skill (version / What's New / What to Test are the user's to confirm; Gate S applies).
+
+### Self-check (before Codex round 1) — `12b61f12`
+
+- *The wrong record / duplicates:* New Machine and the scan opened from it now share ONE `MachineAddAttempt`
+  (`IdentifyEquipmentSheet.sharedAttempt`): a machine the scan saved but could not log, followed by Cancel and the
+  form's Add, is that same machine — never a second. The attempt is no longer reset on retake/new answer (only after
+  the Added step's "Scan another machine").
+- *Claims / errors:* `MachineCreation.failureText` — "The machine was saved but couldn't be added to the workout. Try
+  again." once saved; never "couldn't be saved" for a saved machine (test `aFailureAfterTheSaveSaysTheMachineWasSaved`).
+- *Per-row work:* the exercise-name lookup for machine rows is built once per screen (Add by Machine, Equipment,
+  Templates' machines tab, the gym page).
+- *Matches that ignore fields:* the scan's "Already at …" line follows `linkHolds` (Model and the model's exercises),
+  not Model alone (`MachineDraft.existingIDs`).
+- *Consistency:* a machine the user categorized Rack/Smith offers the bar like a catalog rack (`WorkoutSession.offersBar`
+  → `shownEquipmentType`; BarbellLoggingTests).
+- *Screens (found by the UI-test update):* a machine row in Add Exercise → Machines and in the entry's Equipment sheet
+  answered taps on its text only (plain button, a Spacer, no content shape) — pre-existing, exposed because a model-less
+  row's subtitle is now a short exercise name; both rows now have `.contentShape(Rectangle())`.
+- **The 9 UI classes that add machines** were updated to D96 (a helper agent; every change reviewed): adding a machine
+  types Exercise + a Model equal to the label the test expects; CoreLoop's catalog-picker test reaches the picker
+  through Correct Model and now commits the pick; ExercisePreset sets the usual preset on Edit Machine;
+  FloodlightScan's outcome captures assert each fixture's prefill (NewModel, Ambiguous: no duplicate line, Generic:
+  Model empty and Add off, Uncertain: "Not identified", signed out: "Type it in instead" → New Machine);
+  `testEditingMakerAndModelKeepsTheFieldsAndTheNameFollows` → `testEditingTheScannedModelSavesItAsTypedWithoutTheLink`;
+  the generic-toggle and scan exercise-picker captures removed with their screens.
