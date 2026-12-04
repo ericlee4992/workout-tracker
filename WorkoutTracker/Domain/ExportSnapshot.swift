@@ -67,7 +67,9 @@ struct ExportSnapshot: Codable, Equatable {
     /// 16 — tester feedback 04 (D93): `machineExerciseLinks` (exercises the user added to a machine, or to every cable
     /// station: exercise, scope, removed, when) and its count. Every row as stored, removed ones too (a removal must
     /// win over an older duplicate). Optional, so a v15 file still decodes. JSON only.
-    static let currentSchemaVersion = 16
+    /// v17 (scan unknown machine 01, D96): `Machine.equipmentType`, the machine's own equipment type. Optional, so a v16
+    /// file still decodes.
+    static let currentSchemaVersion = 17
 
     var schemaVersion: Int = ExportSnapshot.currentSchemaVersion
     var exportedAt: String
@@ -187,6 +189,8 @@ extension ExportSnapshot {
         var defaultPresetID: UUID?
         var archived: Bool
         var recognizedExerciseIDs: [UUID]? = nil
+        /// v17 (D96): the machine's own equipment type, as stored; absent when none was given.
+        var equipmentType: EquipmentCategory? = nil
     }
 
     /// A "My settings" note (D91): one machine × one exercise. A blank `text` is a cleared note, exported as stored.

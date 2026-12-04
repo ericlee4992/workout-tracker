@@ -182,6 +182,11 @@ final class MachineInstance {
     var defaultPresetID: UUID?
     /// Archival replaces deletion so workout history keeps resolving (never delete for archival).
     var archived: Bool = false
+    /// Scan unknown machine 01 (D96): the kind of machine the user (or the scan) gave it — optional, nil when none was
+    /// given. Additive (stored-format change, Gate S). A linked catalog model's own type stands in when this is nil.
+    var equipmentType: EquipmentCategory?
+    /// The type to show: the machine's own, else its catalog model's.
+    var shownEquipmentType: EquipmentCategory? { equipmentType ?? model?.equipmentType }
 
     var gym: Gym?
     var model: EquipmentModel?
