@@ -119,7 +119,8 @@ added (all 1,877 catalog models but 4 have a type); the check found an unknown c
 and Grip Trainer / Jammer Press getting grips — fixed (nothing first); the table "looks ok"; the word stays
 **Presets**. Recorded as **D95** (amends D36 narrowly and D37's suggestions wording).
 
-Built (prototype removed: `rg PresetsPrototype WorkoutTracker` is empty):
+Built (prototype removed: `rg PresetsPrototype WorkoutTracker` is empty; kept at tag `design/presets-in-workout-prototype`,
+`751c952e`):
 - `Domain/PresetSuggestions.swift` — pure; groups from name keywords (whole words, plurals and hyphens folded),
   tags, muscle group, the machine's type, the free-weight tag; "Your names" from similar exercises; the rest under
   More. `ExercisePresets.suggestions` (the static list) removed.
