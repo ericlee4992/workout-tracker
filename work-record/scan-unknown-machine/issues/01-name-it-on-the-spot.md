@@ -1,6 +1,6 @@
 # 01 — An unidentified scan: name the exercise, name the machine, pick a category, done
 
-Status: **in progress — prototype round** (questions for the user below). UI-first; Claude implements, Codex reviews (T6).
+Status: **done** — D96, Codex clear (round 2), merged 2026-12-04. UI-first; Claude implements, Codex reviews (T6).
 Type: task
 Driver: Paseo
 Worktree: `~/.paseo/worktrees/1qmeipq9/simple-unknown-machine` (Paseo workspace `wks_68165e2c84ed3823`), branch
@@ -304,3 +304,15 @@ Report: [codex-review-01.md](../codex-review-01.md) (reviewer `29bb162e`; its ru
 Verification of the fixes: Unit plan 1433/1433, exit 0 (`build/unit3.xcresult`); UI below.
 UI: NewMachineUITests + FloodlightScanUITests/testEditingTheScannedModelSavesItAsTypedWithoutTheLink +
 /testScanMachineAddsTheMachineDirectly — 12/12, exit 0 (`build/ui-b.xcresult`).
+
+### Codex round 2 — clear
+
+Report: [codex-review-01b.md](../codex-review-01b.md) (reviewer `29bb162e`, round 1b brief). All three round-1
+findings cleared, no new findings. Its runs: build exit 0; Unit 1433/1433; NewMachineUITests 10/10; a real-catalog
+diagnostic (all 13 seven/eight-exercise models keep their list and link); and a failure-injection fixture outside the
+repo (throwing hooks before the workout save and in `MachineCreation.resolve`) — 4/4: a failed log closes the form(s)
+and shows the alert, the saved machine logs once on tap; a resolve failure locks the answers with Try Again and Cancel
+closes the parent. Not verified (theirs and ours): a real storage/fetch failure, device/CloudKit, a live signed-in scan,
+VoiceOver by ear.
+
+**Status: done — Codex clear (round 2); ff-merged to `main`.** Gate S before the phone installs the build carrying it.
