@@ -99,6 +99,51 @@ final class ExercisePresetUITests: XCTestCase {
             "stale prefill must not remain one tap from being logged under another preset")
     }
 
+    /// Exercise-presets 05 (D95): during a workout, "⋯" → Add Preset… adds one from suggestions that fit the exercise
+    /// (a cable row: attachments, not foot positions) and selects it; with a set already logged under None, the app
+    /// asks once, and Yes files that set under the new preset — one card, and History says so.
+    func testAPresetAddedMidWorkoutIsSelectedAndCanTakeTheSetAlreadyLogged() {
+        createGym()
+        addMachine(usualPreset: false)
+        startEmptyWorkout()
+        addByMachine()
+        XCTAssertTrue(app.textFields["setRow.weight"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(anyElement("presetChip.None").exists, "no presets yet: no chip row")
+        logSet(weight: "70", reps: "8")
+
+        app.buttons["Exercise options"].firstMatch.tap()
+        let addPreset = app.buttons["Add Preset…"].firstMatch
+        XCTAssertTrue(addPreset.waitForExistence(timeout: 5), "the card's menu offers Add Preset…")
+        addPreset.tap()
+
+        let vBar = anyElement("presetSuggestion.V-bar")
+        XCTAssertTrue(vBar.waitForExistence(timeout: 5), "a cable row is offered attachments")
+        XCTAssertFalse(anyElement("presetSuggestion.Feet high").exists, "foot positions wait under More")
+        XCTAssertTrue(anyElement("presetSuggestionsMore").exists)
+        vBar.tap()
+
+        let yes = app.buttons["presetAdoptYes"].firstMatch
+        XCTAssertTrue(yes.waitForExistence(timeout: 5), "the set already logged under None prompts the question")
+        XCTAssertTrue(app.buttons["presetAdoptNo"].firstMatch.exists)
+        yes.tap()
+
+        let chip = anyElement("presetChip.V-bar")
+        XCTAssertTrue(chip.waitForExistence(timeout: 5), "the new preset is on the card")
+        XCTAssertTrue(chip.isSelected, "and selected")
+        XCTAssertFalse(anyElement("presetChip.None").isSelected)
+        // The card titles (the name also appears elsewhere on a card, so count titles, not texts).
+        let cards = app.descendants(matching: .any).matching(identifier: "entryTitle.\(exerciseName)")
+        XCTAssertEqual(cards.count, 1, "Yes keeps one card: the logged set moved, nothing split")
+
+        finishWorkout()
+        tab("History").tap()
+        let row = app.staticTexts[exerciseName].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        let equipment = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "V-bar")).firstMatch
+        XCTAssertTrue(equipment.waitForExistence(timeout: 5), "the set logged before the preset existed is a V-bar set")
+    }
+
     // MARK: - Steps
 
     private func definePresets() {
@@ -139,7 +184,7 @@ final class ExercisePresetUITests: XCTestCase {
         XCTAssertTrue(anyElement("gymRow.\(gymName)").waitForExistence(timeout: 5))
     }
 
-    private func addMachine() {
+    private func addMachine(usualPreset: Bool = true) {
         anyElement("gymRow.\(gymName)").tap()
         let add = app.buttons["addMachine"]
         XCTAssertTrue(add.waitForExistence(timeout: 5))
@@ -160,13 +205,15 @@ final class ExercisePresetUITests: XCTestCase {
         modelRow.tap()
 
         // D38: the machine's usual preset, offered because this model serves
-        // exactly one exercise.
-        let picker = anyElement("machinePresetPicker")
-        XCTAssertTrue(
-            picker.waitForExistence(timeout: 5),
-            "A single-exercise machine should offer that exercise's presets")
-        picker.tap()
-        app.buttons["Wide grip"].firstMatch.tap()
+        // exactly one exercise (and only when it has presets).
+        if usualPreset {
+            let picker = anyElement("machinePresetPicker")
+            XCTAssertTrue(
+                picker.waitForExistence(timeout: 5),
+                "A single-exercise machine should offer that exercise's presets")
+            picker.tap()
+            app.buttons["Wide grip"].firstMatch.tap()
+        }
 
         app.buttons["saveMachine"].tap()
         XCTAssertTrue(app.staticTexts[machineLabel].waitForExistence(timeout: 5))

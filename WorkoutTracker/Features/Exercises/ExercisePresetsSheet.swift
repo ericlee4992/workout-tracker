@@ -6,7 +6,9 @@ import SwiftUI
 /// and its best set. Tap renames (logged sets keep the old name); swipe deletes after a
 /// confirmation; Edit shows the reorder handles (user decision 2 — the order is the order presets
 /// are offered in a workout). Add by typing (a duplicate is refused with one line) or by tapping a
-/// common suggestion. Everything saves as it happens, so the only commit is Done.
+/// suggestion that fits the exercise (exercise-presets 05, D95: `PresetSuggestions`, by group, the rest under "More
+/// suggestions"). Everything saves as it happens, so the only commit is Done. From a workout card ("⋯" → Add Preset…)
+/// it also gets the machine's type, and an added preset is handed back to the card and the sheet closes.
 ///
 /// Attached to the exercise, seeded or not (D37). A preset on a seeded exercise is user data
 /// hanging off a catalog row — the same shape D27 already blessed for user-created exercises
@@ -51,7 +53,8 @@ struct ExercisePresetsSheet: View {
         let clues = PresetSuggestions.Clues(
             name: exercise.name, tags: exercise.equipmentTypeTags, muscleGroup: exercise.muscleGroup,
             machineCategory: machineCategory, freeWeightTag: freeWeightTag)
-        let elsewhere = allPresets.compactMap { preset -> (name: String, clues: PresetSuggestions.Clues)? in
+        // Sorted, so the order of "Your names" does not change from one render to the next.
+        let elsewhere = allPresets.sorted { ($0.name, $0.id.uuidString) < ($1.name, $1.id.uuidString) }.compactMap { preset -> (name: String, clues: PresetSuggestions.Clues)? in
             guard !preset.isDeleted, let owner = preset.exercise, owner.id != exercise.id else { return nil }
             return (preset.name, PresetSuggestions.Clues(
                 name: owner.name, tags: owner.equipmentTypeTags, muscleGroup: owner.muscleGroup))

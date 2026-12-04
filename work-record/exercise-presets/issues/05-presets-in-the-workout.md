@@ -1,6 +1,6 @@
 # 05 — Add presets during a workout, with suggestions that fit the exercise
 
-Status: **ready** — UI-first; Claude implements, Codex reviews (T6).
+Status: **in review** — built; Claude implements, Codex reviews (T6).
 Type: task
 Driver: Buzz
 Implementer: Mac-opus (Buzz; the user, 2026-12-03: "use opus", replacing Mac-fable before any work). Reviewer: Mac-astra (Buzz), one reviewer for every round.
@@ -110,3 +110,53 @@ under Single leg — records follow). AccessibilityL: `*-axl`. Found: at Accessi
 cuts "+ Add" off — the build should wrap the chips there.
 
 Questions to the user: A or B; the suggestion table; "Presets" or "Variations".
+
+### 2026-12-03 — the user's picks, then the build
+
+The user (Buzz thread): **B** ("⋯" → Add Preset…, no chip on the card); asked whether a machine scanned mid-workout
+gets fitting suggestions — yes: the rules read the exercise and the machine's `equipmentType`, however the machine was
+added (all 1,877 catalog models but 4 have a type); the check found an unknown core name ("Ab Coaster") getting grips
+and Grip Trainer / Jammer Press getting grips — fixed (nothing first); the table "looks ok"; the word stays
+**Presets**. Recorded as **D95** (amends D36 narrowly and D37's suggestions wording).
+
+Built (prototype removed: `rg PresetsPrototype WorkoutTracker` is empty):
+- `Domain/PresetSuggestions.swift` — pure; groups from name keywords (whole words, plurals and hyphens folded),
+  tags, muscle group, the machine's type, the free-weight tag; "Your names" from similar exercises; the rest under
+  More. `ExercisePresets.suggestions` (the static list) removed.
+- `ExercisePresetsSheet` — the grouped suggestions and "More suggestions"; from a card it takes the machine's type and
+  hands an added preset back (`onAdd`), then closes.
+- `ExerciseEntryCard` — "⋯" → **Add Preset…** (`presetAddMenu`); the added preset is chosen when the sheet is gone;
+  choosing or adding a preset on an entry whose logged sets are under None asks "Were the N sets already logged also
+  <preset>?" (Yes / No / Cancel); the chip row wraps at accessibility sizes instead of scrolling.
+- `WorkoutSession.asksToAdoptLoggedSets` / `adoptPreset(_:forLoggedSetsOf:)` — Yes files the entry and its snapshot
+  under the preset, clears values carried from the None sets; refuses a draft, an entry already under a preset, a
+  foreign preset.
+- DECISIONS D95 (+ amendment notes on D36, D37); README's presets line.
+
+Tests: `PresetSuggestionsTests` (the table; nothing-first movements; fallbacks; whole words; offers; "Your names";
+every catalog exercise alone and on every catalog machine that serves it — the scanned-machine path);
+`ExercisePresetTests` + a preset created mid-workout is its own record scope, Yes moves records and prefill, refusals
+outside None, No splits; `ExercisePresetUITests.testAPresetAddedMidWorkoutIsSelectedAndCanTakeTheSetAlreadyLogged`.
+
+Scope (DEVELOPMENT → Verification scope, "New feature"): the Unit plan; the preset UI classes and the card's other
+menu/flow classes (`ExercisePresetUITests`, `FloodlightExercisesUITests/testPresetsAddRenameAndDeleteAfterConfirmation`,
+`FoldCardUITests`, `MySettingsUITests`); captures of the changed screens. No stored-format change (no model edited), so
+no Gate S.
+
+Captures (real build): [`../captures/05/`](../captures/05/) — `card-menu` ("⋯" with Add Preset…), `sheet-chest-press`
+(grip + arms first, More), `card-chips-wrap-axl` (the chip row wrapping at AccessibilityL).
+
+**Verified**
+- `build-for-testing` exit 0 (WT-iPhone27, `build/dd-presets`).
+- Unit plan: 1403/1403, exit 0 — `build/results/ps05-unit.xcresult` (includes `PresetSuggestionsTests` and the new
+  `ExercisePresetTests`; run before two later card-only edits: the `isLive` guard on the sheet's dismissal and the UI
+  test's card count).
+- Unit plan again at the reviewed tip (after the self-check added "only while the workout is unfinished" to
+  `asksToAdoptLoggedSets`, with a test): 1403/1403, exit 0 — `build/results/ps05-unit2.xcresult`.
+- UI, serial: 22/23 — `build/results/ps05-ui.xcresult`; the one failure was the new test's card count (it counted
+  every "Seated Row" text, 3); fixed to count `entryTitle.*`, then `ExercisePresetUITests` 3/3, exit 0 —
+  `build/results/ps05-ui2.xcresult` (rebuilt with both edits; the later domain-only guard is covered by the unit run).
+
+**Not verified**: VoiceOver by ear; Reduce Motion on "More suggestions" (code path only); the full UI suite.
+**Known flaky**: none seen.
+

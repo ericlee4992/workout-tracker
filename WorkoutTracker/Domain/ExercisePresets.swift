@@ -9,15 +9,8 @@ import Foundation
 
 enum ExercisePresets {
 
-    /// Names offered when adding a preset. Suggestions, not a catalog: they
-    /// save typing at the gym and nothing more. D3's reasoning applies — a
-    /// worldwide list of every grip on every machine is unknowable, so the app
-    /// does not pretend to have one.
-    static let suggestions = [
-        "Wide grip", "Narrow grip", "Neutral grip", "Reverse grip",
-        "Single arm", "Single leg", "Double leg",
-        "High pulley", "Low pulley", "Feet high", "Feet low",
-    ]
+    // The names offered when adding a preset are `PresetSuggestions` (exercise-presets 05, D95): chosen per exercise,
+    // where one static list offered "Feet high" to a curl.
 
     /// What the user typed, trimmed. Names are stored as written — "Wide Grip"
     /// stays "Wide Grip" — because it is their label to read.

@@ -82,7 +82,6 @@ struct WorkoutTrackerApp: App {
         if DesignSampleFixture.isEnabled {
             do {
                 try DesignSampleFixture.seed(in: modelContainer.mainContext)
-                try PresetsPrototype.decorate(in: modelContainer.mainContext) // PROTOTYPE (exercise-presets 05)
                 // Soft redesign S5: `-uiTestNoTemplates` — the sample's workouts without its templates (someone who
                 // logs without templates: Today's last workout + Repeat). UI-test stores only (`isEnabled`).
                 if ProcessInfo.processInfo.arguments.contains("-uiTestNoTemplates") {

@@ -82,14 +82,17 @@ enum PresetSuggestions {
 
         var groups: [Group]
         if has("crunch", "knee raise", "leg raise", "back extension", "hyperextension", "reverse hyperextension",
-               "torso rotation", "neck", "sled", "nordic", "glute ham", "plank", "sit up") {
+               "torso rotation", "neck", "sled", "nordic", "glute ham", "plank", "sit up", "grip trainer", "jammer",
+               "ab", "abdominal", "oblique") {
             groups = []
         } else if has("leg press", "hack squat", "pendulum squat", "belt squat") {
             groups = [.legs, .feet]
         } else if has("squat", "deadlift", "lunge", "step up", "good morning") {
             groups = [.feet]
-        } else if has("leg extension", "leg curl", "calf", "calve", "glute kickback", "glute press", "hip thrust", "tibialis",
-                      "abduction", "adduction", "multi hip", "hip") {
+        } else if has("leg extension", "leg curl", "calf", "calve", "glute kickback", "glute press", "hip thrust",
+                      "tibialis", "abduction", "adduction", "multi hip", "hip")
+                    || (lowerBody && has("kickback", "extension", "curl", "raise")) {
+            // The last line: a lower-body exercise named like an arm one ("Cable Kickback" for glutes).
             groups = [.legs]
         } else if has("pulldown", "pull down", "row", "pull up", "chin up", "chinup", "pullup") {
             groups = isCable ? [.attachment, .grip, .arms] : [.grip, .arms]
@@ -106,6 +109,10 @@ enum PresetSuggestions {
             groups = isFreeWeight && has("bench") && !has("incline", "decline") ? [.grip, .bench] : [.grip, .arms]
         } else if lowerBody {
             groups = [.legs]
+        } else if hasNoCommonVariation(clues.muscleGroup) {
+            // Core, neck or a whole-body machine under a name the rules do not know ("Ab Coaster"): grips would be a
+            // guess, so nothing is put first.
+            groups = []
         } else {
             groups = isCable ? [.attachment, .grip, .arms] : [.grip, .arms]
         }
@@ -159,6 +166,13 @@ enum PresetSuggestions {
 
     private static let lowerBodyMuscles: Set<String> = ["quads", "hamstrings", "glutes", "calves", "hips"]
 
+    private static let noVariationMuscles: Set<String> = ["core", "neck", "full body"]
+
+    private static func hasNoCommonVariation(_ muscleGroup: String?) -> Bool {
+        guard let muscleGroup else { return false }
+        return noVariationMuscles.contains(muscleGroup.lowercased().trimmingCharacters(in: .whitespaces))
+    }
+
     private static func isLowerBody(_ muscleGroup: String?) -> Bool {
         guard let muscleGroup else { return false }
         return lowerBodyMuscles.contains(muscleGroup.lowercased().trimmingCharacters(in: .whitespaces))
@@ -178,7 +192,7 @@ enum PresetSuggestions {
     /// "Rows" → "row", "curls" → "curl", "raises" → "raise", "presses" → "press": the keywords are singular.
     private static func singular(_ word: String) -> String {
         if word.hasSuffix("sses") || word.hasSuffix("shes") { return String(word.dropLast(2)) }
-        if word.count > 3, word.hasSuffix("s"), !word.hasSuffix("ss"), !word.hasSuffix("us"), !word.hasSuffix("is") {
+        if word.count >= 3, word.hasSuffix("s"), !word.hasSuffix("ss"), !word.hasSuffix("us"), !word.hasSuffix("is") {
             return String(word.dropLast())
         }
         return word

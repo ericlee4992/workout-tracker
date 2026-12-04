@@ -27,8 +27,9 @@ struct ExerciseEntryCard: View {
     /// this exercise (nil until known; the first-use chip shows only on a known false).
     @State private var showingMySettings = false
     @State private var mySettingsUsedBefore: Bool?
-    /// Exercise-presets 05: the add sheet, a preset it added (selected once the sheet is gone), and a preset waiting on
-    /// "were the sets already logged this too?".
+    /// Exercise-presets 05 (D95): the add sheet ("⋯" → Add Preset…), a preset it added (selected once the sheet is
+    /// gone), and a preset waiting on "were the sets already logged this too?" (asked only for sets under None; Cancel
+    /// leaves the entry as it was — an added preset stays added, unselected).
     @State private var showingAddPreset = false
     @State private var addedPreset: ExercisePreset?
     @State private var adopting: ExercisePreset?
@@ -88,7 +89,8 @@ struct ExerciseEntryCard: View {
                 .floodlightSheet(from: look)
             }
             .sheet(isPresented: $showingAddPreset, onDismiss: {
-                if let preset = addedPreset { addedPreset = nil; choose(preset) }
+                // The entry can be gone by now (Finish or Delete Exercise elsewhere, tester-feedback 05).
+                if let preset = addedPreset { addedPreset = nil; if entry.isLive { choose(preset) } }
             }) {
                 if let exercise = entry.exercise {
                     ExercisePresetsSheet(
@@ -107,8 +109,8 @@ struct ExerciseEntryCard: View {
                 Button("No, start \(preset.name) from the next set") { split(to: preset) }
                     .accessibilityIdentifier("presetAdoptNo")
                 Button("Cancel", role: .cancel) {}
-            } message: { _ in
-                Text("Yes counts them toward \(adopting?.name ?? "its") records. No keeps them under None.")
+            } message: { preset in
+                Text("Yes counts them toward \(preset.name) records. No keeps them under None.")
             }
             .sheet(isPresented: $showingBarPicker) {
                 BarPickerSheet(
@@ -282,39 +284,41 @@ struct ExerciseEntryCard: View {
     /// D36–D38: the variation performed. Chips rather than a menu because this
     /// is switched mid-workout with one hand — and because seeing the
     /// alternatives is the point: the user is choosing which record table this
-    /// set belongs to.
+    /// set belongs to. A new one is added from "⋯" → Add Preset… (exercise-presets 05, D95).
+    ///
+    /// One scrolling row at the regular sizes; at accessibility sizes the chips wrap instead, so none is cut off at the
+    /// edge where a sideways scroll is easy to miss.
     @ViewBuilder
     private var presetRow: some View {
         let presets = orderedPresets
-        if !presets.isEmpty || offersAddChip {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(presets) { preset in
-                        presetChip(preset.name, isSelected: selectedPresetID == preset.id) {
-                            choose(preset)
-                        }
-                        .accessibilityIdentifier("presetChip.\(preset.name)")
-                    }
-                    // Escape hatch: the user did something the presets do not
-                    // describe, and pretending otherwise would file the set
-                    // under a variation they did not perform.
-                    if !presets.isEmpty {
-                        presetChip("None", isSelected: selectedPresetID == nil) {
-                            choose(nil)
-                        }
-                        .accessibilityIdentifier("presetChip.None")
-                    }
-                    if offersAddChip {
-                        // PROTOTYPE (exercise-presets 05): variant A's way in.
-                        Chip(presets.isEmpty ? "Add Preset" : "Add", symbol: "plus") { showingAddPreset = true }
-                            .accessibilityLabel("Add Preset")
-                            .accessibilityHint("Adds a grip, attachment or other variation and uses it for this exercise")
-                            .accessibilityIdentifier("presetAdd")
-                    }
+        if !presets.isEmpty {
+            if dynamicTypeSize.isAccessibilitySize {
+                WrapLayout(spacing: 8, lineSpacing: 2) { presetChips(presets) }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) { presetChips(presets) }
+                        .padding(.vertical, 1)
                 }
-                .padding(.vertical, 1)
             }
         }
+    }
+
+    @ViewBuilder
+    private func presetChips(_ presets: [ExercisePreset]) -> some View {
+        ForEach(presets) { preset in
+            presetChip(preset.name, isSelected: selectedPresetID == preset.id) {
+                choose(preset)
+            }
+            .accessibilityIdentifier("presetChip.\(preset.name)")
+        }
+        // Escape hatch: the user did something the presets do not
+        // describe, and pretending otherwise would file the set
+        // under a variation they did not perform.
+        presetChip("None", isSelected: selectedPresetID == nil) {
+            choose(nil)
+        }
+        .accessibilityIdentifier("presetChip.None")
     }
 
     private func presetChip(
@@ -333,11 +337,6 @@ struct ExerciseEntryCard: View {
     /// the frozen snapshot once a set has completed (D19/D23).
     private var selectedPresetID: UUID? {
         entry.snapshotCapturedAt == nil ? entry.preset?.id : entry.snapshotPresetID
-    }
-
-    /// PROTOTYPE (exercise-presets 05): A shows the add chip on every card; B only "Add Preset…" in "⋯".
-    private var offersAddChip: Bool {
-        PresetsPrototype.isEnabled && !PresetsPrototype.variantB && entry.isLive && entry.exercise != nil
     }
 
     private var adoptQuestion: String {
@@ -466,8 +465,8 @@ struct ExerciseEntryCard: View {
                         showingRestSettings = true
                     }
                 }
-                // PROTOTYPE (exercise-presets 05): variant B's way in.
-                if PresetsPrototype.variantB, entry.exercise != nil {
+                // Exercise-presets 05 (D95): add a preset without leaving the workout; the new one is selected here.
+                if entry.exercise != nil {
                     Button("Add Preset…", systemImage: "plus") { showingAddPreset = true }
                         .accessibilityIdentifier("presetAddMenu")
                 }

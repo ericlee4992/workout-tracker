@@ -397,8 +397,9 @@ struct WorkoutSession {
     /// (exercise-presets 05, the user's option B): only when completed sets are filed under "None". Switching from one
     /// named preset to another never asks — that is D36's new entry.
     static func asksToAdoptLoggedSets(_ entry: ExerciseEntry) -> Bool {
-        entry.isLive && entry.snapshotCapturedAt != nil && entry.snapshotPresetID == nil
-            && orderedSets(of: entry).contains { $0.completedAt != nil }
+        // Only during the workout: a finished one's history is changed by D47's marked edits, not by this.
+        entry.isLive && entry.workout?.finishedAt == nil && entry.snapshotCapturedAt != nil
+            && entry.snapshotPresetID == nil && orderedSets(of: entry).contains { $0.completedAt != nil }
     }
 
     /// The user's answer "yes, those sets were <preset> too" (exercise-presets 05, option B, amending D36): files the

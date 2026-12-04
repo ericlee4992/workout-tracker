@@ -34,13 +34,6 @@ struct ExercisePresetTests {
         #expect(ExercisePresets.renumbered(3) == [0, 1, 2])
     }
 
-    @Test func suggestionsAreOfferedButNeverSeeded() {
-        #expect(ExercisePresets.suggestions.contains("Wide grip"))
-        #expect(ExercisePresets.suggestions.contains("Single leg"))
-        // They are strings in the app, not catalog rows: nothing here has an id.
-        #expect(ExercisePresets.suggestions.allSatisfy { !$0.isEmpty })
-    }
-
     // MARK: - Rig
 
     private struct Rig {
@@ -475,5 +468,140 @@ struct ExercisePresetTests {
         let wideRow = try #require(WorkoutSession.orderedSets(of: wideAgain).first)
         let widePrefill = try previous.prefill(for: wideRow)
         #expect(widePrefill?.weightValue == 70, "wide grip prefills from wide grip")
+    }
+
+    // MARK: - Added mid-workout; sets already logged under None (exercise-presets 05, D95)
+
+    private func groupedRecords(_ rig: Rig) throws -> [RecordGroupKey: [RecordSetInput]] {
+        let inputs = try rig.context.fetch(FetchDescriptor<SetRecord>())
+            .filter { $0.completedAt != nil }
+            .map { set in
+                RecordSetInput(
+                    loadType: .weighted,
+                    exerciseID: set.entry?.snapshotExerciseID ?? UUID(),
+                    machineID: set.entry?.snapshotMachineID,
+                    modelID: set.entry?.snapshotModelID,
+                    presetID: set.entry?.snapshotPresetID,
+                    setType: set.type, reps: set.reps,
+                    weightValue: set.weightValue, weightUnit: set.weightUnit,
+                    normalizedKg: set.normalizedKg, completedAt: set.completedAt)
+            }
+        return RecordsMath.grouped(inputs)
+    }
+
+    /// A preset created during the workout (the card's "⋯" → Add Preset…) is a record scope of its own, like any other.
+    @Test func aPresetCreatedMidWorkoutIsItsOwnRecordScope() throws {
+        let rig = try makeRig()
+        let start = Date(timeIntervalSince1970: 8_000_000)
+        let workout = try rig.session.startWorkout(at: rig.gym, on: start)
+        let entry = try rig.session.addEntry(for: rig.exercise, to: workout, machine: rig.machine)
+        let vBar = ExercisePreset(name: "V-bar", order: 2, exercise: rig.exercise)
+        rig.context.insert(vBar)
+        try rig.context.save()
+
+        #expect(!WorkoutSession.asksToAdoptLoggedSets(entry), "nothing logged yet: no question")
+        let same = try rig.session.choosePreset(vBar, for: entry)
+        #expect(same === entry)
+        try logSet(rig, on: entry, weight: 60, reps: 10, at: start.addingTimeInterval(60))
+
+        let grouped = try groupedRecords(rig)
+        #expect(grouped[.machine(rig.machine.id, preset: vBar.id)]?.count == 1)
+        #expect(grouped[.exercise(rig.exercise.id, preset: vBar.id)]?.count == 1)
+        #expect(grouped[.machine(rig.machine.id, preset: nil)] == nil)
+    }
+
+    /// Option B, "Yes": the sets already logged under None were this preset, so the entry — snapshot included — moves
+    /// to it in place, and their records go with them. Values carried into a draft from the None sets are cleared.
+    @Test func yesFilesTheSetsAlreadyLoggedUnderTheNewPreset() throws {
+        let rig = try makeRig()
+        let start = Date(timeIntervalSince1970: 9_000_000)
+        let workout = try rig.session.startWorkout(at: rig.gym, on: start)
+        let entry = try rig.session.addEntry(for: rig.exercise, to: workout, machine: rig.machine)
+        try logSet(rig, on: entry, weight: 70, reps: 8, at: start.addingTimeInterval(60))
+        let carried = try rig.session.addSet(to: entry)
+        #expect(carried.prefilledAt != nil)
+        #expect(WorkoutSession.asksToAdoptLoggedSets(entry))
+
+        #expect(try rig.session.adoptPreset(rig.wide, forLoggedSetsOf: entry))
+        #expect(entry.preset?.id == rig.wide.id)
+        #expect(entry.snapshotPresetID == rig.wide.id)
+        #expect(entry.snapshotPresetName == "Wide grip")
+        #expect(WorkoutSession.orderedEntries(of: workout).count == 1, "no second card")
+        #expect(WorkoutSession.orderedSets(of: entry).count == 2)
+        #expect(carried.weightValue == nil, "a value carried from the None set is not evidence about Wide grip")
+        #expect(!WorkoutSession.asksToAdoptLoggedSets(entry), "asked once")
+
+        let grouped = try groupedRecords(rig)
+        #expect(grouped[.machine(rig.machine.id, preset: rig.wide.id)]?.count == 1)
+        #expect(grouped[.machine(rig.machine.id, preset: nil)] == nil)
+    }
+
+    /// …and "last time" and prefill follow the moved sets into the next session.
+    @Test func setsMovedToAPresetPrefillThatPresetNextTime() throws {
+        let rig = try makeRig()
+        let start = Date(timeIntervalSince1970: 10_000_000)
+        let first = try rig.session.startWorkout(at: rig.gym, on: start)
+        let entry = try rig.session.addEntry(for: rig.exercise, to: first, machine: rig.machine)
+        try logSet(rig, on: entry, weight: 70, reps: 8, at: start.addingTimeInterval(60))
+        try rig.session.adoptPreset(rig.wide, forLoggedSetsOf: entry)
+        _ = try rig.session.finish(first, at: start.addingTimeInterval(600))
+
+        let second = try rig.session.startWorkout(at: rig.gym, on: start.addingTimeInterval(86_400))
+        let history = PerformanceHistory(context: rig.context)
+        let none = try rig.session.addEntry(for: rig.exercise, to: second, machine: rig.machine)
+        let noneRow = try #require(WorkoutSession.orderedSets(of: none).first)
+        #expect(try history.prefill(for: noneRow) == nil, "None no longer has those sets")
+        let wide = try rig.session.addEntry(for: rig.exercise, to: second, machine: rig.machine)
+        try rig.session.choosePreset(rig.wide, for: wide)
+        let wideRow = try #require(WorkoutSession.orderedSets(of: wide).first)
+        #expect(try history.prefill(for: wideRow)?.weightValue == 70)
+    }
+
+    /// D36 still holds everywhere else: only sets under None can be adopted, only on a logged entry, only a preset of
+    /// this exercise. Each refusal changes nothing.
+    @Test func adoptingIsRefusedOutsideNone() throws {
+        let rig = try makeRig()
+        let start = Date(timeIntervalSince1970: 11_000_000)
+        let workout = try rig.session.startWorkout(at: rig.gym, on: start)
+
+        let draft = try rig.session.addEntry(for: rig.exercise, to: workout, machine: rig.machine)
+        #expect(!WorkoutSession.asksToAdoptLoggedSets(draft))
+        #expect(try !rig.session.adoptPreset(rig.wide, forLoggedSetsOf: draft))
+        #expect(draft.preset == nil, "a draft takes a preset through choosePreset, not this")
+
+        try rig.session.choosePreset(rig.wide, for: draft)
+        try logSet(rig, on: draft, weight: 70, reps: 8, at: start.addingTimeInterval(60))
+        #expect(!WorkoutSession.asksToAdoptLoggedSets(draft), "wide-grip sets are never relabelled")
+        #expect(try !rig.session.adoptPreset(rig.narrow, forLoggedSetsOf: draft))
+        #expect(draft.snapshotPresetID == rig.wide.id)
+
+        let none = try rig.session.addEntry(for: rig.exercise, to: workout, machine: rig.machine)
+        try logSet(rig, on: none, weight: 50, reps: 10, at: start.addingTimeInterval(300))
+        let other = Exercise(name: "Leg Press", loadType: .weighted)
+        let foreign = ExercisePreset(name: "Single leg", order: 0, exercise: other)
+        rig.context.insert(other)
+        rig.context.insert(foreign)
+        try rig.context.save()
+        #expect(try !rig.session.adoptPreset(foreign, forLoggedSetsOf: none), "D37")
+        #expect(none.snapshotPresetID == nil)
+
+        // A finished workout is history: not this path.
+        _ = try rig.session.finish(workout, at: start.addingTimeInterval(900))
+        #expect(!WorkoutSession.asksToAdoptLoggedSets(none))
+        #expect(try !rig.session.adoptPreset(rig.wide, forLoggedSetsOf: none))
+        #expect(none.snapshotPresetID == nil)
+    }
+
+    /// Option B, "No": today's D36 split — the logged sets stay under None, the new preset starts a new entry.
+    @Test func noStartsTheNewPresetOnANewEntry() throws {
+        let rig = try makeRig()
+        let start = Date(timeIntervalSince1970: 12_000_000)
+        let workout = try rig.session.startWorkout(at: rig.gym, on: start)
+        let entry = try rig.session.addEntry(for: rig.exercise, to: workout, machine: rig.machine)
+        try logSet(rig, on: entry, weight: 70, reps: 8, at: start.addingTimeInterval(60))
+        let split = try rig.session.choosePreset(rig.wide, for: entry)
+        #expect(split !== entry)
+        #expect(entry.snapshotPresetID == nil)
+        #expect(split.preset?.id == rig.wide.id)
     }
 }
