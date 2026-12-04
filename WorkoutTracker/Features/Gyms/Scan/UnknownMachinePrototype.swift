@@ -196,14 +196,24 @@ struct UnknownMachinePrototypeView: View {
 
     private var machineSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            label("Machine", note: "How it shows in your gym")
-            field(placeholder: "e.g. Chest press by the window",
-                  text: Binding(get: { machineName }, set: { machineName = $0; machineNameEdited = true }),
-                  symbol: LookIcon.machine, focus: .machine, label: "Machine name", id: "protoMachine")
-            if !machineNameEdited && !machineName.isEmpty {
-                statusLine(symbol: "link", text: "Named after the exercise — change it if you like")
+            label("Model", note: "Who makes it — tells it apart")
+            field(placeholder: "e.g. Hammer Strength, Nautilus, Panatta",
+                  text: $machineName, symbol: LookIcon.machine, focus: .machine,
+                  label: "Model", id: "protoMachine")
+            if let saved = savedName {
+                statusLine(symbol: "tag", text: "Saved at \(gymName ?? "this gym") as “\(saved)”")
+                    .accessibilityIdentifier("protoSavedAs")
             }
         }
+    }
+
+    /// The machine's name in the gym's list: the model, then the exercise ("Hammer Strength Chest Press"), so two chest
+    /// presses read differently; just the exercise when no model is typed.
+    private var savedName: String? {
+        let model = machineName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let exercise = filledExercises.first ?? ""
+        let name = [model, exercise].filter { !$0.isEmpty }.joined(separator: " ")
+        return name.isEmpty ? nil : name
     }
 
     // MARK: Category
@@ -312,22 +322,17 @@ struct UnknownMachinePrototypeView: View {
             exerciseNames = [exercise.name]
             bodyArea = exercise.muscleGroup
         }
-        let guess = aiLabel.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !guess.isEmpty { machineName = guess; machineNameEdited = true } else { follow() }
+        // The AI's label is a movement ("Chest press"), not who makes it: Model starts empty.
     }
 
-    /// The machine name follows the first exercise until it is typed (D3: a typed name is the user's).
-    private func follow() {
-        guard !machineNameEdited else { return }
-        machineName = exerciseNames.first?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-    }
+    private func follow() {}
 
     private var filledExercises: [String] {
         exerciseNames.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
     }
 
     private var canAdd: Bool {
-        !filledExercises.isEmpty && !machineName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !filledExercises.isEmpty
     }
 
     private var savedSummary: String {
@@ -336,8 +341,8 @@ struct UnknownMachinePrototypeView: View {
             return exercises.contains { ExerciseNames.comparable($0.name) == key } ? "“\(name)” (existing)" : "“\(name)” (new)"
         }
         let kind = category == .equipmentType ? (equipmentType?.label ?? "no category") : (bodyArea ?? "no body area")
-        return "Would save the machine “\(machineName.trimmingCharacters(in: .whitespaces))” (\(kind)) at "
+        return "Would save the machine “\(savedName ?? "")” (\(kind)) at "
             + "\(gymName ?? "this gym") with \(names.joined(separator: ", ")), in one save — then (question 2) "
-            + "either start logging it in the workout or go back to New Machine."
+            + "start logging it in this workout."
     }
 }

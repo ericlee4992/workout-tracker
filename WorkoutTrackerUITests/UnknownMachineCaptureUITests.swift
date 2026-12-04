@@ -174,4 +174,25 @@ final class UnknownMachineCaptureUITests: XCTestCase {
         app.swipeUp()
         shoot("proto-08-ai-guess-scrolled-\(suffix)")
     }
+
+    func testCaptureModelFieldDefault() { captureModelField(large: false) }
+    func testCaptureModelFieldAccessibility() { captureModelField(large: true) }
+
+    /// Round 2 (the user, 2026-12-04: "For Machine, call it 'Model'"): exercise + who makes it.
+    private func captureModelField(large: Bool) {
+        let suffix = large ? "axl" : "default"
+        scanFromWorkout(["-uiTestTerraUncertain"], large: large)
+        let exercise = any("protoExercise.0")
+        exercise.tap()
+        exercise.typeText("Chest Press")
+        let model = any("protoMachine")
+        for _ in 0..<3 where !model.isHittable { app.swipeUp() }
+        model.tap()
+        model.typeText("Hammer Strength")
+        app.buttons["dismissEquipmentKeyboard"].tap()
+        shoot("proto-09-model-field-\(suffix)")
+        app.swipeUp()
+        app.buttons["Plate-loaded"].firstMatch.tap()
+        shoot("proto-10-model-field-category-\(suffix)")
+    }
 }

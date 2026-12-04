@@ -117,3 +117,12 @@ screen with three plain, labelled answers:
   exercise**; maker/model fields = **left out**. "Before building, I want to try in simulator myself first" — so no
   build until the user has tried the prototype (running on WT-iPhone27 with the not-identified fixture). Gate S will
   apply (a new optional field on the machine).
+- 2026-12-04 — **the user, round 2:** "for exercise, you're supposed to enter exercise name (like chest press, shoulder
+  press, leg press, etc) … For Machine, call it 'Model'. Basically people would want to add the manufacturer name (e.g.
+  Nautilus, Hammer Strength, Panatta) to make the same chest press distinguishable." Prototype updated: the second field
+  is **Model** ("Who makes it — tells it apart", placeholder "e.g. Hammer Strength, Nautilus, Panatta"), it no longer
+  copies the exercise name, and a line shows the gym list's name: "Saved at Iron Temple as “Hammer Strength Chest
+  Press”" (model + exercise; just the exercise when Model is empty). Captures `proto-09/10` (Default + AccessibilityL),
+  capture tests exit 0 (2/2). Open: is Model required; the saved name; "Selectorized → Cable Station" wording; prefill
+  Model with a maker the AI read. Seen in the captures, to fix in the build: the keyboard's "Done" stays on screen after
+  the keyboard is dismissed (AccessibilityL) — check it on the real screen.
