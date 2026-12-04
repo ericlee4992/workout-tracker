@@ -40,12 +40,23 @@ struct ExercisePresetsSheet: View {
     @State private var headerHeight: CGFloat = 0
     @State private var bodyHeight: CGFloat = 0
     @State private var showingMore = false
+    @State private var saveFailed = false
+    /// The suggestions, worked out when the presets or the exercise change — not on every keystroke in the name field,
+    /// which also redraws this view (codex-review-05 #10).
+    @State private var cachedOffers: PresetSuggestions.Result?
 
     private var presets: [ExercisePreset] {
         (exercise.presets ?? []).filter { !$0.isDeleted }.sorted { ($0.order, $0.name) < ($1.order, $1.name) }
     }
 
     private var existingNames: [String] { presets.map(\.name) }
+
+    /// What the suggestions depend on: every preset's id, name and exercise, and this exercise's clues and machine.
+    private var suggestionInputs: [String] {
+        allPresets.filter { !$0.isDeleted }.map { "\($0.id)|\($0.name)|\($0.exercise?.id.uuidString ?? "")" }
+            + [exercise.name, exercise.equipmentTypeTags.map(\.rawValue).joined(separator: ","),
+               exercise.muscleGroup ?? "", machineCategory?.rawValue ?? "", freeWeightTag?.rawValue ?? ""]
+    }
 
     /// Exercise-presets 05: suggestions that fit this exercise (and the machine, from a workout), the user's own
     /// names from similar exercises first; the rest one tap away under "More".
@@ -96,7 +107,7 @@ struct ExercisePresetsSheet: View {
                     addRow
                         .plainListRow()
                 }
-                let offers = suggestions
+                let offers = cachedOffers ?? suggestions
                 if !offers.primary.isEmpty || !offers.more.isEmpty {
                     Section {
                         suggestionCloud(offers)
@@ -113,6 +124,8 @@ struct ExercisePresetsSheet: View {
             .exercisesMeasureContent($bodyHeight)
         }
         .exercisesSheetChrome(fitted: headerHeight + bodyHeight)
+        .onAppear { cachedOffers = suggestions }
+        .onChange(of: suggestionInputs) { _, _ in cachedOffers = suggestions }
         .sensoryFeedback(.success, trigger: addedTick)
         .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.82), value: presets.map(\.id))
         .alert(
@@ -279,14 +292,20 @@ struct ExercisePresetsSheet: View {
             if duplicate {
                 ExercisesErrorLine(text: "\(ExercisePresets.cleanedName(newName)) is already a preset here.")
                     .transition(.opacity)
+            } else if saveFailed {
+                ExercisesErrorLine(text: "The preset couldn't be saved. Try again.")
+                    .transition(.opacity)
+                    .accessibilityIdentifier("presetSaveFailed")
             }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: duplicate)
     }
 
-    /// The groups that fit, each under its title, then "More" for the rest (open from the start when nothing fits).
+    /// The groups that fit, each under its title, then "More suggestions" for the rest.
     private func suggestionCloud(_ offers: PresetSuggestions.Result) -> some View {
-        let showMore = showingMore || offers.primary.isEmpty
+        // Collapsed until tapped, also when nothing fits first (a crunch, or every fitting name already added):
+        // opening every group by itself is the one-list-for-everything this replaced (codex-review-05 #3).
+        let showMore = showingMore
         return VStack(alignment: .leading, spacing: 16) {
             ForEach(offers.primary, id: \.title) { offer in suggestionGroup(offer) }
             if !offers.more.isEmpty {
@@ -341,7 +360,16 @@ struct ExercisePresetsSheet: View {
             order: ExercisePresets.nextOrder(after: presets.map(\.order)),
             exercise: exercise)
         modelContext.insert(preset)
-        save()
+        // Codex-review-05 #8: the field clears, the success haptic plays and a card gets the preset only once it is
+        // saved. A failed save removes this insert (and only it) and says so; the typed name stays for a retry.
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.delete(preset)
+            saveFailed = true
+            return
+        }
+        saveFailed = false
         newName = ""
         addedTick += 1
         if let onAdd {

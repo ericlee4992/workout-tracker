@@ -89,8 +89,12 @@ struct ExerciseEntryCard: View {
                 .floodlightSheet(from: look)
             }
             .sheet(isPresented: $showingAddPreset, onDismiss: {
-                // The entry can be gone by now (Finish or Delete Exercise elsewhere, tester-feedback 05).
-                if let preset = addedPreset { addedPreset = nil; if entry.isLive { choose(preset) } }
+                // The entry or its workout can be gone or finished by now (Finish, Delete Exercise or Cancel elsewhere;
+                // tester-feedback 05, codex-review-05 #1): then the preset stays added, and nothing is chosen.
+                if let preset = addedPreset {
+                    addedPreset = nil
+                    if WorkoutSession.acceptsPresetChange(entry) { choose(preset) }
+                }
             }) {
                 if let exercise = entry.exercise {
                     ExercisePresetsSheet(
@@ -321,10 +325,11 @@ struct ExerciseEntryCard: View {
         .accessibilityIdentifier("presetChip.None")
     }
 
+    /// A name too long for the card wraps inside its chip at accessibility sizes (codex-review-05 #9).
     private func presetChip(
         _ title: String, isSelected: Bool, action: @escaping () -> Void
     ) -> some View {
-        Chip(title, isSelected: isSelected, action: action)
+        Chip(title, isSelected: isSelected, wrapsTitle: dynamicTypeSize.isAccessibilitySize, action: action)
     }
 
     /// The exercise's presets, in the order the user arranged them.
@@ -346,11 +351,13 @@ struct ExerciseEntryCard: View {
     }
 
     private func adopt(_ preset: ExercisePreset) {
+        // `adoptPreset` re-checks the entry and workout (codex-review-05 #1) and undoes itself on a failed save (#8).
         do { try session.adoptPreset(preset, forLoggedSetsOf: entry) }
         catch { assertionFailure("Failed to adopt preset: \(error)") }
     }
 
     private func split(to preset: ExercisePreset) {
+        // Answered after Finish elsewhere: `choosePreset` refuses a finished workout (codex-review-05 #1).
         do { try session.choosePreset(preset, for: entry) }
         catch { assertionFailure("Failed to choose preset: \(error)") }
     }

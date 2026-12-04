@@ -160,3 +160,42 @@ Captures (real build): [`../captures/05/`](../captures/05/) — `card-menu` ("�
 **Not verified**: VoiceOver by ear; Reduce Motion on "More suggestions" (code path only); the full UI suite.
 **Known flaky**: none seen.
 
+### 2026-12-03 — Codex round 1: not clear (10 findings) → fixes
+
+Report: [`../codex-review-05.md`](../codex-review-05.md) (Mac-astra; its build, Unit 1403/1403 and
+ExercisePresetUITests 3/3 passed). Each finding → fix → test:
+
+1. A late choice after Finish → `WorkoutSession.acceptsPresetChange` (live entry, live unfinished workout) guards
+   `choosePreset`, `asksToAdoptLoggedSets` and the card's dismissal → `aPresetChoiceAfterFinishChangesNothing`.
+2. Fixed-handle machines offered Rope / V-bar → the machine type outranks the exercise's tags (cable-type → attachments;
+   selectorized, plate-loaded, bodyweight → none first; rack-or-Smith or untyped → the tags and name; a free-weight tag
+   decides without a machine) → `theMachineTypeOutranksTheExercisesCableTag` (the real Hammer Strength Iso-Lateral
+   Row) + the catalog sweep now asserts no attachments first on fixed-handle types. The UI test's Insignia Series Row
+   (selectorized) now gets grips first (Neutral grip).
+3. More opened by itself → stays collapsed until tapped → `ExercisePresetUITests.testMoreStaysClosedWhenNothingFitsFirst`
+   (Abdominal Crunch).
+4. Yes cleared a carried prefill → untouched inherited drafts are re-seeded from the adopted entry's last completed set
+   (B1's carry); typed values kept → `yesFilesTheSetsAlreadyLoggedUnderTheNewPreset` (now expects 70 × 8 kept),
+   `yesReseedsHistoryPrefilledDraftsFromTheAdoptedSetsAndKeepsTypedOnes`, and the UI test checks the next row reads 70.
+5. Names → plurals ("flies" → fly, "-ches" → "-ch"), "rear delt" / "reverse fly" / "pec fly", and a recognised leg
+   movement suppresses handles without a muscle group → `pluralsAliasesAndMissingMetadata`.
+6. UI test → logs a different second set (75 × 6) under the new preset after Yes; the card count stays 1; History
+   shows it.
+7. SPEC → the None-to-preset exception and Add Preset… (links D95); D95's Cancel and late-choice wording clarified.
+8. Failed saves → `adoptPreset` saves through the injectable `persist`, restores exactly what it changed and rethrows
+   (`aFailedSaveUndoesTheAdoption`); the sheet hands the preset back, clears the field and plays the haptic only after
+   the save succeeds, deletes its own insert on failure and shows "The preset couldn't be saved. Try again."
+9. Long names at AccessibilityL → `WrapLayout` offers a child wider than the row the row's width; `Chip(wrapsTitle:)`
+   (the card's preset chips at accessibility sizes) and `ExercisesSelectChip` let the label wrap → captures
+   `captures/05/ask-long-name-axl.png`, `card-long-name-axl.png` ("Close neutral grip with the seat on notch four"
+   wraps inside its chip; the carried 110 × 8 stayed after Yes).
+10. Cost while typing → the sheet caches the offers and recomputes on preset/exercise changes only
+    (`suggestionInputs`); `suggest` dedupes through a set of comparison keys and works out each other exercise's
+    groups once → `manyNamesElsewhereStayCheap` (2,000 names < 1 s).
+
+Round-2 evidence: `build-for-testing` exit 0; focused unit (PresetSuggestions + ExercisePreset) 37/37
+(`build/results/ps05b-focus.xcresult`); **Unit plan 1409/1409, exit 0** (`build/results/ps05b-unit.xcresult`);
+ExercisePresetUITests 4 tests: 3 passed + the mid-workout test failed only on a History name count (the detail repeats
+the name), the assertion removed, then that test passed alone (`ps05b-ui.xcresult`, `ps05b-ui2.xcresult`); adjacent
+UI (FoldCard, MySettings, Exercises presets) `ps05b-adjacent.xcresult` — 20/20, exit 0.
+

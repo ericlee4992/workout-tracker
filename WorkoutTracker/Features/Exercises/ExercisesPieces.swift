@@ -338,9 +338,12 @@ struct ExercisesSelectChip<Leading: View>: View {
         Button(action: action) {
             HStack(spacing: 7) {
                 leading
+                // One line when it fits; a name too long for the row wraps (`WrapLayout` offers it the row's width,
+                // exercise-presets 05, codex-review-05 #9) instead of running past the edge.
                 Text(title)
                     .font(.system(.subheadline, weight: .semibold))
-                    .lineLimit(1)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
                 if isSelected {
                     Image(systemName: "checkmark").font(.system(.caption, weight: .heavy))
                 }

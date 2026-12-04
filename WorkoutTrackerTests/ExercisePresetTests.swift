@@ -511,7 +511,7 @@ struct ExercisePresetTests {
     }
 
     /// Option B, "Yes": the sets already logged under None were this preset, so the entry — snapshot included — moves
-    /// to it in place, and their records go with them. Values carried into a draft from the None sets are cleared.
+    /// to it in place, and their records go with them. The draft carried from the adopted set keeps its numbers.
     @Test func yesFilesTheSetsAlreadyLoggedUnderTheNewPreset() throws {
         let rig = try makeRig()
         let start = Date(timeIntervalSince1970: 9_000_000)
@@ -528,7 +528,9 @@ struct ExercisePresetTests {
         #expect(entry.snapshotPresetName == "Wide grip")
         #expect(WorkoutSession.orderedEntries(of: workout).count == 1, "no second card")
         #expect(WorkoutSession.orderedSets(of: entry).count == 2)
-        #expect(carried.weightValue == nil, "a value carried from the None set is not evidence about Wide grip")
+        #expect(carried.weightValue == 70, "carried from the set just adopted: still evidence (codex-review-05 #4)")
+        #expect(carried.reps == 8)
+        #expect(carried.prefilledAt != nil, "still inherited, not typed")
         #expect(!WorkoutSession.asksToAdoptLoggedSets(entry), "asked once")
 
         let grouped = try groupedRecords(rig)
@@ -603,5 +605,83 @@ struct ExercisePresetTests {
         #expect(split !== entry)
         #expect(entry.snapshotPresetID == nil)
         #expect(split.preset?.id == rig.wide.id)
+    }
+    // MARK: - codex-review-05
+
+    /// #4: a draft prefilled from an earlier None workout holds numbers that are not about the preset; after Yes it is
+    /// re-seeded from the adopted entry's own last set, as B1's carry-forward would have. A typed draft is left alone.
+    @Test func yesReseedsHistoryPrefilledDraftsFromTheAdoptedSetsAndKeepsTypedOnes() throws {
+        let rig = try makeRig()
+        let start = Date(timeIntervalSince1970: 13_000_000)
+        let first = try rig.session.startWorkout(at: rig.gym, on: start)
+        let old = try rig.session.addEntry(for: rig.exercise, to: first, machine: rig.machine)
+        try logSet(rig, on: old, weight: 50, reps: 10, at: start.addingTimeInterval(60))
+        _ = try rig.session.addSet(to: old)
+        try logSet(rig, on: old, weight: 55, reps: 10, at: start.addingTimeInterval(120))
+        _ = try rig.session.finish(first, at: start.addingTimeInterval(600))
+
+        let second = try rig.session.startWorkout(at: rig.gym, on: start.addingTimeInterval(86_400))
+        let entry = try rig.session.addEntry(for: rig.exercise, to: second, machine: rig.machine)
+        let row2 = try rig.session.addSet(to: entry)
+        let row3 = try rig.session.addSet(to: entry)
+        let rows = WorkoutSession.orderedSets(of: entry)
+        let history = PerformanceHistory(context: rig.context)
+        for row in rows.prefix(2) {
+            let candidate = try #require(try history.prefill(for: row))
+            try history.applyPrefill(candidate, to: row, isDirty: false)
+        }
+        #expect(row2.weightValue == 55, "prefilled from the None workout")
+        try rig.session.commitWeight("80", for: row3)
+        try rig.session.commitReps("5", for: row3)
+        try rig.session.commitWeight("70", for: rows[0])
+        try rig.session.commitReps("8", for: rows[0])
+        try rig.session.toggleCompletion(of: rows[0], at: start.addingTimeInterval(86_460))
+
+        #expect(try rig.session.adoptPreset(rig.wide, forLoggedSetsOf: entry))
+        #expect(row2.weightValue == 70 && row2.reps == 8, "re-seeded from the adopted set, not last week's None 55")
+        #expect(row2.prefilledAt != nil)
+        #expect(row3.weightValue == 80 && row3.reps == 5, "typed values are the user's")
+    }
+
+    /// #8: a failed save leaves the entry, its snapshot and its drafts as they were, and rethrows.
+    @Test func aFailedSaveUndoesTheAdoption() throws {
+        struct SaveFailed: Error {}
+        let rig = try makeRig()
+        let start = Date(timeIntervalSince1970: 14_000_000)
+        let workout = try rig.session.startWorkout(at: rig.gym, on: start)
+        let entry = try rig.session.addEntry(for: rig.exercise, to: workout, machine: rig.machine)
+        try logSet(rig, on: entry, weight: 70, reps: 8, at: start.addingTimeInterval(60))
+        let carried = try rig.session.addSet(to: entry)
+        let stamp = carried.prefilledAt
+        var failing = WorkoutSession(context: rig.context)
+        failing.persist = { _ in throw SaveFailed() }
+
+        #expect(throws: SaveFailed.self) { try failing.adoptPreset(rig.wide, forLoggedSetsOf: entry) }
+        #expect(entry.preset == nil)
+        #expect(entry.snapshotPresetID == nil && entry.snapshotPresetName == nil)
+        #expect(carried.weightValue == 70 && carried.prefilledAt == stamp)
+        #expect(WorkoutSession.asksToAdoptLoggedSets(entry), "the user can try again")
+        #expect(try rig.session.adoptPreset(rig.wide, forLoggedSetsOf: entry), "and the retry works")
+    }
+
+    /// #1: a choice that lands after Finish (the sheet dismissed or the question answered late) changes nothing — no
+    /// new entry or set in saved history.
+    @Test func aPresetChoiceAfterFinishChangesNothing() throws {
+        let rig = try makeRig()
+        let start = Date(timeIntervalSince1970: 15_000_000)
+        let workout = try rig.session.startWorkout(at: rig.gym, on: start)
+        let entry = try rig.session.addEntry(for: rig.exercise, to: workout, machine: rig.machine)
+        try logSet(rig, on: entry, weight: 70, reps: 8, at: start.addingTimeInterval(60))
+        _ = try rig.session.finish(workout, at: start.addingTimeInterval(600))
+        let entries = WorkoutSession.orderedEntries(of: workout).count
+        let sets = try rig.context.fetch(FetchDescriptor<SetRecord>()).count
+
+        #expect(!WorkoutSession.acceptsPresetChange(entry))
+        let result = try rig.session.choosePreset(rig.wide, for: entry)
+        #expect(result === entry)
+        #expect(try !rig.session.adoptPreset(rig.wide, forLoggedSetsOf: entry))
+        #expect(WorkoutSession.orderedEntries(of: workout).count == entries)
+        #expect(try rig.context.fetch(FetchDescriptor<SetRecord>()).count == sets)
+        #expect(entry.preset == nil && entry.snapshotPresetID == nil)
     }
 }

@@ -100,8 +100,10 @@ final class ExercisePresetUITests: XCTestCase {
     }
 
     /// Exercise-presets 05 (D95): during a workout, "⋯" → Add Preset… adds one from suggestions that fit the exercise
-    /// (a cable row: attachments, not foot positions) and selects it; with a set already logged under None, the app
-    /// asks once, and Yes files that set under the new preset — one card, and History says so.
+    /// and the machine (a selectorized seated row: grips first; its fixed handles take no Rope or V-bar, which wait
+    /// under More — codex-review-05 #2) and selects it. With a set already logged under None, the app asks once; Yes
+    /// files that set under the new preset — one card — and keeps the next row's carried numbers (#4). A second set is
+    /// then logged under the preset (#6), and History shows both as that preset.
     func testAPresetAddedMidWorkoutIsSelectedAndCanTakeTheSetAlreadyLogged() {
         createGym()
         addMachine(usualPreset: false)
@@ -110,38 +112,76 @@ final class ExercisePresetUITests: XCTestCase {
         XCTAssertTrue(app.textFields["setRow.weight"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(anyElement("presetChip.None").exists, "no presets yet: no chip row")
         logSet(weight: "70", reps: "8")
+        // A second row, carried from the first (B1).
+        anyElement("addSet").tap()
+        let weights = app.textFields.matching(identifier: "setRow.weight")
+        XCTAssertTrue(weights.element(boundBy: 1).waitForExistence(timeout: 5))
 
         app.buttons["Exercise options"].firstMatch.tap()
         let addPreset = app.buttons["Add Preset…"].firstMatch
         XCTAssertTrue(addPreset.waitForExistence(timeout: 5), "the card's menu offers Add Preset…")
         addPreset.tap()
 
-        let vBar = anyElement("presetSuggestion.V-bar")
-        XCTAssertTrue(vBar.waitForExistence(timeout: 5), "a cable row is offered attachments")
+        let neutral = anyElement("presetSuggestion.Neutral grip")
+        XCTAssertTrue(neutral.waitForExistence(timeout: 5), "a seated row is offered grips")
+        XCTAssertFalse(anyElement("presetSuggestion.V-bar").exists, "fixed handles: attachments wait under More")
         XCTAssertFalse(anyElement("presetSuggestion.Feet high").exists, "foot positions wait under More")
         XCTAssertTrue(anyElement("presetSuggestionsMore").exists)
-        vBar.tap()
+        neutral.tap()
 
         let yes = app.buttons["presetAdoptYes"].firstMatch
         XCTAssertTrue(yes.waitForExistence(timeout: 5), "the set already logged under None prompts the question")
         XCTAssertTrue(app.buttons["presetAdoptNo"].firstMatch.exists)
         yes.tap()
 
-        let chip = anyElement("presetChip.V-bar")
+        let chip = anyElement("presetChip.Neutral grip")
         XCTAssertTrue(chip.waitForExistence(timeout: 5), "the new preset is on the card")
         XCTAssertTrue(chip.isSelected, "and selected")
         XCTAssertFalse(anyElement("presetChip.None").isSelected)
         // The card titles (the name also appears elsewhere on a card, so count titles, not texts).
         let cards = app.descendants(matching: .any).matching(identifier: "entryTitle.\(exerciseName)")
         XCTAssertEqual(cards.count, 1, "Yes keeps one card: the logged set moved, nothing split")
+        let next = weights.element(boundBy: 1)
+        XCTAssertEqual(next.value as? String, "70", "Yes keeps the numbers carried from the set it adopted")
+
+        // Log a different second set under the preset.
+        next.tap()
+        next.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + "75")
+        let reps = app.textFields.matching(identifier: "setRow.reps").element(boundBy: 1)
+        reps.tap()
+        reps.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "6")
+        app.buttons.matching(identifier: "setRow.complete").element(boundBy: 1).tap()
+        XCTAssertEqual(cards.count, 1, "a set logged under the preset stays on its card")
 
         finishWorkout()
         tab("History").tap()
         let row = app.staticTexts[exerciseName].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
-        let equipment = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "V-bar")).firstMatch
-        XCTAssertTrue(equipment.waitForExistence(timeout: 5), "the set logged before the preset existed is a V-bar set")
+        let equipment = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Neutral grip")).firstMatch
+        XCTAssertTrue(equipment.waitForExistence(timeout: 5), "the sets are Neutral grip sets")
+        let second = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "75")).firstMatch
+        XCTAssertTrue(second.waitForExistence(timeout: 5), "the set logged after the preset was added is in History")
+        // (No count of the name here: the detail repeats it in several texts. "Stays on its card" above is the check
+        // that nothing split.)
+    }
+
+    /// codex-review-05 #3: an exercise with nothing that fits first (a crunch) opens with "More suggestions" closed —
+    /// not every group at once — and the groups appear when it is tapped.
+    func testMoreStaysClosedWhenNothingFitsFirst() {
+        app.openTrain("Exercises")
+        let row = app.exercisesTabRow("Abdominal Crunch")
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.press(forDuration: 1.2)
+        app.buttons["Presets…"].firstMatch.tap()
+        XCTAssertTrue(anyElement("noPresets").waitForExistence(timeout: 5))
+        let more = anyElement("presetSuggestionsMore")
+        XCTAssertTrue(more.waitForExistence(timeout: 5), "the rest is one tap away")
+        XCTAssertFalse(anyElement("presetSuggestion.Wide grip").exists, "nothing is listed before More")
+        XCTAssertFalse(anyElement("presetSuggestion.Rope").exists)
+        more.tap()
+        XCTAssertTrue(anyElement("presetSuggestion.Wide grip").waitForExistence(timeout: 5))
+        XCTAssertTrue(anyElement("presetSuggestion.Single leg").exists)
     }
 
     // MARK: - Steps

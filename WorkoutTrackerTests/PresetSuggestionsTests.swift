@@ -69,6 +69,64 @@ struct PresetSuggestionsTests {
         #expect(groups("Cable Kickback", [.cable], muscle: "Glutes") == [.legs])
     }
 
+    // MARK: - codex-review-05
+
+    /// #2: the machine outranks the exercise's generic cable tag — the scanned Hammer Strength Iso-Lateral Row (plate-
+    /// loaded) serves Seated Row, tagged machine and cable, and its handles are fixed.
+    @Test func theMachineTypeOutranksTheExercisesCableTag() throws {
+        let tags: [EquipmentTag] = [.machine, .cable]
+        #expect(groups("Seated Row", tags, muscle: "Back", machine: .plateLoaded) == [.grip, .arms])
+        #expect(groups("Seated Row", tags, muscle: "Back", machine: .selectorized) == [.grip, .arms])
+        #expect(groups("Seated Row", tags, muscle: "Back", machine: .cable) == [.attachment, .grip, .arms])
+        #expect(groups("Seated Row", tags, muscle: "Back", machine: .rackOrSmith) == [.attachment, .grip, .arms],
+                "a rack's pulley clips handles on: the exercise's tags decide")
+        #expect(groups("Seated Row", tags, muscle: "Back") == [.attachment, .grip, .arms], "no machine: the tags decide")
+        #expect(groups("Cable Biceps Curl", machine: .plateLoaded) == [.grip, .arms], "the machine beats the name too")
+        #expect(groups("Seated Row", tags, muscle: "Back", free: .dumbbell) == [.grip, .arms], "a free-weight tag decides")
+
+        // The real catalog model, end to end.
+        let catalog = try SeedCatalog.bundled()
+        let model = try #require(catalog.equipmentModels.first {
+            $0.manufacturer == "Hammer Strength" && $0.modelName == "Iso-Lateral Row" })
+        #expect(model.equipmentType == .plateLoaded)
+        let served = catalog.exercises.filter { model.exerciseIDs.contains($0.id) }
+        #expect(served.contains { $0.name == "Seated Row" })
+        for exercise in served {
+            let fitting = PresetSuggestions.groups(for: .init(
+                name: exercise.name, tags: exercise.equipmentTypeTags, muscleGroup: exercise.muscleGroup,
+                machineCategory: model.equipmentType))
+            #expect(!fitting.contains(.attachment), "\(exercise.name) on the Iso-Lateral Row")
+        }
+    }
+
+    /// #5: common user-typed names, plurals and aliases, and optional metadata missing.
+    @Test func pluralsAliasesAndMissingMetadata() {
+        #expect(PresetSuggestions.normalized("Dumbbell Flies") == " dumbbell fly ")
+        #expect(PresetSuggestions.normalized("Crunches") == " crunch ")
+        #expect(PresetSuggestions.normalized("Benches") == " bench ")
+        #expect(groups("Dumbbell Flies", [.dumbbell]) == [.arms])
+        #expect(groups("Rear Delt") == [.arms])
+        #expect(groups("Reverse Fly", [.machine]) == [.arms])
+        #expect(groups("Crunches").isEmpty)
+        #expect(groups("Cable Leg Curl", [.cable]) == [.legs], "a leg curl, muscle group missing: no handles")
+        #expect(groups("Cable Leg Curl") == [.legs])
+        #expect(groups("Leg Press") == [.legs, .feet])
+        #expect(groups("Cable Curls") == [.attachment, .grip, .arms])
+    }
+
+    /// #10: linear in the number of names — a user with many presets does not wait on each keystroke.
+    @Test func manyNamesElsewhereStayCheap() {
+        let row = PresetSuggestions.Clues(name: "Seated Row", tags: [.cable], muscleGroup: "Back")
+        let owners = (0..<40).map { PresetSuggestions.Clues(name: "Row \($0)", tags: [.cable], muscleGroup: "Back") }
+        let elsewhere = (0..<2_000).map { (name: "Grip \($0)", clues: owners[$0 % owners.count]) }
+        let clock = ContinuousClock()
+        let elapsed = clock.measure {
+            let result = PresetSuggestions.suggest(for: row, existing: [], usedElsewhere: elsewhere)
+            #expect(result.primary.first?.names.count == 2_000)
+        }
+        #expect(elapsed < .seconds(1), "\(elapsed)")
+    }
+
     @Test func wordsMatchWhole() {
         #expect(PresetSuggestions.normalized("Pull-Ups") == " pull up ")
         #expect(PresetSuggestions.normalized("  Leg  Presses ") == " leg press ")
@@ -141,6 +199,9 @@ struct PresetSuggestionsTests {
             }
             if category == .cable, !fitting.isEmpty, !lower.contains(exercise.muscleGroup ?? "") {
                 #expect(fitting.contains(.attachment), "a cable station offers its attachments: \(label)")
+            }
+            if let category, [.plateLoaded, .selectorized, .bodyweight].contains(category) {
+                #expect(!fitting.contains(.attachment), "fixed handles take no attachments first: \(label)")
             }
             // Nothing is lost: every stock name is offered somewhere, once.
             let result = PresetSuggestions.suggest(for: clues, existing: [])

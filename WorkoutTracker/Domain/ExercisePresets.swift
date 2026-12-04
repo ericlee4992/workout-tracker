@@ -44,6 +44,9 @@ enum ExercisePresets {
         Array(0..<count)
     }
 
+    /// The form two names are compared in (case, accents and spacing ignored), for set lookups.
+    static func comparisonKey(_ name: String) -> String { comparable(name) }
+
     private static func comparable(_ name: String) -> String {
         cleanedName(name)
             .folding(options: [.caseInsensitive, .diacriticInsensitive],

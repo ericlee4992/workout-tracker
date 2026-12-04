@@ -379,6 +379,8 @@ struct WorkoutSession {
         // service owns that rule, not whichever view happens to call it
         // (codex-review, finding 4).
         let preset = validated(preset, for: entry)
+        // A late choice after Finish (codex-review-05 #1) changes nothing: see `acceptsPresetChange`.
+        guard Self.acceptsPresetChange(entry) else { return entry }
         guard entry.preset?.id != preset?.id else { return entry }
         guard entry.snapshotCapturedAt != nil else {
             entry.preset = preset
@@ -393,12 +395,20 @@ struct WorkoutSession {
             entry, machine: entry.machine, freeWeightTag: entry.freeWeightTag, preset: preset)
     }
 
+    /// Whether a preset may still be chosen or adopted for `entry`: it and its workout exist and the workout is not
+    /// finished. A choice that lands late — the add sheet dismissed, or the "already logged" question answered, after
+    /// Finish elsewhere (Lock Screen, another card) — must not split a new draft entry into saved history
+    /// (exercise-presets 05, codex-review-05 #1). Finished history changes only by D47's marked edits.
+    static func acceptsPresetChange(_ entry: ExerciseEntry) -> Bool {
+        guard entry.isLive, let workout = entry.workout, workout.isLive else { return false }
+        return workout.finishedAt == nil
+    }
+
     /// Whether choosing a preset for `entry` should first ask if the sets already logged were that preset too
     /// (exercise-presets 05, the user's option B): only when completed sets are filed under "None". Switching from one
     /// named preset to another never asks — that is D36's new entry.
     static func asksToAdoptLoggedSets(_ entry: ExerciseEntry) -> Bool {
-        // Only during the workout: a finished one's history is changed by D47's marked edits, not by this.
-        entry.isLive && entry.workout?.finishedAt == nil && entry.snapshotCapturedAt != nil
+        acceptsPresetChange(entry) && entry.snapshotCapturedAt != nil
             && entry.snapshotPresetID == nil && orderedSets(of: entry).contains { $0.completedAt != nil }
     }
 
@@ -407,16 +417,72 @@ struct WorkoutSession {
     /// there. D36's rule that a logged set is never relabelled into a variation it was not performed in still holds:
     /// this runs only on the user's own word, and only from "None" (`asksToAdoptLoggedSets`). Returns false, changing
     /// nothing, when that does not hold or the preset belongs to another exercise (D37).
+    ///
+    /// Untouched inherited drafts are re-seeded from the entry's own last completed set, as B1's carry-forward does
+    /// (`addSet`): those sets are now this preset's, so their numbers are evidence about it — while a value prefilled
+    /// from earlier None workouts is not (codex-review-05 #4). Typed values are left alone.
+    ///
+    /// A failed save puts back everything this changed — and nothing else — and rethrows, so the entry never reads as
+    /// adopted while the store says otherwise, and a later unrelated save cannot persist half of it (codex-review-05 #8).
     @discardableResult
     func adoptPreset(_ preset: ExercisePreset, forLoggedSetsOf entry: ExerciseEntry) throws -> Bool {
         guard Self.asksToAdoptLoggedSets(entry), let preset = validated(preset, for: entry) else { return false }
+        let sets = Self.orderedSets(of: entry)
+        guard let source = sets.last(where: { $0.completedAt != nil }) else { return false }
+        let drafts = sets.filter { $0.completedAt == nil && $0.prefilledAt != nil }
+        let before = (preset: entry.preset, id: entry.snapshotPresetID, name: entry.snapshotPresetName,
+                      drafts: drafts.map(DraftValues.init))
+
         entry.preset = preset
         entry.snapshotPresetID = preset.id
         entry.snapshotPresetName = preset.name
-        // Values auto-filled from the "None" history are not evidence about this preset (as `choosePreset`).
-        clearUntouchedDrafts(of: entry)
-        try context.save()
+        let carried = DraftValues(source)
+        for draft in drafts {
+            DraftValues(reps: carried.reps, weightValue: carried.weightValue, weightUnit: carried.weightUnit,
+                        normalizedKg: carried.normalizedKg, barWeightValue: carried.barWeightValue,
+                        barNormalizedKg: carried.barNormalizedKg, prefilledAt: .now)
+                .apply(to: draft)
+        }
+        do {
+            try persist(context)
+        } catch {
+            entry.preset = before.preset
+            entry.snapshotPresetID = before.id
+            entry.snapshotPresetName = before.name
+            for (draft, values) in zip(drafts, before.drafts) { values.apply(to: draft) }
+            throw error
+        }
         return true
+    }
+
+    /// The inheritable fields of a set row, for re-seeding and restoring drafts.
+    private struct DraftValues {
+        var reps: Int?
+        var weightValue: Double?
+        var weightUnit: WeightUnit
+        var normalizedKg: Double?
+        var barWeightValue: Double?
+        var barNormalizedKg: Double?
+        var prefilledAt: Date?
+
+        init(reps: Int?, weightValue: Double?, weightUnit: WeightUnit, normalizedKg: Double?,
+             barWeightValue: Double?, barNormalizedKg: Double?, prefilledAt: Date?) {
+            self.reps = reps; self.weightValue = weightValue; self.weightUnit = weightUnit
+            self.normalizedKg = normalizedKg; self.barWeightValue = barWeightValue
+            self.barNormalizedKg = barNormalizedKg; self.prefilledAt = prefilledAt
+        }
+
+        init(_ set: SetRecord) {
+            self.init(reps: set.reps, weightValue: set.weightValue, weightUnit: set.weightUnit,
+                      normalizedKg: set.normalizedKg, barWeightValue: set.barWeightValue,
+                      barNormalizedKg: set.barNormalizedKg, prefilledAt: set.prefilledAt)
+        }
+
+        func apply(to set: SetRecord) {
+            set.reps = reps; set.weightValue = weightValue; set.weightUnit = weightUnit
+            set.normalizedKg = normalizedKg; set.barWeightValue = barWeightValue
+            set.barNormalizedKg = barNormalizedKg; set.prefilledAt = prefilledAt
+        }
     }
 
     /// Starts a new entry carrying `machine`/`freeWeightTag`/`preset`, ordered

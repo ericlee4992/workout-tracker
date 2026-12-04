@@ -42,7 +42,7 @@ enum PresetSuggestions {
     }
 
     /// What the app knows about the exercise being given a preset.
-    struct Clues: Equatable {
+    struct Clues: Hashable {
         var name: String
         var tags: [EquipmentTag] = []
         var muscleGroup: String?
@@ -72,8 +72,18 @@ enum PresetSuggestions {
     static func groups(for clues: Clues) -> [Group] {
         let name = normalized(clues.name)
         func has(_ words: String...) -> Bool { words.contains { name.contains(" \($0) ") } }
-        let isCable = clues.tags.contains(.cable) || clues.freeWeightTag == .cable || clues.machineCategory == .cable
-            || has("cable")
+        // The equipment the entry is on outranks what the exercise can be done on (codex-review-05 #2): Seated Row is
+        // tagged machine AND cable, but on a plate-loaded Hammer Strength Iso-Lateral Row the handles are fixed, so
+        // Rope and V-bar must not come first. A cable-type model takes attachments; a selectorized, plate-loaded or
+        // bodyweight model does not; a rack-or-Smith model (its pulldown and low-row pulleys clip handles on) and a
+        // machine with no known type fall back to the exercise's own tags and name, as does a free-weight tag.
+        let isCable: Bool
+        switch clues.machineCategory {
+        case .cable?: isCable = true
+        case .selectorized?, .plateLoaded?, .bodyweight?: isCable = false
+        case .rackOrSmith?, nil:
+            isCable = clues.freeWeightTag.map { $0 == .cable } ?? (clues.tags.contains(.cable) || has("cable"))
+        }
         let freeWeight: Set<EquipmentTag> = [.barbell, .dumbbell, .smith]
         let isFreeWeight = clues.machineCategory == nil
             && (clues.freeWeightTag.map { freeWeight.contains($0) }
@@ -101,7 +111,7 @@ enum PresetSuggestions {
         } else if has("curl") {
             groups = isCable ? [.attachment, .grip, .arms] : [.grip, .arms]
         } else if has("fly", "flye", "crossover", "raise", "pullover", "face pull", "rotator cuff", "external rotation",
-                      "internal rotation", "pec deck") {
+                      "internal rotation", "pec deck", "rear delt", "reverse fly", "pec fly") {
             groups = isCable ? [.arms, .attachment] : [.arms]
         } else if has("bench", "press", "dip", "push up", "pushup") {
             // A free-weight bench press varies by grip and bench angle — though the catalog also has the Incline and
@@ -118,7 +128,10 @@ enum PresetSuggestions {
         }
         // A cable exercise the rules did not foresee still gets the attachments (not a leg one: an ankle strap is
         // not a handle).
-        if isCable && !lowerBody && !groups.isEmpty && !groups.contains(.attachment) { groups.append(.attachment) }
+        // A movement already recognised as a leg one counts even without a muscle group ("Cable Leg Curl" typed with
+        // none, codex-review-05 #5).
+        let legWork = lowerBody || groups.contains(.legs) || groups.contains(.feet)
+        if isCable && !legWork && !groups.isEmpty && !groups.contains(.attachment) { groups.append(.attachment) }
         return groups
     }
 
@@ -126,16 +139,21 @@ enum PresetSuggestions {
     /// insensitive as `ExercisePresets.isDuplicate`); `usedElsewhere` are the user's presets on other exercises with
     /// the clues of the exercise each belongs to, so a name the user coined for a similar exercise ("Close grip" on
     /// a row) is offered first on another one that varies the same way.
+    ///
+    /// Linear in the number of names: duplicates are found through a set of comparison keys, and each other exercise's
+    /// groups are worked out once however many presets it has (codex-review-05 #10).
     static func suggest(
         for clues: Clues, existing: [String], usedElsewhere: [(name: String, clues: Clues)] = []
     ) -> Result {
         let fitting = groups(for: clues)
-        var taken = existing
+        let fittingSet = Set(fitting)
+        var taken = Set(existing.map(ExercisePresets.comparisonKey))
         func fresh(_ names: [String]) -> [String] {
             var out: [String] = []
-            for name in names where !ExercisePresets.isDuplicate(name, among: taken) {
+            for name in names {
+                let key = ExercisePresets.comparisonKey(name)
+                guard !key.isEmpty, taken.insert(key).inserted else { continue }
                 out.append(ExercisePresets.cleanedName(name))
-                taken.append(name)
             }
             return out
         }
@@ -143,11 +161,15 @@ enum PresetSuggestions {
         var primary: [Offer] = []
         // The user's own names first: from exercises that share a group with this one, and not one of the stock names
         // (those appear in their group below).
-        let stock = Group.allCases.flatMap(\.names)
-        let similar = usedElsewhere
-            .filter { !Set(groups(for: $0.clues)).isDisjoint(with: fitting) }
-            .map(\.name)
-            .filter { !ExercisePresets.isDuplicate($0, among: stock) }
+        let stock = Set(Group.allCases.flatMap(\.names).map(ExercisePresets.comparisonKey))
+        var groupsByClues: [Clues: Bool] = [:]
+        let similar = usedElsewhere.filter { item in
+            guard !stock.contains(ExercisePresets.comparisonKey(item.name)) else { return false }
+            if let shares = groupsByClues[item.clues] { return shares }
+            let shares = !Set(groups(for: item.clues)).isDisjoint(with: fittingSet)
+            groupsByClues[item.clues] = shares
+            return shares
+        }.map(\.name)
         let yours = fresh(similar)
         if !yours.isEmpty { primary.append(Offer(group: nil, title: "Your names", names: yours)) }
         for group in fitting {
@@ -155,7 +177,7 @@ enum PresetSuggestions {
             if !names.isEmpty { primary.append(Offer(group: group, title: group.title, names: names)) }
         }
         var more: [Offer] = []
-        for group in Group.allCases where !fitting.contains(group) {
+        for group in Group.allCases where !fittingSet.contains(group) {
             let names = fresh(group.names)
             if !names.isEmpty { more.append(Offer(group: group, title: group.title, names: names)) }
         }
@@ -189,9 +211,13 @@ enum PresetSuggestions {
         return " " + words.joined(separator: " ") + " "
     }
 
-    /// "Rows" → "row", "curls" → "curl", "raises" → "raise", "presses" → "press": the keywords are singular.
+    /// "Rows" → "row", "curls" → "curl", "raises" → "raise", "presses" → "press", "flies" → "fly", "crunches" →
+    /// "crunch": the keywords are singular (codex-review-05 #5 found "flie" and "crunche").
     private static func singular(_ word: String) -> String {
-        if word.hasSuffix("sses") || word.hasSuffix("shes") { return String(word.dropLast(2)) }
+        if word.count > 4, word.hasSuffix("ies") { return String(word.dropLast(3)) + "y" }
+        if word.hasSuffix("sses") || word.hasSuffix("shes") || word.hasSuffix("ches") || word.hasSuffix("xes") {
+            return String(word.dropLast(2))
+        }
         if word.count >= 3, word.hasSuffix("s"), !word.hasSuffix("ss"), !word.hasSuffix("us"), !word.hasSuffix("is") {
             return String(word.dropLast())
         }

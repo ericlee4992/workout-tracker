@@ -145,14 +145,19 @@ struct Chip: View {
     var title: String
     var symbol: String?
     var isSelected = false
+    /// The title wraps when the chip is offered less than its one-line width (a long preset name at AccessibilityL
+    /// in a `WrapLayout`); otherwise it is one line, as everywhere else.
+    var wrapsTitle = false
     var action: () -> Void = {}
     @Environment(\.look) private var look
     @ScaledMetric(relativeTo: .subheadline) private var height: CGFloat = 34
 
-    init(_ title: String, symbol: String? = nil, isSelected: Bool = false, action: @escaping () -> Void = {}) {
+    init(_ title: String, symbol: String? = nil, isSelected: Bool = false, wrapsTitle: Bool = false,
+         action: @escaping () -> Void = {}) {
         self.title = title
         self.symbol = symbol
         self.isSelected = isSelected
+        self.wrapsTitle = wrapsTitle
         self.action = action
     }
 
@@ -161,7 +166,9 @@ struct Chip: View {
             HStack(spacing: 5) {
                 if let symbol { LookIcon(symbol, style: .footnote) }
                 Text(title).font(.system(.subheadline, weight: .semibold))
-                    .lineLimit(1)
+                    .lineLimit(wrapsTitle ? nil : 1)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: wrapsTitle)
             }
             .foregroundStyle(foreground)
             .padding(.horizontal, 12)
