@@ -1,6 +1,6 @@
 # 05 — Add presets during a workout, with suggestions that fit the exercise
 
-Status: **in review** — built; Claude implements, Codex reviews (T6).
+Status: **done** — Codex clear (round 6), merged into `main` 2026-12-04 (D95).
 Type: task
 Driver: Buzz
 Implementer: Mac-opus (Buzz; the user, 2026-12-03: "use opus", replacing Mac-fable before any work). Reviewer: Mac-astra (Buzz), one reviewer for every round.
@@ -320,4 +320,23 @@ window, plus the original two), copied and pointed at this build, on WT-iPhone27
 
 Round-6 evidence: `build-for-testing` exit 0; Unit plan 1418/1418 (`build/results/ps05f-unit.xcresult`);
 ExercisePresetUITests serial 4/4, exit 0 (`build/results/ps05f-ui.xcresult`). Counts read with `xcresulttool`.
+
+### 2026-12-04 — Codex round 6: **clear** → merged
+
+Report: [`../codex-review-05f.md`](../codex-review-05f.md) — round 5's finding resolved in both motion settings (a
+newer None suppressed the old question; a newer Wide grip replaced it and, confirmed, a fresh SwiftData context found
+both sets under Wide grip). The reviewer's independent runs: build exit 0, Unit 1418/1418, ExercisePresetUITests 4/4,
+its dialog fixtures 16/16 (original, rapid None, Wide grip; normal motion and Reduce Motion). On the author's two
+normal-motion instant-label failures: it did not reproduce them (in its three runs the first read already said Close
+grip, and a fresh store read found both sets there) and recommends the fixture's bounded label wait — a fixture timing
+issue, no lost acceptance or delayed write. The fixtures live outside the repository; nothing in the app changed.
+
+Merged: `main` fast-forwarded to the branch tip and pushed. No stored-format change (no `@Model` edited;
+`StoreFormatGuardTests` in the Unit plan), so no Gate S for this change.
+
+**Verified** (author, at `1501990e`): Unit plan 1418/1418 (`build/results/ps05f-unit.xcresult`); ExercisePresetUITests
+4/4 (`build/results/ps05f-ui.xcresult`); earlier rounds' adjacent UI (FoldCard, MySettings, Exercises presets,
+DumbbellCounterpart) per the sections above; the reviewer's runs above.
+**Not verified:** VoiceOver by ear; the full UI suite; on a phone. **Known flaky:** WT-iPhone27's app launch and runner
+start (seen in rounds 2–5, each passing on rerun).
 
