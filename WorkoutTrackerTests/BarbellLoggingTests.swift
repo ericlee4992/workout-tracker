@@ -285,6 +285,13 @@ struct BarbellLoggingTests {
         let rackEntry = try rig.session.addEntry(
             for: rig.exercise, to: workout, machine: rack)
         #expect(WorkoutSession.offersBar(rackEntry))
+
+        // D96: a machine with no catalog model that the user called a rack/Smith is one too.
+        let typed = MachineInstance(label: "Hammer Strength", gym: rig.gym)
+        typed.equipmentType = .rackOrSmith
+        rig.context.insert(typed)
+        try rig.context.save()
+        #expect(WorkoutSession.offersBar(try rig.session.addEntry(for: rig.exercise, to: workout, machine: typed)))
     }
 
     // MARK: - The bar follows the numbers it explains

@@ -1,7 +1,8 @@
 import XCTest
 
 // Floodlight redesign ticket 07: the Scan sheets — Scan Machine (consent, camera, identifying,
-// the result for each identity, the error, sign in (public beta 06), Change exercises, Added), the machine
+// the result for each answer (D96: one editable Exercise / Model / Category screen), the error, sign in (public
+// beta 06), Added), the machine
 // form's one scan row (tester feedback 01) and Correct Model — on record in light and dark at Default and
 // AccessibilityL on the design sample's Iron Temple; plus the direct-add and correction flows.
 final class FloodlightScanUITests: XCTestCase {
@@ -43,6 +44,12 @@ final class FloodlightScanUITests: XCTestCase {
         let chip = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Iron Temple,")).firstMatch
         guard chip.waitForExistence(timeout: 3) else { return nil }
         return chip.label.split(separator: " ").compactMap { Int($0) }.first
+    }
+
+    /// An empty text field reports its placeholder as its value.
+    private func isEmpty(_ field: XCUIElement) -> Bool {
+        let value = field.value as? String ?? ""
+        return value.isEmpty || value == field.placeholderValue
     }
 
     private func openScan() {
@@ -104,33 +111,24 @@ final class FloodlightScanUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.0)
         shoot("floodlight-07-identifying-\(suffix)")
 
-        // S04: a catalog match, named by its movement (D3), with the duplicate warning.
+        // S04 (D96): the scan's answers filled in and editable — Model, Exercise, Category — with the duplicate
+        // warning (Chest Press 2 is on this catalog model).
         let use = app.buttons["scanUseCandidate"]
         XCTAssertTrue(use.waitForExistence(timeout: 12))
         XCTAssertTrue(use.label.contains("Add to Iron Temple"), use.label)
-        let field = app.textFields["identifiedMachineLabel"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        XCTAssertEqual(field.value as? String, "Seated Chest Press")
-        XCTAssertTrue(app.staticTexts["Matches catalog"].exists)
+        let model = any("scannedModel")
+        XCTAssertTrue(model.waitForExistence(timeout: 5))
+        XCTAssertEqual(model.value as? String, "Life Fitness Insignia Series Chest Press")
+        XCTAssertEqual(any("scannedExercise.0").value as? String, "Seated Chest Press")
+        XCTAssertTrue(any("scannedExerciseStatus.0").label.contains("Your exercise"))
+        XCTAssertTrue(any("scannedCategory.selectorized").isSelected, "the AI's category guess")
+        XCTAssertTrue(any("scanResultHero").label.contains("Check what it read"), any("scanResultHero").label)
+        XCTAssertTrue(use.isEnabled)
         Thread.sleep(forTimeInterval: 1.2)
         shoot("floodlight-07-result-specific-\(suffix)-1")
         let duplicate = any("scanDuplicate")
         XCTAssertTrue(duplicate.exists, "Chest Press 2 is already on this model")
-        reach(any("scanChangeExercises").exists ? any("scanChangeExercises") : app.staticTexts["Exercises"],
-              bar: use, name: "floodlight-07-result-specific-\(suffix)", limit: 4)
-
-        // Use generic identity: the answer is set aside, then brought back.
-        for _ in 0..<6 { app.swipeDown() }
-        let toggle = any("scanGenericToggle")
-        reach(toggle, bar: use)
-        toggle.tap()
-        XCTAssertTrue(app.staticTexts["Generic"].waitForExistence(timeout: 3))
-        Thread.sleep(forTimeInterval: 0.8)
-        for _ in 0..<6 { app.swipeDown() }
-        shoot("floodlight-07-result-generic-toggle-\(suffix)")
-        reach(toggle, bar: use)
-        toggle.tap()
-        XCTAssertTrue(app.staticTexts["Matches catalog"].waitForExistence(timeout: 3))
+        reach(any("scannedCategory.bodyweight"), bar: use, name: "floodlight-07-result-specific-\(suffix)", limit: 4)
 
         // Added: the machine is saved at Iron Temple and the count moves up by one.
         use.tap()
@@ -148,7 +146,7 @@ final class FloodlightScanUITests: XCTestCase {
         XCTAssertTrue(any("scanMachine").waitForExistence(timeout: 5))
     }
 
-    // MARK: The other identities, the error, sign in (public beta 06), Change exercises
+    // MARK: The other answers, the error, sign in (public beta 06)
 
     func testCaptureOutcomesLightDefault() { captureOutcomes(appearance: "light", large: false) }
     func testCaptureOutcomesLightAccessibility() { captureOutcomes(appearance: "light", large: true) }
@@ -167,43 +165,45 @@ final class FloodlightScanUITests: XCTestCase {
     private func captureOutcomes(appearance: String, large: Bool) {
         let suffix = "\(appearance)-\(large ? "axl" : "default")"
 
-        // New model: a visible maker/model the catalog lacks.
+        // New model (D96): a maker/model the catalog lacks fills Model in as read; no catalog model, so no duplicate.
         var use = scanTo("NewModel", appearance: appearance, large: large)
         XCTAssertTrue(use.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["New model"].waitForExistence(timeout: 3))
+        XCTAssertEqual(any("scannedModel").value as? String, "Fixture Brand Printed Test Press")
+        XCTAssertEqual(any("scannedExercise.0").value as? String, "Seated Chest Press")
+        XCTAssertTrue(any("scannedCategory.plateLoaded").isSelected, "the AI's category guess")
+        XCTAssertTrue(use.isEnabled)
+        XCTAssertFalse(any("scanDuplicate").exists)
         Thread.sleep(forTimeInterval: 1.2)
         shoot("floodlight-07-result-newmodel-\(suffix)")
 
-        // Ambiguous: two catalog rows share the name — listed, saved without a model (D56).
+        // Ambiguous: two catalog rows share the name — Model still says what was read, but nothing is linked (D56),
+        // so Chest Press 2 (on one of them) is not called a duplicate.
         use = scanTo("Ambiguous", appearance: appearance, large: large)
         XCTAssertTrue(use.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["2 matches"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["Saved without a model"].exists)
+        XCTAssertEqual(any("scannedModel").value as? String, "Life Fitness Insignia Series Chest Press")
+        XCTAssertTrue(use.isEnabled)
+        XCTAssertFalse(any("scanDuplicate").exists, "no catalog model is linked, so no duplicate")
         Thread.sleep(forTimeInterval: 1.2)
         shoot("floodlight-07-result-ambiguous-\(suffix)")
 
-        // Generic, then Change exercises.
+        // Generic: the exercise is proposed, Model is left empty and required; Another exercise adds a row.
         use = scanTo(nil, appearance: appearance, large: large)
         XCTAssertTrue(use.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Generic"].waitForExistence(timeout: 3))
+        XCTAssertEqual(any("scannedExercise.0").value as? String, "Seated Chest Press")
+        XCTAssertTrue(isEmpty(any("scannedModel")), "a generic answer names no model")
+        XCTAssertFalse(use.isEnabled, "the model is required")
         Thread.sleep(forTimeInterval: 1.2)
         shoot("floodlight-07-result-generic-\(suffix)-1")
-        let change = any("scanChangeExercises")
-        reach(change, bar: use, name: "floodlight-07-result-generic-\(suffix)", limit: 4)
-        change.tap()
-        let count = any("scanExerciseCount")
-        XCTAssertTrue(count.waitForExistence(timeout: 5))
-        XCTAssertEqual(count.label, "1 of 6 exercises")
-        XCTAssertTrue(app.staticTexts["Suggested"].exists)
-        Thread.sleep(forTimeInterval: 0.8)
-        shoot("floodlight-07-exercises-\(suffix)")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(use.waitForExistence(timeout: 5))
+        let another = any("scannedAnotherExercise")
+        reach(another, bar: use, name: "floodlight-07-result-generic-\(suffix)", limit: 4)
+        another.tap()
+        XCTAssertTrue(any("scannedExercise.1").waitForExistence(timeout: 5), "a second exercise row")
 
-        // Uncertain: no name, no exercises — Add stays disabled.
+        // Uncertain: nothing read, nothing filled in — Add stays disabled.
         use = scanTo("Uncertain", appearance: appearance, large: large)
         XCTAssertTrue(use.waitForExistence(timeout: 10))
         XCTAssertFalse(use.isEnabled)
+        XCTAssertTrue(any("scanResultHero").label.contains("Not identified"), any("scanResultHero").label)
         Thread.sleep(forTimeInterval: 1.2)
         shoot("floodlight-07-result-uncertain-\(suffix)")
 
@@ -223,9 +223,11 @@ final class FloodlightScanUITests: XCTestCase {
         XCTAssertTrue(app.buttons["scanManual"].exists)
         Thread.sleep(forTimeInterval: 0.8)
         shoot("floodlight-07-signin-\(suffix)")
-        // Choose a catalog model hands over to the machine form.
+        // Type it in instead hands over to New Machine (D96).
+        XCTAssertEqual(app.buttons["scanManual"].label, "Type it in instead")
         app.buttons["scanManual"].tap()
-        XCTAssertTrue(app.textFields["machineLabel"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["saveMachine"].waitForExistence(timeout: 5), "New Machine")
+        XCTAssertTrue(any("machineModel").exists)
     }
 
     // MARK: The machine form (tester feedback 01: one scan, the GPT flow; no on-device label reader)
@@ -424,10 +426,10 @@ final class FloodlightScanUITests: XCTestCase {
         XCTAssertEqual(after, "Chest Press 2 · \(chosen)", "the logged workouts now name the corrected model")
     }
 
-    /// Clearing Maker or Model on the way to retyping it keeps both fields (the answer resolves to
-    /// generic for a moment), and an unedited name follows the new catalog match — the SAME name
-    /// the form then receives (codex-review-07).
-    func testEditingMakerAndModelKeepsTheFieldsAndTheNameFollows() {
+    /// D96: the scan's Model is the user's to edit. Clearing it disables the commit and drops the duplicate line;
+    /// another model typed there is saved as typed, with no catalog model linked (the machine row then names its
+    /// exercise, not a model) — from New Machine, both sheets close onto the gym page.
+    func testEditingTheScannedModelSavesItAsTypedWithoutTheLink() {
         launch(["-uiTestTerra", "-uiTestTerraSpecific"], appearance: "dark", large: false)
         openIronTemple()
         let add = any("addMachine")
@@ -441,39 +443,59 @@ final class FloodlightScanUITests: XCTestCase {
         shutter.tap()
         let use = app.buttons["scanUseCandidate"]
         XCTAssertTrue(use.waitForExistence(timeout: 10))
-        let name = any("identifiedMachineLabel")
-        XCTAssertEqual(name.value as? String, "Seated Chest Press")
-        let model = any("identifiedModel")
+        XCTAssertEqual(use.label, "Add")
+        XCTAssertEqual(any("scannedExercise.0").value as? String, "Seated Chest Press")
+        XCTAssertTrue(any("scanDuplicate").exists, "the linked model is already at Iron Temple")
+        let model = any("scannedModel")
         reach(model, bar: use)
         let old = model.value as? String ?? ""
-        model.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: model.frame.width - 10, dy: 14)).tap()
-        _ = app.keyboards.firstMatch.waitForExistence(timeout: 3)
-        model.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count + 2))
-        XCTAssertTrue(any("identifiedModel").exists && any("identifiedManufacturer").exists,
-                      "the editors stay while the field is empty")
-        XCTAssertTrue(app.staticTexts["Generic"].waitForExistence(timeout: 3), "an empty model resolves to no model")
-        any("identifiedModel").typeText("Insignia Series Shoulder Press")
+        XCTAssertEqual(old, "Life Fitness Insignia Series Chest Press")
+        // At the trailing edge of the field's LAST line (the long model wraps), so the deletes reach every character.
+        // Typed at the app, not the element. Seen on 2026-12-04's runs: as the field shrinks from two lines to one the
+        // software keyboard can drop away mid-typing (the field keeps focus), so the rest is deleted after a re-tap.
+        for attempt in 0..<4 {
+            let left = any("scannedModel").value as? String ?? ""
+            guard !isEmpty(any("scannedModel")) else { break }
+            if !app.keyboards.firstMatch.exists {
+                if attempt > 0 { print("scannedModel: keyboard gone with \(left.count) characters left") }
+                any("scannedModel").coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.85)).tap()
+                _ = app.keyboards.firstMatch.waitForExistence(timeout: 3)
+            }
+            app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: left.count + 2))
+        }
+        XCTAssertTrue(isEmpty(any("scannedModel")), "Model cleared")
+        XCTAssertFalse(use.isEnabled, "the model is required")
+        XCTAssertFalse(any("scanDuplicate").exists, "an empty model links nothing")
+        if !app.keyboards.firstMatch.exists { any("scannedModel").tap(); _ = app.keyboards.firstMatch.waitForExistence(timeout: 3) }
+        app.typeText("Insignia Series Shoulder Press")
         app.buttons["dismissEquipmentKeyboard"].tap()
-        XCTAssertTrue(app.staticTexts["Matches catalog"].waitForExistence(timeout: 3))
-        let followed = any("identifiedMachineLabel").value as? String ?? ""
-        XCTAssertFalse(followed.isEmpty)
-        XCTAssertNotEqual(followed, "Seated Chest Press", "the unedited name follows the new match")
+        XCTAssertEqual(any("scannedModel").value as? String, "Insignia Series Shoulder Press")
+        XCTAssertFalse(any("scanDuplicate").exists, "an edited model is not the linked one")
+        XCTAssertTrue(use.isEnabled)
         use.tap()
-        let label = app.textFields["machineLabel"]
-        XCTAssertTrue(label.waitForExistence(timeout: 5))
-        XCTAssertEqual(label.value as? String, followed, "the form receives the name the result showed")
-        let row = any("catalogModel")
-        XCTAssertTrue(row.label.contains("Insignia Series Shoulder Press"), row.label)
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.buttons["saveMachine"])
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 5), .completed, "the scan closed New Machine too")
+        let row = any("machineRow.Insignia Series Shoulder Press")
+        for _ in 0..<10 { guard !row.exists else { break }; app.swipeUp() }
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "the machine is saved under the typed model")
+        XCTAssertTrue(row.staticTexts["Seated Chest Press"].exists, "no catalog model: the row names its exercise")
     }
 
-    /// The generic answer is added straight to the gym and listed on its page.
+    /// The generic answer proposes the exercise; with a Model typed it is added straight to the gym and listed.
     func testScanMachineAddsTheMachineDirectly() {
         launch(["-uiTestTerra"], appearance: "dark", large: false)
         openScan()
         app.buttons["scanShutter"].tap()
         let use = app.buttons["scanUseCandidate"]
         XCTAssertTrue(use.waitForExistence(timeout: 10))
-        XCTAssertEqual(app.textFields["identifiedMachineLabel"].value as? String, "Chest press")
+        XCTAssertEqual(any("scannedExercise.0").value as? String, "Seated Chest Press")
+        XCTAssertFalse(use.isEnabled, "the model is required")
+        let model = any("scannedModel")
+        reach(model, bar: use)
+        model.tap()
+        model.typeText("Chest press")
+        app.buttons["dismissEquipmentKeyboard"].tap()
+        XCTAssertEqual(any("scannedModel").value as? String, "Chest press")
         use.tap()
         XCTAssertTrue(app.buttons["scanDone"].waitForExistence(timeout: 5))
         app.buttons["scanDone"].tap()

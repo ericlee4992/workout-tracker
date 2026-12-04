@@ -810,14 +810,14 @@ struct WorkoutSession {
     ///
     /// Two ways to be barbell work, because the app offers two ways to record
     /// it: the free-weight tag (D7 — barbells are not machines), and a machine
-    /// instance whose catalog model is a rack or Smith (D24's `rackOrSmith`).
+    /// instance whose category (its own, D96, or its catalog model's) is a rack or Smith (D24's `rackOrSmith`).
     /// Missing the second would hide the bar exactly where it is least
     /// guessable — a Smith carriage's weight is not written on it, and a squat
     /// rack picked from the catalog is a barbell station by any other name.
     static func offersBar(_ entry: ExerciseEntry) -> Bool {
         guard !entry.isDeleted else { return false }
         if let machine = entry.machine {
-            return machine.model?.equipmentType == .rackOrSmith
+            return machine.shownEquipmentType == .rackOrSmith  // D96: a category the user gave counts too
         }
         switch entry.freeWeightTag {
         case .barbell, .smith: return true

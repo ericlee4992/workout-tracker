@@ -92,6 +92,33 @@ final class AskAIUITests: XCTestCase {
         app.buttons["addMachine"].tap()
         app.buttons["scanMachineLabel"].tap()
     }
+    /// D96: types into one of the scan result's fields (ids `scanned…`) and closes the keyboard.
+    private func typeScanned(_ text: String, into id: String) {
+        let field = any(id); XCTAssertTrue(field.waitForExistence(timeout: 5))
+        for _ in 0..<5 where !field.isHittable { app.swipeUp() }
+        field.tap(); _ = app.keyboards.firstMatch.waitForExistence(timeout: 3); field.typeText(text)
+        let done = app.buttons["dismissEquipmentKeyboard"]; if done.waitForExistence(timeout: 2) { done.tap() }
+        XCTAssertEqual(any(id).value as? String, text)
+    }
+    /// D96: clears a filled scan field (tapped at its end, so the deletes reach every character) and types `text`.
+    private func retypeScanned(_ text: String, into id: String) {
+        let field = any(id); XCTAssertTrue(field.waitForExistence(timeout: 5))
+        let commit = app.buttons["scanUseCandidate"]
+        for _ in 0..<6 { guard !(field.isHittable && field.frame.maxY < commit.frame.minY - 20) else { break }; app.swipeUp() }
+        XCTAssertLessThan(field.frame.maxY, commit.frame.minY - 20, "the field is clear of the pinned bar")
+        // At the trailing edge of the field's LAST line (a long model wraps), so the deletes reach every character.
+        let old = field.value as? String ?? ""
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.85)).tap()
+        _ = app.keyboards.firstMatch.waitForExistence(timeout: 3)
+        // Typed at the app, not the element: a wrapped field shrinks as it empties, and an element-targeted typeText
+        // can stop there.
+        app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count + 2))
+        let cleared = any(id).value as? String ?? ""
+        XCTAssertTrue(cleared.isEmpty || cleared == any(id).placeholderValue, "cleared: \(cleared)")
+        app.typeText(text)
+        app.buttons["dismissEquipmentKeyboard"].tap()
+        XCTAssertEqual(any(id).value as? String, text)
+    }
     func testGenericScanConfirmsBeforeSavingDefault() { genericScan(large: false) }
     func testGenericScanConfirmsBeforeSavingAccessibility() { genericScan(large: true) }
     private func genericScan(large: Bool) {
@@ -99,11 +126,14 @@ final class AskAIUITests: XCTestCase {
         let shutter = app.buttons["scanShutter"]; XCTAssertTrue(shutter.waitForExistence(timeout: 5)); shutter.tap()
         let use = app.buttons["scanUseCandidate"]; XCTAssertTrue(use.waitForExistence(timeout: 10))
         shot("ai-scan-proposal-\(large ? "axl" : "default")")
-        pinned(use); use.tap()
-        let label = app.textFields["machineLabel"]; XCTAssertTrue(label.waitForExistence(timeout: 5))
-        XCTAssertEqual(label.value as? String, "Chest press")
-        app.buttons["saveMachine"].tap()
-        XCTAssertTrue(app.staticTexts["Chest press"].firstMatch.waitForExistence(timeout: 5))
+        // D96: a generic answer proposes the exercise but no model — Add waits until the user types one.
+        XCTAssertEqual(any("scannedExercise.0").value as? String, "Seated Chest Press")
+        XCTAssertFalse(use.isEnabled, "the model is required")
+        typeScanned("Chest press", into: "scannedModel")
+        pinned(use); XCTAssertTrue(use.isEnabled); use.tap()
+        // The scan saves the machine and closes New Machine too.
+        XCTAssertTrue(app.buttons["saveMachine"].waitForNonExistence(timeout: 5), "New Machine closed")
+        XCTAssertTrue(any("machineRow.Chest press").waitForExistence(timeout: 5))
     }
     func testScanFailureAndRescanRemainUsable() {
         launch(["-uiTestTerraOffline"]); scanner(); app.buttons["scanShutter"].tap()
@@ -208,7 +238,11 @@ final class AskAIUITests: XCTestCase {
             XCTAssertTrue(app.staticTexts["Scan a machine or its label"].exists)
             shot("followup-capture-\(large ? "axl" : "default")"); shutter.tap()
             let use = app.buttons["scanUseCandidate"]; XCTAssertTrue(use.waitForExistence(timeout: 10)); pinned(use)
-            shot("followup-proposal-\(large ? "axl" : "default")"); use.tap()
+            shot("followup-proposal-\(large ? "axl" : "default")")
+            // D96: the generic answer leaves Model for the user.
+            XCTAssertFalse(use.isEnabled, "the model is required")
+            typeScanned("Chest press", into: "scannedModel")
+            pinned(use); use.tap()
             // Floodlight ticket 07: the scan adds the machine itself and ends on the Added step.
             let done = app.buttons["scanDone"]; XCTAssertTrue(done.waitForExistence(timeout: 5))
             shot("followup-added-\(large ? "axl" : "default")"); done.tap()
@@ -381,25 +415,16 @@ final class AskAIUITests: XCTestCase {
         shot("ai-existing-log-\(large ? "axl" : "default")")
     }
 
+    /// D96: the scan's Model is prefilled from the catalog match and stays the user's to edit — the edited text is the
+    /// machine's name, not the catalog's.
     func testEditedProposalLabelSurvivesCatalogSelection() {
         launch(["-uiTestTerraSpecific"]); scanner(); app.buttons["scanShutter"].tap()
-        // A multi-line field: exposed as a text view once it is being edited, so found by identifier.
-        let field = any("identifiedMachineLabel")
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
-        // Floodlight ticket 07: on a catalog match the name field starts under the pinned
-        // "Use This Machine" bar; a tap there commits the sheet. Scroll it clear first.
-        let commit = app.buttons["scanUseCandidate"]
-        for _ in 0..<6 { guard !(field.isHittable && field.frame.maxY < commit.frame.minY - 20) else { break }; app.swipeUp() }
-        XCTAssertLessThan(field.frame.maxY, commit.frame.minY - 20, "the name field is clear of the pinned bar")
-        field.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: field.frame.width - 10, dy: 14)).tap()
-        _ = app.keyboards.firstMatch.waitForExistence(timeout: 3)
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: (field.value as? String ?? "").count))
-        field.typeText("Press by window")
-        app.buttons["dismissEquipmentKeyboard"].tap()
+        let model = any("scannedModel")
+        XCTAssertTrue(model.waitForExistence(timeout: 10))
+        XCTAssertEqual(model.value as? String, "Life Fitness Insignia Series Chest Press")
+        retypeScanned("Press by window", into: "scannedModel")
         let use = app.buttons["scanUseCandidate"]; pinned(use); use.tap()
-        let label = app.textFields["machineLabel"]; XCTAssertTrue(label.waitForExistence(timeout: 5))
-        XCTAssertEqual(label.value as? String, "Press by window")
-        app.buttons["saveMachine"].tap()
+        XCTAssertTrue(app.buttons["saveMachine"].waitForNonExistence(timeout: 5), "New Machine closed")
         XCTAssertTrue(app.staticTexts["Press by window"].waitForExistence(timeout: 5))
     }
 
@@ -413,23 +438,27 @@ final class AskAIUITests: XCTestCase {
     func testUncertainIdentityAccessibility() { identityCapture("Uncertain", large: true) }
     private func identityCapture(_ kind: String, large: Bool) {
         launch(["-uiTestTerra" + kind], large: large); scanner(); app.buttons["scanShutter"].tap()
-        let field = app.textFields["identifiedMachineLabel"]; XCTAssertTrue(field.waitForExistence(timeout: 10))
+        let field = any("scannedModel"); XCTAssertTrue(field.waitForExistence(timeout: 10))
         let use = app.buttons["scanUseCandidate"]
         shot("ai-identity-\(kind.lowercased())-\(large ? "axl" : "default")")
         pinned(use)
         shot("ai-identity-action-\(kind.lowercased())-\(large ? "axl" : "default")")
-        if kind == "Uncertain" { XCTAssertFalse(use.isEnabled) }
-        else {
+        if kind == "Uncertain" {
+            XCTAssertFalse(use.isEnabled)
+            XCTAssertTrue(any("scanResultHero").label.contains("Not identified"), any("scanResultHero").label)
+        } else {
+            // D96: the Model as read (maker + model) is the machine's name.
+            let savedName = field.value as? String ?? ""
+            XCTAssertEqual(savedName, kind == "NewModel" ? "Fixture Brand Printed Test Press" : "Life Fitness Insignia Series Chest Press")
+            XCTAssertEqual(any("scannedExercise.0").value as? String, "Seated Chest Press")
             use.tap()
-            let label = app.textFields["machineLabel"]; XCTAssertTrue(label.waitForExistence(timeout: 5))
-            let savedName = label.value as? String ?? ""
-            XCTAssertFalse(savedName.isEmpty)
-            app.buttons["saveMachine"].tap()
-            XCTAssertTrue(app.staticTexts[savedName].firstMatch.waitForExistence(timeout: 5))
-            // The gym page's machine row names the model without its maker (Floodlight ticket 06).
-            if kind == "Ambiguous" { XCTAssertFalse(app.staticTexts["Insignia Series Chest Press"].exists) }
-            if kind == "NewModel" { XCTAssertTrue(app.staticTexts["Printed Test Press"].exists) }
-            if kind == "Specific" { XCTAssertTrue(app.staticTexts["Insignia Series Chest Press"].exists) }
+            XCTAssertTrue(app.buttons["saveMachine"].waitForNonExistence(timeout: 5), "New Machine closed")
+            let row = any("machineRow.\(savedName)")
+            XCTAssertTrue(row.waitForExistence(timeout: 5))
+            // The gym page's row: a machine on a catalog model whose name it carries has no subtitle; one with no
+            // catalog model (a model the catalog lacks, or two that match, D56) names its exercise instead.
+            if kind == "Specific" { XCTAssertFalse(row.staticTexts["Seated Chest Press"].exists, "linked to the catalog model") }
+            else { XCTAssertTrue(row.staticTexts["Seated Chest Press"].exists, "no catalog model: the row names its exercise") }
         }
     }
 

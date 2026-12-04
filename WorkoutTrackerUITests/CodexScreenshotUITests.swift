@@ -5,7 +5,6 @@ final class CodexScreenshotUITests: XCTestCase {
     private var app: XCUIApplication!
     private let gymName = "Gangnam Fitness"
     private let machineLabel = "Chest Press 2"
-    private let modelName = "Life Fitness Insignia Series Chest Press"
     private let exerciseName = "Seated Chest Press"
 
     override func setUp() {
@@ -140,12 +139,10 @@ final class CodexScreenshotUITests: XCTestCase {
         XCTAssertTrue(add.waitForExistence(timeout: 5))
         add.tap()
 
-        let label = app.textFields["machineLabel"]
-        XCTAssertTrue(label.waitForExistence(timeout: 5))
-        label.tap()
-        label.typeText(machineLabel)
-
-        pickCatalogModel()
+        // D96: New Machine is an exercise and a Model; the Model is the machine's label.
+        XCTAssertTrue(app.buttons["saveMachine"].waitForExistence(timeout: 5), "New Machine")
+        typeMachineField(exerciseName, into: "machineExercise.0")
+        typeMachineField(machineLabel, into: "machineModel")
 
         app.buttons["saveMachine"].tap()
         XCTAssertTrue(
@@ -196,13 +193,17 @@ final class CodexScreenshotUITests: XCTestCase {
         field.typeText(text)
     }
 
-    /// Opens the catalog-model picker and selects the fixture model.
-    private func pickCatalogModel() {
-        anyElement("catalogModel").tap()
-        typeInSearchField("Insignia Series Chest Press")
-        let modelRow = anyElement("modelOption.\(modelName)")
-        XCTAssertTrue(modelRow.waitForExistence(timeout: 5), "Catalog model should be listed")
-        modelRow.tap()
+    /// Types into one of New Machine's fields, then closes the keyboard.
+    private func typeMachineField(_ text: String, into identifier: String) {
+        let field = anyElement(identifier)
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        for _ in 0..<5 where !(field.exists && field.isHittable) { app.swipeUp() }
+        field.tap()
+        _ = app.keyboards.firstMatch.waitForExistence(timeout: 3)
+        field.typeText(text)
+        let done = app.buttons["dismissMachineKeyboard"]
+        if done.waitForExistence(timeout: 2) { done.tap() }
+        XCTAssertEqual(anyElement(identifier).value as? String, text)
     }
 
     /// Identifier lookup that does not care which element type SwiftUI chose

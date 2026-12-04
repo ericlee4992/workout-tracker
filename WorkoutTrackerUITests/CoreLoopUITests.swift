@@ -12,7 +12,6 @@ final class CoreLoopUITests: XCTestCase {
 
     private let gymName = "Gangnam Fitness"
     private let machineLabel = "Chest Press 2"
-    private let modelName = "Life Fitness Insignia Series Chest Press"
     private let exerciseName = "Seated Chest Press"
 
     override func setUp() {
@@ -38,6 +37,10 @@ final class CoreLoopUITests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts[exerciseName].waitForExistence(timeout: 5),
             "Picking a single-exercise machine should auto-fill its exercise")
+        // D96: a model-less machine's row in the picker names its exercise too, so prove the entry itself.
+        let equipment = anyElement("entryEquipment")
+        XCTAssertTrue(equipment.waitForExistence(timeout: 5), "the entry is logged on the machine")
+        XCTAssertTrue(equipment.label.contains(machineLabel), equipment.label)
 
         let weight = app.textFields["setRow.weight"].firstMatch
         XCTAssertTrue(weight.waitForExistence(timeout: 5))
@@ -189,7 +192,8 @@ final class CoreLoopUITests: XCTestCase {
     // MARK: - D2/D3: gyms and machines are editable
 
     /// Ticket 17 D2: a gym's unit and city are corrections, not one-shot
-    /// choices. D3: picking a catalog model names the machine for you.
+    /// choices. D96 (replacing D3's catalog pick): the typed Model names the machine, and Add needs an exercise and a
+    /// model.
     func testGymSettingsAreEditableAndModelNamesTheMachine() {
         createGym()
 
@@ -206,24 +210,25 @@ final class CoreLoopUITests: XCTestCase {
             app.staticTexts["Seoul · lb"].waitForExistence(timeout: 5),
             "The edited city and unit should show on the gym")
 
-        // D3: a model supplies the label, so Add is enabled without typing.
+        // D96: Add needs an exercise and a Model; the Model is the machine's name.
         app.buttons["addMachine"].tap()
-        XCTAssertTrue(app.textFields["machineLabel"].waitForExistence(timeout: 5))
         let save = app.buttons["saveMachine"]
-        XCTAssertFalse(save.isEnabled, "A label-less, model-less machine cannot be added")
-        pickCatalogModel()
-        XCTAssertTrue(save.isEnabled, "Picking a model should supply a default label")
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        XCTAssertFalse(save.isEnabled, "An exercise-less, model-less machine cannot be added")
+        typeMachineField(exerciseName, into: "machineExercise.0")
+        XCTAssertFalse(save.isEnabled, "The model is required")
+        typeMachineField("Hammer Strength", into: "machineModel")
+        XCTAssertTrue(save.isEnabled, "An exercise and a model are enough")
         save.tap()
 
         // D2: the machine's default unit is editable after creation.
-        // The label is the *movement* the model serves, not the model itself
-        // (2026-08-12): the row already prints "Life Fitness Insignia Series
-        // Chest Press" underneath, so naming the machine after its model said
-        // the same thing twice.
-        let machineRow = app.staticTexts["Seated Chest Press"]
+        let machineRow = app.staticTexts["Hammer Strength"]
         XCTAssertTrue(
             machineRow.waitForExistence(timeout: 5),
-            "The machine should be labelled after the movement it serves")
+            "The machine should be labelled with the model typed")
+        XCTAssertTrue(
+            anyElement("machineRow.Hammer Strength").staticTexts[exerciseName].exists,
+            "A machine without a catalog model names its exercise under it")
         machineRow.press(forDuration: 1.2)
         app.buttons["Edit Machine…"].tap()
         XCTAssertTrue(anyElement("machineUnitPicker").waitForExistence(timeout: 5))
@@ -239,16 +244,26 @@ final class CoreLoopUITests: XCTestCase {
     /// equipment type and searching manufacturer + model together must land on
     /// the exact machine in seconds — and the filter must actually bite: the
     /// selectorized "MTS Iso-Lateral Incline Press" answers the same search and
-    /// must be gone while "Plate-loaded" is on.
+    /// must be gone while "Plate-loaded" is on. D96: New Machine no longer
+    /// picks a catalog model; the picker is reached from a machine's page
+    /// (Correct Model… → Catalog Model).
     func testModelPickerFiltersAndSearchesDownToOneModel() {
         let plateLoaded = "Hammer Strength Iso-Lateral Incline Press"
         let selectorized = "Hammer Strength MTS Iso-Lateral Incline Press"
 
         createGym()
-        anyElement("gymRow.\(gymName)").tap()
-        app.buttons["addMachine"].tap()
-        XCTAssertTrue(app.textFields["machineLabel"].waitForExistence(timeout: 5))
-        anyElement("catalogModel").tap()
+        addMachine()
+        let row = anyElement("machineRow.\(machineLabel)")
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.staticTexts[machineLabel].tap()
+        let correct = anyElement("machineDetail.correctModel")
+        XCTAssertTrue(correct.waitForExistence(timeout: 10))
+        for _ in 0..<6 where !(correct.exists && correct.isHittable) { app.swipeUp() }
+        correct.tap()
+        let catalog = anyElement("correctModel.catalog")
+        XCTAssertTrue(catalog.waitForExistence(timeout: 5))
+        for _ in 0..<6 where !(catalog.exists && catalog.isHittable) { app.swipeUp() }
+        catalog.tap()
 
         // Floodlight ticket 06: the equipment type is a visible chip (the iOS 27 submenu of the
         // browse menu never opened — the failure this test had at :252).
@@ -277,16 +292,18 @@ final class CoreLoopUITests: XCTestCase {
 
         modelRow.tap()
 
-        // Back on the machine editor: the pick supplied the label (D3).
-        let save = app.buttons["saveMachine"]
-        XCTAssertTrue(save.waitForExistence(timeout: 5))
-        XCTAssertTrue(save.isEnabled, "Picking a model should supply a default label")
-        save.tap()
-
+        // Back on Correct Model: the pick is a change to commit (a never-used machine: nothing past to ask about).
+        let commit = anyElement("correctModel.commit")
+        XCTAssertTrue(commit.waitForExistence(timeout: 5))
+        XCTAssertTrue(commit.isEnabled, "Picking a model is a correction to make")
+        commit.tap()
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: commit)
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 5), .completed, "Correct Model closed")
         XCTAssertTrue(
-            app.staticTexts["Incline Chest Press"].waitForExistence(timeout: 5),
-            "The machine picked from the filtered catalog should be listed at the gym, "
-                + "labelled by the movement its model serves")
+            app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ AND NOT label CONTAINS %@",
+                                                 "Iso-Lateral Incline Press", "MTS")).firstMatch
+                .waitForExistence(timeout: 5),
+            "The machine's page should show the model picked from the filtered catalog")
     }
 
     // MARK: - B1: within-session carry-forward
@@ -528,23 +545,34 @@ final class CoreLoopUITests: XCTestCase {
             "The new gym should be listed")
     }
 
+    /// D96: New Machine is an exercise and a Model; the Model is the machine's label.
     private func addMachine() {
         anyElement("gymRow.\(gymName)").tap()
         let add = app.buttons["addMachine"]
         XCTAssertTrue(add.waitForExistence(timeout: 5))
         add.tap()
 
-        let label = app.textFields["machineLabel"]
-        XCTAssertTrue(label.waitForExistence(timeout: 5))
-        label.tap()
-        label.typeText(machineLabel)
-
-        pickCatalogModel()
+        XCTAssertTrue(app.buttons["saveMachine"].waitForExistence(timeout: 5), "New Machine")
+        typeMachineField(exerciseName, into: "machineExercise.0")
+        typeMachineField(machineLabel, into: "machineModel")
 
         app.buttons["saveMachine"].tap()
         XCTAssertTrue(
             app.staticTexts[machineLabel].waitForExistence(timeout: 5),
             "The new machine should be listed at the gym")
+    }
+
+    /// Types into one of New Machine's fields, then closes the keyboard.
+    private func typeMachineField(_ text: String, into identifier: String) {
+        let field = anyElement(identifier)
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        for _ in 0..<5 where !(field.exists && field.isHittable) { app.swipeUp() }
+        field.tap()
+        _ = app.keyboards.firstMatch.waitForExistence(timeout: 3)
+        field.typeText(text)
+        let done = app.buttons["dismissMachineKeyboard"]
+        if done.waitForExistence(timeout: 2) { done.tap() }
+        XCTAssertEqual(anyElement(identifier).value as? String, text)
     }
 
     private func startEmptyWorkout() {
@@ -601,15 +629,6 @@ final class CoreLoopUITests: XCTestCase {
         let field = app.revealedSearchField()
         field.tap()
         field.typeText(text)
-    }
-
-    /// Opens the catalog-model picker and selects the fixture model.
-    private func pickCatalogModel() {
-        anyElement("catalogModel").tap()
-        typeInSearchField("Insignia Series Chest Press")
-        let modelRow = anyElement("modelOption.\(modelName)")
-        XCTAssertTrue(modelRow.waitForExistence(timeout: 5), "Catalog model should be listed")
-        modelRow.tap()
     }
 
     /// Identifier lookup that does not care which element type SwiftUI chose

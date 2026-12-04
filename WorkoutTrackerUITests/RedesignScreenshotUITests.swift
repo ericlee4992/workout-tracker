@@ -8,8 +8,6 @@ final class RedesignScreenshotUITests: XCTestCase {
     private var app: XCUIApplication!
     private let gymName = "Iron Temple"
     private let machineLabel = "Chest Press"
-    private let modelSearch = "Insignia Series Chest Press"
-    private let modelName = "Life Fitness Insignia Series Chest Press"
     private let exerciseName = "Seated Chest Press"
 
     override func setUp() {
@@ -551,22 +549,25 @@ final class RedesignScreenshotUITests: XCTestCase {
         let add = app.buttons["addMachine"]
         XCTAssertTrue(add.waitForExistence(timeout: 5))
         add.tap()
-        let label = app.textFields["machineLabel"]
-        XCTAssertTrue(label.waitForExistence(timeout: 5))
-        label.tap()
-        _ = app.keyboards.firstMatch.waitForExistence(timeout: 3)
-        label.typeText(machineLabel)
-        anyElement("catalogModel").tap()
-        let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 5))
-        search.tap()
-        search.typeText(modelSearch)
-        let modelRow = anyElement("modelOption.\(modelName)")
-        XCTAssertTrue(modelRow.waitForExistence(timeout: 5))
-        modelRow.tap()
-        XCTAssertTrue(app.textFields["machineLabel"].waitForExistence(timeout: 5))
+        // D96: New Machine is an exercise and a Model; the Model is the machine's label.
+        XCTAssertTrue(app.buttons["saveMachine"].waitForExistence(timeout: 5), "New Machine")
+        typeMachineField(exerciseName, into: "machineExercise.0")
+        typeMachineField(machineLabel, into: "machineModel")
         app.buttons["saveMachine"].tap()
         XCTAssertTrue(anyElement("machineRow.\(machineLabel)").waitForExistence(timeout: 5))
+    }
+
+    /// Types into one of New Machine's fields, then closes the keyboard.
+    private func typeMachineField(_ text: String, into identifier: String) {
+        let field = anyElement(identifier)
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        for _ in 0..<5 where !(field.exists && field.isHittable) { app.swipeUp() }
+        field.tap()
+        _ = app.keyboards.firstMatch.waitForExistence(timeout: 3)
+        field.typeText(text)
+        let done = app.buttons["dismissMachineKeyboard"]
+        if done.waitForExistence(timeout: 2) { done.tap() }
+        XCTAssertEqual(anyElement(identifier).value as? String, text)
     }
 
     private func startEmptyWorkout() {

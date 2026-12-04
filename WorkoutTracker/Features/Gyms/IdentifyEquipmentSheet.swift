@@ -28,6 +28,9 @@ struct IdentifyEquipmentSheet: View {
     var onAdded: ((MachineInstance, [Exercise]) throws -> Void)?
     /// "Type it in instead" (signed out, error): the gym page hands over to New Machine; from the form, back to it.
     var onManual: (() -> Void)?
+    /// New Machine's Add attempt: a machine this scan saved (but could not hand back or log) is the one the form's own
+    /// Add then uses — never a second machine after Cancel here.
+    var sharedAttempt: Binding<MachineAddAttempt>?
 
     @State private var signingIn = false
     @State private var showingLibrary = false
@@ -44,7 +47,8 @@ struct IdentifyEquipmentSheet: View {
     /// The AI's answer (what it read) and the answers it filled in, which the user edits.
     @State private var answer: EquipmentIdentification?
     @State private var draft = MachineDraft()
-    @State private var attempt = MachineAddAttempt()
+    /// The sheet's own Add attempt (the gym page); New Machine shares its own instead (`sharedAttempt`).
+    @State private var ownAttempt = MachineAddAttempt()
     @State private var added: MachineInstance?
     @State private var saveFailure: String?
     @State private var torch = false
@@ -55,13 +59,14 @@ struct IdentifyEquipmentSheet: View {
     /// Saves the machine at `gym`. `onAdded` nil (the gym page, AI routine setup): the Added step follows.
     init(addingTo gym: Gym, seed: MachineDraft = MachineDraft(), defaultUnit: WeightUnit? = nil,
          commitTitle: String? = nil, onAdded: ((MachineInstance, [Exercise]) throws -> Void)? = nil,
-         onManual: (() -> Void)? = nil) {
+         onManual: (() -> Void)? = nil, sharedAttempt: Binding<MachineAddAttempt>? = nil) {
         self.gym = gym
         self.seed = seed
         self.defaultUnit = defaultUnit
         self.commitTitle = commitTitle ?? "Add to \(gym.name)"
         self.onAdded = onAdded
         self.onManual = onManual
+        self.sharedAttempt = sharedAttempt
     }
 
     enum Step: Hashable { case consent, signIn, camera, identifying, error, result, added }
@@ -213,6 +218,9 @@ struct IdentifyEquipmentSheet: View {
         let gymID = gym.id
         let unit = defaultUnit
         let draft = draft
+        var attempt = sharedAttempt?.wrappedValue ?? ownAttempt
+        // The attempt is written back whatever happens: a machine saved before a failure is the one Add uses next.
+        defer { if let sharedAttempt { sharedAttempt.wrappedValue = attempt } else { ownAttempt = attempt } }
         do {
             let machine = try attempt.run(
                 create: { try MachineCreation.create(draft, at: gymID, defaultUnit: unit, in: modelContext.container) },
@@ -224,11 +232,12 @@ struct IdentifyEquipmentSheet: View {
             saveFailure = nil
             if onAdded != nil { dismiss() } else { withAnimation(stepAnimation) { added = machine } }
         } catch {
-            saveFailure = (error as? MachineCreationError)?.errorDescription ?? "The machine couldn’t be saved. Try again."
+            saveFailure = MachineCreation.failureText(error, saved: attempt.created != nil)
         }
     }
 
     private func scanAnother() {
+        ownAttempt = MachineAddAttempt()  // the machine before was saved and shown: the next is a new one
         withAnimation(stepAnimation) {
             added = nil
             reset()
@@ -242,7 +251,7 @@ struct IdentifyEquipmentSheet: View {
     private func cancel() { work?.cancel(); work = nil; requestID = nil; captureID = nil; busy = false }
     private func reset() {
         cancel(); answer = nil; draft = MachineDraft(); cameraNotice = nil; identifyError = nil; photo = nil
-        saveFailure = nil; attempt = MachineAddAttempt()
+        saveFailure = nil
         start()
     }
     private func shutter() {
@@ -298,7 +307,7 @@ struct IdentifyEquipmentSheet: View {
                 }
                 guard !Task.isCancelled, requestID == id, session.isCurrent() else { return }
                 draft = filledDraft(from: answer); self.answer = answer
-                attempt = MachineAddAttempt(); saveFailure = nil; busy = false
+                saveFailure = nil; busy = false
             } catch {
                 guard !Task.isCancelled, requestID == id, session.isCurrent() else { return }
                 // Refused session: signed out, so the sheet shows its sign-in step (the client's 401 does the same).

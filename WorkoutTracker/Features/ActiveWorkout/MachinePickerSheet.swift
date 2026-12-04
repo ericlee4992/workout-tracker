@@ -22,12 +22,13 @@ struct MachinePickerSheet: View {
         NavigationStack {
             List {
                 if let gym {
+                    let names = exerciseNames
                     Section {
                         ForEach(machines) { machine in
                             Button {
                                 select(machine: machine)
                             } label: {
-                                machineRow(machine)
+                                machineRow(machine, names: names)
                             }
                             .buttonStyle(.plain)
                         }
@@ -116,12 +117,12 @@ struct MachinePickerSheet: View {
         }
     }
 
-    private func machineRow(_ machine: MachineInstance) -> some View {
+    private func machineRow(_ machine: MachineInstance, names: [UUID: String]) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(machine.label)
                     .font(.body.weight(.medium))
-                if let subtitle = MachineSubtitle.text(for: machine, modelName: machine.model?.displayName, names: exerciseNames) {
+                if let subtitle = MachineSubtitle.text(for: machine, modelName: machine.model?.displayName, names: names) {
                     Text(subtitle)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -136,6 +137,8 @@ struct MachinePickerSheet: View {
                     .foregroundStyle(.tint)
             }
         }
+        // The whole row is the button (a plain-style label is otherwise tappable only on its text).
+        .contentShape(Rectangle())
     }
 
     private func isSelected(freeWeight tag: EquipmentTag) -> Bool {

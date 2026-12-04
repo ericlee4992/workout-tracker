@@ -11,7 +11,6 @@ final class ExercisePresetUITests: XCTestCase {
 
     private let gymName = "Preset Test Gym"
     private let machineLabel = "Cable Row 2"
-    private let modelName = "Life Fitness Insignia Series Row"
     private let exerciseName = "Seated Row"
 
     override func setUp() {
@@ -223,39 +222,48 @@ final class ExercisePresetUITests: XCTestCase {
         XCTAssertTrue(anyElement("gymRow.\(gymName)").waitForExistence(timeout: 5))
     }
 
+    /// D96: New Machine is an exercise and a Model (the Model is the machine's label); the machine's usual preset is
+    /// then chosen on Edit Machine, offered because the machine serves exactly one exercise (D38).
     private func addMachine(usualPreset: Bool = true) {
         anyElement("gymRow.\(gymName)").tap()
         let add = app.buttons["addMachine"]
         XCTAssertTrue(add.waitForExistence(timeout: 5))
         add.tap()
 
-        let label = app.textFields["machineLabel"]
-        XCTAssertTrue(label.waitForExistence(timeout: 5))
-        label.tap()
-        label.typeText(machineLabel)
+        XCTAssertTrue(app.buttons["saveMachine"].waitForExistence(timeout: 5), "New Machine")
+        typeMachineField(exerciseName, into: "machineExercise.0")
+        typeMachineField(machineLabel, into: "machineModel")
+        app.buttons["saveMachine"].tap()
+        let row = app.staticTexts[machineLabel]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
 
-        anyElement("catalogModel").tap()
-        let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 5))
-        search.tap()
-        search.typeText("Insignia Series Row")
-        let modelRow = anyElement("modelOption.\(modelName)")
-        XCTAssertTrue(modelRow.waitForExistence(timeout: 5), "Catalog model should be listed")
-        modelRow.tap()
-
-        // D38: the machine's usual preset, offered because this model serves
+        // D38: the machine's usual preset, offered because this machine serves
         // exactly one exercise (and only when it has presets).
         if usualPreset {
+            row.press(forDuration: 1.2)
+            app.buttons["Edit Machine…"].tap()
             let picker = anyElement("machinePresetPicker")
             XCTAssertTrue(
                 picker.waitForExistence(timeout: 5),
                 "A single-exercise machine should offer that exercise's presets")
             picker.tap()
             app.buttons["Wide grip"].firstMatch.tap()
+            app.buttons["saveMachine"].tap()
+            XCTAssertTrue(row.waitForExistence(timeout: 5))
         }
+    }
 
-        app.buttons["saveMachine"].tap()
-        XCTAssertTrue(app.staticTexts[machineLabel].waitForExistence(timeout: 5))
+    /// Types into one of New Machine's fields, then closes the keyboard.
+    private func typeMachineField(_ text: String, into identifier: String) {
+        let field = anyElement(identifier)
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        for _ in 0..<5 where !(field.exists && field.isHittable) { app.swipeUp() }
+        field.tap()
+        _ = app.keyboards.firstMatch.waitForExistence(timeout: 3)
+        field.typeText(text)
+        let done = app.buttons["dismissMachineKeyboard"]
+        if done.waitForExistence(timeout: 2) { done.tap() }
+        XCTAssertEqual(anyElement(identifier).value as? String, text)
     }
 
     private func startEmptyWorkout() {

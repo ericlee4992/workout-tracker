@@ -95,6 +95,15 @@ extension MachineDraft {
             .prefix(limit).map { $0 }
     }
 
+    /// The existing exercises the rows name now (a new name or an unresolved duplicate contributes none) — what
+    /// `linkHolds` is asked about before the save resolves the rest.
+    func existingIDs(among exercises: [ExerciseNameOption]) -> [UUID] {
+        filledRows.compactMap { row in
+            if case .existing(let id) = Self.match(row, among: exercises) { return id }
+            return nil
+        }
+    }
+
     /// Whether the silent catalog link still holds for these resolved exercises.
     func linkHolds(resolvedIDs: [UUID]) -> Bool {
         guard let catalogLink else { return false }
@@ -222,6 +231,14 @@ enum MachineCreation {
             context.rollback()
             throw error
         }
+    }
+
+    /// What a failed Add says: the draft's own problem, or — once the machine is saved and only handing it back or
+    /// logging it failed — that it was saved (Add again uses it), never "couldn't be saved" for a machine that was.
+    static func failureText(_ error: Error, saved: Bool) -> String {
+        if let error = error as? MachineCreationError, let text = error.errorDescription { return text }
+        return saved ? "The machine was saved but couldn’t be added to the workout. Try again."
+                     : "The machine couldn’t be saved. Try again."
     }
 
     /// The created machine in the screen's context; a saved machine that cannot be handed back is an error to show

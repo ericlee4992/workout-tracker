@@ -1,8 +1,8 @@
 import XCTest
 
 // Floodlight redesign ticket 06: the Gyms tab — the gym list (and its deleted gyms), a gym's page,
-// a machine's page, Deleted Machines, Edit Gym, the machine form, the model picker (browse,
-// search, no match) and New Model — on record in light and dark at Default and AccessibilityL,
+// a machine's page, Deleted Machines, Edit Gym, the machine form (D96: New Machine), the model picker (browse,
+// search, no match; since D96 reached from Correct Model) and New Model — on record in light and dark at Default and AccessibilityL,
 // on the design sample with its History and Gyms extras; and the empty tab.
 final class FloodlightGymsUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -152,16 +152,35 @@ final class FloodlightGymsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["deleteGym"].exists)
         app.buttons["Cancel"].firstMatch.tap()
 
-        // The machine form, and the catalog from it.
+        // The machine form (D96: New Machine — Scan Machine, Exercise, Model, Category, unit).
         let add = any("addMachine")
         // Clear of the tab bar, not just "hittable": a row half under the bar takes the tap there.
         for _ in 0..<10 { guard !(add.exists && add.isHittable
                                 && add.frame.maxY < app.tabBars.firstMatch.frame.minY - 8) else { break }; app.swipeUp() }
         add.tap()
-        XCTAssertTrue(app.textFields["machineLabel"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["saveMachine"].waitForExistence(timeout: 5), "New Machine")
+        XCTAssertTrue(app.buttons["scanMachineLabel"].exists)
+        XCTAssertTrue(any("machineExercise.0").exists && any("machineModel").exists)
         Thread.sleep(forTimeInterval: 0.8)
         shoot("floodlight-06-machineform-\(suffix)")
-        any("catalogModel").tap()
+        app.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["saveMachine"].waitForNonExistence(timeout: 5))
+
+        // The catalog: D96 took it off New Machine; it is Correct Model → Catalog Model on a machine's page.
+        for _ in 0..<12 { app.swipeDown() }
+        let chest = any("machineRow.Chest Press 2")
+        for _ in 0..<8 { guard !(chest.exists && chest.isHittable
+                               && chest.frame.maxY < app.tabBars.firstMatch.frame.minY - 8) else { break }; app.swipeUp() }
+        chest.staticTexts["Chest Press 2"].tap()
+        let correct = any("machineDetail.correctModel")
+        XCTAssertTrue(any("machineDetail.best.0").waitForExistence(timeout: 10))
+        for _ in 0..<10 { guard !(correct.exists && correct.isHittable
+                                && correct.frame.maxY < app.tabBars.firstMatch.frame.minY - 8) else { break }; app.swipeUp() }
+        correct.tap()
+        let catalog = any("correctModel.catalog")
+        XCTAssertTrue(catalog.waitForExistence(timeout: 5))
+        for _ in 0..<6 where !(catalog.isHittable && catalog.frame.maxY < any("correctModel.commit").frame.minY - 8) { app.swipeUp() }
+        catalog.tap()
         XCTAssertTrue(any("modelFilter.type.all").waitForExistence(timeout: 10), "the type chips")
         Thread.sleep(forTimeInterval: 1)
         shoot("floodlight-06-picker-\(suffix)-1")

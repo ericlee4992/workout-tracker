@@ -80,7 +80,7 @@ struct NewMachineForm: View {
                                        try onAdded?(machine, exercises)
                                        savedByScan = true
                                    },
-                                   onManual: {})
+                                   onManual: {}, sharedAttempt: $attempt)
         }
     }
 
@@ -155,7 +155,7 @@ struct NewMachineForm: View {
                     try onAdded?(machine, exercises)
                 })
         } catch {
-            saveFailure = (error as? MachineCreationError)?.errorDescription ?? "The machine couldn’t be saved. Try again."
+            saveFailure = MachineCreation.failureText(error, saved: attempt.created != nil)
             return
         }
         dismiss()

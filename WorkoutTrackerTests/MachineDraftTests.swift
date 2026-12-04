@@ -298,4 +298,12 @@ struct MachineDraftTests {
         let v16 = try JSONDecoder().decode(ExportSnapshot.Machine.self, from: JSONSerialization.data(withJSONObject: object))
         #expect(v16.equipmentType == nil)
     }
+
+    @Test func aFailureAfterTheSaveSaysTheMachineWasSaved() {
+        #expect(MachineCreation.failureText(SaveFailed(), saved: false) == "The machine couldn’t be saved. Try again.")
+        #expect(MachineCreation.failureText(SaveFailed(), saved: true)
+                == "The machine was saved but couldn’t be added to the workout. Try again.")
+        #expect(MachineCreation.failureText(MachineCreationError.chooseExercise("Row"), saved: false)
+                == "Choose which “Row” you mean.")
+    }
 }

@@ -43,7 +43,8 @@ struct TemplateMachinesTab: View {
                     EmptyStateView(symbol: "dumbbell", title: "No machines yet")
                 } else {
                     LookList(header: "Machines at \(gym.name)") {
-                        ForEach(machines) { machine in row(machine) }
+                        let names = exerciseNames
+                        ForEach(machines) { machine in row(machine, names: names) }
                     }
                 }
                 Button("Add Machine…", systemImage: "plus") { addingMachine = true }
@@ -91,8 +92,8 @@ struct TemplateMachinesTab: View {
         .accessibilityIdentifier("templateMachinesGym")
     }
 
-    private func row(_ machine: MachineInstance) -> some View {
-        LookRow(machine.label, subtitle: MachineSubtitle.text(for: machine, modelName: machine.model?.displayName, names: exerciseNames),
+    private func row(_ machine: MachineInstance, names: [UUID: String]) -> some View {
+        LookRow(machine.label, subtitle: MachineSubtitle.text(for: machine, modelName: machine.model?.displayName, names: names),
                 symbol: LookIcon.machine,
                 showsChevron: false, action: { select(machine) }) {
             Image(systemName: picked.contains(machine.id) ? "checkmark.circle.fill" : "plus.circle")

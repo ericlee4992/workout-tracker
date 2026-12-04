@@ -52,6 +52,7 @@ struct GymDetailView: View {
             }
             // Ticket 21: a 30-machine gym is only scannable grouped, and a 3-machine gym does not
             // want headers at all — hence A–Z as a first-class mode, remembered between visits.
+            let names = exerciseNameMap
             ForEach(machineSections) { section in
                 if let title = section.title {
                     GymGroupHeader(title: title, family: family(of: title),
@@ -60,7 +61,7 @@ struct GymDetailView: View {
                 }
                 let rows = section.rows.compactMap { machinesByID[$0.id] }
                 ForEach(Array(rows.enumerated()), id: \.element.id) { index, machine in
-                    machineRow(machine, exercises: exerciseIDs(of: section))
+                    machineRow(machine, exercises: exerciseIDs(of: section), names: names)
                         .historyPanelRow(first: index == 0, last: index == rows.count - 1,
                                          separatorInset: typeSize.isAccessibilitySize ? 16 : 66)
                 }
@@ -195,7 +196,7 @@ struct GymDetailView: View {
     /// trailing, its best over its last use. In an exercise's or a body area's group the numbers
     /// are that group's exercises' on this machine. Never used: no numbers (missing is not zero). AX: the names
     /// wrap and the numbers drop under them.
-    private func machineRow(_ machine: MachineInstance, exercises: Set<UUID>?) -> some View {
+    private func machineRow(_ machine: MachineInstance, exercises: Set<UUID>?, names: [UUID: String]) -> some View {
         let facts = use[machine.id] ?? .unused
         let best = facts.best(among: exercises)
         let last = facts.lastUsed(among: exercises)
@@ -211,8 +212,8 @@ struct GymDetailView: View {
                             .lineLimit(ax ? nil : 1)
                         if let unit = machine.defaultUnit { GymTag(unit.rawValue) }
                     }
-                    if let subtitle = MachineSubtitle.text(for: machine, modelName: machine.model?.modelName,
-                                                           names: exerciseNameMap) {
+                    if let subtitle = MachineSubtitle.text(for: machine, modelName: machine.model?.displayName,
+                                                           names: names) {
                         Text(subtitle)
                             .font(look.font.footnote)
                             .foregroundStyle(machine.model == nil ? look.textTertiary : look.textSecondary)

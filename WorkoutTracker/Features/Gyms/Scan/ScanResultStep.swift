@@ -97,7 +97,7 @@ struct ScanResultStep: View {
 
     /// The catalog model this machine would be linked to is already at the gym: said, not blocked.
     @ViewBuilder private var duplicate: some View {
-        if let link = draft.catalogLink, ExerciseNames.comparable(draft.trimmedModel) == ExerciseNames.comparable(link.filledModel),
+        if let link = draft.catalogLink, draft.linkHolds(resolvedIDs: draft.existingIDs(among: exercises)),
            let gym, let existing = ScanMachine.existing(modelID: link.modelID, at: gym) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: "square.on.square")

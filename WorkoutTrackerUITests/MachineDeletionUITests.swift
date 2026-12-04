@@ -7,9 +7,8 @@ final class MachineDeletionUITests: XCTestCase {
     private var app: XCUIApplication!
     private let gymName = "Delete Test Gym"
     private let machineLabel = "Old Leg Press"
-    /// The machine's catalog model and the one exercise it serves, so tapping
-    /// the machine mid-workout logs directly (D7).
-    private let modelName = "Life Fitness Insignia Series Chest Press"
+    /// The one exercise the machine serves, so tapping the machine mid-workout
+    /// logs directly (D7).
     private let exerciseName = "Seated Chest Press"
 
     override func setUp() {
@@ -83,7 +82,11 @@ final class MachineDeletionUITests: XCTestCase {
         let option = anyElement("machineOption.\(machineLabel)")
         XCTAssertTrue(option.waitForExistence(timeout: 5))
         option.tap()
-        XCTAssertTrue(app.staticTexts[exerciseName].waitForExistence(timeout: 5), "a one-exercise model logs its exercise on the tap")
+        XCTAssertTrue(app.staticTexts[exerciseName].waitForExistence(timeout: 5), "a one-exercise machine logs its exercise on the tap")
+        // D96: the picker's row names that exercise too, so prove the entry itself.
+        let equipment = anyElement("entryEquipment")
+        XCTAssertTrue(equipment.waitForExistence(timeout: 5), "the entry is on the machine")
+        XCTAssertTrue(equipment.label.contains(machineLabel), equipment.label)
         let weight = app.textFields["setRow.weight"].firstMatch
         XCTAssertTrue(weight.waitForExistence(timeout: 5))
         weight.tap()
@@ -160,28 +163,30 @@ final class MachineDeletionUITests: XCTestCase {
         XCTAssertTrue(anyElement("gymRow.\(gymName)").waitForExistence(timeout: 5))
     }
 
-    /// A machine on a real catalog model (one exercise), as the user's are.
+    /// A machine serving one exercise (D96: New Machine's Exercise and Model; the Model is its label).
     private func addMachine() {
         anyElement("gymRow.\(gymName)").tap()
         let add = app.buttons["addMachine"]
         XCTAssertTrue(add.waitForExistence(timeout: 5))
         add.tap()
-        let label = app.textFields["machineLabel"]
-        XCTAssertTrue(label.waitForExistence(timeout: 5))
-        label.tap()
-        _ = app.keyboards.firstMatch.waitForExistence(timeout: 3)
-        label.typeText(machineLabel)
-        anyElement("catalogModel").tap()
-        let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 5))
-        search.tap()
-        search.typeText("Insignia Series Chest Press")
-        let modelRow = anyElement("modelOption.\(modelName)")
-        XCTAssertTrue(modelRow.waitForExistence(timeout: 5), "the catalog model is listed")
-        modelRow.tap()
-        XCTAssertTrue(app.textFields["machineLabel"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["saveMachine"].waitForExistence(timeout: 5), "New Machine")
+        typeMachineField(exerciseName, into: "machineExercise.0")
+        typeMachineField(machineLabel, into: "machineModel")
         app.buttons["saveMachine"].tap()
         XCTAssertTrue(anyElement("machineRow.\(machineLabel)").waitForExistence(timeout: 5), "the new machine is listed at the gym")
+    }
+
+    /// Types into one of New Machine's fields, then closes the keyboard.
+    private func typeMachineField(_ text: String, into identifier: String) {
+        let field = anyElement(identifier)
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        for _ in 0..<5 where !(field.exists && field.isHittable) { app.swipeUp() }
+        field.tap()
+        _ = app.keyboards.firstMatch.waitForExistence(timeout: 3)
+        field.typeText(text)
+        let done = app.buttons["dismissMachineKeyboard"]
+        if done.waitForExistence(timeout: 2) { done.tap() }
+        XCTAssertEqual(anyElement(identifier).value as? String, text)
     }
 
     private func startEmptyWorkout() {
