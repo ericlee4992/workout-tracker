@@ -147,7 +147,7 @@ screen with three plain, labelled answers:
 - 2026-12-04 — **the user, round 5:** Catalog model row on New Machine — **remove it**; Category on the form — **yes,
   optional**; an unidentified scan started from the form — **the scan's own screen** (it saves and logs from there).
 
-## Settled design (D96 draft — to the user for a go before the build)
+## Settled design (D96 draft) — superseded in part by round 6 below
 
 - **New Machine** (every New Machine form, new machines only): Scan Machine on top, **Exercise**, **Model** (required;
   "who makes it"), **Category** (equipment type, optional), **Default unit**; no Catalog model row. Mid-workout the
@@ -162,3 +162,25 @@ screen with three plain, labelled answers:
   name"); D56's no-fabricated-model rule stands. Machine lists show a model-less machine's exercises under its name.
 - **Category** = a new optional `MachineInstance` field (equipment type) → stored-format change → **Gate S**.
 - Catalog model remains reachable via "Correct Model…" on a machine's page; an identified scan still links it.
+- 2026-12-04 — **the user, round 6:** "we possibly can't have all the machines in the world in the catalog, so
+  wouldnt it be better to just have the model fill out the exercise and model … itself? And if it looks wrong user can
+  just edit it." Answers: catalog — **link silently** when the AI's maker + model exactly match one catalog row (D1
+  fallback, a station's exercise list), dropped if the user edits Model; category — **the AI guesses it** (server
+  schema + instructions change → server deploy, installed builds ignore the extra field).
+
+## Final design (D96)
+
+- **Every scan** lands on ONE editable result screen — Exercise (+ Another exercise), Model (required), Category —
+  filled in by the AI; the matched / several / new-model / generic result screens and the "Use generic identity" toggle
+  go. Model is prefilled with what the AI read ("Life Fitness Insignia Series Chest Press", or just the maker), the
+  exercise with its first proposed exercise, the category with its guess. The button saves (gym page: "Add to <gym>";
+  from a workout's New Machine: **Add and Log** — machine + new exercise in one save, then logged in the workout).
+- **Silent catalog link:** when the AI's maker + model resolve to exactly one catalog row and Model is still the text
+  the scan filled in, the machine is linked to that row (its exercises, D24; D1/D8 model layer). Anything else —
+  edited Model, no match, several — saves no model (D56's no-fabricated-model rule stands; no user-space "new model"
+  from a scan any more).
+- **New Machine** (by hand): Scan Machine on top, Exercise, Model (required), Category (optional), Default unit; no
+  Catalog model row; Add / Add and Log. Edit Machine is unchanged; "Correct Model…" still picks from the catalog.
+- **Exercise field:** an existing name is that exercise (never a copy, D93); a new name makes one in the same save.
+- **Model** = the machine's label; **Category** = new optional `MachineInstance` field → stored-format change → Gate S.
+- Machine lists show a model-less machine's exercises under its name (two "Hammer Strength" rows read apart).
