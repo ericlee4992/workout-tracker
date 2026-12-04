@@ -10,8 +10,9 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   branch `ericlee4992/simple-unknown-machine`. **D96 built** (commits `25bacc94`…`e6baf839` + docs): New Machine =
   Scan Machine + Exercise / Model / Category + unit, Add and Log in a workout; every scan fills one editable screen;
   silent seeded-catalog link; `MachineInstance.equipmentType` (format `a9e75644…`, **Gate S**); export v17. Verified:
-  Unit plan 1430/1430, NewMachineUITests 10/10, server ai tests 79/79. **Next:** the 9 existing UI classes that add
-  machines (being updated), then Codex review rounds, then ff-merge. **Server deployed** 2026-12-04 on the user's go
+  Unit plan 1430/1430, NewMachineUITests 10/10, server ai tests 79/79. **Codex round 1** sent at `05f8dc33` (reviewer agent
+  `29bb162e-6f6d-43cb-84ec-bfcf4632b162`, codex/gpt-6-astra, this workspace; report `work-record/scan-unknown-machine/codex-review-01.md`).
+  The 9 UI classes that add machines are updated (UI rerun 50/51 + the flaky one 4/4 alone; Unit 1431/1431). Then: ff-merge. **Server deployed** 2026-12-04 on the user's go
   (version `48018d36…`). **Then:** the user asked to release on TestFlight once everything is clear (Gate S applies).
 - **Before this task (checked 2026-12-04, handoff):** no task was in progress. `main` holds everything; the home checkout
   `~/orca/projects/Health App` is on a clean `main` at the remote's tip (verify: `git fetch && git status`). No task
