@@ -48,6 +48,9 @@ enum PresetSuggestions {
         var muscleGroup: String?
         /// The machine's model type, when the entry is logged on a machine with a catalog model.
         var machineCategory: EquipmentCategory?
+        /// The machine's model serves an exercise done only on a cable (`servesCableOnlyExercise`) — a cable column
+        /// whatever its loading type says (the Body-Solid S2CC is filed "selectorized"; codex-review-05b #2).
+        var machineIsCableColumn = false
         /// The free-weight tag the entry is logged with, when it is not on a machine.
         var freeWeightTag: EquipmentTag?
     }
@@ -72,17 +75,23 @@ enum PresetSuggestions {
     static func groups(for clues: Clues) -> [Group] {
         let name = normalized(clues.name)
         func has(_ words: String...) -> Bool { words.contains { name.contains(" \($0) ") } }
-        // The equipment the entry is on outranks what the exercise can be done on (codex-review-05 #2): Seated Row is
-        // tagged machine AND cable, but on a plate-loaded Hammer Strength Iso-Lateral Row the handles are fixed, so
-        // Rope and V-bar must not come first. A cable-type model takes attachments; a selectorized, plate-loaded or
-        // bodyweight model does not; a rack-or-Smith model (its pulldown and low-row pulleys clip handles on) and a
-        // machine with no known type fall back to the exercise's own tags and name, as does a free-weight tag.
+        // The equipment the entry is on outranks what the exercise can be done on (codex-review-05 #2), as far as the
+        // catalog can say. A cable-type model, or one that serves a cable-only exercise (a cable column, whatever its
+        // loading type), takes attachments. A plate-loaded or bodyweight model is a lever or a frame with its own
+        // handles: Seated Row is tagged machine AND cable, but on the plate-loaded Hammer Strength Iso-Lateral Row the
+        // handles are fixed, so Rope and V-bar must not come first. "Selectorized" says only how the weight is loaded —
+        // a selectorized pulldown usually takes a swappable bar, the S2CC column is filed selectorized (05b #2) — so it,
+        // a rack or Smith (its pulleys clip handles on), and a machine of unknown type fall back to the exercise's own
+        // tags and name, as does a free-weight tag. Attachments stay one tap away under More either way.
         let isCable: Bool
-        switch clues.machineCategory {
-        case .cable?: isCable = true
-        case .selectorized?, .plateLoaded?, .bodyweight?: isCable = false
-        case .rackOrSmith?, nil:
-            isCable = clues.freeWeightTag.map { $0 == .cable } ?? (clues.tags.contains(.cable) || has("cable"))
+        if clues.machineCategory == .cable || clues.machineIsCableColumn {
+            isCable = true
+        } else {
+            switch clues.machineCategory {
+            case .plateLoaded?, .bodyweight?: isCable = false
+            case .cable?, .selectorized?, .rackOrSmith?, nil:
+                isCable = clues.freeWeightTag.map { $0 == .cable } ?? (clues.tags.contains(.cable) || has("cable"))
+            }
         }
         let freeWeight: Set<EquipmentTag> = [.barbell, .dumbbell, .smith]
         let isFreeWeight = clues.machineCategory == nil
@@ -182,6 +191,12 @@ enum PresetSuggestions {
             if !names.isEmpty { more.append(Offer(group: group, title: group.title, names: names)) }
         }
         return Result(primary: primary, more: more)
+    }
+
+    /// An exercise done only on a cable (its tags are just `.cable`: Triceps Pushdown, Cable Crossover). A machine
+    /// model that serves one is a cable column.
+    static func isCableOnly(_ tags: [EquipmentTag]) -> Bool {
+        tags == [.cable]
     }
 
     // MARK: Helpers

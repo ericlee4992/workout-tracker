@@ -199,3 +199,47 @@ ExercisePresetUITests 4 tests: 3 passed + the mid-workout test failed only on a 
 the name), the assertion removed, then that test passed alone (`ps05b-ui.xcresult`, `ps05b-ui2.xcresult`); adjacent
 UI (FoldCard, MySettings, Exercises presets) `ps05b-adjacent.xcresult` — 20/20, exit 0.
 
+
+### 2026-12-04 — Codex round 2: not clear (6 findings) → fixes
+
+Report: [`../codex-review-05b.md`](../codex-review-05b.md) (round 1 dispositions: 3, 5, 7, 9 resolved; the rest partial
+→ the findings below). Each finding → fix → test:
+
+1. Yes undid a bar the user picked → `adoptPreset` takes only weight and reps (same unit) from the adopted set; each
+   row keeps its own bar and unit; a row in another unit is emptied → `yesKeepsTheBarTheUserPickedOrCleared` (a 15 kg
+   bar picked, and a bar cleared, on a carried 60 kg draft).
+2. "Selectorized" ≠ fixed handles → a model counts as a cable column when it is cable-type **or serves a cable-only
+   exercise** (Triceps Pushdown, Cable Crossover — 34 models filed otherwise, e.g. Body-Solid S2CC, Panatta 1MTH114);
+   plate-loaded and bodyweight without that → no attachments first (Iso-Lateral Row); selectorized, rack/Smith and
+   untyped → the exercise's tags and name. The card passes the model's `exerciseIDs`; the sheet checks them
+   (`PresetSuggestions.isCableOnly`) → `theMachineTypeOutranksTheExercisesCableTag` (both real columns offer Rope
+   first; the Iso-Lateral Row does not) and the catalog sweep (columns → attachments; plate-loaded/bodyweight
+   without → none). D95's claim rewritten. The UI test no longer asserts "no V-bar" on the selectorized Insignia Row.
+3. A deleted preset pending read as None → `choosePreset` checks the entry and workout first, then refuses a preset
+   that is not live or not this exercise's (`WorkoutSession.usablePreset`, liveness before any relationship read);
+   the card's `choose` and `adoptPreset` use it; an explicit None still splits → `aDeletedPresetPendingIsRefusedNotReadAsNone`.
+4. Failures had no message → the card runs every preset change through `ExerciseEntryCard.apply(_:to:session:)`,
+   which reports `.failed`; the card shows "Couldn't Save — The preset change wasn't saved. Your sets are as they
+   were." with Try Again. `choosePreset`'s draft path and `split` (shared with equipment changes) now save through
+   `persist` and put back exactly what they changed (orders, superset groups, the moved rows and their values; the
+   new entry and its set are detached and deleted), keeping unrelated pending edits → `everyCardPresetPathUndoesAFailedSaveAndRetries`
+   (draft choose, split, Yes; an unrelated `notes` edit survives; each retried). The sheet's insert is
+   `ExercisePresetsSheet.insertPreset(named:into:in:persist:)`, which deletes its own insert on failure →
+   `aFailedPresetInsertLeavesNothingBehind`.
+5. History check → exactly two `historySetLine` rows: "Set 1, 70 … × 8" and "Set 2, 75 … × 6".
+6. Cache key → `ExercisePresetsSheet.suggestionInputs` includes each owner's name, tags and muscle group →
+   `theSuggestionCacheKeyFollowsOwnersClues`.
+
+Handoff note: STATE's first action now points at round 3.
+
+Round-3 evidence: `build-for-testing` exit 0; **Unit plan 1414/1414, exit 0** (`build/results/ps05c-unit.xcresult`);
+UI serial (ExercisePresetUITests 4 + Exercises presets + FoldCard + MySettings) `build/results/ps05c-ui.xcresult`:
+20/21 — the new exact History check failed and, with the row labels added to its message, showed why: the second set
+logged as "7570 lb × 68". A tap had left the cursor **before** the carried value, so the deletes did nothing and the
+digits were prepended — round 2's "label contains 75" had passed on that wrong set (Mac-astra's #5 was right). A test
+fault, not the app's: the test now taps the field's trailing edge and asserts the field holds only the new value
+(`replace(_:with:)`). Then ExercisePresetUITests 4/4, exit 0 (`build/results/ps05c-ui2.xcresult`). (Two attempts
+in between hit WT-iPhone27's "crashed with signal kill before establishing connection"; fixed by rebooting it.)
+
+**Not verified:** the "Couldn't Save" alert on screen (a UI test cannot make a save fail; its outcome function is
+unit-tested); VoiceOver by ear; the full UI suite. **Known flaky:** the WT-iPhone27 runner start above.

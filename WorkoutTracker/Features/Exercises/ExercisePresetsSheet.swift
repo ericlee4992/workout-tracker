@@ -27,6 +27,8 @@ struct ExercisePresetsSheet: View {
     /// Exercise-presets 05: the machine the entry is on when opened from a workout card (a cable station suggests
     /// attachments), nil from the Exercises tab.
     var machineCategory: EquipmentCategory? = nil
+    /// The exercises the machine's model serves: one done only on a cable marks a cable column (codex-review-05b #2).
+    var machineExerciseIDs: [UUID] = []
     var freeWeightTag: EquipmentTag? = nil
     /// Opened from a workout card: an added preset is handed back (the card selects it) and the sheet closes.
     var onAdd: ((ExercisePreset) -> Void)? = nil
@@ -51,11 +53,35 @@ struct ExercisePresetsSheet: View {
 
     private var existingNames: [String] { presets.map(\.name) }
 
-    /// What the suggestions depend on: every preset's id, name and exercise, and this exercise's clues and machine.
+    /// What the suggestions depend on.
     private var suggestionInputs: [String] {
-        allPresets.filter { !$0.isDeleted }.map { "\($0.id)|\($0.name)|\($0.exercise?.id.uuidString ?? "")" }
-            + [exercise.name, exercise.equipmentTypeTags.map(\.rawValue).joined(separator: ","),
-               exercise.muscleGroup ?? "", machineCategory?.rawValue ?? "", freeWeightTag?.rawValue ?? ""]
+        Self.suggestionInputs(presets: allPresets, exercise: exercise, machineCategory: machineCategory,
+                              machineExerciseIDs: machineExerciseIDs, freeWeightTag: freeWeightTag)
+    }
+
+    /// Every preset's id and name with its owner's clues (an owner renamed or re-tagged moves its names between
+    /// groups, codex-review-05b #6), and this exercise's clues and machine. The cache is redone when this changes.
+    static func suggestionInputs(
+        presets: [ExercisePreset], exercise: Exercise, machineCategory: EquipmentCategory?,
+        machineExerciseIDs: [UUID], freeWeightTag: EquipmentTag?
+    ) -> [String] {
+        func clues(_ exercise: Exercise?) -> String {
+            guard let exercise, exercise.isLive else { return "" }
+            return [exercise.id.uuidString, exercise.name, exercise.equipmentTypeTags.map(\.rawValue).joined(separator: ","),
+                    exercise.muscleGroup ?? ""].joined(separator: "|")
+        }
+        return presets.filter(\.isLive).map { "\($0.id)|\($0.name)|\(clues($0.exercise))" }
+            + [clues(exercise), machineCategory?.rawValue ?? "", freeWeightTag?.rawValue ?? "",
+               machineExerciseIDs.map(\.uuidString).joined(separator: ",")]
+    }
+
+    /// Whether the machine's model serves an exercise done only on a cable.
+    private var machineIsCableColumn: Bool {
+        let ids = machineExerciseIDs
+        guard !ids.isEmpty else { return false }
+        let served = (try? modelContext.fetch(FetchDescriptor<Exercise>(predicate: #Predicate { ids.contains($0.id) })))
+            ?? []
+        return served.contains { PresetSuggestions.isCableOnly($0.equipmentTypeTags) }
     }
 
     /// Exercise-presets 05: suggestions that fit this exercise (and the machine, from a workout), the user's own
@@ -63,10 +89,10 @@ struct ExercisePresetsSheet: View {
     private var suggestions: PresetSuggestions.Result {
         let clues = PresetSuggestions.Clues(
             name: exercise.name, tags: exercise.equipmentTypeTags, muscleGroup: exercise.muscleGroup,
-            machineCategory: machineCategory, freeWeightTag: freeWeightTag)
+            machineCategory: machineCategory, machineIsCableColumn: machineIsCableColumn, freeWeightTag: freeWeightTag)
         // Sorted, so the order of "Your names" does not change from one render to the next.
         let elsewhere = allPresets.sorted { ($0.name, $0.id.uuidString) < ($1.name, $1.id.uuidString) }.compactMap { preset -> (name: String, clues: PresetSuggestions.Clues)? in
-            guard !preset.isDeleted, let owner = preset.exercise, owner.id != exercise.id else { return nil }
+            guard preset.isLive, let owner = preset.exercise, owner.isLive, owner.id != exercise.id else { return nil }
             return (preset.name, PresetSuggestions.Clues(
                 name: owner.name, tags: owner.equipmentTypeTags, muscleGroup: owner.muscleGroup))
         }
@@ -353,29 +379,45 @@ struct ExercisePresetsSheet: View {
     private func add() { add(named: newName) }
 
     private func add(named name: String) {
-        let cleaned = ExercisePresets.cleanedName(name)
-        guard ExercisePresets.isValid(cleaned, existing: existingNames) else { return }
-        let preset = ExercisePreset(
-            name: cleaned,
-            order: ExercisePresets.nextOrder(after: presets.map(\.order)),
-            exercise: exercise)
-        modelContext.insert(preset)
-        // Codex-review-05 #8: the field clears, the success haptic plays and a card gets the preset only once it is
-        // saved. A failed save removes this insert (and only it) and says so; the typed name stays for a retry.
+        let added: ExercisePreset?
         do {
-            try modelContext.save()
+            added = try Self.insertPreset(named: name, into: exercise, in: modelContext)
         } catch {
-            modelContext.delete(preset)
             saveFailed = true
             return
         }
+        guard let added else { return }
         saveFailed = false
         newName = ""
         addedTick += 1
         if let onAdd {
-            onAdd(preset)
+            onAdd(added)
             dismiss()
         }
+    }
+
+    /// Adds a preset named `name` to `exercise` and saves it. Nil when the name is empty or already there. A failed
+    /// save removes this insert — and nothing else pending — and rethrows, so the field keeps the name for a retry, no
+    /// success is signalled, no card is handed the preset, and a later unrelated save cannot write it after all
+    /// (codex-review-05 #8, 05b #4).
+    static func insertPreset(
+        named name: String, into exercise: Exercise, in context: ModelContext,
+        persist: (ModelContext) throws -> Void = { try $0.save() }
+    ) throws -> ExercisePreset? {
+        let current = (exercise.presets ?? []).filter(\.isLive)
+        let cleaned = ExercisePresets.cleanedName(name)
+        guard ExercisePresets.isValid(cleaned, existing: current.map(\.name)) else { return nil }
+        let preset = ExercisePreset(
+            name: cleaned, order: ExercisePresets.nextOrder(after: current.map(\.order)), exercise: exercise)
+        context.insert(preset)
+        do {
+            try persist(context)
+        } catch {
+            preset.exercise = nil
+            context.delete(preset)
+            throw error
+        }
+        return preset
     }
 
     private func rename(_ preset: ExercisePreset) {

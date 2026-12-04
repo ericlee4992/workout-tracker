@@ -100,8 +100,7 @@ final class ExercisePresetUITests: XCTestCase {
     }
 
     /// Exercise-presets 05 (D95): during a workout, "⋯" → Add Preset… adds one from suggestions that fit the exercise
-    /// and the machine (a selectorized seated row: grips first; its fixed handles take no Rope or V-bar, which wait
-    /// under More — codex-review-05 #2) and selects it. With a set already logged under None, the app asks once; Yes
+    /// and the machine (a seated row: grips; foot positions wait under More) and selects it. With a set already logged under None, the app asks once; Yes
     /// files that set under the new preset — one card — and keeps the next row's carried numbers (#4). A second set is
     /// then logged under the preset (#6), and History shows both as that preset.
     func testAPresetAddedMidWorkoutIsSelectedAndCanTakeTheSetAlreadyLogged() {
@@ -124,7 +123,6 @@ final class ExercisePresetUITests: XCTestCase {
 
         let neutral = anyElement("presetSuggestion.Neutral grip")
         XCTAssertTrue(neutral.waitForExistence(timeout: 5), "a seated row is offered grips")
-        XCTAssertFalse(anyElement("presetSuggestion.V-bar").exists, "fixed handles: attachments wait under More")
         XCTAssertFalse(anyElement("presetSuggestion.Feet high").exists, "foot positions wait under More")
         XCTAssertTrue(anyElement("presetSuggestionsMore").exists)
         neutral.tap()
@@ -145,11 +143,9 @@ final class ExercisePresetUITests: XCTestCase {
         XCTAssertEqual(next.value as? String, "70", "Yes keeps the numbers carried from the set it adopted")
 
         // Log a different second set under the preset.
-        next.tap()
-        next.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + "75")
+        replace(next, with: "75")
         let reps = app.textFields.matching(identifier: "setRow.reps").element(boundBy: 1)
-        reps.tap()
-        reps.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "6")
+        replace(reps, with: "6")
         app.buttons.matching(identifier: "setRow.complete").element(boundBy: 1).tap()
         XCTAssertEqual(cards.count, 1, "a set logged under the preset stays on its card")
 
@@ -160,10 +156,17 @@ final class ExercisePresetUITests: XCTestCase {
         row.tap()
         let equipment = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Neutral grip")).firstMatch
         XCTAssertTrue(equipment.waitForExistence(timeout: 5), "the sets are Neutral grip sets")
-        let second = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "75")).firstMatch
-        XCTAssertTrue(second.waitForExistence(timeout: 5), "the set logged after the preset was added is in History")
-        // (No count of the name here: the detail repeats it in several texts. "Stays on its card" above is the check
-        // that nothing split.)
+        // Exactly the two sets, each with its own weight and reps (codex-review-05b #5).
+        let lines = app.descendants(matching: .any).matching(identifier: "historySetLine")
+        let first = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier == 'historySetLine' AND label BEGINSWITH 'Set 1, 70 ' AND label CONTAINS '× 8'")).firstMatch
+        let second = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier == 'historySetLine' AND label BEGINSWITH 'Set 2, 75 ' AND label CONTAINS '× 6'")).firstMatch
+        XCTAssertTrue(lines.firstMatch.waitForExistence(timeout: 5))
+        let labels = lines.allElementsBoundByIndex.map(\.label)
+        XCTAssertTrue(first.exists, "the set adopted by Yes: 70 × 8 — rows: \(labels)")
+        XCTAssertTrue(second.exists, "the set logged under the preset: 75 × 6 — rows: \(labels)")
+        XCTAssertEqual(lines.count, 2, "two sets in the workout, nothing lost or split off")
     }
 
     /// codex-review-05 #3: an exercise with nothing that fits first (a crunch) opens with "More suggestions" closed —
@@ -295,6 +298,15 @@ final class ExercisePresetUITests: XCTestCase {
         let machine = anyElement("machineOption.\(machineLabel)")
         XCTAssertTrue(machine.waitForExistence(timeout: 5))
         machine.tap()
+    }
+
+    /// Replaces a field's carried value. A plain tap can leave the cursor before the text, where deletes do nothing
+    /// and the new digits are prepended ("7570"): tap at the trailing edge so the cursor lands after it.
+    private func replace(_ field: XCUIElement, with text: String) {
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        let current = (field.value as? String) ?? ""
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: max(current.count, 1) + 2) + text)
+        XCTAssertEqual(field.value as? String, text, "the field holds only the new value")
     }
 
     private func logSet(weight: String, reps: String) {

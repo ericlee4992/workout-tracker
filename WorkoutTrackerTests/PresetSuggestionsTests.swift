@@ -76,12 +76,17 @@ struct PresetSuggestionsTests {
     @Test func theMachineTypeOutranksTheExercisesCableTag() throws {
         let tags: [EquipmentTag] = [.machine, .cable]
         #expect(groups("Seated Row", tags, muscle: "Back", machine: .plateLoaded) == [.grip, .arms])
-        #expect(groups("Seated Row", tags, muscle: "Back", machine: .selectorized) == [.grip, .arms])
+        #expect(groups("Seated Row", tags, muscle: "Back", machine: .selectorized) == [.attachment, .grip, .arms],
+                "selectorized says how it is loaded, not whether handles swap: the tags decide (05b #2)")
+        #expect(groups("Seated Row", tags, muscle: "Back", machine: .bodyweight) == [.grip, .arms])
         #expect(groups("Seated Row", tags, muscle: "Back", machine: .cable) == [.attachment, .grip, .arms])
         #expect(groups("Seated Row", tags, muscle: "Back", machine: .rackOrSmith) == [.attachment, .grip, .arms],
                 "a rack's pulley clips handles on: the exercise's tags decide")
         #expect(groups("Seated Row", tags, muscle: "Back") == [.attachment, .grip, .arms], "no machine: the tags decide")
         #expect(groups("Cable Biceps Curl", machine: .plateLoaded) == [.grip, .arms], "the machine beats the name too")
+        #expect(PresetSuggestions.groups(for: .init(
+            name: "Triceps Pushdown", tags: [.cable], muscleGroup: "Triceps", machineCategory: .plateLoaded,
+            machineIsCableColumn: true)) == [.attachment, .arms], "a cable column, whatever its loading type")
         #expect(groups("Seated Row", tags, muscle: "Back", free: .dumbbell) == [.grip, .arms], "a free-weight tag decides")
 
         // The real catalog model, end to end.
@@ -96,6 +101,21 @@ struct PresetSuggestionsTests {
                 name: exercise.name, tags: exercise.equipmentTypeTags, muscleGroup: exercise.muscleGroup,
                 machineCategory: model.equipmentType))
             #expect(!fitting.contains(.attachment), "\(exercise.name) on the Iso-Lateral Row")
+        }
+
+        // And a real cable column filed "selectorized" (05b #2): a pushdown there offers Rope first.
+        for (maker, name) in [("Body-Solid", "S2CC Series II Cable Column"), ("Panatta", "1MTH114 Adjustable cable station")] {
+            let column = try #require(catalog.equipmentModels.first { $0.manufacturer == maker && $0.modelName == name },
+                                      "\(maker) \(name)")
+            #expect(column.equipmentType == .selectorized)
+            let isColumn = catalog.exercises.contains {
+                column.exerciseIDs.contains($0.id) && PresetSuggestions.isCableOnly($0.equipmentTypeTags) }
+            #expect(isColumn)
+            let pushdown = try #require(catalog.exercises.first { $0.name == "Triceps Pushdown" })
+            let result = PresetSuggestions.suggest(for: .init(
+                name: pushdown.name, tags: pushdown.equipmentTypeTags, muscleGroup: pushdown.muscleGroup,
+                machineCategory: column.equipmentType, machineIsCableColumn: isColumn), existing: [])
+            #expect(result.primary.first?.names.contains("Rope") == true, "\(name)")
         }
     }
 
@@ -175,17 +195,20 @@ struct PresetSuggestionsTests {
     @Test func everyCatalogExerciseOnEveryCatalogMachineGetsASaneOffer() throws {
         let catalog = try SeedCatalog.bundled()
         let byID = Dictionary(uniqueKeysWithValues: catalog.exercises.map { ($0.id, $0) })
-        var pairs: [(SeedExercise, EquipmentCategory?)] = catalog.exercises.map { ($0, nil) }
+        var pairs: [(SeedExercise, EquipmentCategory?, Bool)] = catalog.exercises.map { ($0, nil, false) }
         for model in catalog.equipmentModels {
-            for id in model.exerciseIDs { if let exercise = byID[id] { pairs.append((exercise, model.equipmentType)) } }
+            let column = model.exerciseIDs.contains { byID[$0].map { PresetSuggestions.isCableOnly($0.equipmentTypeTags) } ?? false }
+            for id in model.exerciseIDs {
+                if let exercise = byID[id] { pairs.append((exercise, model.equipmentType, column)) }
+            }
         }
         #expect(pairs.count > catalog.exercises.count)
         let lower: Set<String> = ["Quads", "Hamstrings", "Glutes", "Calves", "Hips"]
         let none: Set<String> = ["Core", "Neck", "Full Body"]
-        for (exercise, category) in pairs {
+        for (exercise, category, column) in pairs {
             let clues = PresetSuggestions.Clues(
                 name: exercise.name, tags: exercise.equipmentTypeTags, muscleGroup: exercise.muscleGroup,
-                machineCategory: category)
+                machineCategory: category, machineIsCableColumn: column)
             let fitting = PresetSuggestions.groups(for: clues)
             let label = "\(exercise.name) on \(category?.rawValue ?? "no machine")"
             #expect(fitting.count == Set(fitting).count, "\(label)")
@@ -197,11 +220,11 @@ struct PresetSuggestionsTests {
             if let muscle = exercise.muscleGroup, none.contains(muscle) {
                 #expect(fitting.isEmpty, "\(label)")
             }
-            if category == .cable, !fitting.isEmpty, !lower.contains(exercise.muscleGroup ?? "") {
+            if category == .cable || column, !fitting.isEmpty, !lower.contains(exercise.muscleGroup ?? "") {
                 #expect(fitting.contains(.attachment), "a cable station offers its attachments: \(label)")
             }
-            if let category, [.plateLoaded, .selectorized, .bodyweight].contains(category) {
-                #expect(!fitting.contains(.attachment), "fixed handles take no attachments first: \(label)")
+            if let category, [.plateLoaded, .bodyweight].contains(category), !column {
+                #expect(!fitting.contains(.attachment), "a lever or frame: no attachments first: \(label)")
             }
             // Nothing is lost: every stock name is offered somewhere, once.
             let result = PresetSuggestions.suggest(for: clues, existing: [])

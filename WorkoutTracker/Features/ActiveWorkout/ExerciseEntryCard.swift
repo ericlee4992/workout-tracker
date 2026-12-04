@@ -10,6 +10,13 @@ extension ExerciseEntry {
     }
 }
 
+/// A preset change from the card: choose one (or None; after a logged set under another preset this splits, D36), or
+/// file the sets already logged under None under it (D95's Yes).
+enum PresetChange {
+    case choose(ExercisePreset?)
+    case adopt(ExercisePreset)
+}
+
 struct ExerciseEntryCard: View {
     @Environment(\.modelContext) private var modelContext
     var entry: ExerciseEntry
@@ -33,6 +40,8 @@ struct ExerciseEntryCard: View {
     @State private var showingAddPreset = false
     @State private var addedPreset: ExercisePreset?
     @State private var adopting: ExercisePreset?
+    /// A preset change whose save failed, offered again (codex-review-05b #4). The change itself was undone.
+    @State private var failedPresetChange: PresetChange?
 
     private var session: WorkoutSession { WorkoutSession(context: modelContext) }
 
@@ -99,6 +108,7 @@ struct ExerciseEntryCard: View {
                 if let exercise = entry.exercise {
                     ExercisePresetsSheet(
                         exercise: exercise, machineCategory: entry.machine?.model?.equipmentType,
+                        machineExerciseIDs: entry.machine?.model?.exerciseIDs ?? [],
                         freeWeightTag: entry.machine == nil ? entry.freeWeightTag : nil,
                         onAdd: { addedPreset = $0 })
                     .floodlightSheet(from: look)
@@ -115,6 +125,16 @@ struct ExerciseEntryCard: View {
                 Button("Cancel", role: .cancel) {}
             } message: { preset in
                 Text("Yes counts them toward \(preset.name) records. No keeps them under None.")
+            }
+            .alert(
+                "Couldn't Save", isPresented: Binding(get: { failedPresetChange != nil },
+                                                      set: { if !$0 { failedPresetChange = nil } }),
+                presenting: failedPresetChange
+            ) { change in
+                Button("Try Again") { apply(change) }
+                Button("Cancel", role: .cancel) {}
+            } message: { _ in
+                Text("The preset change wasn't saved. Your sets are as they were.")
             }
             .sheet(isPresented: $showingBarPicker) {
                 BarPickerSheet(
@@ -350,30 +370,40 @@ struct ExerciseEntryCard: View {
         return "Were \(sets) already logged also \(adopting?.name ?? "this")?"
     }
 
-    private func adopt(_ preset: ExercisePreset) {
-        // `adoptPreset` re-checks the entry and workout (codex-review-05 #1) and undoes itself on a failed save (#8).
-        do { try session.adoptPreset(preset, forLoggedSetsOf: entry) }
-        catch { assertionFailure("Failed to adopt preset: \(error)") }
-    }
+    private func adopt(_ preset: ExercisePreset) { apply(.adopt(preset)) }
 
-    private func split(to preset: ExercisePreset) {
-        // Answered after Finish elsewhere: `choosePreset` refuses a finished workout (codex-review-05 #1).
-        do { try session.choosePreset(preset, for: entry) }
-        catch { assertionFailure("Failed to choose preset: \(error)") }
-    }
+    private func split(to preset: ExercisePreset) { apply(.choose(preset)) }
 
     private func choose(_ preset: ExercisePreset?) {
+        // A preset deleted while this choice was pending is not "None" (codex-review-05b #3): nothing happens.
+        if let preset, WorkoutSession.usablePreset(preset, for: entry) == nil { return }
         // Exercise-presets 05 (option B): sets already logged under None — ask whether they were this preset too.
         if let preset, preset.id != selectedPresetID, WorkoutSession.asksToAdoptLoggedSets(entry) {
             adopting = preset
             return
         }
+        // Switching after a set has completed splits the entry rather than
+        // relabelling completed work — the service owns that rule.
+        apply(.choose(preset))
+    }
+
+    /// A failed save is undone by the service and offered again here, never just swallowed (codex-review-05b #4).
+    private func apply(_ change: PresetChange) {
+        if case .failed = Self.apply(change, to: entry, session: session) { failedPresetChange = change }
+    }
+
+    enum PresetChangeOutcome: Equatable { case applied, failed }
+
+    /// The card's preset changes, testable with a session whose save fails.
+    static func apply(_ change: PresetChange, to entry: ExerciseEntry, session: WorkoutSession) -> PresetChangeOutcome {
         do {
-            // Switching after a set has completed splits the entry rather than
-            // relabelling completed work — the service owns that rule.
-            try session.choosePreset(preset, for: entry)
+            switch change {
+            case .choose(let preset): _ = try session.choosePreset(preset, for: entry)
+            case .adopt(let preset): _ = try session.adoptPreset(preset, forLoggedSetsOf: entry)
+            }
+            return .applied
         } catch {
-            assertionFailure("Failed to choose preset: \(error)")
+            return .failed
         }
     }
 

@@ -684,4 +684,136 @@ struct ExercisePresetTests {
         #expect(try rig.context.fetch(FetchDescriptor<SetRecord>()).count == sets)
         #expect(entry.preset == nil && entry.snapshotPresetID == nil)
     }
+    // MARK: - codex-review-05b
+
+    /// 05b #1: a bar the user picked (or cleared) on a carried draft is theirs; Yes takes only the numbers.
+    @Test func yesKeepsTheBarTheUserPickedOrCleared() throws {
+        for clear in [false, true] {
+            let rig = try makeRig()
+            let start = Date(timeIntervalSince1970: 16_000_000)
+            let workout = try rig.session.startWorkout(at: rig.gym, on: start)
+            let entry = try rig.session.addEntry(for: rig.exercise, to: workout, freeWeightTag: .barbell)
+            try rig.session.chooseBar(weight: 20, unit: .kg, for: entry)
+            try logSet(rig, on: entry, weight: 60, reps: 8, at: start.addingTimeInterval(60))
+            let draft = try rig.session.addSet(to: entry)
+            #expect(draft.barWeightValue == 20 && draft.weightValue == 60 && draft.prefilledAt != nil)
+            if clear { try rig.session.clearBar(for: entry) } else {
+                try rig.session.chooseBar(weight: 15, unit: .kg, for: entry)
+            }
+            let bar = draft.barWeightValue
+            #expect(bar == (clear ? nil : 15))
+
+            #expect(try rig.session.adoptPreset(rig.wide, forLoggedSetsOf: entry))
+            #expect(draft.barWeightValue == bar, "the row keeps the bar it was given (clear: \(clear))")
+            #expect(draft.weightValue == 60 && draft.reps == 8, "the numbers are the adopted set's")
+        }
+    }
+
+    /// 05b #3: a preset deleted (and saved) while the choice was pending is refused — not read as None, which would
+    /// split a named entry to None — and so is adopting it.
+    @Test func aDeletedPresetPendingIsRefusedNotReadAsNone() throws {
+        let rig = try makeRig()
+        let start = Date(timeIntervalSince1970: 17_000_000)
+        let workout = try rig.session.startWorkout(at: rig.gym, on: start)
+        let named = try rig.session.addEntry(for: rig.exercise, to: workout, machine: rig.machine)
+        try rig.session.choosePreset(rig.wide, for: named)
+        try logSet(rig, on: named, weight: 70, reps: 8, at: start.addingTimeInterval(60))
+        let none = try rig.session.addEntry(for: rig.exercise, to: workout, machine: rig.machine)
+        try logSet(rig, on: none, weight: 50, reps: 10, at: start.addingTimeInterval(120))
+        let pending = rig.narrow
+        rig.context.delete(pending)
+        try rig.context.save()
+        let entries = WorkoutSession.orderedEntries(of: workout).count
+        let sets = try rig.context.fetch(FetchDescriptor<SetRecord>()).count
+
+        #expect(try rig.session.choosePreset(pending, for: named) === named)
+        #expect(try !rig.session.adoptPreset(pending, forLoggedSetsOf: none))
+        #expect(ExerciseEntryCard.apply(.choose(pending), to: named, session: rig.session) == .applied)
+        #expect(WorkoutSession.orderedEntries(of: workout).count == entries)
+        #expect(try rig.context.fetch(FetchDescriptor<SetRecord>()).count == sets)
+        #expect(named.snapshotPresetID == rig.wide.id && none.snapshotPresetID == nil)
+        // An explicit None is still a choice: it splits the named entry, as D36 says.
+        #expect(try rig.session.choosePreset(nil, for: named) !== named)
+    }
+
+    /// 05b #4: each card path — choose on a draft, the split, Yes — undoes exactly what it changed when the save
+    /// fails (an unrelated pending edit survives), reports the failure, and works on a retry.
+    @Test func everyCardPresetPathUndoesAFailedSaveAndRetries() throws {
+        struct SaveFailed: Error {}
+        let rig = try makeRig()
+        let start = Date(timeIntervalSince1970: 18_000_000)
+        let workout = try rig.session.startWorkout(at: rig.gym, on: start)
+        var failing = WorkoutSession(context: rig.context)
+        failing.persist = { _ in throw SaveFailed() }
+
+        // Choose on a draft entry.
+        let draft = try rig.session.addEntry(for: rig.exercise, to: workout, machine: rig.machine)
+        workout.notes = "pending"
+        #expect(ExerciseEntryCard.apply(.choose(rig.wide), to: draft, session: failing) == .failed)
+        #expect(draft.preset == nil)
+        #expect(workout.notes == "pending" && rig.context.hasChanges, "an unrelated edit is not rolled back")
+        #expect(ExerciseEntryCard.apply(.choose(rig.wide), to: draft, session: rig.session) == .applied)
+        #expect(draft.preset?.id == rig.wide.id)
+
+        // The split after a logged set.
+        try logSet(rig, on: draft, weight: 70, reps: 8, at: start.addingTimeInterval(60))
+        _ = try rig.session.addSet(to: draft)
+        let orders = WorkoutSession.orderedEntries(of: workout).map(\.id)
+        let setIDs = WorkoutSession.orderedSets(of: draft).map(\.id)
+        #expect(ExerciseEntryCard.apply(.choose(rig.narrow), to: draft, session: failing) == .failed)
+        #expect(WorkoutSession.orderedEntries(of: workout).filter(\.isLive).map(\.id) == orders)
+        #expect(WorkoutSession.orderedSets(of: draft).map(\.id) == setIDs, "the draft row came back")
+        #expect(WorkoutSession.orderedSets(of: draft).map(\.order) == [0, 1])
+        try rig.context.save()
+        #expect(try rig.context.fetch(FetchDescriptor<ExerciseEntry>()).count == 1, "the failed split left nothing")
+        #expect(ExerciseEntryCard.apply(.choose(rig.narrow), to: draft, session: rig.session) == .applied)
+        #expect(WorkoutSession.orderedEntries(of: workout).count == 2)
+
+        // Yes.
+        let none = try rig.session.addEntry(for: rig.exercise, to: workout, machine: rig.machine)
+        try logSet(rig, on: none, weight: 50, reps: 10, at: start.addingTimeInterval(300))
+        #expect(ExerciseEntryCard.apply(.adopt(rig.wide), to: none, session: failing) == .failed)
+        #expect(none.snapshotPresetID == nil)
+        #expect(ExerciseEntryCard.apply(.adopt(rig.wide), to: none, session: rig.session) == .applied)
+        #expect(none.snapshotPresetID == rig.wide.id)
+    }
+
+    /// 05b #4: a preset whose insert fails to save is gone — a later unrelated save does not write it — and nothing
+    /// is returned to hand to a card.
+    @Test func aFailedPresetInsertLeavesNothingBehind() throws {
+        struct SaveFailed: Error {}
+        let rig = try makeRig()
+        #expect(throws: SaveFailed.self) {
+            try ExercisePresetsSheet.insertPreset(named: "V-bar", into: rig.exercise, in: rig.context,
+                                                 persist: { _ in throw SaveFailed() })
+        }
+        try rig.context.save()
+        let names = try rig.context.fetch(FetchDescriptor<ExercisePreset>()).map(\.name)
+        #expect(!names.contains("V-bar"))
+        #expect((rig.exercise.presets ?? []).filter(\.isLive).map(\.name).sorted() == ["Narrow grip", "Wide grip"])
+        let added = try ExercisePresetsSheet.insertPreset(named: "V-bar", into: rig.exercise, in: rig.context)
+        #expect(added?.name == "V-bar", "the retry works")
+        #expect(try ExercisePresetsSheet.insertPreset(named: "v-BAR", into: rig.exercise, in: rig.context) == nil)
+    }
+
+    /// 05b #6: the sheet's cache key moves when another preset's owner is renamed or re-tagged (same ids).
+    @Test func theSuggestionCacheKeyFollowsOwnersClues() throws {
+        let rig = try makeRig()
+        let other = Exercise(name: "Leg Press", loadType: .weighted)
+        let seat = ExercisePreset(name: "Seat 4", order: 0, exercise: other)
+        rig.context.insert(other)
+        rig.context.insert(seat)
+        try rig.context.save()
+        func key() throws -> [String] {
+            ExercisePresetsSheet.suggestionInputs(
+                presets: try rig.context.fetch(FetchDescriptor<ExercisePreset>()), exercise: rig.exercise,
+                machineCategory: nil, machineExerciseIDs: [], freeWeightTag: nil)
+        }
+        let before = try key()
+        other.name = "Chest Supported Row"
+        #expect(try key() != before)
+        let renamed = try key()
+        other.equipmentTypeTags = [.cable]
+        #expect(try key() != renamed)
+    }
 }

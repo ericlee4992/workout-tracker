@@ -378,21 +378,47 @@ struct WorkoutSession {
         // snapshot and group a Leg Press variation onto a Seated Row — the
         // service owns that rule, not whichever view happens to call it
         // (codex-review, finding 4).
-        let preset = validated(preset, for: entry)
-        // A late choice after Finish (codex-review-05 #1) changes nothing: see `acceptsPresetChange`.
+        //
+        // The entry and workout are checked before anything is read from them: a late choice after Finish
+        // (codex-review-05 #1) changes nothing (`acceptsPresetChange`). A preset that is not usable here — deleted
+        // while the choice was pending, or another exercise's — is refused rather than read as None, which would
+        // split a named entry to None (codex-review-05b #3). None itself is only ever an explicit `nil`.
         guard Self.acceptsPresetChange(entry) else { return entry }
-        guard entry.preset?.id != preset?.id else { return entry }
+        let target: ExercisePreset?
+        if let preset {
+            guard let usable = Self.usablePreset(preset, for: entry) else { return entry }
+            target = usable
+        } else {
+            target = nil
+        }
+        guard entry.preset?.id != target?.id else { return entry }
         guard entry.snapshotCapturedAt != nil else {
-            entry.preset = preset
+            let before = (preset: entry.preset, drafts: Self.orderedSets(of: entry).map { ($0, DraftValues($0)) })
+            entry.preset = target
             // Values auto-filled for the previous variation are not evidence
             // about this one (finding 3).
             clearUntouchedDrafts(of: entry)
-            try context.save()
+            do {
+                try persist(context)
+            } catch {
+                // Only what this changed is put back, so unrelated pending edits survive for a retry (05b #4).
+                entry.preset = before.preset
+                for (set, values) in before.drafts { values.apply(to: set) }
+                throw error
+            }
             return entry
         }
 
         return try split(
-            entry, machine: entry.machine, freeWeightTag: entry.freeWeightTag, preset: preset)
+            entry, machine: entry.machine, freeWeightTag: entry.freeWeightTag, preset: target)
+    }
+
+    /// `preset` if it still exists and belongs to this entry's exercise (D37); nil when it was deleted (saved or not)
+    /// or is foreign. Liveness is checked before any relationship is read.
+    static func usablePreset(_ preset: ExercisePreset, for entry: ExerciseEntry) -> ExercisePreset? {
+        guard preset.isLive, entry.isLive, let owner = preset.exercise, owner.isLive else { return nil }
+        let exerciseID = entry.exercise?.id ?? entry.snapshotExerciseID
+        return owner.id == exerciseID ? preset : nil
     }
 
     /// Whether a preset may still be chosen or adopted for `entry`: it and its workout exist and the workout is not
@@ -418,15 +444,16 @@ struct WorkoutSession {
     /// this runs only on the user's own word, and only from "None" (`asksToAdoptLoggedSets`). Returns false, changing
     /// nothing, when that does not hold or the preset belongs to another exercise (D37).
     ///
-    /// Untouched inherited drafts are re-seeded from the entry's own last completed set, as B1's carry-forward does
-    /// (`addSet`): those sets are now this preset's, so their numbers are evidence about it — while a value prefilled
-    /// from earlier None workouts is not (codex-review-05 #4). Typed values are left alone.
+    /// Untouched inherited drafts take their weight and reps from the entry's own last completed set, as B1's
+    /// carry-forward does (`addSet`): those sets are now this preset's, so their numbers are evidence about it — while
+    /// a value prefilled from earlier None workouts is not (codex-review-05 #4). Typed values are left alone, and so
+    /// is each row's bar (05b #1).
     ///
     /// A failed save puts back everything this changed — and nothing else — and rethrows, so the entry never reads as
     /// adopted while the store says otherwise, and a later unrelated save cannot persist half of it (codex-review-05 #8).
     @discardableResult
     func adoptPreset(_ preset: ExercisePreset, forLoggedSetsOf entry: ExerciseEntry) throws -> Bool {
-        guard Self.asksToAdoptLoggedSets(entry), let preset = validated(preset, for: entry) else { return false }
+        guard Self.asksToAdoptLoggedSets(entry), let preset = Self.usablePreset(preset, for: entry) else { return false }
         let sets = Self.orderedSets(of: entry)
         guard let source = sets.last(where: { $0.completedAt != nil }) else { return false }
         let drafts = sets.filter { $0.completedAt == nil && $0.prefilledAt != nil }
@@ -436,12 +463,22 @@ struct WorkoutSession {
         entry.preset = preset
         entry.snapshotPresetID = preset.id
         entry.snapshotPresetName = preset.name
-        let carried = DraftValues(source)
         for draft in drafts {
-            DraftValues(reps: carried.reps, weightValue: carried.weightValue, weightUnit: carried.weightUnit,
-                        normalizedKg: carried.normalizedKg, barWeightValue: carried.barWeightValue,
-                        barNormalizedKg: carried.barNormalizedKg, prefilledAt: .now)
-                .apply(to: draft)
+            // The numbers come from the adopted set; the row's bar and unit stay its own. A bar the user picked or
+            // cleared on this row keeps `prefilledAt` (the total did not change), and putting the source's bar back
+            // would silently change the plates per side (codex-review-05b #1). A row in another unit cannot take the
+            // number as it stands, so it is emptied, as any context change does (`clearUntouchedDrafts`).
+            if draft.weightUnit == source.weightUnit {
+                draft.reps = source.reps
+                draft.weightValue = source.weightValue
+                draft.normalizedKg = source.normalizedKg
+                draft.prefilledAt = .now
+            } else {
+                draft.reps = nil
+                draft.weightValue = nil
+                draft.normalizedKg = nil
+                draft.prefilledAt = nil
+            }
         }
         do {
             try persist(context)
@@ -541,6 +578,11 @@ struct WorkoutSession {
         exercise newExercise: Exercise? = nil
     ) throws -> ExerciseEntry {
         guard let workout = entry.workout, let exercise = newExercise ?? entry.exercise else { return entry }
+        // What this changes, so a failed save can put exactly that back — leaving unrelated pending edits for a retry
+        // (codex-review-05b #4): every entry's order and superset group, and every set of this entry.
+        let entriesBefore = Self.orderedEntries(of: workout).map { ($0, $0.order, $0.supersetGroupID) }
+        let setsBefore = Self.orderedSets(of: entry).map { ($0, $0.order, DraftValues($0)) }
+        var createdSet: SetRecord?
         // The new entry sits right after the old one, so carrying the group id
         // keeps a superset's adjacency run intact (D48). Without this, a
         // split inside a superset severed it and changed when rest was taken
@@ -599,8 +641,29 @@ struct WorkoutSession {
             let set = SetRecord(
                 order: 0, weightUnit: defaultUnit(for: newEntry), entry: newEntry)
             context.insert(set)
+            createdSet = set
         }
-        try context.save()
+        do {
+            try persist(context)
+        } catch {
+            for (set, order, values) in setsBefore {
+                set.entry = entry
+                set.order = order
+                values.apply(to: set)
+            }
+            // Detached first: an unsaved delete can linger in the inverse arrays until the next save.
+            if let createdSet { createdSet.entry = nil; context.delete(createdSet) }
+            newEntry.workout = nil
+            newEntry.exercise = nil
+            newEntry.machine = nil
+            newEntry.preset = nil
+            context.delete(newEntry)
+            for (other, order, group) in entriesBefore {
+                other.order = order
+                other.supersetGroupID = group
+            }
+            throw error
+        }
         return newEntry
     }
 
