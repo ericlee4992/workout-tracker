@@ -3,7 +3,7 @@
 Status: **ready** — UI-first; Claude implements, Codex reviews (T6).
 Type: task
 Driver: Buzz
-Implementer: Mac-fable (Buzz). Reviewer: Mac-astra (Buzz), one reviewer for every round.
+Implementer: Mac-opus (Buzz; the user, 2026-12-03: "use opus", replacing Mac-fable before any work). Reviewer: Mac-astra (Buzz), one reviewer for every round.
 Worktree: `~/.paseo/worktrees/1qmeipq9/presets-in-workout` (Paseo workspace `wks_94d0cf260ca02392`), branch
 `ericlee4992/presets-in-workout` off `origin/main` `aba9b118`.
 
@@ -32,6 +32,26 @@ After being shown that presets exist (D36–D38):
   offered grips and a curl is offered "Feet high". This is the "not relevant" the user means.
 - Data available to tailor suggestions: `Exercise.equipmentTypeTags`, `muscleGroup`, `loadType`, the seeded catalog
   identity (`isSeeded`, catalog UUIDs), and the machine/model the entry is logged on (cable station, leg press…).
+
+## The user's decisions (2026-12-03, Buzz)
+
+- **Sets already logged (option B, reopens D36 narrowly):** when a preset is added or chosen on an entry that already
+  has completed sets logged under "None", ask once — "Were the N sets already logged also <preset>?" **Yes** moves
+  those sets (and the entry) to the preset, so their records count there; **No** keeps today's behaviour
+  (`WorkoutSession.choosePreset` starts a new entry, D36). It is the user's own correction, never inferred. Only sets
+  under "None" are offered; switching from one named preset to another keeps D36 (new entry). Record as an
+  amendment to D36 with this reason. Records, "last time" and prefill must follow the moved sets (tests).
+- **Records per preset (confirmed, D36 unchanged):** e.g. a cable curl with Straight bar vs EZ bar on the same station
+  are separate at machine, model and exercise scope (`RecordsMath.groupKeys`); volume still sums all.
+- **How suggestions are chosen** (recommended to the user; confirm the table in the thread with the prototype):
+  suggestion *groups* — Single/Double (arm or leg), Grip (wide, narrow, neutral, reverse), Attachment (rope, straight
+  bar, EZ bar, V-bar, single handle), Foot position (high, low, wide, narrow), Bench angle (flat, incline, decline).
+  Pick the groups from clues, not catalog IDs (the catalog has "Machine Biceps Curl", no "Cable Biceps Curl"; user
+  exercises have only name, tags, muscle group): the exercise's **name keywords** (curl, leg press, row, pulldown,
+  press, extension, raise…) and **equipment tags**, plus the **machine the entry is on**
+  (`EquipmentModel.equipmentType` — a cable station → Attachment + Grip). Names the user already used on other
+  exercises in the same group rank first; free text always; the other groups one tap away ("More"). Pure,
+  unit-tested domain logic; scanned machines and user exercises take the same path.
 
 ## Change
 
