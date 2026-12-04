@@ -1,19 +1,31 @@
 # Current project state
 
-Updated **2026-12-04 04:06 EST: [0.2.0 (21)](../work-record/release/0.2.0-build-21.md) uploaded** (shipped commit `4409b73c`; exercise-presets 05, presets during a workout, D95; no What's New; release review clear; GitHub Tests green; **no Gate S** — the phone has build 20 and the stored format is unchanged; not added to any group — the user's step). Earlier 2026-12-04: exercise-presets 05 merged (Codex clear, round 6)** Before that: **the phone has [0.2.0 (20)](../work-record/release/0.2.0-build-20.md) installed** (the user, 2026-12-03) **and so do the testers; nothing is in progress.** Build 20 was uploaded 2026-11-30 23:08 EST (shipped commit `7dc623f3`; live-workout 05, fold an exercise card; no What's New; release review clear; uploaded with no group; **the user, 2026-11-30 later: testers have build 20**). **Nothing is in progress: `main` is clean and the home checkout matches it; no Paseo worktree is open.** The Gate S that stood before the phone installed 19/20 is no longer pending: the phone is on 20 (stored format `802d4257…`); whether the backup was taken first was not said. Earlier 2026-11-30: [live-workout 05, fold an exercise card](../work-record/live-workout-fixes/issues/05-fold-exercise-card.md) — merged into `main` (D94; Codex clear round 4; Driver: Buzz; no stored-format change; shipped in build 20). Earlier 2026-11-29 16:40 EST: [0.2.0 (19)](../work-record/release/0.2.0-build-19.md) uploaded** (`main` `eeebc939`; tester-feedback 04 + 05; no What's New; Codex release review clear; not in any group yet — Developer only for now, Friends later). **Gate S before the phone (build 17) installs 19** (format `802d4257…`). Earlier 2026-11-29: [tester-feedback 05, set-complete crash](../work-record/tester-feedback/issues/05-set-complete-crash.md) fixed and merged (Codex clear, round 1): the workout card and screen skip an exercise deleted+saved by Finish, Delete Exercise or Cancel (shared `isLive`); ships in build 19. Earlier 2026-11-29: [tester feedback 04, add an existing exercise to a machine](../work-record/tester-feedback/issues/04-add-existing-exercise-to-machine.md) merged (D93; Codex clear round 1; Unit plan 1365/1365): type an existing name in New Exercise at a machine → "Use “…” at <machine>"; added at a cable station → every cable station. Stored-format change `802d4257…` (the Gate S for build 19). Earlier 2026-11-29: [tester-feedback 03, TestFlight feedback script](../work-record/tester-feedback/issues/03-testflight-feedback-script.md) merged (Codex clear, round 2): `server/scripts/testflight-feedback.mjs` reads TestFlight's own feedback. Earlier 2026-11-29: [agent-skills 05, Buzz tooling](../work-record/agent-skills/issues/05-buzz-tooling.md) merged (Codex clear, round 4) — a task can also be driven from Buzz ([tools-buzz](agents/tools-buzz.md)); Paseo stays the default. Earlier 2026-11-21: [0.2.0 (18)](../work-record/release/0.2.0-build-18.md) uploaded 00:28 EST — N16 pick a day on Today; no Gate S (the phone has build 17, the user 2026-11-21); no What's New. Earlier 2026-11-20: N16 merged (D92, Codex clear). Earlier: the prompt audit fixes merged (agent-skills 04); `scripts/sim-ui.sh` (agent-skills 03); [0.2.0 (17)](../work-record/release/0.2.0-build-17.md) (My settings) uploaded 2026-11-18 — Gate S on the phone before it installs build 17. Earlier: 0.2.0 (13) N12 and (12) N13/N14. The previous STATE (Floodlight delivery, the Oct 10–11 free re-sign, the Oct 3 public-beta handoff) is
+Updated **2026-12-04 (handoff): nothing is in progress.** [0.2.0 (21)](../work-record/release/0.2.0-build-21.md) was uploaded 2026-12-04 04:06 EST (shipped commit `4409b73c`; [exercise-presets 05](../work-record/exercise-presets/issues/05-presets-in-the-workout.md), presets during a workout, D95; no What's New; release review clear; GitHub Tests green; **no Gate S** — the phone has build 20 and the stored format `802d4257…` is unchanged; not added to any TestFlight group — the user's step). `main` is clean, the home checkout matches it, no task worktree is open. Before that: **the phone has [0.2.0 (20)](../work-record/release/0.2.0-build-20.md) installed** (the user, 2026-12-03) **and so do the testers; nothing is in progress.** Build 20 was uploaded 2026-11-30 23:08 EST (shipped commit `7dc623f3`; live-workout 05, fold an exercise card; no What's New; release review clear; uploaded with no group; **the user, 2026-11-30 later: testers have build 20**). **Nothing is in progress: `main` is clean and the home checkout matches it; no Paseo worktree is open.** The Gate S that stood before the phone installed 19/20 is no longer pending: the phone is on 20 (stored format `802d4257…`); whether the backup was taken first was not said. Earlier 2026-11-30: [live-workout 05, fold an exercise card](../work-record/live-workout-fixes/issues/05-fold-exercise-card.md) — merged into `main` (D94; Codex clear round 4; Driver: Buzz; no stored-format change; shipped in build 20). Earlier 2026-11-29 16:40 EST: [0.2.0 (19)](../work-record/release/0.2.0-build-19.md) uploaded (`main` `eeebc939`; tester-feedback 04 + 05; no What's New; Codex release review clear; not in any group yet — Developer only for now, Friends later). **Gate S before the phone (build 17) installs 19** (format `802d4257…`). Earlier 2026-11-29: [tester-feedback 05, set-complete crash](../work-record/tester-feedback/issues/05-set-complete-crash.md) fixed and merged (Codex clear, round 1): the workout card and screen skip an exercise deleted+saved by Finish, Delete Exercise or Cancel (shared `isLive`); ships in build 19. Earlier 2026-11-29: [tester feedback 04, add an existing exercise to a machine](../work-record/tester-feedback/issues/04-add-existing-exercise-to-machine.md) merged (D93; Codex clear round 1; Unit plan 1365/1365): type an existing name in New Exercise at a machine → "Use “…” at <machine>"; added at a cable station → every cable station. Stored-format change `802d4257…` (the Gate S for build 19). Earlier 2026-11-29: [tester-feedback 03, TestFlight feedback script](../work-record/tester-feedback/issues/03-testflight-feedback-script.md) merged (Codex clear, round 2): `server/scripts/testflight-feedback.mjs` reads TestFlight's own feedback. Earlier 2026-11-29: [agent-skills 05, Buzz tooling](../work-record/agent-skills/issues/05-buzz-tooling.md) merged (Codex clear, round 4) — a task can also be driven from Buzz ([tools-buzz](agents/tools-buzz.md)); Paseo stays the default. Earlier 2026-11-21: [0.2.0 (18)](../work-record/release/0.2.0-build-18.md) uploaded 00:28 EST — N16 pick a day on Today; no Gate S (the phone has build 17, the user 2026-11-21); no What's New. Earlier 2026-11-20: N16 merged (D92, Codex clear). Earlier: the prompt audit fixes merged (agent-skills 04); `scripts/sim-ui.sh` (agent-skills 03); [0.2.0 (17)](../work-record/release/0.2.0-build-17.md) (My settings) uploaded 2026-11-18 — Gate S on the phone before it installs build 17. Earlier: 0.2.0 (13) N12 and (12) N13/N14. The previous STATE (Floodlight delivery, the Oct 10–11 free re-sign, the Oct 3 public-beta handoff) is
 archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-before-testflight.md). Verify Git on resume.
 
-## RESUME HERE (2026-12-03)
+## RESUME HERE (2026-12-04)
 
+- **Start here (checked 2026-12-04, handoff):** no task is in progress. `main` holds everything; the home checkout
+  `~/orca/projects/Health App` is on a clean `main` at the remote's tip (verify: `git fetch && git status`). No task
+  worktree is open (`~/.paseo/worktrees/1qmeipq9/` empty, `paseo workspace ls` lists none for this project); branches
+  `ericlee4992/presets-in-workout` and `ericlee4992/release-0.2.0-21` are kept. The release archive checkout
+  `~/orca/workspaces/Health App/release-build` is detached at build 21's commit `4409b73c`. **Next product work is the
+  user's to pick.**
+- **Waiting on the user:** add **0.2.0 (21)** to TestFlight **Developer** (Builds → + → 21 → Add; no Gate S) and, when
+  wanted, **Friends** with the What to Test note in the [release record](../work-record/release/0.2.0-build-21.md);
+  then try presets on the phone (in a workout: ⋯ → Add Preset…; log a set first to see the "already logged" question)
+  and say when the phone has 21 (it becomes the next Gate S baseline — same format `802d4257…`).
 - **Uploaded 2026-12-04 04:06 EST — [0.2.0 (21)](../work-record/release/0.2.0-build-21.md)** (`main` `4409b73c`, archive
-  `/tmp/stacked-release-0.2.0-21/Stacked-0.2.0-21-4409b73c.xcarchive`): exercise-presets 05 (D95). No Gate S (phone on
-  20, format `802d4257…` unchanged), no server deploy, no What's New. Next (the user): add 21 to Developer (and Friends
-  with the What to Test note when wanted). The release workspace `wks_7c02fbff16f693d5` is archived.
-- **Done 2026-12-04: exercise-presets 05** (D95) — merged into `main`, Codex clear in round 6 (rounds 1–5 not clear:
-  10, 6, 5, 1, 1 findings, all fixed; the ticket has each round). On the card: "⋯" → Add Preset…; suggestions by
-  exercise and machine; sets already logged under None can join a new preset (asked once). **Not in any TestFlight
-  build yet** — the next release carries it; no stored-format change, so no Gate S for it. Open: VoiceOver by ear and a
-  try on the phone. No task is in progress; next product work is the user's to pick.
+  `/tmp/stacked-release-0.2.0-21/Stacked-0.2.0-21-4409b73c.xcarchive`, `/tmp` — not durable): exercise-presets 05 (D95). No
+  Gate S, no server deploy, no What's New. Release review clear (Mac-astra, Buzz); Unit plan 1418/1418; the first upload
+  hit an expired App Store Connect session (exit 2), the user signed in again and the rerun succeeded. Release workspace
+  `wks_7c02fbff16f693d5` archived.
+- **Done 2026-12-04: [exercise-presets 05](../work-record/exercise-presets/issues/05-presets-in-the-workout.md)** (D95;
+  Driver: Buzz; implementer Mac-opus, reviewer Mac-astra) — Codex clear in round 6 (rounds 1–5 not clear: 10, 6, 5, 1, 1
+  findings, all fixed; the ticket has each round). On the card: "⋯" → Add Preset…; suggestions by exercise and machine
+  (`PresetSuggestions`); sets already logged under None can join a new preset (asked once). **Shipped in 0.2.0 (21).**
+  Workspace `wks_94d0cf260ca02392` archived. **Open:** VoiceOver by ear; a try on the phone; the "Couldn't Save" alert
+  and a re-asked question are verified only with the reviewer's dialog fixtures (outside the repo), not by a repo test.
 - **Phone facts (the user, 2026-12-03): the phone has 0.2.0 (20) installed** — commit `7dc623f3`, stored format
   `802d4257…` (`StoreFormatGuardTests.approvedFingerprint`). It came from build 17 (`016aa14c…`), so it crossed
   build 19's format change; **whether Gate S was taken before that install was not said** (the app's own N1 safety
@@ -21,15 +33,6 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   Gate S is needed only if a build changes the stored format from `802d4257…` or rewrites stored rows or preferences
   on first launch. Every "Gate S before the phone installs 19/20" and "the phone has build 17" line below is history.
   Testers have build 20 too (the user, 2026-11-30).
-- **Starting a new task (checked 2026-12-03):** no task is in progress. `main` holds everything; the
-  home checkout `~/orca/projects/Health App` is on a clean `main` at the remote's tip (verify with `git fetch` and
-  `git status`). No task worktree exists (`~/.paseo/worktrees/1qmeipq9/` is empty; `paseo workspace ls` lists none
-  for this project), so every "Cleanup (the user's go): archive the Paseo workspace …" note further down is already
-  done for the workspace; the branches are kept. The release archive checkout
-  `~/orca/workspaces/Health App/release-build` is detached at build 20's commit `7dc623f3`. GitHub Tests and Server
-  were green on `main` `48530d77` (docs only since the shipped commit). The home checkout's `graft/` index (local,
-  gitignored) was rebuilt 2026-11-30 (`graft check`: in sync; structural only). The last task used the Buzz driver
-  ([tools-buzz](agents/tools-buzz.md)); Paseo stays the default.
 - **Open for the user (nothing blocks new work):** on the phone, try the fold (D94) with VoiceOver by ear, and the
   Lock Screen's Done finishing an exercise — both are covered by tests only; say whether the Gate S backup was taken
   before build 20 was installed, if it matters to keep on record. README's "not yet in TestFlight" labels were
@@ -43,6 +46,12 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   on WT-iPhone27 sometimes "hung before establishing connection" until `scripts/prepare-test-simulator.sh` was run
   again; in live-workout UI tests the List is lazy (an index means a different row after a scroll), a slow swipe over
   a set row is its swipe-to-delete, and a tap right after the keyboard opens can land on a row that scrolled under it.
+  From exercise-presets 05 (2026-12-04): read UI counts from the xcresult (`xcrun xcresulttool get test-results
+  summary`), not a log grep (a grep missed two runner-killed tests); typing into a prefilled field needs a tap at its
+  trailing edge and a value assertion (a plain tap put digits before the value: "7570"); a SwiftUI alert/dialog set from
+  inside another one's button is lost — queue it and present after the dismissal; Mac-astra's dialog fixture (a host
+  app around the real card, linking the app's debug dylib) checks on-screen dialog flows a UI test cannot reach — worth
+  a guide entry; if Mac-astra has not started ~15 min after a dispatch, re-ping it once.
 - **Uploaded 2026-11-30 23:08 EST — [0.2.0 (20)](../work-record/release/0.2.0-build-20.md)** (`main` `7dc623f3`,
   archive `/tmp/stacked-release-0.2.0-20/Stacked-0.2.0-20-7dc623f3.xcarchive`): live-workout 05, fold an exercise card
   (D94); no What's New; a one-line What to Test note (in the record); no server deploy. Release review clear
