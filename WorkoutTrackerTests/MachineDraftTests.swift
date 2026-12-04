@@ -1,0 +1,262 @@
+import Foundation
+import SwiftData
+import Testing
+@testable import WorkoutTracker
+
+/// Scan unknown machine 01 (D96): the three answers of a new machine — exercise(s), model, category — what a typed
+/// exercise name means, how a scan's answer fills them, the silent catalog link, and the one-save creation.
+@MainActor
+struct MachineDraftTests {
+    private struct SaveFailed: Error {}
+
+    private let pressID = UUID(uuidString: "AAAAAAAA-0000-4000-8000-000000000601")!
+    private let flyID = UUID(uuidString: "AAAAAAAA-0000-4000-8000-000000000602")!
+    private let crossoverID = UUID(uuidString: "AAAAAAAA-0000-4000-8000-000000000603")!
+    private let insigniaID = UUID(uuidString: "BBBBBBBB-0000-4000-8000-000000000601")!
+
+    private struct World {
+        var container: ModelContainer
+        var context: ModelContext
+        var gym: Gym
+        var press: Exercise
+        var fly: Exercise
+        var insignia: EquipmentModel
+    }
+
+    private func world() throws -> World {
+        let schema = WorkoutTrackerStore.schema
+        let container = try ModelContainer(
+            for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)])
+        let context = ModelContext(container)
+        let press = Exercise(id: pressID, name: "Seated Chest Press", muscleGroup: "Chest", isSeeded: true)
+        let fly = Exercise(id: flyID, name: "Chest Fly (Pec Deck)", muscleGroup: "Chest", isSeeded: true)
+        let crossover = Exercise(id: crossoverID, name: "Cable Crossover", muscleGroup: "Chest", isSeeded: true)
+        let insignia = EquipmentModel(id: insigniaID, manufacturer: "Life Fitness", modelName: "Insignia Series Chest Press",
+                                      exerciseIDs: [pressID], equipmentType: .selectorized, isSeeded: true)
+        let gym = Gym(name: "Iron Temple")
+        for row in [press, fly, crossover] { context.insert(row) }
+        context.insert(insignia); context.insert(gym)
+        try context.save()
+        return World(container: container, context: context, gym: gym, press: press, fly: fly, insignia: insignia)
+    }
+
+    private func options(_ world: World) throws -> [ExerciseNameOption] {
+        try world.context.fetch(FetchDescriptor<Exercise>()).map { ExerciseNameOption(id: $0.id, name: $0.name, muscleGroup: $0.muscleGroup) }
+    }
+
+    private func draft(_ names: [String], model: String, type: EquipmentCategory? = nil) -> MachineDraft {
+        var draft = MachineDraft()
+        draft.exercises = names.map { MachineDraft.ExerciseRow(name: $0) }
+        draft.model = model
+        draft.equipmentType = type
+        return draft
+    }
+
+    // MARK: The answers
+
+    @Test func saveNeedsAnExerciseAndAModel() {
+        #expect(!MachineDraft().canSave)
+        #expect(!draft(["Chest Press"], model: "  ").canSave, "the model is required (the user, 2026-12-04)")
+        #expect(!draft(["  "], model: "Hammer Strength").canSave)
+        #expect(draft(["Chest Press", ""], model: "Hammer Strength").canSave, "an empty extra row is ignored")
+        #expect(!draft(Array(repeating: "X", count: 7), model: "M").canSave, "at most six exercises (D56)")
+        #expect(!draft(Array(repeating: "X", count: 6), model: "M").canAddExercise)
+    }
+
+    @Test func anExistingNameIsThatExerciseInAnyCaseOrSpacing() throws {
+        let world = try world()
+        let options = try options(world)
+        #expect(MachineDraft.match(.init(name: "  seated   CHEST press "), among: options) == .existing(pressID))
+        #expect(MachineDraft.match(.init(name: "Chest Press"), among: options) == .new("Chest Press"))
+        #expect(MachineDraft.match(.init(name: " "), among: options) == .empty)
+    }
+
+    @Test func twoExercisesSharingANameAreBothOfferedNeverTheFirst() throws {
+        let world = try world()
+        let twin = Exercise(name: "Seated Chest Press", isSeeded: false)
+        world.context.insert(twin); try world.context.save()
+        let options = try options(world)
+        guard case .several(let ids) = MachineDraft.match(.init(name: "Seated Chest Press"), among: options) else {
+            Issue.record("two matches must ask"); return
+        }
+        #expect(Set(ids) == [pressID, twin.id])
+        #expect(MachineDraft.match(.init(name: "Seated Chest Press", chosenID: twin.id), among: options) == .existing(twin.id))
+        #expect(MachineDraft.match(.init(name: "Seated Chest Press", chosenID: UUID()), among: options) == .several(ids),
+                "a choice that is not one of them is ignored")
+        #expect(MachineDraft.match(.init(name: "Chest Press", chosenID: pressID), among: options) == .new("Chest Press"),
+                "a chosen id behind an edited name is ignored")
+    }
+
+    @Test func closeNamesAreOfferedUnderANewName() throws {
+        let options = try options(try world())
+        #expect(MachineDraft.closeNames(to: .init(name: "chest"), among: options).map(\.name)
+                == ["Chest Fly (Pec Deck)", "Seated Chest Press"])
+        #expect(MachineDraft.closeNames(to: .init(name: "Seated Chest Press"), among: options).isEmpty, "not the exact one")
+    }
+
+    // MARK: A scan's answer
+
+    private func answer(_ identity: String = "specific", maker: String = "Life Fitness",
+                        model: String = "Insignia Series Chest Press", exercises: [UUID] = [], type: String? = nil)
+        -> EquipmentIdentification {
+        EquipmentIdentification(identity: identity, label: "Chest press", manufacturer: maker, modelName: model,
+                                visibleText: "\(maker) \(model)", exerciseIDs: exercises, equipmentType: type)
+    }
+
+    private var names: [UUID: String] {
+        [pressID: "Seated Chest Press", flyID: "Chest Fly (Pec Deck)", crossoverID: "Cable Crossover"]
+    }
+
+    @Test func aCatalogMatchFillsTheModelItsExercisesAndTypeAndLinksSilently() throws {
+        let world = try world()
+        let answer = answer(exercises: [flyID])
+        let match = try #require(MachineDraft.catalogMatch(for: answer, among: [world.insignia], exerciseNames: []))
+        let draft = MachineDraft.from(answer, catalogMatch: match, exerciseNames: names)
+        #expect(draft.model == "Life Fitness Insignia Series Chest Press")
+        #expect(draft.exercises.map(\.name) == ["Seated Chest Press"], "the catalog model's own exercises (D24)")
+        #expect(draft.equipmentType == .selectorized)
+        #expect(draft.catalogLink == .init(modelID: insigniaID, filledModel: draft.model, exerciseIDs: [pressID]))
+    }
+
+    @Test func noMatchFillsTheAIsReadingAndProposalsWithNoLink() {
+        let draft = MachineDraft.from(answer(maker: "Hammer Strength", model: "Iso-Lateral Bench Press",
+                                             exercises: [pressID, flyID], type: "plateLoaded"),
+                                      catalogMatch: nil, exerciseNames: names)
+        #expect(draft.model == "Hammer Strength Iso-Lateral Bench Press")
+        #expect(draft.exercises.map(\.name) == ["Seated Chest Press", "Chest Fly (Pec Deck)"])
+        #expect(draft.equipmentType == .plateLoaded)
+        #expect(draft.catalogLink == nil)
+    }
+
+    @Test func nothingReadLeavesModelEmptyNotTheMovementLabel() throws {
+        let generic = try answer("generic", maker: "", model: "", exercises: [pressID]).validated(allowed: [pressID])
+        let draft = MachineDraft.from(generic, catalogMatch: nil, exerciseNames: names)
+        #expect(draft.model.isEmpty, "“Chest press” is a movement, not who makes it")
+        #expect(draft.exercises.map(\.name) == ["Seated Chest Press"])
+        let uncertain = MachineDraft.from(try answer("uncertain", maker: "", model: "").validated(allowed: []),
+                                          catalogMatch: nil, exerciseNames: names)
+        #expect(uncertain.exercises.count == 1 && uncertain.exercises[0].name.isEmpty && uncertain.model.isEmpty)
+    }
+
+    @Test func aMakerReadWithoutAModelPrefillsTheModelButClaimsNoCatalogModel() throws {
+        let read = try answer(maker: "Life Fitness", model: "").validated(allowed: [])
+        #expect(read.manufacturer == "Life Fitness" && read.identity == "generic")
+        #expect(MachineDraft.from(read, catalogMatch: nil, exerciseNames: names).model == "Life Fitness")
+        let unread = EquipmentIdentification(identity: "specific", label: "", manufacturer: "Brand", modelName: "",
+                                             visibleText: "", exerciseIDs: [])
+        #expect(try unread.validated(allowed: []).manufacturer.isEmpty, "a maker not read on the machine is dropped")
+    }
+
+    @Test func anUnknownTypeGuessIsNoGuess() throws {
+        #expect(try answer(type: "unknown").validated(allowed: []).equipmentType == nil)
+        #expect(try answer(type: "hovercraft").validated(allowed: []).equipmentType == nil)
+        #expect(try answer(type: "cable").validated(allowed: []).equipmentType == "cable")
+        let old = Data(#"{"identity":"generic","label":"Press","manufacturer":"","modelName":"","visibleText":"","exerciseIDs":[]}"#.utf8)
+        #expect(try JSONDecoder().decode(EquipmentIdentification.self, from: old).equipmentType == nil,
+                "a server before the deploy still decodes")
+    }
+
+    @Test func aUserMadeModelIsNeverLinkedSilently() throws {
+        let world = try world()
+        let mine = EquipmentModel(manufacturer: "Hammer Strength", modelName: "Chest Press X", exerciseIDs: [pressID], isSeeded: false)
+        world.context.insert(mine)
+        #expect(MachineDraft.catalogMatch(for: answer(maker: "Hammer Strength", model: "Chest Press X"),
+                                          among: [world.insignia, mine], exerciseNames: []) == nil)
+    }
+
+    @Test func theLinkHoldsOnlyWhileTheModelAndItsExercisesAreUnchanged() {
+        var draft = draft(["Seated Chest Press"], model: "Life Fitness Insignia Series Chest Press")
+        draft.catalogLink = .init(modelID: insigniaID, filledModel: draft.model, exerciseIDs: [pressID])
+        #expect(draft.linkHolds(resolvedIDs: [pressID]))
+        #expect(draft.linkHolds(resolvedIDs: [pressID, flyID]), "adding an exercise keeps it")
+        #expect(!draft.linkHolds(resolvedIDs: [flyID]), "removing one of the model's exercises drops it")
+        draft.model = "  life fitness insignia series chest press "
+        #expect(draft.linkHolds(resolvedIDs: [pressID]), "case and spacing do not matter")
+        draft.model = "Life Fitness"
+        #expect(!draft.linkHolds(resolvedIDs: [pressID]), "an edited model drops it")
+    }
+
+    // MARK: Saving
+
+    @Test func savesTheMachineAndANewExerciseTogether() throws {
+        let world = try world()
+        let created = try MachineCreation.create(draft(["Chest Press"], model: " Hammer Strength ", type: .plateLoaded),
+                                                 at: world.gym.id, defaultUnit: .kg, in: world.container)
+        let context = ModelContext(world.container)
+        let (machine, exercises) = try MachineCreation.resolve(created, in: context)
+        #expect(machine.label == "Hammer Strength" && machine.equipmentType == .plateLoaded && machine.defaultUnit == .kg)
+        #expect(machine.gym?.id == world.gym.id && machine.model == nil)
+        #expect(exercises.map(\.name) == ["Chest Press"])
+        #expect(exercises[0].isSeeded == false && exercises[0].loadType == .weighted && exercises[0].muscleGroup == nil)
+        #expect(machine.supportedExerciseIDs == exercises.map(\.id))
+    }
+
+    @Test func anExistingNameIsUsedAndTwoRowsWithOneNewNameMakeOne() throws {
+        let world = try world()
+        let created = try MachineCreation.create(
+            draft(["seated chest press", "Incline Press", "incline  press"], model: "Nautilus"),
+            at: world.gym.id, in: world.container)
+        #expect(created.exerciseIDs.first == pressID)
+        #expect(created.exerciseIDs.count == 2)
+        let made = try ModelContext(world.container).fetch(FetchDescriptor<Exercise>()).filter { $0.name.lowercased().contains("incline") }
+        #expect(made.count == 1)
+    }
+
+    @Test func twoExercisesSharingANameMustBeChosenBeforeSaving() throws {
+        let world = try world()
+        let twin = Exercise(name: "Seated Chest Press", isSeeded: false)
+        world.context.insert(twin); try world.context.save()
+        #expect(throws: MachineCreationError.chooseExercise("Seated Chest Press")) {
+            try MachineCreation.create(draft(["Seated Chest Press"], model: "Panatta"), at: world.gym.id, in: world.container)
+        }
+        var chosen = draft(["Seated Chest Press"], model: "Panatta")
+        chosen.exercises[0].chosenID = twin.id
+        #expect(try MachineCreation.create(chosen, at: world.gym.id, in: world.container).exerciseIDs == [twin.id])
+    }
+
+    @Test func aFailedSaveLeavesNothingAndARetryMakesExactlyOne() throws {
+        let world = try world()
+        let draft = draft(["Chest Press"], model: "Hammer Strength")
+        #expect(throws: SaveFailed.self) {
+            try MachineCreation.create(draft, at: world.gym.id, in: world.container) { _ in throw SaveFailed() }
+        }
+        let after = ModelContext(world.container)
+        #expect(try after.fetchCount(FetchDescriptor<MachineInstance>()) == 0)
+        #expect(try after.fetch(FetchDescriptor<Exercise>()).allSatisfy { $0.name != "Chest Press" })
+        _ = try MachineCreation.create(draft, at: world.gym.id, in: world.container)
+        let reread = ModelContext(world.container)
+        #expect(try reread.fetchCount(FetchDescriptor<MachineInstance>()) == 1)
+        #expect(try reread.fetch(FetchDescriptor<Exercise>()).filter { $0.name == "Chest Press" }.count == 1)
+    }
+
+    @Test func anAttemptCreatesOnceThoughWhatFollowsFails() throws {
+        var attempt = MachineAddAttempt()
+        var creates = 0
+        let created = MachineCreation.Created(machineID: UUID(), exerciseIDs: [])
+        #expect(throws: SaveFailed.self) {
+            try attempt.run(create: { creates += 1; return created }, then: { _ in throw SaveFailed() })
+        }
+        let again = try attempt.run(create: { creates += 1; return created }, then: { $0 })
+        #expect(creates == 1 && again == created)
+    }
+
+    @Test func aLinkedMachineTakesTheCatalogModelAndOffersExtraExercisesHere() throws {
+        let world = try world()
+        var linked = draft(["Seated Chest Press", "Chest Fly (Pec Deck)"], model: "Life Fitness Insignia Series Chest Press")
+        linked.catalogLink = .init(modelID: insigniaID, filledModel: linked.model, exerciseIDs: [pressID])
+        let created = try MachineCreation.create(linked, at: world.gym.id, in: world.container)
+        let context = ModelContext(world.container)
+        let (machine, _) = try MachineCreation.resolve(created, in: context)
+        #expect(machine.model?.id == insigniaID)
+        #expect(machine.recognizedExerciseIDs.isEmpty, "the model's list is the machine's (D24)")
+        #expect(try MachineExerciseLinking(context: context).offeredIDs(on: machine).contains(flyID),
+                "the extra exercise is offered at this machine (D93)")
+        #expect(machine.shownEquipmentType == .selectorized)
+
+        var edited = linked
+        edited.model = "Life Fitness"
+        let unlinked = try MachineCreation.create(edited, at: world.gym.id, in: world.container)
+        let (plain, _) = try MachineCreation.resolve(unlinked, in: context)
+        #expect(plain.model == nil && plain.recognizedExerciseIDs == [pressID, flyID])
+    }
+}

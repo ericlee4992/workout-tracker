@@ -9,7 +9,12 @@ struct EquipmentIdentification: Codable, Equatable {
     var exerciseIDs: [UUID]
     /// Local editing provenance only: a model response cannot claim that the user typed a name.
     var labelWasEdited = false
-    private enum CodingKeys: String, CodingKey { case identity, label, manufacturer, modelName, visibleText, exerciseIDs }
+    /// D96: the AI's guess at the equipment type (an `EquipmentCategory` raw value, or "unknown"). Optional: a server
+    /// without it (before the deploy) still decodes.
+    var equipmentType: String? = nil
+    private enum CodingKeys: String, CodingKey {
+        case identity, label, manufacturer, modelName, visibleText, exerciseIDs, equipmentType
+    }
 
     // The instructions and schema live on the server (ticket 06: `server/src/ai.ts`, scan-machine).
     func validated(allowed: Set<UUID>) throws -> Self {
@@ -18,9 +23,16 @@ struct EquipmentIdentification: Codable, Equatable {
               exerciseIDs.count <= 6, Set(exerciseIDs).count == exerciseIDs.count,
               Set(exerciseIDs).isSubset(of: allowed) else { throw TerraError.invalidResponse }
         var result = self
-        if identity != "specific" || manufacturer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            || modelName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || visibleText.isEmpty {
-            result.manufacturer = ""; result.modelName = ""
+        // A guess that is not one of the app's types (or "unknown") is no guess.
+        if let type = equipmentType, EquipmentCategory(rawValue: type) == nil { result.equipmentType = nil }
+        let maker = manufacturer.trimmingCharacters(in: .whitespacesAndNewlines)
+        let model = modelName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if identity != "specific" || maker.isEmpty || model.isEmpty || visibleText.isEmpty {
+            // D96: a maker READ on the machine (specific, with visible text) is kept without a model — it prefills Model
+            // ("Life Fitness"); it still claims no catalog model (resolve needs both).
+            let makerRead = identity == "specific" && !maker.isEmpty && !visibleText.isEmpty
+            if !makerRead { result.manufacturer = "" }
+            result.modelName = ""
             if identity == "specific" { result.identity = "generic" }
         }
         return result

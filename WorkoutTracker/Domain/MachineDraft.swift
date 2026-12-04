@@ -1,0 +1,250 @@
+import Foundation
+import SwiftData
+
+// Scan unknown machine 01 (D96, the user 2026-12-04): a new machine is three answers — the exercise(s) done on it, its
+// model (who makes it: the machine's name, shown under the exercise in a workout) and, optionally, its category (the
+// equipment type). A scan fills them in and the user edits them; New Machine starts them empty. One implementation of
+// what those answers mean and how they are saved, for the scan's screen and the form alike.
+
+/// What the user sees and edits. Rows hold the typed names; an exact existing exercise is resolved at save, so what is
+/// saved is always what the field says now (never a stale id behind an edited name).
+struct MachineDraft: Equatable {
+    struct ExerciseRow: Equatable, Identifiable {
+        var id = UUID()
+        var name: String = ""
+        /// When several exercises share the typed name (a rename or a sync can leave two), the one the user chose.
+        /// Ignored once the name no longer matches it.
+        var chosenID: UUID?
+    }
+
+    /// The catalog row a scan matched exactly (one SEEDED model for the AI's maker + model) and the Model text the scan
+    /// filled in. The machine is linked to it only while Model still says that and every exercise of the model is still
+    /// listed (D96's silent link) — otherwise it is just a name (D56: no fabricated model).
+    struct CatalogLink: Equatable {
+        var modelID: UUID
+        var filledModel: String
+        var exerciseIDs: [UUID]
+    }
+
+    /// At most six exercises (D56's limit for a scanned machine).
+    static let exerciseLimit = 6
+
+    var exercises: [ExerciseRow] = [ExerciseRow()]
+    var model: String = ""
+    var equipmentType: EquipmentCategory?
+    var catalogLink: CatalogLink?
+
+    var trimmedModel: String { model.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// The rows with a name, in order.
+    var filledRows: [ExerciseRow] {
+        exercises.filter { !$0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    }
+
+    /// Save needs an exercise and a model (the user: "Model should be required").
+    var canSave: Bool { !trimmedModel.isEmpty && !filledRows.isEmpty && filledRows.count <= Self.exerciseLimit }
+
+    var canAddExercise: Bool { exercises.count < Self.exerciseLimit }
+}
+
+// MARK: - Exercise names
+
+/// An exercise as the draft compares it: id, name, and whether it can still be chosen.
+struct ExerciseNameOption: Equatable {
+    var id: UUID
+    var name: String
+    var muscleGroup: String?
+}
+
+enum MachineDraftMatch: Equatable {
+    /// Nothing typed.
+    case empty
+    /// Exactly this existing exercise (the user's own or the catalog's): it is used, never copied (D93, D23/D36).
+    case existing(UUID)
+    /// Several exercises share the name; the user must choose one (never "the first").
+    case several([UUID])
+    /// A new exercise with this name, made in the same save.
+    case new(String)
+}
+
+extension MachineDraft {
+    /// What a row's name means against the exercises there are (`ExerciseNames.comparable`: case, diacritics and
+    /// spacing do not matter).
+    static func match(_ row: ExerciseRow, among exercises: [ExerciseNameOption]) -> MachineDraftMatch {
+        let name = row.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let key = ExerciseNames.comparable(name)
+        guard !key.isEmpty else { return .empty }
+        let exact = exercises.filter { ExerciseNames.comparable($0.name) == key }
+            .sorted { ($0.name, $0.id.uuidString) < ($1.name, $1.id.uuidString) }
+        switch exact.count {
+        case 0: return .new(name)
+        case 1: return .existing(exact[0].id)
+        default:
+            if let chosen = row.chosenID, exact.contains(where: { $0.id == chosen }) { return .existing(chosen) }
+            return .several(exact.map(\.id))
+        }
+    }
+
+    /// Close names to offer under a new name: exercises whose name contains what was typed, A–Z, at most `limit`.
+    static func closeNames(to row: ExerciseRow, among exercises: [ExerciseNameOption], limit: Int = 3) -> [ExerciseNameOption] {
+        let name = row.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return [] }
+        return exercises
+            .filter { $0.name.localizedStandardContains(name) && ExerciseNames.comparable($0.name) != ExerciseNames.comparable(name) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            .prefix(limit).map { $0 }
+    }
+
+    /// Whether the silent catalog link still holds for these resolved exercises.
+    func linkHolds(resolvedIDs: [UUID]) -> Bool {
+        guard let catalogLink else { return false }
+        return ExerciseNames.comparable(trimmedModel) == ExerciseNames.comparable(catalogLink.filledModel)
+            && Set(catalogLink.exerciseIDs).isSubset(of: resolvedIDs)
+    }
+}
+
+// MARK: - A scan's answer → the draft
+
+extension MachineDraft {
+    /// The scan's answer as the draft the result screen shows (D96: "have the AI fill out the exercise and model, and
+    /// if it looks wrong the user can just edit it").
+    /// - Model: the maker and model the AI read ("Life Fitness Insignia Series Chest Press"), or the maker alone; never
+    ///   the AI's short label, which names a movement ("Chest press"), not who makes it.
+    /// - Exercises: a linked catalog model's own (D24), else the AI's proposals, else one empty row.
+    /// - Category: the AI's guess, else the linked model's type.
+    /// - `catalogMatch`: the one seeded model the answer resolved to exactly, if any.
+    static func from(_ answer: EquipmentIdentification, catalogMatch: EquipmentModel?,
+                     exerciseNames: [UUID: String]) -> MachineDraft {
+        var draft = MachineDraft()
+        let maker = answer.manufacturer.trimmingCharacters(in: .whitespacesAndNewlines)
+        let modelName = answer.modelName.trimmingCharacters(in: .whitespacesAndNewlines)
+        draft.model = [maker, modelName].filter { !$0.isEmpty }.joined(separator: " ")
+        let linkedIDs = catalogMatch.map { $0.exerciseIDs.filter { exerciseNames[$0] != nil } } ?? []
+        let ids = linkedIDs.isEmpty ? answer.exerciseIDs : linkedIDs
+        let rows = ids.prefix(exerciseLimit).compactMap { id in exerciseNames[id].map { ExerciseRow(name: $0, chosenID: id) } }
+        draft.exercises = rows.isEmpty ? [ExerciseRow()] : rows
+        draft.equipmentType = answer.equipmentType.flatMap(EquipmentCategory.init(rawValue:)) ?? catalogMatch?.equipmentType
+        if let catalogMatch, catalogMatch.isSeeded, !draft.model.isEmpty {
+            draft.catalogLink = CatalogLink(modelID: catalogMatch.id, filledModel: draft.model, exerciseIDs: linkedIDs)
+        }
+        return draft
+    }
+
+    /// The one seeded catalog model an answer names exactly, or nil (no match, several, a user-made model, a
+    /// movement-only name — `EquipmentIdentityResolution.resolve`'s rules).
+    static func catalogMatch(for answer: EquipmentIdentification, among models: [EquipmentModel],
+                             exerciseNames: [String]) -> EquipmentModel? {
+        guard case .catalog(let model) = EquipmentIdentityResolution.resolve(answer, among: models, exerciseNames: exerciseNames),
+              model.isSeeded else { return nil }
+        return model
+    }
+}
+
+// MARK: - Saving
+
+enum MachineCreationError: Error, LocalizedError, Equatable {
+    case incomplete
+    case chooseExercise(String)
+    case missing
+
+    var errorDescription: String? {
+        switch self {
+        case .incomplete: "Name the exercise and the model."
+        case .chooseExercise(let name): "Choose which “\(name)” you mean."
+        case .missing: "The new machine could not be found."
+        }
+    }
+}
+
+/// D96's Add: the machine and any new exercises in ONE save, in an isolated context (like `GymCreation`), so a failed
+/// save leaves nothing pending — Cancel after a failure leaves no machine and no exercise, and a retry makes exactly one
+/// of each. Returns the machine's id and the exercises' ids in the draft's order (the first is the one a workout logs).
+@MainActor
+enum MachineCreation {
+    struct Created: Equatable {
+        var machineID: UUID
+        var exerciseIDs: [UUID]
+    }
+
+    static func create(_ draft: MachineDraft, at gymID: UUID, defaultUnit: WeightUnit? = nil,
+                       in container: ModelContainer,
+                       save: (ModelContext) throws -> Void = { try $0.save() }) throws -> Created {
+        guard draft.canSave else { throw MachineCreationError.incomplete }
+        let context = ModelContext(container)
+        context.autosaveEnabled = false
+        do {
+            guard let gym = try context.fetch(FetchDescriptor<Gym>(predicate: #Predicate { $0.id == gymID })).first else {
+                throw MachineCreationError.missing
+            }
+            let all = try context.fetch(FetchDescriptor<Exercise>()).filter { !$0.isDeleted }
+            let options = all.map { ExerciseNameOption(id: $0.id, name: $0.name, muscleGroup: $0.muscleGroup) }
+            var ids: [UUID] = []
+            var made: [String: UUID] = [:]  // two rows with one new name make one exercise
+            for row in draft.filledRows {
+                switch MachineDraft.match(row, among: options) {
+                case .existing(let id):
+                    ids.append(id)
+                case .several:
+                    throw MachineCreationError.chooseExercise(row.name.trimmingCharacters(in: .whitespacesAndNewlines))
+                case .new(let name):
+                    let key = ExerciseNames.comparable(name)
+                    if let id = made[key] { ids.append(id); continue }
+                    // New Exercise's defaults: weighted, no body area, no equipment tags (editable on the exercise).
+                    let exercise = Exercise(name: name, isSeeded: false)
+                    context.insert(exercise)
+                    made[key] = exercise.id
+                    ids.append(exercise.id)
+                case .empty:
+                    continue
+                }
+            }
+            var seen = Set<UUID>()
+            ids = ids.filter { seen.insert($0).inserted }
+
+            var model: EquipmentModel?
+            if draft.linkHolds(resolvedIDs: ids), let link = draft.catalogLink {
+                let linkID = link.modelID
+                model = try context.fetch(FetchDescriptor<EquipmentModel>(predicate: #Predicate { $0.id == linkID })).first
+            }
+            let machine = MachineInstance(label: draft.trimmedModel, defaultUnit: defaultUnit, gym: gym, model: model)
+            machine.equipmentType = draft.equipmentType
+            context.insert(machine)
+            if let model, !model.exerciseIDs.isEmpty {
+                // The model's list is the machine's (D24); anything more the user named is offered here (D93).
+                let linking = MachineExerciseLinking(context: context)
+                for id in ids where !model.exerciseIDs.contains(id) { _ = try linking.insertLink(id, at: machine) }
+            } else {
+                machine.recognizedExerciseIDs = ids
+            }
+            try save(context)
+            return Created(machineID: machine.id, exerciseIDs: ids)
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
+    /// The created machine in the screen's context; a saved machine that cannot be handed back is an error to show
+    /// and retry, not "nothing there".
+    static func resolve(_ created: Created, in context: ModelContext) throws -> (MachineInstance, [Exercise]) {
+        let machineID = created.machineID
+        guard let machine = try context.fetch(FetchDescriptor<MachineInstance>(predicate: #Predicate { $0.id == machineID })).first
+        else { throw MachineCreationError.missing }
+        let ids = created.exerciseIDs
+        let found = try context.fetch(FetchDescriptor<Exercise>(predicate: #Predicate { ids.contains($0.id) }))
+        return (machine, ids.compactMap { id in found.first { $0.id == id } })
+    }
+}
+
+/// One Add's attempt: the machine is created at most once, then handed back (and, in a workout, logged). If the
+/// hand-back or the log fails after the save, Add again uses the SAME machine rather than making another.
+struct MachineAddAttempt {
+    private(set) var created: MachineCreation.Created?
+
+    mutating func run<Result>(create: () throws -> MachineCreation.Created,
+                              then: (MachineCreation.Created) throws -> Result) throws -> Result {
+        let done = try created ?? create()
+        created = done
+        return try then(done)
+    }
+}
