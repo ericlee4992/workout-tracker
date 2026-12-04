@@ -83,8 +83,15 @@ enum PresetSuggestions {
         // a selectorized pulldown usually takes a swappable bar, the S2CC column is filed selectorized (05b #2) — so it,
         // a rack or Smith (its pulleys clip handles on), and a machine of unknown type fall back to the exercise's own
         // tags and name, as does a free-weight tag. Attachments stay one tap away under More either way.
+        //
+        // A station is several things at once: the Hoist MotionCage's pulleys and its pull-up bar, the H-8's cables and
+        // its Smith bar. A movement the exercise itself says is bodyweight or free-weight (Pull-Up, Dip, Smith Machine
+        // Bench Press) is done on the fixed part, so the station's cable does not make it a cable exercise
+        // (codex-review-05c #3); the exercise's own name and tags decide.
+        let freeOrBodyweight: Set<EquipmentTag> = [.bodyweight, .smith, .barbell, .dumbbell]
+        let onFixedPart = !clues.tags.isEmpty && clues.tags.allSatisfy { freeOrBodyweight.contains($0) }
         let isCable: Bool
-        if clues.machineCategory == .cable || clues.machineIsCableColumn {
+        if (clues.machineCategory == .cable || clues.machineIsCableColumn) && !onFixedPart {
             isCable = true
         } else {
             switch clues.machineCategory {

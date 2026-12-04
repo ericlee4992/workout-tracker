@@ -14,7 +14,14 @@ extension ExerciseEntry {
 /// file the sets already logged under None under it (D95's Yes).
 enum PresetChange {
     case choose(ExercisePreset?)
-    case adopt(ExercisePreset)
+    /// The completed sets the user was asked about: Yes covers those and no others (codex-review-05c #4).
+    case adopt(ExercisePreset, confirmedSetIDs: Set<UUID>)
+}
+
+/// The "were the sets already logged also <preset>?" question, with the sets it is about.
+struct AdoptQuestion {
+    var preset: ExercisePreset
+    var setIDs: Set<UUID>
 }
 
 struct ExerciseEntryCard: View {
@@ -39,7 +46,7 @@ struct ExerciseEntryCard: View {
     /// leaves the entry as it was — an added preset stays added, unselected).
     @State private var showingAddPreset = false
     @State private var addedPreset: ExercisePreset?
-    @State private var adopting: ExercisePreset?
+    @State private var adopting: AdoptQuestion?
     /// A preset change whose save failed, offered again (codex-review-05b #4). The change itself was undone.
     @State private var failedPresetChange: PresetChange?
 
@@ -117,21 +124,23 @@ struct ExerciseEntryCard: View {
             .confirmationDialog(
                 adoptQuestion, isPresented: Binding(get: { adopting != nil }, set: { if !$0 { adopting = nil } }),
                 titleVisibility: .visible, presenting: adopting
-            ) { preset in
-                Button("Yes, they were \(preset.name)") { adopt(preset) }
-                    .accessibilityIdentifier("presetAdoptYes")
-                Button("No, start \(preset.name) from the next set") { split(to: preset) }
+            ) { question in
+                Button("Yes, they were \(question.preset.name)") {
+                    apply(.adopt(question.preset, confirmedSetIDs: question.setIDs))
+                }
+                .accessibilityIdentifier("presetAdoptYes")
+                Button("No, start \(question.preset.name) from the next set") { apply(.choose(question.preset)) }
                     .accessibilityIdentifier("presetAdoptNo")
                 Button("Cancel", role: .cancel) {}
-            } message: { preset in
-                Text("Yes counts them toward \(preset.name) records. No keeps them under None.")
+            } message: { question in
+                Text("Yes counts them toward \(question.preset.name) records. No keeps them under None.")
             }
             .alert(
                 "Couldn't Save", isPresented: Binding(get: { failedPresetChange != nil },
                                                       set: { if !$0 { failedPresetChange = nil } }),
                 presenting: failedPresetChange
             ) { change in
-                Button("Try Again") { apply(change) }
+                Button("Try Again") { retry(change) }
                 Button("Cancel", role: .cancel) {}
             } message: { _ in
                 Text("The preset change wasn't saved. Your sets are as they were.")
@@ -315,7 +324,9 @@ struct ExerciseEntryCard: View {
     @ViewBuilder
     private var presetRow: some View {
         let presets = orderedPresets
-        if !presets.isEmpty {
+        // Also when the entry is filed under a preset deleted since: None must stay reachable, or the next sets keep
+        // counting toward the deleted one (codex-review-05c #2).
+        if !presets.isEmpty || selectedPresetID != nil {
             if dynamicTypeSize.isAccessibilitySize {
                 WrapLayout(spacing: 8, lineSpacing: 2) { presetChips(presets) }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -365,21 +376,22 @@ struct ExerciseEntryCard: View {
     }
 
     private var adoptQuestion: String {
-        let count = orderedSets.filter { $0.completedAt != nil }.count
+        let count = adopting?.setIDs.count ?? 0
         let sets = count == 1 ? "the set" : "the \(count) sets"
-        return "Were \(sets) already logged also \(adopting?.name ?? "this")?"
+        return "Were \(sets) already logged also \(adopting?.preset.name ?? "this")?"
     }
 
-    private func adopt(_ preset: ExercisePreset) { apply(.adopt(preset)) }
-
-    private func split(to preset: ExercisePreset) { apply(.choose(preset)) }
+    /// Asks about the sets logged under None right now.
+    private func ask(_ preset: ExercisePreset) {
+        adopting = AdoptQuestion(preset: preset, setIDs: WorkoutSession.completedSetIDs(of: entry))
+    }
 
     private func choose(_ preset: ExercisePreset?) {
         // A preset deleted while this choice was pending is not "None" (codex-review-05b #3): nothing happens.
         if let preset, WorkoutSession.usablePreset(preset, for: entry) == nil { return }
         // Exercise-presets 05 (option B): sets already logged under None — ask whether they were this preset too.
         if let preset, preset.id != selectedPresetID, WorkoutSession.asksToAdoptLoggedSets(entry) {
-            adopting = preset
+            ask(preset)
             return
         }
         // Switching after a set has completed splits the entry rather than
@@ -387,21 +399,39 @@ struct ExerciseEntryCard: View {
         apply(.choose(preset))
     }
 
-    /// A failed save is undone by the service and offered again here, never just swallowed (codex-review-05b #4).
+    /// A failed save is undone by the service and offered again here, never just swallowed (codex-review-05b #4). A Yes
+    /// the service refuses because the sets changed since the question was asked is asked again, about the sets there
+    /// are now (codex-review-05c #4).
     private func apply(_ change: PresetChange) {
-        if case .failed = Self.apply(change, to: entry, session: session) { failedPresetChange = change }
+        switch Self.apply(change, to: entry, session: session) {
+        case .applied: break
+        case .failed: failedPresetChange = change
+        case .refused:
+            if case .adopt(let preset, _) = change, WorkoutSession.asksToAdoptLoggedSets(entry) { ask(preset) }
+        }
     }
 
-    enum PresetChangeOutcome: Equatable { case applied, failed }
+    /// Try Again goes back through the same decisions as a first attempt: a choice re-checks whether the sets logged
+    /// meanwhile need the question; a Yes still covers only the sets it named.
+    private func retry(_ change: PresetChange) {
+        switch change {
+        case .choose(let preset): choose(preset)
+        case .adopt: apply(change)
+        }
+    }
+
+    enum PresetChangeOutcome: Equatable { case applied, failed, refused }
 
     /// The card's preset changes, testable with a session whose save fails.
     static func apply(_ change: PresetChange, to entry: ExerciseEntry, session: WorkoutSession) -> PresetChangeOutcome {
         do {
             switch change {
-            case .choose(let preset): _ = try session.choosePreset(preset, for: entry)
-            case .adopt(let preset): _ = try session.adoptPreset(preset, forLoggedSetsOf: entry)
+            case .choose(let preset):
+                _ = try session.choosePreset(preset, for: entry)
+                return .applied
+            case .adopt(let preset, let ids):
+                return try session.adoptPreset(preset, forLoggedSetsOf: entry, confirmedSetIDs: ids) ? .applied : .refused
             }
-            return .applied
         } catch {
             return .failed
         }

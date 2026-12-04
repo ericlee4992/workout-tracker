@@ -234,7 +234,9 @@ Handoff note: STATE's first action now points at round 3.
 
 Round-3 evidence: `build-for-testing` exit 0; **Unit plan 1414/1414, exit 0** (`build/results/ps05c-unit.xcresult`);
 UI serial (ExercisePresetUITests 4 + Exercises presets + FoldCard + MySettings) `build/results/ps05c-ui.xcresult`:
-20/21 — the new exact History check failed and, with the row labels added to its message, showed why: the second set
+**21/24** (corrected 2026-12-04: first recorded here as "20/21" from a log grep that missed two My Settings tests whose
+runners were killed — Mac-astra's round-3 count from `xcresulttool`; both passed in its independent rerun) — the new
+exact History check failed and, with the row labels added to its message, showed why: the second set
 logged as "7570 lb × 68". A tap had left the cursor **before** the carried value, so the deletes did nothing and the
 digits were prepended — round 2's "label contains 75" had passed on that wrong set (Mac-astra's #5 was right). A test
 fault, not the app's: the test now taps the field's trailing edge and asserts the field holds only the new value
@@ -243,3 +245,35 @@ in between hit WT-iPhone27's "crashed with signal kill before establishing conne
 
 **Not verified:** the "Couldn't Save" alert on screen (a UI test cannot make a save fail; its outcome function is
 unit-tested); VoiceOver by ear; the full UI suite. **Known flaky:** the WT-iPhone27 runner start above.
+
+### 2026-12-04 — Codex round 3: not clear (5 findings) → fixes
+
+Report: [`../codex-review-05c.md`](../codex-review-05c.md) (round 2: #3, #6 resolved; the rest narrowed to the
+findings below; it read the finished test workout's store: exactly 70 lb × 8 and 75 lb × 6 under Neutral grip).
+
+1. Yes put a 65 lb total on a 75 lb bar → `adoptPreset` carries the weight only when it fits the row's bar (the same
+   rule as picking a bar), else leaves the row empty; `WorkoutSession.isLoggable(_:)` refuses any total lighter than
+   its bar → `yesNeverLeavesATotalLighterThanTheRowsBar`.
+2. None did nothing after the active preset was deleted → `choosePreset` compares with what the entry is filed under
+   (the snapshot once frozen); the card keeps its chip row (None) while a deleted preset is the selection →
+   `noneStillWorksAfterTheActivePresetIsDeleted` (with and without another preset).
+3. A station's fixed bar got attachments (Hoist MotionCage pull-up, Mi7SMITH / H-8 Smith presses) → an exercise tagged
+   only bodyweight / Smith / barbell / dumbbell is on the fixed part: the station's cable flag does not apply →
+   `aStationsFixedPartsAreNotCables` and the catalog sweep (fixed-part exercises on any machine: no attachments first).
+4. Try Again could adopt a set completed since → the question carries the completed set IDs it named
+   (`AdoptQuestion`, `PresetChange.adopt(_:confirmedSetIDs:)`); `adoptPreset(…confirmedSetIDs:)` refuses a mismatch
+   (`.refused`) and the card asks again about the current sets; Try Again on a choice goes back through `choose` →
+   `yesCoversOnlyTheSetsTheQuestionNamed` (unchanged retry; retry after a completion).
+5. History check → the first two comma-separated parts of each `historySetLine`, compared whole:
+   `["Set 1, 70 lb × 8", "Set 2, 75 lb × 6"]`.
+
+Round-4 evidence: `build-for-testing` exit 0; **Unit plan 1418/1418, exit 0** (`build/results/ps05d-unit.xcresult`);
+UI serial: `build/results/ps05d-ui.xcresult` **24/25** (read with `xcresulttool`): ExercisePresetUITests 4/4 (the
+exact History rows pass), Exercises presets, FoldCard, MySettings all pass; the one failure is
+`DumbbellCounterpartUITests/testBenchPressOffersDumbbellBenchPressInsteadOfTheTag` — "Simulator device failed to launch
+com.example.workouttracker" (no assertion reached); rerun alone 1/1, exit 0 (`build/results/ps05d-ui2.xcresult`).
+
+**Not verified:** the "Couldn't Save" alert and a re-asked question on screen (unit-tested through
+`ExerciseEntryCard.apply`; a UI test cannot make a save fail or complete a set from the Lock Screen mid-dialog);
+VoiceOver by ear; the full UI suite. **Known flaky:** WT-iPhone27's app launch / runner start (above).
+

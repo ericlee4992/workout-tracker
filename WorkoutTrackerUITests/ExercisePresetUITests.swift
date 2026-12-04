@@ -156,16 +156,12 @@ final class ExercisePresetUITests: XCTestCase {
         row.tap()
         let equipment = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Neutral grip")).firstMatch
         XCTAssertTrue(equipment.waitForExistence(timeout: 5), "the sets are Neutral grip sets")
-        // Exactly the two sets, each with its own weight and reps (codex-review-05b #5).
+        // Exactly the two sets, each with its own weight and reps (codex-review-05b #5): the row's first two
+        // comma-separated parts, compared whole, so "× 68" cannot pass for "× 6" (05c #5). Badges come after them.
         let lines = app.descendants(matching: .any).matching(identifier: "historySetLine")
-        let first = app.descendants(matching: .any).matching(NSPredicate(
-            format: "identifier == 'historySetLine' AND label BEGINSWITH 'Set 1, 70 ' AND label CONTAINS '× 8'")).firstMatch
-        let second = app.descendants(matching: .any).matching(NSPredicate(
-            format: "identifier == 'historySetLine' AND label BEGINSWITH 'Set 2, 75 ' AND label CONTAINS '× 6'")).firstMatch
         XCTAssertTrue(lines.firstMatch.waitForExistence(timeout: 5))
-        let labels = lines.allElementsBoundByIndex.map(\.label)
-        XCTAssertTrue(first.exists, "the set adopted by Yes: 70 × 8 — rows: \(labels)")
-        XCTAssertTrue(second.exists, "the set logged under the preset: 75 × 6 — rows: \(labels)")
+        let rows = lines.allElementsBoundByIndex.map { $0.label.components(separatedBy: ", ").prefix(2).joined(separator: ", ") }
+        XCTAssertEqual(rows, ["Set 1, 70 lb × 8", "Set 2, 75 lb × 6"], "the saved sets, exactly")
         XCTAssertEqual(lines.count, 2, "two sets in the workout, nothing lost or split off")
     }
 

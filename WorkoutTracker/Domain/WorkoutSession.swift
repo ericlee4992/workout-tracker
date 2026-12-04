@@ -391,7 +391,11 @@ struct WorkoutSession {
         } else {
             target = nil
         }
-        guard entry.preset?.id != target?.id else { return entry }
+        // Compared with what the entry is filed under: once a set is logged that is the frozen snapshot, which keeps
+        // naming a preset deleted since (its relationship is then nil). Comparing with the relationship made None a
+        // no-op there, and the next sets kept counting toward the deleted preset (codex-review-05c #2).
+        let current = entry.snapshotCapturedAt == nil ? entry.preset?.id : entry.snapshotPresetID
+        guard current != target?.id else { return entry }
         guard entry.snapshotCapturedAt != nil else {
             let before = (preset: entry.preset, drafts: Self.orderedSets(of: entry).map { ($0, DraftValues($0)) })
             entry.preset = target
@@ -452,8 +456,14 @@ struct WorkoutSession {
     /// A failed save puts back everything this changed — and nothing else — and rethrows, so the entry never reads as
     /// adopted while the store says otherwise, and a later unrelated save cannot persist half of it (codex-review-05 #8).
     @discardableResult
-    func adoptPreset(_ preset: ExercisePreset, forLoggedSetsOf entry: ExerciseEntry) throws -> Bool {
+    func adoptPreset(
+        _ preset: ExercisePreset, forLoggedSetsOf entry: ExerciseEntry, confirmedSetIDs: Set<UUID>? = nil
+    ) throws -> Bool {
         guard Self.asksToAdoptLoggedSets(entry), let preset = Self.usablePreset(preset, for: entry) else { return false }
+        // The user answered about the sets the question named. A set completed since — the Lock Screen's Done while
+        // the question or a retry was up — was not part of that answer, so nothing moves and the card asks again
+        // (codex-review-05c #4).
+        if let confirmedSetIDs, confirmedSetIDs != Self.completedSetIDs(of: entry) { return false }
         let sets = Self.orderedSets(of: entry)
         guard let source = sets.last(where: { $0.completedAt != nil }) else { return false }
         let drafts = sets.filter { $0.completedAt == nil && $0.prefilledAt != nil }
@@ -468,7 +478,10 @@ struct WorkoutSession {
             // cleared on this row keeps `prefilledAt` (the total did not change), and putting the source's bar back
             // would silently change the plates per side (codex-review-05b #1). A row in another unit cannot take the
             // number as it stands, so it is emptied, as any context change does (`clearUntouchedDrafts`).
-            if draft.weightUnit == source.weightUnit {
+            // The same check as picking a bar (`applyBar`): a total lighter than the row's bar is no weight at all —
+            // its plates per side would be negative (codex-review-05c #1) — so the row is left empty to type.
+            let fitsBar = draft.barWeightValue.map { bar in (source.weightValue ?? 0) >= bar } ?? true
+            if draft.weightUnit == source.weightUnit, fitsBar {
                 draft.reps = source.reps
                 draft.weightValue = source.weightValue
                 draft.normalizedKg = source.normalizedKg
@@ -490,6 +503,11 @@ struct WorkoutSession {
             throw error
         }
         return true
+    }
+
+    /// The completed sets of `entry` — what the "already logged" question is about.
+    static func completedSetIDs(of entry: ExerciseEntry) -> Set<UUID> {
+        Set(orderedSets(of: entry).filter { $0.completedAt != nil }.map(\.id))
     }
 
     /// The inheritable fields of a set row, for re-seeding and restoring drafts.
@@ -941,6 +959,9 @@ struct WorkoutSession {
 
     static func isLoggable(_ set: SetRecord) -> Bool {
         guard !set.isDeleted else { return false }
+        // In bar mode the stored weight is the total (D39); a total lighter than its bar is not a lift that happened,
+        // whatever put it there (codex-review-05c #1). Same unit by construction: picking a bar sets the row's unit.
+        if let bar = set.barWeightValue, let total = set.weightValue, total < bar { return false }
         return isLoggable(
             reps: set.reps,
             weightValue: set.weightValue,

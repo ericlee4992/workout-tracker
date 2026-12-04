@@ -119,6 +119,31 @@ struct PresetSuggestionsTests {
         }
     }
 
+    /// 05c #3: a station is several things — its fixed pull-up bar or Smith bar is not a cable, while a pushdown on the
+    /// same station is.
+    @Test func aStationsFixedPartsAreNotCables() throws {
+        let catalog = try SeedCatalog.bundled()
+        let byID = Dictionary(uniqueKeysWithValues: catalog.exercises.map { ($0.id, $0) })
+        for (maker, model) in [("Hoist", "MotionCage Package 1 MC-7001"), ("Hoist", "H-8 Functional Trainer"),
+                               ("Hoist", "Mi7SMITH Functional Training System Mi-7-SMITH")] {
+            let station = try #require(catalog.equipmentModels.first { $0.manufacturer == maker && $0.modelName == model },
+                                       "\(model)")
+            let served = station.exerciseIDs.compactMap { byID[$0] }
+            let column = served.contains { PresetSuggestions.isCableOnly($0.equipmentTypeTags) }
+            for exercise in served {
+                let fitting = PresetSuggestions.groups(for: .init(
+                    name: exercise.name, tags: exercise.equipmentTypeTags, muscleGroup: exercise.muscleGroup,
+                    machineCategory: station.equipmentType, machineIsCableColumn: column))
+                let fixed = exercise.equipmentTypeTags.allSatisfy { [.bodyweight, .smith].contains($0) }
+                if fixed {
+                    #expect(!fitting.contains(.attachment), "\(exercise.name) on \(model): the fixed bar")
+                } else if exercise.name == "Triceps Pushdown" {
+                    #expect(fitting.first == .attachment, "\(exercise.name) on \(model): the cable")
+                }
+            }
+        }
+    }
+
     /// #5: common user-typed names, plurals and aliases, and optional metadata missing.
     @Test func pluralsAliasesAndMissingMetadata() {
         #expect(PresetSuggestions.normalized("Dumbbell Flies") == " dumbbell fly ")
@@ -220,7 +245,11 @@ struct PresetSuggestionsTests {
             if let muscle = exercise.muscleGroup, none.contains(muscle) {
                 #expect(fitting.isEmpty, "\(label)")
             }
-            if category == .cable || column, !fitting.isEmpty, !lower.contains(exercise.muscleGroup ?? "") {
+            let fixedPart = exercise.equipmentTypeTags.allSatisfy { [.bodyweight, .smith, .barbell, .dumbbell].contains($0) }
+            if fixedPart, category != nil {
+                #expect(!fitting.contains(.attachment), "a station's fixed bar is not a cable: \(label)")
+            }
+            if category == .cable || column, !fixedPart, !fitting.isEmpty, !lower.contains(exercise.muscleGroup ?? "") {
                 #expect(fitting.contains(.attachment), "a cable station offers its attachments: \(label)")
             }
             if let category, [.plateLoaded, .bodyweight].contains(category), !column {

@@ -772,9 +772,9 @@ struct ExercisePresetTests {
         // Yes.
         let none = try rig.session.addEntry(for: rig.exercise, to: workout, machine: rig.machine)
         try logSet(rig, on: none, weight: 50, reps: 10, at: start.addingTimeInterval(300))
-        #expect(ExerciseEntryCard.apply(.adopt(rig.wide), to: none, session: failing) == .failed)
+        #expect(ExerciseEntryCard.apply(.adopt(rig.wide, confirmedSetIDs: WorkoutSession.completedSetIDs(of: none)), to: none, session: failing) == .failed)
         #expect(none.snapshotPresetID == nil)
-        #expect(ExerciseEntryCard.apply(.adopt(rig.wide), to: none, session: rig.session) == .applied)
+        #expect(ExerciseEntryCard.apply(.adopt(rig.wide, confirmedSetIDs: WorkoutSession.completedSetIDs(of: none)), to: none, session: rig.session) == .applied)
         #expect(none.snapshotPresetID == rig.wide.id)
     }
 
@@ -815,5 +815,89 @@ struct ExercisePresetTests {
         let renamed = try key()
         other.equipmentTypeTags = [.cable]
         #expect(try key() != renamed)
+    }
+    // MARK: - codex-review-05c
+
+    /// 05c #1: a total lighter than the row's bar is not carried by Yes, and completion refuses one however it got
+    /// there. A total that fits the bar is carried as before.
+    @Test func yesNeverLeavesATotalLighterThanTheRowsBar() throws {
+        let rig = try makeRig()
+        let start = Date(timeIntervalSince1970: 19_000_000)
+        let workout = try rig.session.startWorkout(at: rig.gym, on: start)
+        let entry = try rig.session.addEntry(for: rig.exercise, to: workout, freeWeightTag: .barbell)
+        try logSet(rig, on: entry, weight: 30, reps: 8, at: start.addingTimeInterval(60))
+        let draft = try rig.session.addSet(to: entry)
+        try rig.session.chooseBar(weight: 35, unit: .kg, for: entry)
+        // Picking a bar heavier than the carried total already empties the row (D39); put a carried total back.
+        draft.weightValue = 70
+        draft.normalizedKg = 70
+        draft.prefilledAt = .now
+        #expect(draft.barWeightValue == 35)
+
+        #expect(try rig.session.adoptPreset(rig.wide, forLoggedSetsOf: entry))
+        #expect(draft.barWeightValue == 35, "the chosen bar stays")
+        #expect(draft.weightValue == nil && draft.reps == nil, "30 kg cannot sit on a 35 kg bar: left to type")
+
+        // Completion refuses a total under its bar, whatever wrote it.
+        draft.weightValue = 30
+        draft.normalizedKg = 30
+        draft.reps = 5
+        #expect(!WorkoutSession.isLoggable(draft))
+        #expect(throws: WorkoutSessionError.setNotLoggable) { try rig.session.toggleCompletion(of: draft) }
+        draft.weightValue = 35
+        draft.normalizedKg = 35
+        #expect(WorkoutSession.isLoggable(draft), "the bar alone is a lift")
+    }
+
+    /// 05c #2: with the active preset deleted, None still splits off a None entry — old sets stay under the deleted
+    /// preset, new ones land under None — with or without another preset left.
+    @Test func noneStillWorksAfterTheActivePresetIsDeleted() throws {
+        for keepAnother in [true, false] {
+            let rig = try makeRig()
+            let start = Date(timeIntervalSince1970: 20_000_000)
+            let workout = try rig.session.startWorkout(at: rig.gym, on: start)
+            let entry = try rig.session.addEntry(for: rig.exercise, to: workout, machine: rig.machine)
+            try rig.session.choosePreset(rig.wide, for: entry)
+            try logSet(rig, on: entry, weight: 70, reps: 8, at: start.addingTimeInterval(60))
+            let wideID = rig.wide.id
+            rig.context.delete(rig.wide)
+            if !keepAnother { rig.context.delete(rig.narrow) }
+            try rig.context.save()
+            #expect(entry.preset == nil && entry.snapshotPresetID == wideID)
+
+            let none = try rig.session.choosePreset(nil, for: entry)
+            #expect(none !== entry, "None splits (keepAnother: \(keepAnother))")
+            try logSet(rig, on: none, weight: 50, reps: 10, at: start.addingTimeInterval(300))
+            #expect(entry.snapshotPresetID == wideID, "the logged set stays under the deleted preset")
+            #expect(none.snapshotPresetID == nil, "the new set is under None")
+        }
+    }
+
+    /// 05c #4: Yes covers the sets the question named. A set completed since (the Lock Screen's Done) makes the
+    /// service refuse, so the card asks again; an unchanged retry after a failed save goes through.
+    @Test func yesCoversOnlyTheSetsTheQuestionNamed() throws {
+        struct SaveFailed: Error {}
+        let rig = try makeRig()
+        let start = Date(timeIntervalSince1970: 21_000_000)
+        let workout = try rig.session.startWorkout(at: rig.gym, on: start)
+        let entry = try rig.session.addEntry(for: rig.exercise, to: workout, machine: rig.machine)
+        try logSet(rig, on: entry, weight: 70, reps: 8, at: start.addingTimeInterval(60))
+        let asked = WorkoutSession.completedSetIDs(of: entry)
+        var failing = WorkoutSession(context: rig.context)
+        failing.persist = { _ in throw SaveFailed() }
+
+        // An unchanged retry.
+        #expect(ExerciseEntryCard.apply(.adopt(rig.wide, confirmedSetIDs: asked), to: entry, session: failing) == .failed)
+        // …then a set is completed before the retry.
+        _ = try rig.session.addSet(to: entry)
+        try logSet(rig, on: entry, weight: 72, reps: 8, at: start.addingTimeInterval(200))
+        #expect(ExerciseEntryCard.apply(.adopt(rig.wide, confirmedSetIDs: asked), to: entry, session: rig.session)
+                    == .refused)
+        #expect(entry.snapshotPresetID == nil, "nothing moved without a fresh answer")
+        let now = WorkoutSession.completedSetIDs(of: entry)
+        #expect(now.count == 2)
+        #expect(ExerciseEntryCard.apply(.adopt(rig.wide, confirmedSetIDs: now), to: entry, session: rig.session)
+                    == .applied)
+        #expect(entry.snapshotPresetID == rig.wide.id)
     }
 }
