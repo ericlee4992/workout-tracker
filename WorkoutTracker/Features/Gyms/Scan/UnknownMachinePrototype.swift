@@ -200,20 +200,18 @@ struct UnknownMachinePrototypeView: View {
             field(placeholder: "e.g. Hammer Strength, Nautilus, Panatta",
                   text: $machineName, symbol: LookIcon.machine, focus: .machine,
                   label: "Model", id: "protoMachine")
-            if let saved = savedName {
-                statusLine(symbol: "tag", text: "Saved at \(gymName ?? "this gym") as “\(saved)”")
+            if let exercise = filledExercises.first, let model = savedName {
+                statusLine(symbol: "rectangle.stack", text: "In your workout: \(exercise), on \(model)")
                     .accessibilityIdentifier("protoSavedAs")
             }
         }
     }
 
-    /// The machine's name in the gym's list: the model, then the exercise ("Hammer Strength Chest Press"), so two chest
-    /// presses read differently; just the exercise when no model is typed.
+    /// Round 3 (the user: "doesn't the model name appear below the exercise name?"): the machine's name is the model
+    /// alone — the workout card already shows the exercise above it. Required.
     private var savedName: String? {
         let model = machineName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let exercise = filledExercises.first ?? ""
-        let name = [model, exercise].filter { !$0.isEmpty }.joined(separator: " ")
-        return name.isEmpty ? nil : name
+        return model.isEmpty ? nil : model
     }
 
     // MARK: Category
@@ -332,7 +330,7 @@ struct UnknownMachinePrototypeView: View {
     }
 
     private var canAdd: Bool {
-        !filledExercises.isEmpty
+        !filledExercises.isEmpty && savedName != nil
     }
 
     private var savedSummary: String {

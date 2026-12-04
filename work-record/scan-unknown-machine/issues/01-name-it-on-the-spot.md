@@ -126,3 +126,13 @@ screen with three plain, labelled answers:
   capture tests exit 0 (2/2). Open: is Model required; the saved name; "Selectorized → Cable Station" wording; prefill
   Model with a maker the AI read. Seen in the captures, to fix in the build: the keyboard's "Done" stays on screen after
   the keyboard is dismissed (AccessibilityL) — check it on the real screen.
+- 2026-12-04 — **the user, round 3:** Model **required**; "doesn't the model name appear below the exercise name?" —
+  checked: the workout card shows the exercise, then the equipment row = the machine's label
+  (`ExerciseEntry.equipmentDisplayLabel`) over its catalog model, so the machine's name is **the model alone**
+  ("Hammer Strength"), not "Hammer Strength Chest Press"; prefill Model with a maker the AI read — **yes**; the
+  "Selectorized → Cable Station" wording — **dropped**. Prototype updated (Add off until Exercise and Model are filled;
+  "In your workout: Chest Press, on Hammer Strength"). Consequence to handle in the build: the Machines lists
+  (`AddByMachineSheet`, `MachinePickerSheet`, gym page, Templates' machines tab) show the label over "No model", so
+  two "Hammer Strength" machines would read the same — show a model-less machine's exercises there instead.
+  The user also asked how the scan works and whether New Machine's "Catalog model" is still needed. Open, blocking the
+  build: shared model vs named only (storage); Add Machine… straight to the scan; what to show when the scan can't run.
