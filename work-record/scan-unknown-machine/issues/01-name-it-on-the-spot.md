@@ -144,3 +144,21 @@ screen with three plain, labelled answers:
   Scan Machine on top, Exercise, Model, Category, Default unit, "Add and Log". Captures `form-01…03` (Default +
   AccessibilityL), capture tests exit 0 (2/2). Open: Category on the form; the Catalog model row removed; after an
   unidentified scan from the form, back to the form with what was read.
+- 2026-12-04 — **the user, round 5:** Catalog model row on New Machine — **remove it**; Category on the form — **yes,
+  optional**; an unidentified scan started from the form — **the scan's own screen** (it saves and logs from there).
+
+## Settled design (D96 draft — to the user for a go before the build)
+
+- **New Machine** (every New Machine form, new machines only): Scan Machine on top, **Exercise**, **Model** (required;
+  "who makes it"), **Category** (equipment type, optional), **Default unit**; no Catalog model row. Mid-workout the
+  button is **Add and Log** (save the machine and the exercise in one save, then log it in the workout); elsewhere Add.
+  Editing an existing machine keeps today's Edit Machine form.
+- **Scan, identified** (catalog match / new model): unchanged — fills the form (form) or adds directly (gym page).
+- **Scan, not identified** (generic / uncertain / several): one screen — Exercise (+ Another exercise), Model
+  (required; prefilled with a maker the AI read), Category; mid-workout it **saves and logs** from there.
+- **Exercise field:** an existing name (`ExerciseNames.comparable`) is that exercise, never a copy (D93); a new name
+  makes one exercise in the same save; close names offered.
+- **Model** = the machine's label (shown under the exercise on the workout card). Not a shared model (the user: "just a
+  name"); D56's no-fabricated-model rule stands. Machine lists show a model-less machine's exercises under its name.
+- **Category** = a new optional `MachineInstance` field (equipment type) → stored-format change → **Gate S**.
+- Catalog model remains reachable via "Correct Model…" on a machine's page; an identified scan still links it.
