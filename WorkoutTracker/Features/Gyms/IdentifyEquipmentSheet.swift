@@ -23,9 +23,9 @@ struct IdentifyEquipmentSheet: View {
     var seed: MachineDraft
     var defaultUnit: WeightUnit?
     var commitTitle: String
-    /// From New Machine: the saved machine and its exercises (the first is the one a workout logs). Throws to keep the
-    /// sheet open with the error; Add again then reuses the same machine (`MachineAddAttempt`). Nil: the Added step.
-    var onAdded: ((MachineInstance, [Exercise]) throws -> Void)?
+    /// From New Machine: the saved machine and its exercises (the first is the one a workout logs, reporting its own
+    /// failure), then the sheet closes. Nil: the Added step.
+    var onAdded: ((MachineInstance, [Exercise]) -> Void)?
     /// "Type it in instead" (signed out, error): the gym page hands over to New Machine; from the form, back to it.
     var onManual: (() -> Void)?
     /// New Machine's Add attempt: a machine this scan saved (but could not hand back or log) is the one the form's own
@@ -58,7 +58,7 @@ struct IdentifyEquipmentSheet: View {
 
     /// Saves the machine at `gym`. `onAdded` nil (the gym page, AI routine setup): the Added step follows.
     init(addingTo gym: Gym, seed: MachineDraft = MachineDraft(), defaultUnit: WeightUnit? = nil,
-         commitTitle: String? = nil, onAdded: ((MachineInstance, [Exercise]) throws -> Void)? = nil,
+         commitTitle: String? = nil, onAdded: ((MachineInstance, [Exercise]) -> Void)? = nil,
          onManual: (() -> Void)? = nil, sharedAttempt: Binding<MachineAddAttempt>? = nil) {
         self.gym = gym
         self.seed = seed
@@ -118,7 +118,8 @@ struct IdentifyEquipmentSheet: View {
                         .transition(stepTransition)
                 case .result:
                     if let answer {
-                        ScanResultStep(draft: $draft, answer: answer, photo: photo, gym: gym, commitTitle: commitTitle,
+                        ScanResultStep(draft: $draft, answer: answer, photo: photo, gym: gym,
+                                       commitTitle: machineSaved ? "Try Again" : commitTitle, locked: machineSaved,
                                        exercises: exerciseOptions, saveFailure: saveFailure, focus: $focusedField,
                                        onCancel: close, onRetake: reset, onCommit: commit)
                         .transition(stepTransition)
@@ -169,6 +170,9 @@ struct IdentifyEquipmentSheet: View {
         return .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.3).delay(0.08)),
                            removal: .opacity.animation(.easeIn(duration: 0.1)))
     }
+
+    /// The machine is saved but could not be handed back: the answers are locked and the command retries it.
+    private var machineSaved: Bool { (sharedAttempt?.wrappedValue ?? ownAttempt).created != nil }
 
     private var machineCount: Int {
         (gym.machines ?? []).filter { !$0.archived }.count
@@ -226,7 +230,7 @@ struct IdentifyEquipmentSheet: View {
                 create: { try MachineCreation.create(draft, at: gymID, defaultUnit: unit, in: modelContext.container) },
                 then: { created -> MachineInstance in
                     let (machine, exercises) = try MachineCreation.resolve(created, in: modelContext)
-                    try onAdded?(machine, exercises)
+                    onAdded?(machine, exercises)
                     return machine
                 })
             saveFailure = nil

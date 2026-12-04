@@ -19,7 +19,7 @@ struct NewMachineForm: View {
     /// The exercise to start with (an entry's own, when the machine is added from its equipment).
     var initialExercise: String?
     var commitTitle: String
-    var onAdded: ((MachineInstance, [Exercise]) throws -> Void)?
+    var onAdded: ((MachineInstance, [Exercise]) -> Void)?
     @Query(sort: \Exercise.name) private var exercises: [Exercise]
     @State private var draft = MachineDraft()
     @State private var defaultUnit: WeightUnit?
@@ -30,6 +30,10 @@ struct NewMachineForm: View {
     @State private var savedByScan = false
     @State private var loaded = false
     @FocusState private var focus: MachineDraftField?
+
+    /// The machine is saved but could not be handed back: the answers are locked (they are what was saved) and the
+    /// command retries the same machine.
+    private var saved: Bool { attempt.created != nil }
 
     private var options: [ExerciseNameOption] {
         exercises.filter { !$0.isDeleted }.map { ExerciseNameOption(id: $0.id, name: $0.name, muscleGroup: $0.muscleGroup) }
@@ -43,8 +47,11 @@ struct NewMachineForm: View {
                     VStack(alignment: .leading, spacing: 24) {
                         ScanInlineTitle(title: "New Machine")
                         scanRow
+                            .disabled(saved)
                         MachineDraftFields(draft: $draft, exercises: options, focus: $focus)
+                            .disabled(saved)
                         unitRow
+                            .disabled(saved)
                         if let saveFailure {
                             Text(saveFailure)
                                 .font(look.font.subhead)
@@ -58,7 +65,8 @@ struct NewMachineForm: View {
                     .padding(.bottom, 24)
                 } bar: {
                     ScanBottomBar {
-                        ScanPrimaryButton(commitTitle, symbol: "plus", enabled: draft.canSave, action: add)
+                        ScanPrimaryButton(saved ? "Try Again" : commitTitle, symbol: saved ? "arrow.clockwise" : "plus",
+                                          enabled: draft.canSave, action: add)
                             .accessibilityIdentifier("saveMachine")
                     }
                 }
@@ -74,10 +82,12 @@ struct NewMachineForm: View {
         .lookSheetGround()
         .interactiveDismissDisabled(!draft.filledRows.isEmpty || !draft.trimmedModel.isEmpty)
         .onAppear(perform: load)
-        .sheet(isPresented: $scanning, onDismiss: { if savedByScan { dismiss() } }) {
+        // A machine the scan saved closes this form too — logged, or saved but not opened (its answers are the scan's,
+        // not this form's, so the form never retries it with different ones: codex-review-01 #2).
+        .sheet(isPresented: $scanning, onDismiss: { if savedByScan || saved { dismiss() } }) {
             IdentifyEquipmentSheet(addingTo: gym, seed: draft, defaultUnit: defaultUnit, commitTitle: commitTitle,
                                    onAdded: { machine, exercises in
-                                       try onAdded?(machine, exercises)
+                                       onAdded?(machine, exercises)
                                        savedByScan = true
                                    },
                                    onManual: {}, sharedAttempt: $attempt)
@@ -152,7 +162,7 @@ struct NewMachineForm: View {
                 create: { try MachineCreation.create(draft, at: gymID, defaultUnit: unit, in: modelContext.container) },
                 then: { created in
                     let (machine, exercises) = try MachineCreation.resolve(created, in: modelContext)
-                    try onAdded?(machine, exercises)
+                    onAdded?(machine, exercises)
                 })
         } catch {
             saveFailure = MachineCreation.failureText(error, saved: attempt.created != nil)

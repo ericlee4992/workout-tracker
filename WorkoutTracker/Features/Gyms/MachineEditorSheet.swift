@@ -20,8 +20,9 @@ struct MachineEditorSheet: View {
     var initialExercise: String? = nil
     /// New machine only: the command ("Add and Log" in a workout's Add Exercise).
     var addTitle = "Add"
-    /// New machine only: the saved machine and its exercises, before the form closes (a workout logs the first).
-    var onAdded: ((MachineInstance, [Exercise]) throws -> Void)? = nil
+    /// New machine only: the saved machine and its exercises, as the form closes (a workout logs the first and reports
+    /// its own failure — the machine is saved either way).
+    var onAdded: ((MachineInstance, [Exercise]) -> Void)? = nil
     @Query(sort: \Exercise.name) private var allExercises: [Exercise]
     @State private var recognizedIDs: Set<UUID> = []
     @State private var saveFailure: String?

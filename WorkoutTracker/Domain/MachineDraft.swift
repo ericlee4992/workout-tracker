@@ -26,8 +26,12 @@ struct MachineDraft: Equatable {
         var exerciseIDs: [UUID]
     }
 
-    /// At most six exercises (D56's limit for a scanned machine).
+    /// At most six exercises (D56's limit for a scanned machine) — proposed or added by the user. A linked catalog
+    /// model's own list is never cut to it (codex-review-01 #3: 13 shipped models list seven or eight).
     static let exerciseLimit = 6
+
+    /// The rows this draft may hold: six, or the linked catalog model's whole list when that is longer.
+    var exerciseCapacity: Int { max(Self.exerciseLimit, catalogLink?.exerciseIDs.count ?? 0) }
 
     var exercises: [ExerciseRow] = [ExerciseRow()]
     var model: String = ""
@@ -42,9 +46,9 @@ struct MachineDraft: Equatable {
     }
 
     /// Save needs an exercise and a model (the user: "Model should be required").
-    var canSave: Bool { !trimmedModel.isEmpty && !filledRows.isEmpty && filledRows.count <= Self.exerciseLimit }
+    var canSave: Bool { !trimmedModel.isEmpty && !filledRows.isEmpty && filledRows.count <= exerciseCapacity }
 
-    var canAddExercise: Bool { exercises.count < Self.exerciseLimit }
+    var canAddExercise: Bool { exercises.count < exerciseCapacity }
 }
 
 // MARK: - Exercise names
@@ -129,8 +133,9 @@ extension MachineDraft {
         let modelName = answer.modelName.trimmingCharacters(in: .whitespacesAndNewlines)
         draft.model = [maker, modelName].filter { !$0.isEmpty }.joined(separator: " ")
         let linkedIDs = catalogMatch.map { $0.exerciseIDs.filter { exerciseNames[$0] != nil } } ?? []
-        let ids = linkedIDs.isEmpty ? answer.exerciseIDs : linkedIDs
-        let rows = ids.prefix(exerciseLimit).compactMap { id in exerciseNames[id].map { ExerciseRow(name: $0, chosenID: id) } }
+        // A catalog model's list is shown whole (the link needs every one of them); the AI's proposals at most six.
+        let ids = linkedIDs.isEmpty ? Array(answer.exerciseIDs.prefix(exerciseLimit)) : linkedIDs
+        let rows = ids.compactMap { id in exerciseNames[id].map { ExerciseRow(name: $0, chosenID: id) } }
         draft.exercises = rows.isEmpty ? [ExerciseRow()] : rows
         draft.equipmentType = answer.equipmentType.flatMap(EquipmentCategory.init(rawValue:)) ?? catalogMatch?.equipmentType
         if let catalogMatch, catalogMatch.isSeeded, !draft.model.isEmpty {
@@ -233,11 +238,12 @@ enum MachineCreation {
         }
     }
 
-    /// What a failed Add says: the draft's own problem, or — once the machine is saved and only handing it back or
-    /// logging it failed — that it was saved (Add again uses it), never "couldn't be saved" for a machine that was.
+    /// What a failed Add says: the draft's own problem, or — once the machine is saved and only handing it back
+    /// failed — that it was saved ("Try Again" uses it), never "couldn't be saved" for a machine that was. (A failed
+    /// workout log is the caller's to report: the machine is saved and the screen closes, codex-review-01 #2.)
     static func failureText(_ error: Error, saved: Bool) -> String {
         if let error = error as? MachineCreationError, let text = error.errorDescription { return text }
-        return saved ? "The machine was saved but couldn’t be added to the workout. Try again."
+        return saved ? "The machine was saved but couldn’t be opened. Try again."
                      : "The machine couldn’t be saved. Try again."
     }
 
@@ -253,8 +259,8 @@ enum MachineCreation {
     }
 }
 
-/// One Add's attempt: the machine is created at most once, then handed back (and, in a workout, logged). If the
-/// hand-back or the log fails after the save, Add again uses the SAME machine rather than making another.
+/// One Add's attempt: the machine is created at most once, then handed back. If the hand-back fails after the save,
+/// the screen locks its answers (they are saved) and "Try Again" uses the SAME machine rather than making another.
 struct MachineAddAttempt {
     private(set) var created: MachineCreation.Created?
 

@@ -193,7 +193,8 @@ struct WorkoutSession {
         for exercise: Exercise,
         to workout: Workout,
         machine: MachineInstance? = nil,
-        freeWeightTag: EquipmentTag? = nil
+        freeWeightTag: EquipmentTag? = nil,
+        save: (ModelContext) throws -> Void = { try $0.save() }
     ) throws -> ExerciseEntry {
         let order = (Self.orderedEntries(of: workout).last?.order).map { $0 + 1 } ?? 0
         let entry = ExerciseEntry(
@@ -212,7 +213,21 @@ struct WorkoutSession {
         context.insert(entry)
         let set = SetRecord(order: 0, weightUnit: defaultUnit(for: entry), entry: entry)
         context.insert(set)
-        try context.save()
+        do {
+            try save(context)
+        } catch {
+            // Scan unknown machine 01 (codex-review-01 #1): undo exactly this insertion on a failed save — never
+            // `rollback()`, which would drop the workout's other pending edits — so a retry adds ONE entry and a later
+            // save cannot write this one behind the user's back.
+            set.entry = nil
+            context.delete(set)
+            entry.workout = nil
+            entry.exercise = nil
+            entry.machine = nil
+            entry.preset = nil
+            context.delete(entry)
+            throw error
+        }
         return entry
     }
 

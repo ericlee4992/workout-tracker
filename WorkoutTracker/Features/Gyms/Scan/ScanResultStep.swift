@@ -14,6 +14,8 @@ struct ScanResultStep: View {
     var photo: UIImage?
     var gym: Gym?
     var commitTitle: String
+    /// Saved but not handed back: the answers are what was saved — no edits, no other photo (codex-review-01 #2).
+    var locked = false
     var exercises: [ExerciseNameOption]
     var saveFailure: String?
     var focus: FocusState<MachineDraftField?>.Binding
@@ -35,6 +37,7 @@ struct ScanResultStep: View {
                     hero
                     duplicate
                     MachineDraftFields(draft: $draft, exercises: exercises, focus: focus, idPrefix: "scanned")
+                        .disabled(locked)
                     if let saveFailure {
                         Text(saveFailure)
                             .font(look.font.subhead)
@@ -42,16 +45,17 @@ struct ScanResultStep: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("scanSaveFailure")
                     }
-                    if typeSize.isAccessibilitySize { retakeButton }
+                    if typeSize.isAccessibilitySize && !locked { retakeButton }
                 }
                 .padding(.horizontal, look.space.margin)
                 .padding(.top, 6)
                 .padding(.bottom, 24)
             } bar: {
                 ScanBottomBar {
-                    ScanPrimaryButton(commitTitle, symbol: "plus", enabled: draft.canSave, action: onCommit)
+                    ScanPrimaryButton(commitTitle, symbol: locked ? "arrow.clockwise" : "plus", enabled: draft.canSave,
+                                      action: onCommit)
                         .accessibilityIdentifier("scanUseCandidate")
-                    if !typeSize.isAccessibilitySize && focus.wrappedValue == nil { retakeButton }
+                    if !typeSize.isAccessibilitySize && focus.wrappedValue == nil && !locked { retakeButton }
                 }
             }
         }

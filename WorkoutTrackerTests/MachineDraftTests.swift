@@ -302,8 +302,62 @@ struct MachineDraftTests {
     @Test func aFailureAfterTheSaveSaysTheMachineWasSaved() {
         #expect(MachineCreation.failureText(SaveFailed(), saved: false) == "The machine couldn’t be saved. Try again.")
         #expect(MachineCreation.failureText(SaveFailed(), saved: true)
-                == "The machine was saved but couldn’t be added to the workout. Try again.")
+                == "The machine was saved but couldn’t be opened. Try again.")
         #expect(MachineCreation.failureText(MachineCreationError.chooseExercise("Row"), saved: false)
                 == "Choose which “Row” you mean.")
+    }
+
+    // MARK: codex-review-01
+
+    /// #1: Add and Log's workout insertion undoes itself on a failed save — nothing pending to be written later, the
+    /// workout's other pending edit kept, and a retry adds exactly one entry and one set.
+    @Test func aFailedWorkoutLogLeavesNoEntryAndARetryAddsOne() throws {
+        let world = try world()
+        let workout = Workout(startedAt: .now)
+        world.context.insert(workout)
+        try world.context.save()
+        let created = try MachineCreation.create(draft(["Chest Press"], model: "Hammer Strength"),
+                                                 at: world.gym.id, in: world.container)
+        let (machine, exercises) = try MachineCreation.resolve(created, in: world.context)
+        workout.notes = "pending edit"
+        let session = WorkoutSession(context: world.context)
+        #expect(throws: SaveFailed.self) {
+            try session.addEntry(for: exercises[0], to: workout, machine: machine) { _ in throw SaveFailed() }
+        }
+        #expect(try world.context.fetchCount(FetchDescriptor<ExerciseEntry>()) == 0)
+        #expect(try world.context.fetchCount(FetchDescriptor<SetRecord>()) == 0)
+        #expect((workout.entries ?? []).isEmpty)
+        #expect(workout.notes == "pending edit", "an unrelated pending edit is not rolled back")
+        _ = try session.addEntry(for: exercises[0], to: workout, machine: machine)
+        let reread = ModelContext(world.container)
+        #expect(try reread.fetchCount(FetchDescriptor<ExerciseEntry>()) == 1)
+        #expect(try reread.fetchCount(FetchDescriptor<SetRecord>()) == 1)
+        #expect(try reread.fetchCount(FetchDescriptor<MachineInstance>()) == 1)
+    }
+
+    /// #3: a catalog model listing more than six exercises keeps its whole list and its link when left untouched.
+    @Test func aCatalogModelWithEightExercisesKeepsThemAllAndItsLink() throws {
+        let world = try world()
+        let ids = (0..<8).map { UUID(uuidString: String(format: "AAAAAAAA-0000-4000-8000-0000000007%02d", $0))! }
+        for (index, id) in ids.enumerated() { world.context.insert(Exercise(id: id, name: "Cage move \(index)", isSeeded: true)) }
+        let cage = EquipmentModel(manufacturer: "Hoist", modelName: "MotionCage Package 1 MC-7001", exerciseIDs: ids,
+                                  equipmentType: .cable, isSeeded: true)
+        world.context.insert(cage)
+        try world.context.save()
+        let names = Dictionary(uniqueKeysWithValues: ids.enumerated().map { ($0.element, "Cage move \($0.offset)") })
+        let read = answer(maker: "Hoist", model: "MotionCage Package 1 MC-7001", exercises: Array(ids.prefix(3)))
+        let match = try #require(MachineDraft.catalogMatch(for: read, among: [cage], exerciseNames: []))
+        let draft = MachineDraft.from(read, catalogMatch: match, exerciseNames: names)
+        #expect(draft.exercises.count == 8 && draft.exerciseCapacity == 8)
+        #expect(draft.canSave && !draft.canAddExercise)
+        #expect(draft.linkHolds(resolvedIDs: ids))
+        let created = try MachineCreation.create(draft, at: world.gym.id, in: world.container)
+        let (machine, _) = try MachineCreation.resolve(created, in: ModelContext(world.container))
+        #expect(machine.model?.id == cage.id)
+        #expect(machine.supportedExerciseIDs == ids)
+
+        let proposals = MachineDraft.from(answer(maker: "Nobody", model: "X1", exercises: ids), catalogMatch: nil,
+                                          exerciseNames: names)
+        #expect(proposals.exercises.count == MachineDraft.exerciseLimit, "the AI's own proposals stay at six")
     }
 }

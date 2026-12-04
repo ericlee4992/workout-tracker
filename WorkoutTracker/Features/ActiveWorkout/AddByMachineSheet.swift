@@ -23,6 +23,10 @@ struct AddByMachineSheet: View {
     }
     /// D96: New Machine's "Add and Log" logged the new machine's exercise — closing the form closes this sheet too.
     @State private var loggedFromNewMachine = false
+    /// The new machine was saved but its exercise could not be added to the workout: said once the form has closed
+    /// (an alert set while a sheet is still up is lost), with the machine in the list to tap (codex-review-01 #2).
+    @State private var pendingLogFailure: String?
+    @State private var logFailure: String?
     /// Deleting a machine mid-workout (2026-09-10): the same swipe, menu and
     /// dialog as the Gyms tab, archival underneath (D10). An entry already
     /// logged on it this workout keeps its snapshot.
@@ -110,15 +114,28 @@ struct AddByMachineSheet: View {
                     add(exercise: exercise, machine: choice.machine)
                 }
             }
-            .sheet(isPresented: $showingAddMachine, onDismiss: { if loggedFromNewMachine { dismiss() } }) {
+            .sheet(isPresented: $showingAddMachine, onDismiss: {
+                if loggedFromNewMachine { dismiss() }
+                else if let pendingLogFailure { logFailure = pendingLogFailure; self.pendingLogFailure = nil }
+            }) {
                 if let gym {
                     // D96: the new machine's first exercise is logged on it in the same step (the user: "Save and log it").
                     MachineEditorSheet(gym: gym, addTitle: "Add and Log", onAdded: { machine, exercises in
                         guard let first = exercises.first else { return }
-                        try session.addEntry(machine: machine, exercise: first, to: workout)
-                        loggedFromNewMachine = true
+                        do {
+                            try session.addEntry(machine: machine, exercise: first, to: workout)
+                            loggedFromNewMachine = true
+                        } catch {
+                            pendingLogFailure = "“\(machine.label)” was saved, but \(first.name) couldn’t be added to the workout. Tap the machine to add it."
+                        }
                     })
                 }
+            }
+            .alert("Couldn’t Add to the Workout", isPresented: Binding(get: { logFailure != nil },
+                                                                     set: { if !$0 { logFailure = nil } })) {
+                Button("OK") { logFailure = nil }
+            } message: {
+                Text(logFailure ?? "")
             }
         }
     }

@@ -276,3 +276,31 @@ Verified: server — vitest 341/341, node 21/21; deployed version 48018d36 (heal
 Not verified: a real signed-in scan on device/simulator against the deployed server; VoiceOver by ear; FloodlightScan/AskAI/Gyms not rerun after the row content-shape fix (their rows are not the changed ones)
 Known flaky: ExercisePresetUITests.testChangingPresetClearsPrefilledInputsBeforeTheyCanBeLogged — a tap right after the keyboard opens (STATE's known pitfall) — none filed
 ```
+
+### Codex round 1 — not clear (3 × P2)
+
+Report: [codex-review-01.md](../codex-review-01.md) (reviewer `29bb162e`; its runs: Unit 1431/1431, UI 12/12, server 79/79).
+
+1. **A failed workout log left a pending entry** (Add and Log: `WorkoutSession.addEntry` inserted entry + set, the
+   save threw, nothing removed them; a retry logged twice). **Fix:** `addEntry` undoes exactly its own insertion on a
+   failed save (unlinks and deletes the set and entry; never `rollback()`), with an injectable `save` for the test.
+   **Test:** `MachineDraftTests.aFailedWorkoutLogLeavesNoEntryAndARetryAddsOne` (no entry/set pending after the
+   failure, an unrelated pending workout edit kept, the retry adds one entry and one set; one machine).
+2. **Edits after a post-save failure were ignored** (the attempt reused the saved machine while the fields stayed
+   editable; the scan's retake and the form's older draft too). **Fix (design):** a failed workout log no longer keeps
+   anything open — the machine is saved, the screens close, and Add Exercise → Machines says "“Hammer Strength” was
+   saved, but Chest Press couldn’t be added to the workout. Tap the machine to add it." (an alert after the sheets
+   close; the machine is in the list). `onAdded` no longer throws. The only remaining post-save failure — the saved
+   machine cannot be handed back (`MachineCreation.resolve`) — **locks** the answers on New Machine and on the scan
+   (fields, Scan Machine row, unit and "Take another photo" disabled/hidden) and the command reads **Try Again**
+   (same machine); a scan in that state closes New Machine with it, so the form never retries with different answers.
+   **Test:** the attempt semantics stay covered (`anAttemptCreatesOnceThoughWhatFollowsFails`); the locked screens are
+   not reachable without injecting a fetch failure in the app — stated, not claimed.
+3. **Catalog models with more than six exercises lost their link** (13 shipped models). **Fix:**
+   `MachineDraft.exerciseCapacity` = max(6, the linked model's list); `from` shows a linked model's whole list; the AI's
+   own proposals stay at six. **Test:** `aCatalogModelWithEightExercisesKeepsThemAllAndItsLink` (8 rows, link holds,
+   saved machine on the model supporting all 8; proposals capped at 6).
+
+Verification of the fixes: Unit plan 1433/1433, exit 0 (`build/unit3.xcresult`); UI below.
+UI: NewMachineUITests + FloodlightScanUITests/testEditingTheScannedModelSavesItAsTypedWithoutTheLink +
+/testScanMachineAddsTheMachineDirectly — 12/12, exit 0 (`build/ui-b.xcresult`).
