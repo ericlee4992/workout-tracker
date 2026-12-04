@@ -37,6 +37,17 @@ struct ScanResultStep: View {
     @State private var picks = 0
 
     var body: some View {
+        // PROTOTYPE (scan-unknown-machine 01): the not-identified outcomes show the one-screen prototype.
+        if UnknownMachinePrototype.isEnabled, outcome == .generic || { if case .several = outcome { true } else { false } }() {
+            UnknownMachinePrototypeView(photo: photo, exercises: exercises, aiLabel: proposal.label,
+                                        aiExerciseIDs: proposal.exerciseIDs, gymName: gym?.name,
+                                        onCancel: onCancel, onRetake: onRetake)
+        } else {
+            currentBody
+        }
+    }
+
+    private var currentBody: some View {
         VStack(spacing: 0) {
             ScanTopBar(title: "Scan Machine", onCancel: onCancel)
             ScanPagedScroll {

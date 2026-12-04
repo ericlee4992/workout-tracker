@@ -103,3 +103,11 @@ screen with three plain, labelled answers:
 ## Progress
 
 - 2026-12-04: traced the path; captured the current flow (Default + AccessibilityL); ticket written. Next: prototype.
+- 2026-12-04: **prototype** — throwaway `WorkoutTracker/Features/Gyms/Scan/UnknownMachinePrototype.swift` behind
+  `-unknownMachinePrototype` (hook in `ScanResultStep.body`, marked `PROTOTYPE (scan-unknown-machine 01)`); nothing
+  saves. One screen for the not-identified outcomes: "Not identified" beside the photo; **Exercise** ("What you do on
+  it": an existing name shows "Your exercise “…”", a new one "New exercise" with close names offered); **Machine**
+  ("How it shows in your gym", follows the exercise name until typed); **Category**; Add Machine. The "Prototype"
+  capsule switches Category (equipment type / body area), one or several exercises, and optional maker/model fields.
+  Captures in `../captures/prototype/` (Default + AccessibilityL; `proto-07/08` the AI's guess prefilled). Capture
+  test passes (exit 0, 2/2). Waiting on the user's answers.

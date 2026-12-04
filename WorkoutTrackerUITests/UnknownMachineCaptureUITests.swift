@@ -98,4 +98,80 @@ final class UnknownMachineCaptureUITests: XCTestCase {
         XCTAssertTrue(any("saveNewModel").waitForExistence(timeout: 5))
         shoot("current-08-new-model-\(suffix)")
     }
+
+    // MARK: Prototype (PROTOTYPE scan-unknown-machine 01)
+
+    func testCapturePrototypeDefault() { capturePrototype(large: false) }
+    func testCapturePrototypeAccessibility() { capturePrototype(large: true) }
+
+    private func scanFromWorkout(_ extra: [String], large: Bool) {
+        app.launchArguments = ["-uiTestReset", "-uiTestDesignSample", "-uiTestDesignGyms", "-uiTestDesignLiveEmpty",
+                               "-uiTestTerra", "-unknownMachinePrototype", "-appearance", "light"] + extra
+        if large { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"] }
+        app.launch()
+        let addExercise = app.buttons["addExercise"]
+        XCTAssertTrue(addExercise.waitForExistence(timeout: 15))
+        addExercise.tap()
+        let machines = app.buttons.matching(identifier: "addExerciseMode")
+            .matching(NSPredicate(format: "label == 'Machines'")).firstMatch
+        XCTAssertTrue(machines.waitForExistence(timeout: 5))
+        machines.tap()
+        let addMachine = app.buttons["Add Machine…"].firstMatch
+        _ = addMachine.waitForExistence(timeout: 3)
+        for _ in 0..<12 where !(addMachine.exists && addMachine.isHittable) { app.swipeUp() }
+        addMachine.tap()
+        let scan = app.buttons["scanMachineLabel"]
+        XCTAssertTrue(scan.waitForExistence(timeout: 5))
+        scan.tap()
+        let shutter = app.buttons["scanShutter"]
+        XCTAssertTrue(shutter.waitForExistence(timeout: 10))
+        shutter.tap()
+        XCTAssertTrue(app.buttons["protoAdd"].waitForExistence(timeout: 10))
+    }
+
+    private func switchVariant(_ option: String) {
+        any("protoSwitcher").tap()
+        let item = app.buttons[option].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5))
+        item.tap()
+    }
+
+    private func capturePrototype(large: Bool) {
+        let suffix = large ? "axl" : "default"
+        // Nothing read: empty, then typed.
+        scanFromWorkout(["-uiTestTerraUncertain"], large: large)
+        shoot("proto-01-unidentified-empty-\(suffix)")
+        let exercise = any("protoExercise.0")
+        exercise.tap()
+        exercise.typeText("Seated Chest")
+        shoot("proto-02-typing-new-or-existing-\(suffix)")
+        app.buttons["dismissEquipmentKeyboard"].tap()
+        let pick = app.buttons["Seated Chest Press"].firstMatch
+        for _ in 0..<3 where !(pick.exists && pick.isHittable) { app.swipeUp() }
+        pick.tap()
+        app.swipeUp()
+        app.buttons["Selectorized"].firstMatch.tap()
+        shoot("proto-03-filled-equipment-type-\(suffix)")
+        for _ in 0..<3 { app.swipeDown() }
+        switchVariant("Body area")
+        app.swipeUp()
+        shoot("proto-04-category-body-area-\(suffix)")
+        switchVariant("Several exercises")
+        let another = any("protoAnotherExercise")
+        for _ in 0..<3 where !another.isHittable { app.swipeUp() }
+        another.tap()
+        any("protoExercise.1").typeText("Incline Chest Press")
+        app.buttons["dismissEquipmentKeyboard"].tap()
+        shoot("proto-05-several-exercises-\(suffix)")
+        switchVariant("Maker & model (optional)")
+        for _ in 0..<4 { app.swipeUp() }
+        shoot("proto-06-maker-optional-\(suffix)")
+
+        // The AI's guess (the generic answer): name and exercise prefilled.
+        app.terminate()
+        scanFromWorkout([], large: large)
+        shoot("proto-07-ai-guess-\(suffix)")
+        app.swipeUp()
+        shoot("proto-08-ai-guess-scrolled-\(suffix)")
+    }
 }
