@@ -1,0 +1,105 @@
+# 01 — An unidentified scan: name the exercise, name the machine, pick a category, done
+
+Status: **in progress — prototype round** (questions for the user below). UI-first; Claude implements, Codex reviews (T6).
+Type: task
+Driver: Paseo
+Worktree: `~/.paseo/worktrees/1qmeipq9/simple-unknown-machine` (Paseo workspace `wks_68165e2c84ed3823`), branch
+`ericlee4992/simple-unknown-machine` off `origin/main` `2c72a0fe`.
+Decision: **D96** (to be written once the user has answered the questions below).
+
+## The user's request (2026-12-04, their words, lightly trimmed)
+
+> Right now, mid-workout, when you tap 'add exercise' and 'add new machine,' you go to scan the machine. If you scan it
+> and the result comes back as 'machine not found' (meaning it doesn't identify the manufacturer), it takes you to a
+> page where you can enter a name, but it's unclear what that name is for: are you entering the name of the exercise or
+> the manufacturer? Then it takes you to a catalog modal, and if you press that, it opens a list of a bunch of different
+> models where you can add a new model if none match. This whole process is just too complicated.
+>
+> I want it to work like this: after scanning, if the machine and manufacturer are identified, that's great. But if the
+> manufacturer or exercise isn't identified, you should be able to just name the exercise, name the machine, and choose
+> a category right there on the spot, like in the catalog modal, and that's it.
+
+## Current flow (captured 2026-12-04, `main` `2c72a0fe`, WT-iPhone27, fixture `-uiTestTerraUncertain`)
+
+Captures in [`../captures/`](../captures/) (`current-NN-…-default.png` and `-axl.png`), made by
+`WorkoutTrackerUITests/UnknownMachineCaptureUITests.swift` (capture only).
+
+| # | Screen | Code | What the user meets |
+|---|---|---|---|
+| 01 | Add Exercise → **Machines** tab | `AddByMachineSheet` | "Add Machine…" under the gym's machines |
+| 02 | **New Machine** form | `MachineEditorSheet` | Label "(e.g. “Chest press by the window”)", **Catalog model: None**, Scan Machine, Choose exercises, Default unit |
+| 03–04 | Scan → **result, unidentified** | `ScanResultStep` (fill-form mode) | "Generic" / "Machine" / "Saved as this gym's machine, with no model claimed."; "Couldn't identify this equipment…"; one **Name** field, placeholder "Machine name"; **Exercises → Change exercises**; "Use This Machine" disabled until both are filled |
+| 05 | **Change exercises** | `ScanExercisePicker` | the whole exercise list, 0/6 — pick existing exercises only |
+| 06 | back on **New Machine** | `MachineEditorSheet` | the name and exercise filled in, **Catalog model: None** still asks to be answered |
+| 07 | **Catalog Model** | `ModelPickerView` | ~1,900 models by manufacturer, type chips, "New Model…" |
+| 08 | **New Model** | `AddModelSheet` | Manufacturer (Required), Model (Required), **Equipment type** chips, Exercises (link at least one) |
+
+After that: **Add** on New Machine → back to the Machines list → tap the new machine → (one exercise) it is added to the
+workout. So naming an unknown machine mid-workout today is 5 screens and ~10 taps, and "Name" never says whether it is
+the machine or the exercise; a new exercise cannot be made on this path at all (only picked).
+
+Not captured yet: the **generic** answer (default fixture: the AI's name "Chest press" and one exercise proposed) —
+the prototype round shows it.
+
+## Target (the user's words → this ticket)
+
+When the scan does **not** identify the machine (outcomes *generic*, *uncertain*, *several matches*), the result is one
+screen with three plain, labelled answers:
+
+1. **Exercise** — its name. Typing an existing exercise's name uses that exercise (D93's rule: never a duplicate by
+   name, D23/D36); a new name makes a new exercise.
+2. **Machine** — its name (what the gym's machine list shows).
+3. **Category** — chips like the catalog's (see question 1).
+
+…and one button that finishes. The identified path (catalog match, new model with maker + model read) stays as it is.
+
+## Decisions it touches
+
+- **D56** (AI-first recognition; "ambiguous/blank identity becomes a model-less gym machine, with instance-local
+  confirmed exercises"; at most six) — kept: still no fabricated model. The exercise can now be a new one.
+- **D59** (gym page / routine Scan adds directly; the form's scan fills the form) — may change: mid-workout "that's it".
+- **D88** (Catalog model is the manual / signed-out path) — unchanged; the form keeps it.
+- **D24** (seeded rows not user-editable; user models need maker + model + ≥1 exercise) — unchanged.
+- **D93** (an existing name is used, not duplicated; links at a machine) — reused for the exercise field.
+- **D3** (a typed name is the user's) — the machine name.
+- **D7** (machine-first logging) — a one-exercise machine fills the exercise in.
+- **D10/D23** (snapshots, history keyed by exact entries) — nothing rewritten.
+
+## Questions for the user (the prototype round)
+
+1. **What "category" is.** The catalog modal's chips are the *equipment type* (Selectorized, Plate-loaded, Cable &
+   functional, Rack/Smith & bench, Bodyweight station). Today only a catalog *model* has a type, so an unidentified
+   machine would need a new stored field → a **stored-format change and Gate S** before the phone installs it. The
+   alternative is the exercise's *body area* (Chest, Back, …), which a new exercise has anyway — no format change.
+2. **Where "that's it" lands.** Mid-workout: does the button save the machine **and start logging** the exercise in
+   the workout (skipping New Machine, the Machines list and the tap on the new machine), or return to the form?
+3. **One exercise or several.** One field, or "+ Another exercise" (a cable station serves several)?
+4. **Maker read but no exercise / no model match.** Keep optional Maker and Model fields on this screen, or drop them?
+5. **Scope.** The same result screen serves the gym page's Scan Machine, AI routine setup and every New Machine form
+   (mid-workout ×2, Templates' machines tab, gym page). Proposed: the new screen everywhere the result appears.
+
+## Constraints for the build (self-check list)
+
+- **One save:** a new exercise and the machine are saved together; Cancel anywhere leaves no exercise and no machine
+  behind; a failed save keeps everything typed (GymCreation/GymAddAttempt is the precedent: a retry resolves the same
+  rows, never a second exercise or machine).
+- **No duplicates by first match:** the exercise field matches with `ExerciseNames.comparable` like New Exercise;
+  two exercises sharing a name each get their own choice (D93), never "the first".
+- Empty names: the button stays off until the exercise and machine names are non-empty (trimmed). A machine name may
+  default from the exercise name (to settle in the prototype).
+- AccessibilityL stacks the fields and chips; Reduce Motion; VoiceOver labels for each field.
+- CloudKit-compatible storage (optional attribute, default nil) if question 1 needs a field; migration + backup steps,
+  the `StoreFormatGuardTests` fingerprint, export (D28) and the safety copy carry it.
+
+## Acceptance criteria (draft — final after the answers)
+
+- An unidentified scan (generic / uncertain / several) shows Exercise name, Machine name and Category on the result,
+  labelled so it is clear which name is which; no Catalog model / New Model step is needed to finish.
+- An existing exercise's name (any case/spacing) is used, never duplicated; a new name creates one exercise.
+- The finishing button saves the machine (with its exercise) in one save; Cancel saves nothing.
+- The identified path (catalog match, new model) is unchanged; its tests stay green.
+- Unit tests for the domain rules; focused UI tests for the new path (Default + AccessibilityL).
+
+## Progress
+
+- 2026-12-04: traced the path; captured the current flow (Default + AccessibilityL); ticket written. Next: prototype.
