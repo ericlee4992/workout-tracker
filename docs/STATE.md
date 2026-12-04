@@ -11,8 +11,8 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   Scan Machine + Exercise / Model / Category + unit, Add and Log in a workout; every scan fills one editable screen;
   silent seeded-catalog link; `MachineInstance.equipmentType` (format `a9e75644…`, **Gate S**); export v17. Verified:
   Unit plan 1430/1430, NewMachineUITests 10/10, server ai tests 79/79. **Next:** the 9 existing UI classes that add
-  machines (being updated), then Codex review rounds, then ff-merge. **Waiting on the user:** the server deploy
-  (`cd server && npm run deploy`) for the AI's category guess — the app works without it.
+  machines (being updated), then Codex review rounds, then ff-merge. **Server deployed** 2026-12-04 on the user's go
+  (version `48018d36…`). **Then:** the user asked to release on TestFlight once everything is clear (Gate S applies).
 - **Before this task (checked 2026-12-04, handoff):** no task was in progress. `main` holds everything; the home checkout
   `~/orca/projects/Health App` is on a clean `main` at the remote's tip (verify: `git fetch && git status`). No task
   worktree is open (`~/.paseo/worktrees/1qmeipq9/` empty, `paseo workspace ls` lists none for this project).

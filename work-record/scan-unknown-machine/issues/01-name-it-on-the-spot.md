@@ -233,3 +233,10 @@ Not verified: the 9 existing UI classes that add machines (being updated); a rea
 Known flaky: none seen
 ```
 Captures: `../captures/build/` (Default + AccessibilityL: New Machine empty/filled/logged; scan identified/not identified).
+- 2026-12-04 — **server deployed** on the user's go ("I give you a go for the server deploy"): server tests vitest
+  341/341 (10 files) + node 21/21; `npm run deploy` → `stacked-server`, version `48018d36-2ffd-4141-856f-96aecf0dc98a`,
+  from `e6baf839`'s `server/`; `GET /v1/health` 200, unsigned `POST /v1/ai/scan-machine` 401. Builds already installed
+  ignore the new `equipmentType`; their `validated` still clears a maker under generic. Not verified: a real signed-in
+  scan against it (the app build carrying D96 isn't installed anywhere yet).
+- 2026-12-04 — **the user: "when everything is clear, release on testflight"** → after Codex clear and the ff-merge,
+  the `testflight-release` skill (version / What's New / What to Test are the user's to confirm; Gate S applies).
