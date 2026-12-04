@@ -29,6 +29,22 @@ struct MachineEditorSheet: View {
     @State private var showingScanner = false
 
     var body: some View {
+        // PROTOTYPE (scan-unknown-machine 01): round 4's New Machine form.
+        if UnknownMachinePrototype.isEnabled, machine == nil {
+            NavigationStack {
+                UnknownMachinePrototypeView(photo: nil, exercises: allExercises, aiLabel: "", aiExerciseIDs: [],
+                                            gymName: gym.name, onCancel: { dismiss() }, onRetake: {},
+                                            onScan: { showingScanner = true })
+                    .toolbar(.hidden, for: .navigationBar)
+            }
+            .lookSheetGround()
+                .sheet(isPresented: $showingScanner) { IdentifyEquipmentSheet(gym: gym) { _ in } }
+        } else {
+            currentBody
+        }
+    }
+
+    private var currentBody: some View {
         NavigationStack {
             Form {
                 Section {

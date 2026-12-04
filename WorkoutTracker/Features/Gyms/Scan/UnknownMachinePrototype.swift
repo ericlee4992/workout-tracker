@@ -26,6 +26,10 @@ struct UnknownMachinePrototypeView: View {
     var gymName: String?
     var onCancel: () -> Void
     var onRetake: () -> Void
+    /// Round 4 (the user: "Keep the current form … Keep Scan Machine on top, but also make field for entering exercise
+    /// and model. and the unit as now."): non-nil = the New Machine form, its Scan Machine row on top.
+    var onScan: (() -> Void)? = nil
+    @State private var unit: WeightUnit?
     @Environment(\.look) private var look
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -49,29 +53,38 @@ struct UnknownMachinePrototypeView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ScanTopBar(title: "Scan Machine", onCancel: onCancel) { switcher }
+            ScanTopBar(title: isForm ? "New Machine" : "Scan Machine", onCancel: onCancel) { switcher }
             ScanPagedScroll {
                 VStack(alignment: .leading, spacing: 24) {
-                    ScanInlineTitle(title: "Scan Machine")
-                    hero
+                    ScanInlineTitle(title: isForm ? "New Machine" : "Scan Machine")
+                    if isForm { scanRow } else { hero }
                     exerciseSection
                     machineSection
                     categorySection
                     if maker == .optional { makerSection }
-                    if typeSize.isAccessibilitySize { retake }
+                    if isForm { unitRow }
+                    if typeSize.isAccessibilitySize && !isForm { retake }
                 }
                 .padding(.horizontal, look.space.margin)
                 .padding(.top, 6)
                 .padding(.bottom, 24)
             } bar: {
                 ScanBottomBar {
-                    ScanPrimaryButton("Add Machine", symbol: "plus", enabled: canAdd) { summary = savedSummary }
+                    ScanPrimaryButton(isForm ? "Add and Log" : "Add Machine", symbol: "plus", enabled: canAdd) { summary = savedSummary }
                         .accessibilityIdentifier("protoAdd")
-                    if !typeSize.isAccessibilitySize && focus == nil { retake }
+                    if !typeSize.isAccessibilitySize && focus == nil && !isForm { retake }
                 }
             }
         }
         .onAppear(perform: load)
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                if isForm {
+                    Spacer()
+                    Button("Done") { focus = nil }.accessibilityIdentifier("dismissEquipmentKeyboard")
+                }
+            }
+        }
         .alert("Prototype — nothing saved", isPresented: Binding(get: { summary != nil }, set: { if !$0 { summary = nil } })) {
             Button("OK") { summary = nil }
         } message: {
@@ -104,6 +117,56 @@ struct UnknownMachinePrototypeView: View {
         .onChange(of: count) { _, new in
             if new == .one { exerciseNames = [exerciseNames.first ?? ""] }
         }
+    }
+
+    private var isForm: Bool { onScan != nil }
+
+    // MARK: Form pieces (round 4)
+
+    private var scanRow: some View {
+        Button { onScan?() } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "camera.viewfinder")
+                    .font(.system(.title2, weight: .semibold))
+                    .foregroundStyle(look.textPrimary)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Scan Machine")
+                        .font(look.font.cardTitle)
+                        .foregroundStyle(look.textPrimary)
+                    Text("Take a photo — it fills this in. Or type it below.")
+                        .font(look.font.subhead)
+                        .foregroundStyle(look.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(.footnote, weight: .bold))
+                    .foregroundStyle(look.textTertiary)
+                    .accessibilityHidden(true)
+            }
+            .padding(look.space.panelPadding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .lookSurface(.panel)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("scanMachineLabel")
+    }
+
+    private var unitRow: some View {
+        HStack {
+            Text("Default unit").font(look.font.body).foregroundStyle(look.textPrimary)
+            Spacer()
+            Picker("Default unit", selection: $unit) {
+                Text("Gym default").tag(WeightUnit?.none)
+                ForEach(WeightUnit.allCases) { unit in Text(unit.rawValue).tag(WeightUnit?.some(unit)) }
+            }
+            .labelsHidden()
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 54)
+        .lookSurface(.field)
     }
 
     // MARK: Hero

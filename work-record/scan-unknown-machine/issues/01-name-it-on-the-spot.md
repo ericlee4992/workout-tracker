@@ -136,3 +136,11 @@ screen with three plain, labelled answers:
   two "Hammer Strength" machines would read the same — show a model-less machine's exercises there instead.
   The user also asked how the scan works and whether New Machine's "Catalog model" is still needed. Open, blocking the
   build: shared model vs named only (storage); Add Machine… straight to the scan; what to show when the scan can't run.
+- 2026-12-04 — **the user, round 4:** Add Machine… — "Keep the current form, in case someone maybe doesnt scan the machine
+  and just want to enter info themself. but lets keep it simple. Keep Scan Machine on top, but also make field for
+  entering exercise and model. and the unit as now."; when the scan can't run — "Refer previous answer" (fill the form
+  by hand); two gyms' "Hammer Strength" — **no, just a name** (the machine's label + a new optional category field →
+  Gate S; D56's no-fabricated-model stays). Prototype: New Machine (`MachineEditorSheet`, new machine only) is now
+  Scan Machine on top, Exercise, Model, Category, Default unit, "Add and Log". Captures `form-01…03` (Default +
+  AccessibilityL), capture tests exit 0 (2/2). Open: Category on the form; the Catalog model row removed; after an
+  unidentified scan from the form, back to the form with what was read.

@@ -195,4 +195,41 @@ final class UnknownMachineCaptureUITests: XCTestCase {
         app.buttons["Plate-loaded"].firstMatch.tap()
         shoot("proto-10-model-field-category-\(suffix)")
     }
+
+    func testCaptureFormDefault() { captureForm(large: false) }
+    func testCaptureFormAccessibility() { captureForm(large: true) }
+
+    /// Round 4 (the user: keep the form — Scan Machine on top, fields for exercise and model, the unit as now).
+    private func captureForm(large: Bool) {
+        let suffix = large ? "axl" : "default"
+        app.launchArguments = ["-uiTestReset", "-uiTestDesignSample", "-uiTestDesignGyms", "-uiTestDesignLiveEmpty",
+                               "-uiTestTerra", "-uiTestTerraUncertain", "-unknownMachinePrototype", "-appearance", "light"]
+        if large { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"] }
+        app.launch()
+        let addExercise = app.buttons["addExercise"]
+        XCTAssertTrue(addExercise.waitForExistence(timeout: 15))
+        addExercise.tap()
+        let machines = app.buttons.matching(identifier: "addExerciseMode")
+            .matching(NSPredicate(format: "label == 'Machines'")).firstMatch
+        XCTAssertTrue(machines.waitForExistence(timeout: 5))
+        machines.tap()
+        let addMachine = app.buttons["Add Machine…"].firstMatch
+        _ = addMachine.waitForExistence(timeout: 3)
+        for _ in 0..<12 where !(addMachine.exists && addMachine.isHittable) { app.swipeUp() }
+        addMachine.tap()
+        XCTAssertTrue(app.buttons["protoAdd"].waitForExistence(timeout: 5))
+        shoot("form-01-empty-\(suffix)")
+        let exercise = any("protoExercise.0")
+        exercise.tap()
+        exercise.typeText("Chest Press")
+        let model = any("protoMachine")
+        for _ in 0..<3 where !model.isHittable { app.swipeUp() }
+        model.tap()
+        model.typeText("Hammer Strength")
+        app.buttons["dismissEquipmentKeyboard"].firstMatch.tap()
+        for _ in 0..<3 { app.swipeDown() }
+        shoot("form-02-filled-\(suffix)")
+        for _ in 0..<3 { app.swipeUp() }
+        shoot("form-03-filled-scrolled-\(suffix)")
+    }
 }
