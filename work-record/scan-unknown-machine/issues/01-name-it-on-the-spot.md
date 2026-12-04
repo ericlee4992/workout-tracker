@@ -195,3 +195,41 @@ class. Full UI suite not planned (no release; the impact is bounded by these cal
 - **Exercise field:** an existing name is that exercise (never a copy, D93); a new name makes one in the same save.
 - **Model** = the machine's label; **Category** = new optional `MachineInstance` field → stored-format change → Gate S.
 - Machine lists show a model-less machine's exercises under its name (two "Hammer Strength" rows read apart).
+
+## Build (2026-12-04)
+
+Commits on the branch: `25bacc94` stored field + migration + export v17 · `587ac6d7` `MachineDraft` / `MachineCreation`
+(domain) · `8a1ab4ab` `MachineDraftFields`, `NewMachineForm`, the scan's one result screen, Add and Log, machine rows,
+prototype removed · `e6baf839` server scan answer `equipmentType` + brand under generic, dead code removed.
+
+- **Domain:** `WorkoutTracker/Domain/MachineDraft.swift` — `MachineDraft` (rows, model, category, `CatalogLink`),
+  `MachineDraft.match` (`ExerciseNames.comparable`; several → the user chooses), `MachineDraft.from(answer:)`,
+  `catalogMatch` (seeded only), `linkHolds`, `MachineCreation.create/resolve` (isolated context, one save, rollback on
+  failure), `MachineAddAttempt` (create once; a failed hand-back or log reuses the machine), `MachineSubtitle`.
+- **Stored format:** `MachineInstance.equipmentType: EquipmentCategory?` (+ `shownEquipmentType`); pin
+  `a9e7564439424e33f9a4bf97d3be9082298b5e13f8f37786037db97d9bfb0b0d` (from `802d4257…`, now `build21Fingerprint`);
+  fixture `WorkoutTrackerTests/Fixtures/Build21.store` (design sample + Gyms + History + Live + My settings, written by
+  this branch's pre-change build, verified `802d4257…`); `MachineCategoryMigrationTests`. Export v17
+  `machines[].equipmentType`. **Gate S before the phone installs the build that carries it.**
+- **Screens:** `MachineDraftFields` (shared; ids `machine…` on New Machine, `scanned…` on the scan), `NewMachineForm`
+  (Scan Machine, the answers, unit; Add / Add and Log), `ScanResultStep` (one screen; "Check what it read" / "Not
+  identified"; duplicate line when linked), `IdentifyEquipmentSheet` (fill-form mode gone; saves itself; `onAdded`),
+  `MachineEditorSheet` (edit only + Category picker), `AddByMachineSheet` (Add and Log), `MachinePickerSheet` (starts
+  with the entry's exercise), rows via `MachineSubtitle`, `shownEquipmentType` for tiles/tags, "Type it in instead".
+- **Server:** `SCAN_SCHEMA.equipmentType` (enum + unknown), instructions keep a readable brand under generic.
+  **Not deployed** — needs the user's go (`cd server && npm run deploy`); builds before it ignore the field, and the app
+  treats a missing/unknown type as no guess.
+- **Removed:** the prototype (tag `design/scan-unknown-machine-prototype`), `ScanMachine.confirmed/prefilledLabel/
+  reconciledLabel/canConfirm/model(for:)/add`, `MachineLabelDefaults` (+ tests), `EquipmentIdentification.labelWasEdited`,
+  the capture-only `UnknownMachineCaptureUITests`.
+
+### Evidence so far
+
+```
+Verified: Unit plan — 1430/1430, exit 0, build/unit.xcresult (worktree, git-ignored)
+Verified: NewMachineUITests — 10/10 (build/nm1.xcresult 4/4 of the typed tests; build/nm2.xcresult 6/6 after the scan-id fix, exit 0)
+Verified: server test/ai.test.ts — 79/79
+Not verified: the 9 existing UI classes that add machines (being updated); a real scan against the server (needs the deploy); VoiceOver by ear
+Known flaky: none seen
+```
+Captures: `../captures/build/` (Default + AccessibilityL: New Machine empty/filled/logged; scan identified/not identified).
