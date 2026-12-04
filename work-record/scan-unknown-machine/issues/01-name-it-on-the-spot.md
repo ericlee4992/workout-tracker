@@ -111,3 +111,9 @@ screen with three plain, labelled answers:
   capsule switches Category (equipment type / body area), one or several exercises, and optional maker/model fields.
   Captures in `../captures/prototype/` (Default + AccessibilityL; `proto-07/08` the AI's guess prefilled). Capture
   test passes (exit 0, 2/2). Waiting on the user's answers.
+- 2026-12-04 — **the user's answers** (prototype round 1): Category = **equipment type** ("Equipment Type. but for
+  'selectorized,' use 'Cable Station'" — wording to confirm: rename the label on this screen only or everywhere, and
+  how it sits beside "Cable & functional"); after Add, mid-workout = **save and log it**; exercises = **one, + Another
+  exercise**; maker/model fields = **left out**. "Before building, I want to try in simulator myself first" — so no
+  build until the user has tried the prototype (running on WT-iPhone27 with the not-identified fixture). Gate S will
+  apply (a new optional field on the machine).
