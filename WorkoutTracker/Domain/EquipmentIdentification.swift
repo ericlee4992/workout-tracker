@@ -7,8 +7,6 @@ struct EquipmentIdentification: Codable, Equatable {
     var modelName: String
     var visibleText: String
     var exerciseIDs: [UUID]
-    /// Local editing provenance only: a model response cannot claim that the user typed a name.
-    var labelWasEdited = false
     /// D96: the AI's guess at the equipment type (an `EquipmentCategory` raw value, or "unknown"). Optional: a server
     /// without it (before the deploy) still decodes.
     var equipmentType: String? = nil
@@ -28,9 +26,9 @@ struct EquipmentIdentification: Codable, Equatable {
         let maker = manufacturer.trimmingCharacters(in: .whitespacesAndNewlines)
         let model = modelName.trimmingCharacters(in: .whitespacesAndNewlines)
         if identity != "specific" || maker.isEmpty || model.isEmpty || visibleText.isEmpty {
-            // D96: a maker READ on the machine (specific, with visible text) is kept without a model — it prefills Model
-            // ("Life Fitness"); it still claims no catalog model (resolve needs both).
-            let makerRead = identity == "specific" && !maker.isEmpty && !visibleText.isEmpty
+            // D96: a maker READ on the machine (with the text it was read from) is kept without a model — it prefills
+            // Model ("Life Fitness"); it still claims no catalog model (resolve needs specific and both).
+            let makerRead = identity != "uncertain" && !maker.isEmpty && !visibleText.isEmpty
             if !makerRead { result.manufacturer = "" }
             result.modelName = ""
             if identity == "specific" { result.identity = "generic" }

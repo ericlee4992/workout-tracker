@@ -250,7 +250,7 @@ struct MachineSettingsTests {
         try context.save()
 
         let snapshot = try ExportCollector().snapshot(from: context)
-        #expect(snapshot.schemaVersion == 16)
+        #expect(snapshot.schemaVersion == 17)
         #expect(snapshot.counts.machineSettings == 2)
         let rows = try #require(snapshot.machineSettings)
         #expect(rows.map(\.text) == ["Rope", ""], "every row, as stored, oldest first")

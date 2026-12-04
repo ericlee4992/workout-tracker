@@ -66,6 +66,11 @@ describe("the server owns each flow's request", () => {
     expect(body.instructions).toMatch(/^Identify the single foreground gym machine/);
     expect(body.text.format).toMatchObject({ type: "json_schema", name: "equipment_identity", strict: true });
     expect(body.text.format.schema.properties.identity.enum).toEqual(["specific", "generic", "uncertain"]);
+    // D96: the AI's category guess, in the app's EquipmentCategory raw values; required (strict) like every field.
+    expect(body.text.format.schema.properties.equipmentType.enum)
+      .toEqual(["selectorized", "plateLoaded", "cable", "rackOrSmith", "bodyweight", "unknown"]);
+    expect(body.text.format.schema.required).toContain("equipmentType");
+    expect(body.instructions).toMatch(/still return the manufacturer when its brand name is printed and readable/);
     expect(body.input[0].content).toEqual([
       { type: "input_text", text: `${A} | Seated Chest Press | weighted` },
       { type: "input_image", image_url: `data:image/jpeg;base64,${JPEG_B64}`, detail: "high" },

@@ -73,14 +73,22 @@ Use identity=specific ONLY when readable identifying text supports both manufact
 copy that identifying text into visibleText. A logo or appearance alone never proves an exact model.
 A brand plus a generic movement title (for example Chest Press or Hack Squat/Dead Lift) is NOT an exact model identity:
 require a distinguishing product series/name or a fully legible model code; otherwise use generic.
-Otherwise use generic with empty manufacturer/modelName, or uncertain when you cannot establish the equipment type.
+Otherwise use generic with an empty modelName, or uncertain when you cannot establish the equipment type.
+With generic, still return the manufacturer when its brand name is printed and readable on the machine (copy that text into
+visibleText); leave manufacturer and visibleText empty when no brand is readable.
 Never complete a partly legible model code. Prefer a fully readable printed movement name to an uncertain SKU.
 The manufacturer is the brand, not a tagline such as Plate Loaded. A sub-brand alone does not prove its parent manufacturer.
-Do not invent model names. For uncertain images return an empty label and exerciseIDs.`;
+Do not invent model names. For uncertain images return an empty label and exerciseIDs.
+Classify equipmentType from what you see: selectorized (a pin-selected weight stack driving one movement), plateLoaded
+(loaded with weight plates), cable (adjustable pulleys or a functional trainer), rackOrSmith (a rack, Smith machine or
+bench), bodyweight (a bodyweight station such as a dip or pull-up tower or a back extension); unknown when unclear.`;
 
+// Scan unknown machine 01 (D96): equipmentType — the app's EquipmentCategory raw values, or unknown. Builds before it
+// ignore the extra field.
 const SCAN_SCHEMA = object({
   identity: { type: "string", enum: ["specific", "generic", "uncertain"] },
   label: str, manufacturer: str, modelName: str, visibleText: str, exerciseIDs: array(str),
+  equipmentType: { type: "string", enum: ["selectorized", "plateLoaded", "cable", "rackOrSmith", "bodyweight", "unknown"] },
 });
 
 const ROUTINE_INSTRUCTIONS = `Create a coordinated weekly fitness routine with exactly the requested number of sessions.

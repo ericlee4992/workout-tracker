@@ -3,7 +3,8 @@ import SwiftData
 import Testing
 @testable import WorkoutTracker
 
-// Floodlight redesign ticket 07 — what a scan confirms and saves, and a model correction's reach.
+// Floodlight redesign ticket 07 — the exercise picker's suggestions, the duplicate warning and a model correction's reach.
+// What a scan saves is `MachineDraft` / `MachineCreation` since D96 (MachineDraftTests).
 
 @MainActor
 struct ScanMachineTests {
@@ -11,80 +12,6 @@ struct ScanMachineTests {
     private func container() throws -> ModelContainer {
         let schema = WorkoutTrackerStore.schema
         return try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)])
-    }
-
-    private func proposal(_ identity: String = "specific", label: String = "Chest press",
-                          manufacturer: String = "Life Fitness", model: String = "Insignia Series Chest Press",
-                          exercises: [UUID] = [], edited: Bool = false) -> EquipmentIdentification {
-        var result = EquipmentIdentification(identity: identity, label: label, manufacturer: manufacturer,
-                                             modelName: model, visibleText: "\(manufacturer) \(model)",
-                                             exerciseIDs: exercises)
-        result.labelWasEdited = edited
-        return result
-    }
-
-    // MARK: Label
-
-    @Test func anUneditedCatalogMatchIsNamedByItsMovement() {
-        let label = ScanMachine.prefilledLabel(for: proposal(), catalogModelName: "Insignia Series Chest Press",
-                                               modelExerciseNames: ["Seated Chest Press"])
-        #expect(label == "Seated Chest Press")
-    }
-
-    @Test func aStationKeepsItsModelNameAndAnEditedNameIsKept() {
-        #expect(ScanMachine.prefilledLabel(for: proposal(), catalogModelName: "Cable Crossover",
-                                           modelExerciseNames: ["Cable Fly", "Triceps Pushdown"]) == "Cable Crossover")
-        #expect(ScanMachine.prefilledLabel(for: proposal(label: "Press by window", edited: true),
-                                           catalogModelName: "Insignia Series Chest Press",
-                                           modelExerciseNames: ["Seated Chest Press"]) == "Press by window")
-        #expect(ScanMachine.prefilledLabel(for: proposal("generic"), catalogModelName: nil,
-                                           modelExerciseNames: []) == "Chest press")
-    }
-
-    @Test func anUneditedNameFollowsTheIdentityAndATypedOneStays() {
-        // The answer now matches the shoulder press: the name follows its movement…
-        var answer = proposal(label: "Seated Chest Press")
-        #expect(ScanMachine.reconciledLabel(answer, aiLabel: "Chest press", catalogModelName: "Insignia Series Shoulder Press",
-                                            modelExerciseNames: ["Machine Shoulder Press"]) == "Machine Shoulder Press")
-        // …and back to the AI's own label when nothing is matched any more.
-        #expect(ScanMachine.reconciledLabel(answer, aiLabel: "Chest press", catalogModelName: nil,
-                                            modelExerciseNames: []) == "Chest press")
-        answer.labelWasEdited = true
-        answer.label = "Press by window"
-        #expect(ScanMachine.reconciledLabel(answer, aiLabel: "Chest press", catalogModelName: "Insignia Series Shoulder Press",
-                                            modelExerciseNames: ["Machine Shoulder Press"]) == "Press by window")
-    }
-
-    // MARK: Confirmation
-
-    @Test func aCatalogMatchSuppliesItsExercisesAndGenericClearsTheIdentity() {
-        let ai = UUID(), catalogExercise = UUID()
-        let model = EquipmentModel(manufacturer: "Life Fitness", modelName: "Insignia Series Chest Press",
-                                   exerciseIDs: [catalogExercise], isSeeded: true)
-        let answer = proposal(label: "  Chest press ", exercises: [ai])
-
-        let matched = ScanMachine.confirmed(answer, resolution: .catalog(model), genericChosen: false)
-        #expect(matched.exerciseIDs == [catalogExercise])
-        #expect(matched.identity == "specific")
-        #expect(matched.label == "Chest press")
-
-        // Set aside: the AI's own exercises come back, and no model can be re-claimed later.
-        let generic = ScanMachine.confirmed(answer, resolution: .catalog(model), genericChosen: true)
-        #expect(generic.exerciseIDs == [ai])
-        #expect(generic.identity == "generic")
-        #expect(generic.manufacturer.isEmpty && generic.modelName.isEmpty)
-
-        let ambiguous = ScanMachine.confirmed(answer, resolution: .ambiguous, genericChosen: false)
-        #expect(ambiguous.identity == "generic")
-        let newModel = ScanMachine.confirmed(answer, resolution: .newModel(manufacturer: "Life Fitness", name: "X"),
-                                             genericChosen: false)
-        #expect(newModel.identity == "specific" && newModel.exerciseIDs == [ai])
-    }
-
-    @Test func addNeedsANameAndAnExercise() {
-        #expect(!ScanMachine.canConfirm(label: "  ", exerciseIDs: [UUID()]))
-        #expect(!ScanMachine.canConfirm(label: "Press", exerciseIDs: []))
-        #expect(ScanMachine.canConfirm(label: "Press", exerciseIDs: [UUID()]))
     }
 
     // MARK: Suggested exercises
@@ -101,42 +28,6 @@ struct ScanMachineTests {
     }
 
     // MARK: SwiftData
-
-    @Test func addResolvesEachIdentityOnce() throws {
-        let context = ModelContext(try container())
-        let exercise = Exercise(name: "Seated Chest Press", equipmentTypeTags: [.machine], muscleGroup: "Chest", isSeeded: true)
-        let catalog = EquipmentModel(manufacturer: "Life Fitness", modelName: "Insignia Series Chest Press",
-                                     exerciseIDs: [exercise.id], isSeeded: true)
-        let gym = Gym(name: "Iron Temple")
-        context.insert(exercise); context.insert(catalog); context.insert(gym)
-        try context.save()
-
-        // Catalog: the model's exercises, none copied onto the machine.
-        let matched = try ScanMachine.add(ScanMachine.confirmed(proposal(exercises: [exercise.id]),
-                                                                resolution: .catalog(catalog), genericChosen: false),
-                                          to: gym, context: context)
-        #expect(matched.model?.id == catalog.id)
-        #expect(matched.recognizedExerciseIDs.isEmpty)
-
-        // A visible model the catalog lacks: a user model (never seeded) carrying the exercises.
-        let created = try ScanMachine.add(proposal(model: "Printed Test Press", exercises: [exercise.id]),
-                                          to: gym, context: context)
-        #expect(created.model?.isSeeded == false)
-        #expect(created.model?.modelName == "Printed Test Press")
-        #expect(created.model?.exerciseIDs == [exercise.id])
-
-        // Generic: no model claimed, instance-local exercises.
-        let generic = try ScanMachine.add(proposal("generic", manufacturer: "", model: "", exercises: [exercise.id]),
-                                          to: gym, context: context)
-        #expect(generic.model == nil)
-        #expect(generic.recognizedExerciseIDs == [exercise.id])
-        #expect(generic.gym?.id == gym.id)
-
-        // A movement-only "model" stays model-less (D56).
-        let movement = try ScanMachine.add(proposal(model: "Seated Chest Press", exercises: [exercise.id]),
-                                           to: gym, context: context)
-        #expect(movement.model == nil)
-    }
 
     @Test func theDuplicateWarningIgnoresDeletedMachinesAndOtherGyms() throws {
         let context = ModelContext(try container())

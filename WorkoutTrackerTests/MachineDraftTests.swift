@@ -270,4 +270,32 @@ struct MachineDraftTests {
         #expect(MachineSubtitle.text(label: "Chest Press", modelName: "Life Fitness Insignia Series Chest Press",
                                      exerciseNames: []) == "Life Fitness Insignia Series Chest Press")
     }
+
+    @Test func aMovementOnlyModelNameIsNeverLinkedAndAMakerReadUnderGenericIsKept() throws {
+        let world = try world()
+        let movement = EquipmentModel(manufacturer: "Life Fitness", modelName: "Seated Chest Press", isSeeded: true)
+        world.context.insert(movement)
+        #expect(MachineDraft.catalogMatch(for: answer(model: "Seated Chest Press"), among: [movement],
+                                          exerciseNames: ["Seated Chest Press"]) == nil, "D56: a movement is not a model")
+        let generic = EquipmentIdentification(identity: "generic", label: "Chest press", manufacturer: "Life Fitness",
+                                               modelName: "", visibleText: "LIFE FITNESS", exerciseIDs: [])
+        #expect(try generic.validated(allowed: []).manufacturer == "Life Fitness", "the server's generic-with-a-brand answer")
+        var uncertain = generic; uncertain.identity = "uncertain"
+        #expect(try uncertain.validated(allowed: []).manufacturer.isEmpty)
+    }
+
+    @Test func theBackupCarriesTheMachinesCategoryAndAV16FileStillDecodes() throws {
+        let world = try world()
+        let created = try MachineCreation.create(draft(["Chest Press"], model: "Hammer Strength", type: .plateLoaded),
+                                                 at: world.gym.id, in: world.container)
+        let snapshot = try ExportCollector().snapshot(from: ModelContext(world.container))
+        #expect(snapshot.schemaVersion == 17)
+        let machine = try #require(snapshot.machines.first { $0.id == created.machineID })
+        #expect(machine.equipmentType == .plateLoaded && machine.label == "Hammer Strength")
+        let encoded = try JSONEncoder().encode(machine)
+        var object = try #require(try JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        object.removeValue(forKey: "equipmentType")
+        let v16 = try JSONDecoder().decode(ExportSnapshot.Machine.self, from: JSONSerialization.data(withJSONObject: object))
+        #expect(v16.equipmentType == nil)
+    }
 }
