@@ -277,3 +277,24 @@ com.example.workouttracker" (no assertion reached); rerun alone 1/1, exit 0 (`bu
 `ExerciseEntryCard.apply`; a UI test cannot make a save fail or complete a set from the Lock Screen mid-dialog);
 VoiceOver by ear; the full UI suite. **Known flaky:** WT-iPhone27's app launch / runner start (above).
 
+### 2026-12-04 — Codex round 4: not clear (1 finding) → fix
+
+Report: [`../codex-review-05d.md`](../codex-review-05d.md) — round 3's #1, #2, #3, #5 resolved; #4 partial (the
+service refuses a stale Yes, but the card never showed the updated question). Mac-astra checked the bar rule against
+legitimate sets (bare and loaded bars in kg and lb, reps-only bodyweight, zero assistance / added weight): all complete.
+
+1. The next question or error was lost during dismissal → the card queues it (`nextPrompt`, `PresetPrompt`) when a
+   question or error is on screen and shows it once that one is dismissed (after the dismissal finishes), checked
+   again then (workout still open; for the question, sets still under None — it asks about the sets there are now).
+   Verified on screen with Mac-astra's fixture (a host app around the real `ExerciseEntryCard` from the compiled
+   WorkoutTracker library; an external completion stands in for the Lock Screen's Done; a read-only store makes every
+   save fail): on `770a6b55` 0/2 (its run), on this fix **2/2, exit 0** — the two-set question appears after the stale
+   Yes and a fresh Yes files both sets; a second failed save leaves Try Again and Cancel on screen and the entry under
+   None. The fixture lives outside the repository (it links the app's debug dylib by path): a copy pointed at this
+   build is in the implementer's scratch; the reviewer's original is in its round-4 artifacts.
+
+Round-5 evidence: `build-for-testing` exit 0; **Unit plan 1418/1418** (`build/results/ps05e-unit.xcresult`);
+ExercisePresetUITests serial **3/4** (`build/results/ps05e-ui.xcresult`) — the mid-workout test failed in its setup
+("Train → Gyms" not reached, before any preset code), then passed alone 1/1, exit 0 (`build/results/ps05e-ui2.xcresult`).
+Counts read with `xcresulttool`.
+

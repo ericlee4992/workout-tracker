@@ -18,6 +18,12 @@ enum PresetChange {
     case adopt(ExercisePreset, confirmedSetIDs: Set<UUID>)
 }
 
+/// What the card asks after a preset change: the "already logged" question, or "Couldn't Save" with Try Again.
+enum PresetPrompt {
+    case question(ExercisePreset)
+    case failure(PresetChange)
+}
+
 /// The "were the sets already logged also <preset>?" question, with the sets it is about.
 struct AdoptQuestion {
     var preset: ExercisePreset
@@ -49,6 +55,8 @@ struct ExerciseEntryCard: View {
     @State private var adopting: AdoptQuestion?
     /// A preset change whose save failed, offered again (codex-review-05b #4). The change itself was undone.
     @State private var failedPresetChange: PresetChange?
+    /// The question or error that follows one being answered — shown once that one has gone (codex-review-05d #1).
+    @State private var nextPrompt: PresetPrompt?
 
     private var session: WorkoutSession { WorkoutSession(context: modelContext) }
 
@@ -122,7 +130,8 @@ struct ExerciseEntryCard: View {
                 }
             }
             .confirmationDialog(
-                adoptQuestion, isPresented: Binding(get: { adopting != nil }, set: { if !$0 { adopting = nil } }),
+                adoptQuestion, isPresented: Binding(get: { adopting != nil },
+                                                    set: { if !$0 { adopting = nil; showNextPrompt() } }),
                 titleVisibility: .visible, presenting: adopting
             ) { question in
                 Button("Yes, they were \(question.preset.name)") {
@@ -137,7 +146,7 @@ struct ExerciseEntryCard: View {
             }
             .alert(
                 "Couldn't Save", isPresented: Binding(get: { failedPresetChange != nil },
-                                                      set: { if !$0 { failedPresetChange = nil } }),
+                                                      set: { if !$0 { failedPresetChange = nil; showNextPrompt() } }),
                 presenting: failedPresetChange
             ) { change in
                 Button("Try Again") { retry(change) }
@@ -382,8 +391,42 @@ struct ExerciseEntryCard: View {
     }
 
     /// Asks about the sets logged under None right now.
-    private func ask(_ preset: ExercisePreset) {
-        adopting = AdoptQuestion(preset: preset, setIDs: WorkoutSession.completedSetIDs(of: entry))
+    private func ask(_ preset: ExercisePreset) { prompt(.question(preset)) }
+
+    /// Shows a question or error now, or — when one is on screen, i.e. this comes from its button — once it has gone.
+    /// Setting the new one straight from the old one's button was lost: the dismissal that followed cleared the very
+    /// state just set, so the updated question or the second "Couldn't Save" never appeared (codex-review-05d #1).
+    private func prompt(_ next: PresetPrompt) {
+        if adopting != nil || failedPresetChange != nil {
+            nextPrompt = next
+        } else {
+            present(next)
+        }
+    }
+
+    /// Called when a question or error has been dismissed. The next one waits for the dismissal to finish (a
+    /// presentation started during it is dropped), and is checked again then: the workout may have been finished, or
+    /// the sets changed, in the meantime.
+    private func showNextPrompt() {
+        guard let next = nextPrompt else { return }
+        nextPrompt = nil
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(450))
+            present(next)
+        }
+    }
+
+    private func present(_ next: PresetPrompt) {
+        guard WorkoutSession.acceptsPresetChange(entry) else { return }
+        switch next {
+        case .question(let preset):
+            // About the sets logged under None right now.
+            guard WorkoutSession.usablePreset(preset, for: entry) != nil, WorkoutSession.asksToAdoptLoggedSets(entry)
+            else { return }
+            adopting = AdoptQuestion(preset: preset, setIDs: WorkoutSession.completedSetIDs(of: entry))
+        case .failure(let change):
+            failedPresetChange = change
+        }
     }
 
     private func choose(_ preset: ExercisePreset?) {
@@ -405,9 +448,9 @@ struct ExerciseEntryCard: View {
     private func apply(_ change: PresetChange) {
         switch Self.apply(change, to: entry, session: session) {
         case .applied: break
-        case .failed: failedPresetChange = change
+        case .failed: prompt(.failure(change))
         case .refused:
-            if case .adopt(let preset, _) = change, WorkoutSession.asksToAdoptLoggedSets(entry) { ask(preset) }
+            if case .adopt(let preset, _) = change { ask(preset) }
         }
     }
 
