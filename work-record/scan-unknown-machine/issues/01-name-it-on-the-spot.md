@@ -41,17 +41,10 @@ the machine or the exercise; a new exercise cannot be made on this path at all (
 Not captured yet: the **generic** answer (default fixture: the AI's name "Chest press" and one exercise proposed) —
 the prototype round shows it.
 
-## Target (the user's words → this ticket)
+## Target
 
-When the scan does **not** identify the machine (outcomes *generic*, *uncertain*, *several matches*), the result is one
-screen with three plain, labelled answers:
-
-1. **Exercise** — its name. Typing an existing exercise's name uses that exercise (D93's rule: never a duplicate by
-   name, D23/D36); a new name makes a new exercise.
-2. **Machine** — its name (what the gym's machine list shows).
-3. **Category** — chips like the catalog's (see question 1).
-
-…and one button that finishes. The identified path (catalog match, new model with maker + model read) stays as it is.
+The **Final design (D96)** section at the end of this file (after the user's six prototype rounds). The first draft
+here ("the identified path stays as it is") was superseded by round 6: every scan now lands on the one editable screen.
 
 ## Decisions it touches
 
@@ -91,14 +84,32 @@ screen with three plain, labelled answers:
 - CloudKit-compatible storage (optional attribute, default nil) if question 1 needs a field; migration + backup steps,
   the `StoreFormatGuardTests` fingerprint, export (D28) and the safety copy carry it.
 
-## Acceptance criteria (draft — final after the answers)
+## Acceptance criteria
 
-- An unidentified scan (generic / uncertain / several) shows Exercise name, Machine name and Category on the result,
-  labelled so it is clear which name is which; no Catalog model / New Model step is needed to finish.
-- An existing exercise's name (any case/spacing) is used, never duplicated; a new name creates one exercise.
-- The finishing button saves the machine (with its exercise) in one save; Cancel saves nothing.
-- The identified path (catalog match, new model) is unchanged; its tests stay green.
-- Unit tests for the domain rules; focused UI tests for the new path (Default + AccessibilityL).
+- **Every scan** (catalog match, maker read, generic, uncertain, several) lands on one screen: Exercise (+ Another
+  exercise), Model (required), Category (optional), each labelled; the AI's answer fills them; nothing else to choose.
+- **New Machine** (new machines, every entry point): Scan Machine on top, Exercise, Model, Category, Default unit; no
+  Catalog model row. Edit Machine unchanged.
+- An existing exercise's name (any case/spacing) is that exact exercise, never a copy; two exercises sharing a name are
+  each offered, never "the first"; two rows with the same new name make one exercise.
+- The machine and any new exercise are saved in **one save**; a failed save keeps everything typed and a retry never
+  makes a second machine or exercise; Cancel (form or scan) leaves nothing.
+- **Add and Log** (Add Exercise → Machines only) adds the first exercise to the workout on the new machine.
+- **Silent catalog link** only when the AI's maker + model resolve to exactly one **seeded** catalog row and Model is
+  still the text the scan filled in; the rows then show that model's exercises; removing one of them drops the link,
+  adding one links it at this machine (D93). Otherwise no model.
+- Category is stored on the machine (new optional field), exported, and shown where a machine's type is shown.
+- Machine lists show a model-less machine's exercises under its name; a label equal to its model's name is not repeated.
+- Unit tests for the domain rules and the migration (fixture `Build21.store`, `802d4257…`); focused UI tests for the
+  form and the scan (Default + AccessibilityL captures); the existing UI tests that add machines updated.
+- New exercises made here: load type **weighted**, no body area, no equipment tags (as New Exercise's defaults).
+
+## Test scope (DEVELOPMENT → Verification scope)
+
+Persistence + shared add-machine flow: the **Unit** plan, plus the UI classes that add machines —
+FloodlightScanUITests, AskAIUITests, CoreLoopUITests, MachineDeletionUITests, FloodlightGymsUITests,
+ExercisePresetUITests, FloodlightAIAccessUITests, CodexScreenshotUITests, RedesignScreenshotUITests — and the new
+class. Full UI suite not planned (no release; the impact is bounded by these callers).
 
 ## Progress
 
