@@ -40,3 +40,11 @@ problem". Asked which role, the user chose **Admin** (cloud signing).
 - 2026-12-05: implemented (`scripts/testflight.sh`: `load_auth`, `auth_summary`, `key_refused`, `key_failure`, `auth`;
   `scripts/test-testflight-auth.sh` 19/19 `ALL OK`, exit 0; DEVELOPMENT, the skill). Waiting on the user's new Admin
   key for the live check.
+- 2026-12-05: the user created an **Admin** Team key (`…L99U`) and put it in `~/.appstoreconnect/private_keys/`; Claude
+  set it to mode 600 (it arrived 644 — the script would have refused it) and added `uploadKeyId` to
+  `~/.appstoreconnect/stacked.json` (mode 600; its other fields kept). `scripts/testflight.sh auth` → "signing in with
+  the App Store Connect API key …L99U". **Live check:** a local export of build 23's archive with only the new key
+  (destination `export`, `-allowProvisioningUpdates`, nothing uploaded) → `** EXPORT SUCCEEDED **`, exit 0; the IPA is
+  signed by the team's Apple Distribution certificate (cloud signing). The probe's files were deleted. The first real
+  upload with the key is the next release's.
+
