@@ -95,3 +95,21 @@ saved; editable on Edit Machine. Mentioned to the user, not filed.
   `sum02-equipment-*` and `-more-*` (Equipment sheet), `sum02-card-pill-*`; light/dark × Default/AccessibilityL.
 - **Docs:** D98 (D96's row rule amended, marked), SPEC (machine section). README unchanged (it does not describe how
   rows read).
+
+## Verification (2026-12-05, WT-Floodlight `9E822EF6…`, build `/tmp/wt-rms-dd`)
+
+Scope (DEVELOPMENT: display change on shared rows + a domain rule): the Unit plan whole; `MachineRowOrderUITests`;
+every UI class that opens a changed list or the pill — CoreLoop, ExercisePreset, FloodlightGyms, GymsFlows,
+MachineDeletion, MachineLink, NewMachine, TemplateMachines, FloodlightScan — and AskAI's ten scan-identity tests that
+check the gym's machine rows.
+
+```
+Verified: Unit plan — 1432/1432, exit 0, /tmp/wt-mro-unit.xcresult
+Verified: MachineRowOrderUITests — 7/7, exit 0, /tmp/wt-mro-ui7.xcresult (captures in captures/02/)
+Verified: the UI scope above (2 parallel workers) — 79/80, exit 65, /tmp/wt-mro-ui8.xcresult; the one failure rerun
+  alone 2/2 passed, exit 0, /tmp/wt-mro-ui9.xcresult
+Not verified: VoiceOver by ear (labels checked by test: the pill's reads exercise then Model; list rows read their
+  texts in order); a real D96 machine on the phone
+Known flaky: FloodlightGymsUITests.testCaptureEditorsDarkDefault — "This screen should be searchable" in the catalog
+  model picker (Correct Model…, unchanged here) under parallel load; passes alone; not filed
+```
