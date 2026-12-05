@@ -69,8 +69,16 @@ private func entityRows(in url: URL, columnsFrom reference: URL? = nil) throws -
         }
         defer { sqlite3_finalize(statement) }
         var out: [String] = []
-        while sqlite3_step(statement) == SQLITE_ROW {
+        var step = sqlite3_step(statement)
+        while step == SQLITE_ROW {
             out.append(sqlite3_column_text(statement, 0).map { String(cString: $0) } ?? "NULL")
+            step = sqlite3_step(statement)
+        }
+        // A read that stops on an error is not "no more rows" (codex-review-02b #1): an unreadable table would
+        // otherwise compare equal to an empty one.
+        guard step == SQLITE_DONE else {
+            throw CocoaError(.fileReadCorruptFile, userInfo: [
+                NSDebugDescriptionErrorKey: "\(sql): \(String(cString: sqlite3_errmsg(db)))"])
         }
         return out
     }
@@ -85,7 +93,10 @@ private func entityRows(in url: URL, columnsFrom reference: URL? = nil) throws -
     var result: [String: [String]] = [:]
     for table in tables {
         let columns = try strings("SELECT name FROM pragma_table_info('\(table)') WHERE name != 'Z_ENT' ORDER BY name", in: refDB)
-        let row = columns.map { "quote(\($0))" }.joined(separator: " || char(31) || ")
+        // Each value by its type, its quoted form (exact for REAL) and its full bytes (codex-review-02b #2: `quote()`
+        // alone stops a TEXT value at an embedded NUL, so a changed suffix compared equal).
+        let row = columns.map { "typeof(\($0)) || ':' || quote(\($0)) || ':' || hex(CAST(\($0) AS BLOB))" }
+            .joined(separator: " || char(31) || ")
         result[table] = try strings("SELECT \(row) FROM \(table) ORDER BY Z_PK", in: db)
     }
     return result
@@ -183,6 +194,59 @@ struct MachineNotesRemovalMigrationTests {
         #expect(!SafetyCopies.storeNeedsCopy(at: fixture.url, model: model))
         let again = ModelContext(try WorkoutTrackerStore.makeContainer(url: fixture.url))
         #expect(try again.fetchCount(FetchDescriptor<MachineInstance>()) == 12)
+    }
+
+    /// The comparison itself (codex-review-02b #1): a retained table that cannot be read — here the fixture's empty
+    /// SavedFood table, its root page overwritten — throws instead of comparing equal to the original's empty table.
+    @Test func theComparisonFailsOnAnUnreadableTable() throws {
+        let original = try fixtureURL()
+        let scratch = try copyOfFixture(original, named: "build-22-damaged")
+        defer { scratch.cleanup() }
+        #expect(try rowCount(of: "ZSAVEDFOOD", in: original) == 0, "the case: an empty table")
+        var db: OpaquePointer?
+        guard sqlite3_open_v2(scratch.url.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else {
+            sqlite3_close(db); Issue.record("open"); return
+        }
+        var statement: OpaquePointer?
+        sqlite3_prepare_v2(db, "SELECT (SELECT rootpage FROM sqlite_master WHERE name = 'ZSAVEDFOOD'), (SELECT page_size FROM pragma_page_size)", -1, &statement, nil)
+        #expect(sqlite3_step(statement) == SQLITE_ROW)
+        let root = sqlite3_column_int64(statement, 0), pageSize = sqlite3_column_int64(statement, 1)
+        sqlite3_finalize(statement)
+        sqlite3_close(db)
+        #expect(root > 1 && pageSize > 0)
+        let handle = try FileHandle(forWritingTo: scratch.url)
+        try handle.seek(toOffset: UInt64((root - 1) * pageSize))
+        try handle.write(contentsOf: Data(repeating: 0xFF, count: 64))
+        try handle.close()
+        #expect(throws: (any Error).self) { try entityRows(in: scratch.url, columnsFrom: original) }
+    }
+
+    /// The comparison itself (codex-review-02b #2): a TEXT value changed after an embedded NUL ("Pec Deck" →
+    /// "Pec Deck\0x") is a difference, in that table only.
+    @Test func theComparisonSeesBytesAfterAnEmbeddedNul() throws {
+        let original = try fixtureURL()
+        let scratch = try copyOfFixture(original, named: "build-22-nul")
+        defer { scratch.cleanup() }
+        var db: OpaquePointer?
+        guard sqlite3_open_v2(scratch.url.path, &db, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK else {
+            sqlite3_close(db); Issue.record("open"); return
+        }
+        var statement: OpaquePointer?
+        sqlite3_prepare_v2(db, "UPDATE ZMACHINEINSTANCE SET ZLABEL = ? WHERE ZLABEL = 'Pec Deck'", -1, &statement, nil)
+        let changed = Array("Pec Deck\u{0}x".utf8)
+        changed.withUnsafeBufferPointer { bytes in
+            bytes.baseAddress!.withMemoryRebound(to: CChar.self, capacity: bytes.count) {
+                _ = sqlite3_bind_text(statement, 1, $0, Int32(bytes.count), unsafeBitCast(-1, to: sqlite3_destructor_type.self))
+            }
+        }
+        #expect(sqlite3_step(statement) == SQLITE_DONE)
+        #expect(sqlite3_changes(db) == 1)
+        sqlite3_finalize(statement)
+        sqlite3_close(db)
+        let before = try entityRows(in: original)
+        let after = try entityRows(in: scratch.url, columnsFrom: original)
+        #expect(after["ZMACHINEINSTANCE"] != before["ZMACHINEINSTANCE"])
+        #expect(before.filter { $0.key != "ZMACHINEINSTANCE" }.allSatisfy { after[$0.key] == $0.value })
     }
 
     /// Build 16's store (the format before notes existed) still opens with every row: a phone that skipped every build

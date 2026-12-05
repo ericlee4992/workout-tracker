@@ -128,8 +128,9 @@ safety copy + migration on builds 16/18/21/22 matched every retained row). Fixes
    Machine Shoulder Press (no machine) is put on Pec Deck — never used for it, the old chip's condition — its pill
    is asserted, then no "my settings" text; capture `ms02-first-use-light-default.png`.
 3. **P2 — AccessibilityL Setup captures missed Setup.** The capture now drags in small steps until the Setup heading
-   is below the navigation bar and the Default unit control is above the tab bar, asserts it, then shoots; the four
-   Setup and Exercises captures differ (md5 checked) and were retaken.
+   is below the navigation bar and the Default unit control is above the tab bar, asserts it, then shoots; both
+   AccessibilityL Setup captures were retaken and now differ from their Exercises captures (md5 checked); light/default
+   differs too; dark/default's Setup and Exercises shots are the same image because both sections fit one screen.
 4. **P3 — stale comments.** The test file describes `Build22.store` as the newest uploaded build's format and leaves
    install status to STATE; `StoreFormatGuardTests` points build 16 at `buildSixteensStoreStillOpens`, puts the
    removed suite in the past tense, and its old "the format on testers' phones now" lines say "then".
