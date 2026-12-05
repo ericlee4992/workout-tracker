@@ -85,7 +85,7 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   Older branches kept (all merged): `ericlee4992/presets-in-workout`, `ericlee4992/release-0.2.0-21`,
   `ericlee4992/handoff-2026-12-04`; presets prototype tag `design/presets-in-workout-prototype` (`751c952e`).
   **Next product work is the user's to pick.**
-- **Waiting on the user — build 22:** Apple's processing → **Gate S** (back up the phone's data) **before** the phone
+- **History — superseded by build 23 (22 was never added to a group; the steps above for 23 replace these). Was: waiting on the user — build 22:** Apple's processing → **Gate S** (back up the phone's data) **before** the phone
   installs 22 — keep 22 out of Developer or Automatic Updates off until then → **Developer** → Builds → + → 22 → Add →
   install → in a workout, Add Exercise → Machines → Add Machine…: type an exercise and a model, or Scan Machine and
   check what it read → Add and Log. **Friends** when wanted, with the What to Test note in the
