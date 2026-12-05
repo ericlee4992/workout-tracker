@@ -1,0 +1,78 @@
+# 07 — Trim AGENTS.md (option B) and say what Graft really does
+
+Status: **in review** — Claude implements; Codex reviews (T6).
+Type: task (docs only)
+Driver: Paseo
+Worktree: `~/.paseo/worktrees/1qmeipq9/agents-md-trim` (Paseo workspace `wks_87f0e0c962efc164`), branch
+`ericlee4992/agents-md-trim` off `origin/main` `1eb22caa`.
+
+## The user's request (2026-12-04, their words)
+
+> can we also do a agents.md doc audit? I feel like it's a little long right now. I think 150-200 lines is good. Can
+> you see if there are any unnecessary things we can take out? Also what's the long section about graft? Also consult
+> Fable
+
+Then, after the audit: "lets do B." (option B: replace the Graft sections with a pointer, plus the safe trims), and
+"is graft currently only isntaelld for Codex?", "is graft even working properly?"
+
+## Audit
+
+Claude's pass and an independent Fable 5.2 read (Paseo agent `50a811fa-7062-4103-ba25-5de5fb9575ad`, read-only; its
+full answer is in the agent's log) agreed:
+- AGENTS.md was 204 lines (15.9 KB); 49 were Graft — the 40-line block `graft init` generated on 2026-09-17 (generic,
+  with claims wrong here: "kept in sync through git", "the top node IS the answer", "never re-read whole files", a
+  monorepo bullet) and the project's 9-line paragraph overruling it.
+- Must stay (other files or Codex depend on them by name): Start and resume; the self-check list; "What the reviewer
+  reruns"; "Agent tooling"; one Codex session; Checkout layout; the delete rules (inside AGENTS.md:
+  `MachineSettings.swift` cites "AGENTS.md's delete rules"); Task-specific guides; the README privacy rule; the
+  "user's decisions" release sentence; ff-only merge, no PR; stored-weight, CloudKit, schema/backup rules.
+- Option A (Graft only) → ~158; **B (A + safe trims) → ~150, chosen**; C (everything) → ~130.
+
+## What changed (option B)
+
+- **Graft:** both sections (49 lines) → one 5-line bullet under Task-specific guides: the four commands, "only after
+  `graft build` in this checkout", "navigation candidates; source, callers, tests and `rg` establish facts", a link.
+  DEVELOPMENT → *Graft code navigation* rewritten with what was checked (below) and **"do not rerun `graft init`"**
+  (it would re-append the block and write ~25 files, `.claude/settings.json` among them).
+- **Cut (duplicates or stale):** T6's date and "Give the reviewer…" (in DECISIONS T6 and `review-round`); Agent
+  tooling's dates and the Orca switch-back sentence (in tools-paseo / tools-orca); the Checkout layout's last sentence
+  (mechanics in tools-paseo); the second description of a checkpoint and "detailed progress in the ticket" (the table
+  says it); CI's image/Xcode/duration (DEVELOPMENT → CI); the script half of the TestFlight bullet (in the skill);
+  "Fonts, spacing and colour…" and "Schema changes follow…" inside the SwiftUI bullet (repeated nearby); the
+  "Build/test/install failure" bullet (the table points at DEVELOPMENT; its "scanner matcher" half is stale since
+  D88 removed the matcher).
+- **Moved within AGENTS.md:** the delete rules to their own bullet under Code and data conventions; "check internal
+  functions and doc comments against their callers; gated settings reachable; mirrored messages sent" into the
+  self-check list as *wiring* (same words); `xcodebuild build` stays green → the Test scope bullet; the simulator
+  screen-control line → Task-specific guides; the two test-scope bullets merged (the "overrides older tickets, specs
+  or generic skills" sentence kept).
+- **Kept on purpose:** the TestFlight step-11 clause (added by agent-skills 06 today); "Use one session per coherent
+  task"; "a device install alone needs no full UI run" (not stated elsewhere).
+- Reflowed to ~118 columns (the old text wrapped at ~95).
+
+Result: **204 → 141 lines** (no rule removed that is not stated elsewhere; see the list above).
+
+## Is Graft working? (checked 2026-12-04, Graft 0.18.0; 0.30.1 available)
+
+- Installed once for the user (`~/.local/bin/graft`), so any agent can run it. **Wired only for Codex:** an MCP
+  server in `~/.codex/config.toml` and Graft's hooks in `~/.codex/hooks.json`. Claude: no MCP, hook or skill.
+- **Works where an index was built:** in `release-cross-check` (built during agent-skills 06's review) `graft check`
+  is OK and `graft ask "where is the stored weight normalizedKg computed" --source` returned `StoredWeight` in
+  `Domain/WeightMath.swift` in 0.6 s.
+- **Stale in the home checkout:** `graft check` exits 1 (135 changed symbols).
+- **Misleading without an index:** in a new worktree (this one) `graft check` and `graft ask` print "no graft/ here —
+  answering from /Users/ericlee06/graft", exit 0, and `ask "StoredWeight"` returns `(empty)` — an error read as
+  absence. Each Paseo worktree starts without an index.
+- **Deep layer never built:** 8,029 of 8,029 nodes "pending" — the "nodes that explain each system" do not exist.
+- **Use:** no ticket or review outside the setup mentions running it; its own counters show 0 graph reads in 31
+  sessions (they also show 0 source reads, so they are not reliable).
+
+## Evidence
+
+```
+Verified: AGENTS.md 141 lines (was 204); every relative link in AGENTS.md and DEVELOPMENT.md resolves; names other
+  files cite are unchanged (rg over the repo, work-record history excluded): "Agent tooling", "Checkout layout",
+  "Task-specific guides", "delete rules", "What the reviewer reruns", self-check, Start and resume
+Verified: graft behaviour above — commands and outputs in this ticket
+Not verified: a fresh Claude or Codex session reading the new AGENTS.md (docs only; no build or tests are affected)
+```

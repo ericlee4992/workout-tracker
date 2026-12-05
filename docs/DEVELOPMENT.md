@@ -489,20 +489,26 @@ update this table. Rejected alternatives and why are in
 
 ## Graft code navigation
 
-Graft is development tooling, separate from the iPhone app. After the AGENTS startup reads,
-use `graft map`, `graft ask "<task or symbol>" --source`, `graft skeleton <file>`, and
-`graft callers <symbol>` for orientation. Confirm relevant source and callers before editing;
-the static map is not proof that every SwiftUI callback, SwiftData-generated member or runtime
-dispatch edge was found. Use `rg` and direct reads when the index lacks detail.
+Graft is optional development tooling, separate from the iPhone app: a structural map of the code (files, symbols,
+callers) in a gitignored `graft/` folder that **each checkout builds for itself** — `graft check`, then `graft build`
+(no LLM key). Use `graft map`, `graft ask "<task or symbol>" --source`, `graft skeleton <file>` and
+`graft callers <symbol>` for orientation; confirm the source, its callers and the tests before editing — the static map
+misses SwiftUI callbacks, SwiftData-generated members and runtime dispatch. Use `rg` and direct reads when it lacks
+detail.
 
-`graft check` checks the current checkout. If absent/stale, `graft build` rebuilds its structural
-index without an LLM key. The generated `graft/` cache is gitignored; `.ignore` makes only its
-readable cards searchable and excludes internal `.cache/` / `.graph/` data. Each checkout may
-need its own build. A structural-only installation reports the deep/meaning layer as not built
-or pending; this alone is not a failure and does not call for `--deep`.
+How it behaves here (checked 2026-12-04, Graft 0.18.0; 0.30.1 available):
+- **No index in the checkout** (a new Paseo worktree): `graft check` and `graft ask` print "no graft/ here — answering
+  from ~/graft", exit 0 and answer from that other folder — usually empty. That is not "nothing found": build first.
+- **A stale index** (the home checkout until rebuilt): `graft check` exits 1 and lists the changed symbols.
+- **The deep ("meaning") layer** was never built (it needs an LLM key and `--deep`); "pending" for it is expected and is
+  not a failure. Only the structural map exists.
+- **Wiring:** Codex has Graft as an MCP server (`~/.codex/config.toml`) and Graft's session/prompt hooks
+  (`~/.codex/hooks.json`). Claude has no MCP entry or hook: it learns of Graft only from AGENTS.md's one-bullet pointer.
+  Its output asks the model to report "tokens saved"; that line is Graft's advertising, not a project rule.
 
-`graft init` can rewrite its fenced AGENTS section. Preserve the project-specific precedence
-paragraph outside that fence. Inspect `graft init --help` / `--dry-run` before changing wiring:
-`agents` selects Codex/AGENTS.md; user-level Codex MCP and hook settings affect all repositories.
-Actual installed configuration and the distinction between configured hooks and a verified
-fresh-session load are recorded in the [Graft setup ticket](../work-record/graft-setup/issues/01-graft-handoff.md).
+`graft init` wrote a 40-line generic block into AGENTS.md on 2026-09-17 (fenced `<!-- graft:start -->`…`graft:end`).
+agent-skills 07 (2026-12-04, the user's AGENTS.md trim) replaced it and the project's override paragraph with that
+pointer. **Do not rerun `graft init`** without reading `graft init --dry-run`: it appends the block to AGENTS.md again
+and writes about 25 files — `.claude/settings.json` (which holds the after-upload hook), `.mcp.json`, other agents'
+config files and user-level settings. Setup history:
+[Graft setup ticket](../work-record/graft-setup/issues/01-graft-handoff.md).
