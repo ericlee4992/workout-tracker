@@ -4,13 +4,22 @@
 #   scripts/testflight.sh archive [out-dir]   in the release-build checkout, detached at the main commit to ship
 #   scripts/testflight.sh upload <archive>     upload that archive to App Store Connect
 #   scripts/testflight.sh check <archive>      rerun the archive checks on an existing archive
+#   scripts/testflight.sh auth                 say how archive and upload sign in (API key or the Xcode account)
 #
 # Why a script: the export options file used to live in /tmp and was lost twice between builds, breaking the upload.
 # It is now written fresh on every upload from the team ID in Config/Local.xcconfig (gitignored — the team ID stays out
 # of this public repository), so nothing has to survive between runs.
 #
+# Signing in (agent-skills 08): with an App Store Connect API key when one is set up — `uploadKeyId` (and the team's
+# `issuerId`) in ~/.appstoreconnect/stacked.json, the key itself at ~/.appstoreconnect/private_keys/AuthKey_<id>.p8,
+# readable by the user only, with the Admin role (cloud signing needs it). A key does not expire the way the Xcode
+# account's session does (Apple ended that session twice in 14 hours, builds 22–23). Without `uploadKeyId`, the Xcode
+# account signs in, as before. A set-up key that fails is reported (exit 3), never silently swapped for the account.
+# Nothing secret is printed or put on a command line: only the key's path and IDs.
+#
 # Exit codes: 0 done; 1 a check or command failed; 2 Xcode is not signed in to App Store Connect (the user signs in
-# at Xcode → Settings → Accounts — an agent cannot enter the password or the two-factor code), then run upload again.
+# at Xcode → Settings → Accounts — an agent cannot enter the password or the two-factor code), then run upload again;
+# 3 the API key was refused (its role or access, or a revoked key) — the user fixes the key in App Store Connect.
 set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)
@@ -19,6 +28,49 @@ project=WorkoutTracker.xcodeproj
 plistbuddy=/usr/libexec/PlistBuddy
 
 die() { echo "testflight: $*" >&2; exit 1; }
+
+# The API key set-up (overridable for the test: WT_ASC_CONFIG, WT_ASC_KEYS).
+asc_config=${WT_ASC_CONFIG:-$HOME/.appstoreconnect/stacked.json}
+asc_keys=${WT_ASC_KEYS:-$HOME/.appstoreconnect/private_keys}
+auth_kind=account   # set by load_auth: "key" or "account"
+auth_args=()        # the xcodebuild sign-in arguments for a key; empty for the account
+auth_key=""
+
+# Reads the key set-up; dies on a half-done one (a key ID with no file, a file others can read, bad JSON) rather than
+# quietly falling back to the Xcode account.
+load_auth() {
+  auth_kind=account; auth_args=(); auth_key=""
+  [ -f "$asc_config" ] || return 0
+  local fields
+  fields=$(python3 -c 'import json, sys
+d = json.load(open(sys.argv[1]))
+if not isinstance(d, dict): raise SystemExit(1)
+v = lambda k: d.get(k) if isinstance(d.get(k), str) else ""
+print(v("uploadKeyId")); print(v("issuerId"))' "$asc_config" 2>/dev/null) || die "$asc_config is not a JSON object"
+  local key issuer
+  key=$(echo "$fields" | sed -n 1p)
+  issuer=$(echo "$fields" | sed -n 2p)
+  [ -n "$key" ] || return 0
+  [[ "$key" =~ ^[A-Z0-9]{10}$ ]] || die "uploadKeyId in $asc_config is not a 10-character key ID"
+  [[ "$issuer" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]] \
+    || die "issuerId in $asc_config is missing or not an issuer ID"
+  local file="$asc_keys/AuthKey_$key.p8"
+  [ -f "$file" ] || die "the upload key's file is missing: $file (App Store Connect lets you download it once)"
+  local mode
+  mode=$(stat -f '%Lp' "$file")
+  [ "$mode" = 600 ] || [ "$mode" = 400 ] || die "$file can be read by others (mode $mode); chmod 600 it"
+  auth_kind=key
+  auth_key=$key
+  auth_args=(-authenticationKeyPath "$file" -authenticationKeyID "$key" -authenticationKeyIssuerID "$issuer")
+}
+
+auth_summary() {
+  if [ "$auth_kind" = key ]; then
+    echo "the App Store Connect API key …${auth_key: -4} ($asc_config)"
+  else
+    echo "the Xcode account (no uploadKeyId in $asc_config)"
+  fi
+}
 
 team_id() {
   local config=Config/Local.xcconfig
@@ -48,9 +100,12 @@ archive() {
   out=${out:-/tmp/stacked-release-$version-$build}
   mkdir -p "$out"
   local path="$out/Stacked-$version-$build-$commit.xcarchive"
-  echo "Archiving $version ($build) at $commit → $path"
+  load_auth
+  echo "Archiving $version ($build) at $commit → $path (signing in with $(auth_summary))"
+  # `${a[@]+"${a[@]}"}`: an empty array under `set -u` in macOS's bash 3.2.
   if ! xcodebuild -project "$project" -scheme WorkoutTracker -configuration Release -destination generic/platform=iOS \
-      -archivePath "$path" -allowProvisioningUpdates archive > "$out/archive.log" 2>&1; then
+      -archivePath "$path" -allowProvisioningUpdates ${auth_args[@]+"${auth_args[@]}"} archive > "$out/archive.log" 2>&1; then
+    if [ "$auth_kind" = key ] && key_refused "$out/archive.log"; then key_failure "$out/archive.log"; fi
     grep -E "error:" "$out/archive.log" | head -10 >&2 || true
     die "archive failed — see $out/archive.log"
   fi
@@ -123,17 +178,19 @@ PLIST
   plutil -lint "$scratch/UploadOptions.plist" > /dev/null || die "the generated UploadOptions.plist is not valid"
   local log
   log="$(dirname "$path")/upload.log"
-  echo "Uploading $(basename "$path") (log: $log)"
+  load_auth
+  echo "Uploading $(basename "$path") (log: $log; signing in with $(auth_summary))"
   set +e
   xcodebuild -exportArchive -archivePath "$path" -exportOptionsPlist "$scratch/UploadOptions.plist" \
-    -exportPath "$scratch/export" -allowProvisioningUpdates > "$log" 2>&1
+    -exportPath "$scratch/export" -allowProvisioningUpdates ${auth_args[@]+"${auth_args[@]}"} > "$log" 2>&1
   local status=$?
   set -e
   if [ $status -eq 0 ] && grep -q "Upload succeeded" "$log"; then
     echo "UPLOAD OK: Upload succeeded ($(date '+%Y-%m-%d %H:%M %Z'))"
     return 0
   fi
-  if grep -q "Failed to Use Accounts\|App Store Connect access for" "$log"; then
+  if [ "$auth_kind" = key ] && key_refused "$log"; then key_failure "$log"; fi
+  if [ "$auth_kind" = account ] && grep -q "Failed to Use Accounts\|App Store Connect access for" "$log"; then
     echo "testflight: Xcode is not signed in to App Store Connect." >&2
     echo "  The user signs in at Xcode → Settings → Accounts (Apple Account, team $team), then run upload again." >&2
     exit 2
@@ -142,9 +199,23 @@ PLIST
   die "upload failed (exit $status) — see $log"
 }
 
+# Xcode's words when an API key may not sign or upload (its role or access, or a revoked or wrong key).
+key_refused() {
+  grep -qiE "Cloud signing permission error|authentication credentials are missing or invalid|NOT_AUTHORIZED|FORBIDDEN|Unable to authenticate|invalid authentication|(status|HTTP|code)[ :=]*40[13]([^0-9]|$)" "$1"
+}
+
+key_failure() {
+  echo "testflight: App Store Connect refused the API key …${auth_key: -4} (log: $1)." >&2
+  grep -iE "error" "$1" | head -5 >&2 || true
+  echo "  The key needs the Admin role and must not be revoked (App Store Connect → Users and Access → Integrations)." >&2
+  echo "  To sign in with the Xcode account instead, remove uploadKeyId from $asc_config." >&2
+  exit 3
+}
+
 case "${1:-}" in
   archive) shift; archive "${1:-}" ;;
   upload) shift; upload "${1:-}" ;;
   check) shift; check "${1:-}" && echo "CHECK OK" ;;
-  *) echo "usage: scripts/testflight.sh archive [out-dir] | upload <archive> | check <archive>" >&2; exit 1 ;;
+  auth) load_auth; echo "signing in with $(auth_summary)" ;;
+  *) echo "usage: scripts/testflight.sh archive [out-dir] | upload <archive> | check <archive> | auth" >&2; exit 1 ;;
 esac

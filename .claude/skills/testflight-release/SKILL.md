@@ -98,9 +98,11 @@ In the same checkout, as its own foreground command with its output on screen: `
 .xcarchive>`. A successful upload makes the project's hook (`.claude/settings.json` →
 `scripts/hooks/after-testflight-upload.sh`) add steps 10–11 to your context; it sees only a foreground run that exits 0
 with the script's own output, and a session started before the hook existed or outside the repository (a Buzz agent)
-gets nothing — steps 10–11 apply all the same. **Exit 2** means Xcode is not signed in to App Store Connect: the user
-signs in at Xcode → Settings → Accounts (an agent cannot enter the password or code), then rerun the upload on the
-same archive.
+gets nothing — steps 10–11 apply all the same. The script signs in with the App Store Connect API key when one is set
+up (`scripts/testflight.sh auth` says which; DEVELOPMENT → TestFlight build checklist). **Exit 2** means the Xcode
+account is used and is not signed in: the user signs in at Xcode → Settings → Accounts (an agent cannot enter the
+password or code), then rerun the upload on the same archive. **Exit 3** means App Store Connect refused the API key
+(its role or a revoked key): the user fixes the key, or removes `uploadKeyId` to use the Xcode account.
 
 Done when: `UPLOAD OK`, with the time.
 

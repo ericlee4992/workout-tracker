@@ -284,6 +284,20 @@ the merge, `scripts/testflight.sh archive` and `upload`, the user's App Store Co
 are the [`testflight-release`](../.claude/skills/testflight-release/SKILL.md) skill. Builds 5 and 6 are worked examples
 in tickets 08 and 13; each build's record is in `work-record/release/`.
 
+**Signing in with an API key (agent-skills 08, 2026-12-05):** `scripts/testflight.sh archive` and `upload` sign in to
+App Store Connect with an API key when `~/.appstoreconnect/stacked.json` has `uploadKeyId` (beside the team's
+`issuerId`, which the feedback script's key shares) and the key is at
+`~/.appstoreconnect/private_keys/AuthKey_<uploadKeyId>.p8`, mode 600. The key has the **Admin** role: builds are signed
+in Apple's cloud, and the feedback script's narrower key was refused ("Cloud signing permission error"). Unlike the
+Xcode account's session, which Apple ended twice in 14 hours (builds 22–23), a key lasts until it is revoked.
+`scripts/testflight.sh auth` says which sign-in will be used. Without `uploadKeyId` the Xcode account signs in as
+before (exit 2 when its session has ended). A set-up key that App Store Connect refuses exits 3 — never a silent
+fallback to the account; a half-done set-up (a key ID without its file, a file others can read, bad JSON) stops with
+exit 1. The key file and IDs stay on this Mac, outside the repository; the script prints only the key ID's last four
+characters. Test: `scripts/test-testflight-auth.sh` (a stub `xcodebuild`; nothing reaches Apple). A new key: App
+Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys → + (Admin) → download it once →
+move it into `~/.appstoreconnect/private_keys/` → set `uploadKeyId`.
+
 The after-upload check (step 11; agent-skills 06):
 - **Hook:** `.claude/settings.json` registers `scripts/hooks/after-testflight-upload.sh` as a `PostToolUse` hook on
   Bash. After a foreground `scripts/testflight.sh upload <archive>` run as its own command (optionally after `cd <dir>
