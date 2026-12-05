@@ -3,7 +3,7 @@
 Updated **2026-12-05 09:25 EST ([0.2.0 (23)](../work-record/release/0.2.0-build-23.md) uploaded — machine-settings 02
 (My Settings removed, D97) and scan-unknown-machine 02 (one-exercise machines read exercise first, D98); release review
 clear; no What's New; not in any group yet (the user's step). **Gate S before the phone (build 20) installs 23** —
-format `802d4257…` → `7084bb11…`. Next: the after-upload check (sync script + Fable).)** Before that: **2026-12-05 (both
+format `802d4257…` → `7084bb11…`. After-upload check done: sync check clean, Fable cross-check clear.)** Before that: **2026-12-05 (both
 next-update tickets merged).** Before that: **2026-12-04 (machine-settings 02 merged into `main` — My Settings and its notes removed, D97, format
 `a9e75644…` → `7084bb11…` (**Gate S** before the phone installs the next build — that is build 23), export v18; Codex `417ed00b` clear in
 round 3. Next: [scan-unknown-machine 02](../work-record/scan-unknown-machine/issues/02-machine-row-order.md) on branch
@@ -27,8 +27,8 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   The first upload hit an expired App Store Connect session (exit 2); the user signed in again and the rerun succeeded.
   **Waiting on the user:** Apple's processing → **Gate S** (back up the phone, on build 20, before it installs 23) →
   Developer → Builds → + → 23 → Add → install; Friends when wanted with the note in the record. Say when the phone
-  has 23 (the next Gate S baseline, format `7084bb11…`). **In progress (Claude):**
-  testflight-release step 11 (sync check, Fable cross-check). **Open (the user's go):** archive the Paseo workspace
+  has 23 (the next Gate S baseline, format `7084bb11…`). **After-upload check
+  done** (step 11: sync check clean; Fable `61d28b34` clear in round 3). **Open (the user's go):** archive the Paseo workspace
   `wks_ada8d733d3c546b6` (its Codex agent `417ed00b`, "Test progress" terminal); branches kept. **Proposed:** upload with
   an App Store Connect API key so the Xcode sign-in no longer lapses (the user's call).
 - **Done 2026-12-05: [scan-unknown-machine 02](../work-record/scan-unknown-machine/issues/02-machine-row-order.md)** —
@@ -36,7 +36,8 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   Machines, the Equipment sheet, Templates → Machines, the gym's list and the card pill; lists sort by the shown line;
   rows sharing an exercise id resolve one way everywhere (`ExerciseByID`). Codex `417ed00b` — rounds 1–2 not clear
   (4 P2 + 2 P3, then 2 P2), round 3 clear. Unit 1436/1436; UI scope 79/80 + fix runs (flakes rerun alone, recorded).
-  Captures `work-record/scan-unknown-machine/captures/02/`. Merged into `main`. No stored-format change.
+  Captures `work-record/scan-unknown-machine/captures/02/`. Merged into `main`. No stored-format change. Shipped in
+  0.2.0 (23), with machine-settings 02.
 - **Done 2026-12-04: [machine-settings 02](../work-record/machine-settings/issues/02-remove-my-settings.md)** — My
   Settings removed with its stored notes (the user chose deletion). D97 reopens D91. Stored-format change
   `a9e75644…` → `7084bb11…` → **Gate S before the phone installs the next build — build 23** (its release record says

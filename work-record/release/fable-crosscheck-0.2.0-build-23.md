@@ -260,7 +260,7 @@ is on `main` at `a273afed`, clean. `git diff --stat 3c3a5bac origin/main` → RE
 records and this report (byte for byte what round 1 wrote). Line numbers below are the published files' at `a273afed`.
 
 `scripts/release-sync-check.sh 0.2.0 23` — exit 0, 22 `ok`, no FAIL, two WARN (Tests 47532571425 and Server
-47532571435 on `a273afed` still running; see CI below). Its last line:
+47532571435 on `a273afed` still running; both finished green later — see CI below). Its last line:
 
 ```
 SYNC CHECK: clean (0.2.0 (23); 2 warning(s))
@@ -350,11 +350,95 @@ Also fixed from the "not counted" list:
 - **Links:** `git cat-file -e origin/main:<path>` for every relative link — build 23's record 7 of 7, build 22's record
   4 of 4, STATE 101 of 101, README 4 of 4.
 - **CI:** Tests `47530556471` and Server `47530556557` on `3c3a5bac` — success (as STATE:74–75 says). On `a273afed`
-  (records and README only after `3c3a5bac`): CI-A273-PENDING
+  (records and README only after `3c3a5bac`): Tests `47532571425` and Server `47532571435`
+  (`gh run view <id> --json headSha,status,conclusion`) → both completed, **success** (Tests at 10:07 EST). These are
+  the newest runs on `main`; STATE names the `3c3a5bac` pair, which is true as written.
 
 ### Not checked
 
 Unchanged from round 1: App Store Connect (processing, groups), the phone, the live server deployment, Xcode's
 account state, and the hook's output on the upload (read from the release agent's log only).
 
-Verdict: not clear
+Round 2 verdict: clear, once Tests 47532571425 and Server 47532571435 on `a273afed` had finished green. The copy of
+this section committed in `a36dd7a5` was taken while that wait was on: it reads `CI-A273-PENDING` and
+`Verdict: not clear`. No finding was open in either copy.
+
+## Round 3
+
+Checked `a36dd7a5964119687365f93eae7808d8d0af03cd` — `origin/main`, this worktree's HEAD,
+`origin/ericlee4992/release-0.2.0-23` and the home checkout (on `main`, clean) are all that commit.
+`git diff --stat a273afed origin/main` → `docs/STATE.md` (one line), the build 23 record (its Fable line) and this
+report. Line numbers below are the published files' at `a36dd7a5`.
+
+`scripts/release-sync-check.sh 0.2.0 23` — exit 1, 21 `ok`, 1 FAIL, 2 WARN. Its last line:
+
+```
+SYNC CHECK: 1 problem(s), 2 warning(s) — fix, push, run again
+```
+
+The FAIL is "the release worktree has uncommitted changes" and is this report: `git status --short` → ` M
+work-record/release/fable-crosscheck-0.2.0-build-23.md` and nothing else (round 2's finished CI line, not yet
+committed, and this section). It is not a finding; the check is clean again once this file is committed, as it was in
+rounds 1 and 2. The two WARN are the runs on `a36dd7a5`, still going (see CI below).
+
+No new finding. Nothing from rounds 1 and 2 has come back.
+
+### The fixes since round 2
+
+- **Round 2's CI line.** `gh run view 47532571425 --json headSha,status,conclusion` → Tests, `a273afed`, completed,
+  success; `gh run view 47532571435 …` → Server, `a273afed`, completed, success. The round 2 section above now says so
+  (the committed copy had the placeholder; see the note under round 2).
+- **RESUME HERE's heading.** `docs/STATE.md:22` "## RESUME HERE (2026-12-05)" — matches its first bullets' dates.
+- **The record's Fable line.** `work-record/release/0.2.0-build-23.md:86–90`: round 1 not clear with five findings,
+  fixed; round 2 on `a273afed` "all five fixed, no new finding", the two run IDs green; "round 3 pending". The agent
+  ID, the run IDs and the counts match this report. "Round 3 pending" is for the release session to replace with this
+  round's verdict.
+
+### Round 1 findings — still fixed
+
+`git diff a273afed origin/main -- docs/STATE.md` changes only the heading on line 22, and README is unchanged, so the
+texts checked in round 2 stand. The evidence was read again:
+
+1. **Paseo items.** `paseo workspace ls --background | grep 'Health App'` → `wks_ada8d733d3c546b6`,
+   `wks_afdf97e117f40a52`, `wks_daa99c939467928c` and no other; `paseo ls` → `4bc5c09` (running — the release session,
+   at work on these rounds), `417ed00` (idle), `61d28b3` (this check), `f34e602` and agent-skills 06's four (closed);
+   `paseo terminal ls` → "Test progress" in `wks_ada8d733d3c546b6`. All as `docs/STATE.md:76–83` lists them.
+2. **"Start here".** `release-build` → `6534e3ae`, detached; `git diff --stat 6534e3ae..origin/main` → README, STATE
+   and three files under `work-record/release/`, nothing in the app, test, `Config`, `server`, `scripts` or `.github`
+   folders; Tests 47530556471 and Server 47530556557 on `3c3a5bac` → success, as `docs/STATE.md:74–75` says.
+3. **README status.** Unchanged since round 2 (`git diff --stat a273afed origin/main -- README.md` → empty).
+4. **Build 23's steps.** `docs/STATE.md:29–30`, `:42` and `:104` unchanged since round 2.
+5. **The hook item.** `docs/STATE.md:68–70` unchanged since round 2.
+
+### Not counted (no wrong action follows)
+
+- `docs/STATE.md:34–39` scan-unknown-machine 02's bullet does not say which build carries it; the Updated line, README
+  and the record do. Unchanged from round 2.
+- `work-record/release/0.2.0-build-23.md:89–90` says round 2 was "held open only for the CI runs on `a273afed` … and
+  RESUME HERE's date". The date was a "not counted" item in rounds 1 and 2; only the CI wait held the verdict. The
+  sentence goes when the line is rewritten for this round.
+- `docs/STATE.md:74` names the `3c3a5bac` runs; `a273afed`'s (Tests 47532571425, Server 47532571435) are newer and
+  green on the same app code. Both statements are true; the newer pair is in the record:89.
+
+### Checked and consistent
+
+- **Commits and checkouts:** `git rev-parse` → `origin/main` = HEAD = `origin/ericlee4992/release-0.2.0-23` = the home
+  checkout = `a36dd7a5`; `git worktree list` → the same five rows as round 1, `release-build` at `6534e3ae`;
+  `git merge-base --is-ancestor 6534e3ae origin/main` → yes.
+- **Stored format, Gate S, server, What to Test note, the user's next steps, nothing dropped:** no file outside STATE's
+  heading line, the record's Fable line and this report changed since `a273afed`, so round 2's results stand.
+- **Links:** `git cat-file -e origin/main:<path>` for every relative link — the record 7 of 7, STATE 101 of 101; this
+  report has none.
+- **CI:** the newest finished runs at or after the shipped commit are Tests 47532571425 and Server 47532571435 on
+  `a273afed` — both success, on the shipped app code. Tests 47534425244 and Server 47534425246 on `a36dd7a5` (records
+  only after `a273afed`) were in progress when read (10:09 EST, started 10:08). The push that commits this report
+  starts another pair and cancels the Tests run if it is still going.
+
+### Not checked
+
+- The outcome of the runs on `a36dd7a5` and of any later push: still running. The release session watches Tests on
+  `main` (testflight-release step 10) and the sync check warns until a run finishes.
+- Unchanged from round 1: App Store Connect (processing, groups), the phone, the live server deployment, Xcode's
+  account state, and the hook's output on the upload (read from the release agent's log only).
+
+Verdict: clear
