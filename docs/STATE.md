@@ -1,11 +1,10 @@
 # Current project state
 
-Updated **2026-12-05 (both of the user's next-update tickets are merged into `main`:
-[machine-settings 02](../work-record/machine-settings/issues/02-remove-my-settings.md) — My Settings removed with its
-notes, D97, format `7084bb11…` → **Gate S before the phone installs the next build** — and
-[scan-unknown-machine 02](../work-record/scan-unknown-machine/issues/02-machine-row-order.md) — one-exercise machines
-read "<exercise>" over "<Model>", D98, no format change. Nothing is in progress; the newest upload is still 0.2.0 (22);
-the next release is the user's call).** Before that: **2026-12-04 (machine-settings 02 merged into `main` — My Settings and its notes removed, D97, format
+Updated **2026-12-05 09:25 EST ([0.2.0 (23)](../work-record/release/0.2.0-build-23.md) uploaded — machine-settings 02
+(My Settings removed, D97) and scan-unknown-machine 02 (one-exercise machines read exercise first, D98); release review
+clear; no What's New; not in any group yet (the user's step). **Gate S before the phone (build 20) installs 23** —
+format `802d4257…` → `7084bb11…`. Next: the after-upload check (sync script + Fable).)** Before that: **2026-12-05 (both
+next-update tickets merged).** Before that: **2026-12-04 (machine-settings 02 merged into `main` — My Settings and its notes removed, D97, format
 `a9e75644…` → `7084bb11…` (**Gate S** before the phone installs the next build), export v18; Codex `417ed00b` clear in
 round 3. Next: [scan-unknown-machine 02](../work-record/scan-unknown-machine/issues/02-machine-row-order.md) on branch
 `ericlee4992/machine-row-order`; the newest upload is still 0.2.0 (22), waiting on the user).** Before that: **2026-12-04 (next update in progress: [machine-settings 02](../work-record/machine-settings/issues/02-remove-my-settings.md) —
@@ -22,11 +21,15 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
 
 ## RESUME HERE (2026-12-04)
 
-- **Nothing is in progress.** Next is the user's: a release with both tickets (testflight-release; its record must
-  say **Gate S** — the stored format changed in machine-settings 02), or more work. **Open (the user's go):** archive the
-  Paseo workspace `wks_ada8d733d3c546b6` (worktree `~/.paseo/worktrees/1qmeipq9/remove-my-settings`, its Codex agent
-  `417ed00b-3004-41d7-9257-7dd1632afe00` and "Test progress" terminal); branches `ericlee4992/remove-my-settings` and
-  `ericlee4992/machine-row-order` kept.
+- **Uploaded 2026-12-05 09:25 EST — [0.2.0 (23)](../work-record/release/0.2.0-build-23.md)** (`main` `6534e3ae`;
+  archive `/tmp/stacked-release-0.2.0-23/Stacked-0.2.0-23-6534e3ae.xcarchive`, `/tmp` — not durable). Release review
+  Codex `417ed00b` clear in round 3 (wording only: the What to Test note, revised twice with the user's approval).
+  The first upload hit an expired App Store Connect session (exit 2); the user signed in again and the rerun succeeded.
+  **Waiting on the user:** Apple's processing → **Gate S** (back up the phone, on build 20, before it installs 23) →
+  Developer → Builds → + → 23 → Add → install; Friends when wanted with the note in the record. **In progress (Claude):**
+  testflight-release step 11 (sync check, Fable cross-check). **Open (the user's go):** archive the Paseo workspace
+  `wks_ada8d733d3c546b6` (its Codex agent `417ed00b`, "Test progress" terminal); branches kept. **Proposed:** upload with
+  an App Store Connect API key so the Xcode sign-in no longer lapses (the user's call).
 - **Done 2026-12-05: [scan-unknown-machine 02](../work-record/scan-unknown-machine/issues/02-machine-row-order.md)** —
   D98: a machine with no catalog model offering one exercise reads that exercise over its Model in Add Exercise →
   Machines, the Equipment sheet, Templates → Machines, the gym's list and the card pill; lists sort by the shown line;
