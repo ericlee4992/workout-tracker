@@ -1,10 +1,11 @@
 # Current project state
 
-Updated **2026-12-05 (scan-unknown-machine 02 implemented on `ericlee4992/machine-row-order` — one-exercise machines
-with no catalog model read "<exercise>" over "<Model>" in every machine list and the card pill, lists sort by the shown
-line, D98; Unit 1432/1432; UI scope running, then Codex `417ed00b`. machine-settings 02 is merged (`main` `02cf518b`,
-GitHub Tests green): **Gate S** before the phone installs the next build; the newest upload is still 0.2.0 (22)).**
-Before that: **2026-12-04 (machine-settings 02 merged into `main` — My Settings and its notes removed, D97, format
+Updated **2026-12-05 (both of the user's next-update tickets are merged into `main`:
+[machine-settings 02](../work-record/machine-settings/issues/02-remove-my-settings.md) — My Settings removed with its
+notes, D97, format `7084bb11…` → **Gate S before the phone installs the next build** — and
+[scan-unknown-machine 02](../work-record/scan-unknown-machine/issues/02-machine-row-order.md) — one-exercise machines
+read "<exercise>" over "<Model>", D98, no format change. Nothing is in progress; the newest upload is still 0.2.0 (22);
+the next release is the user's call).** Before that: **2026-12-04 (machine-settings 02 merged into `main` — My Settings and its notes removed, D97, format
 `a9e75644…` → `7084bb11…` (**Gate S** before the phone installs the next build), export v18; Codex `417ed00b` clear in
 round 3. Next: [scan-unknown-machine 02](../work-record/scan-unknown-machine/issues/02-machine-row-order.md) on branch
 `ericlee4992/machine-row-order`; the newest upload is still 0.2.0 (22), waiting on the user).** Before that: **2026-12-04 (next update in progress: [machine-settings 02](../work-record/machine-settings/issues/02-remove-my-settings.md) —
@@ -21,14 +22,17 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
 
 ## RESUME HERE (2026-12-04)
 
-- **In progress (the user, 2026-12-04, for the next update):** [scan-unknown-machine
-  02](../work-record/scan-unknown-machine/issues/02-machine-row-order.md) — a one-exercise machine added the D96 way
-  reads "<exercise> / <Model>" in every machine list and the card's pill; several-exercise stations and catalog
-  machines unchanged. **Implemented 2026-12-05** (D98, `MachineRowText`; fixture `-uiTestDesignTypedMachines`;
-  `MachineRowTextTests`, `MachineRowOrderUITests`; captures `work-record/scan-unknown-machine/captures/02/`; Unit
-  1432/1432). Next: the UI scope's result (`/tmp/wt-mro-ui8.xcresult`), then Codex round 1. No stored-format change. Branch `ericlee4992/machine-row-order` off `main`, in the same worktree
-  `~/.paseo/worktrees/1qmeipq9/remove-my-settings` (Paseo `wks_ada8d733d3c546b6`); Driver: Paseo; Claude implements,
-  Codex agent `417ed00b-3004-41d7-9257-7dd1632afe00` (`codex/gpt-6.2-astra`) reviews.
+- **Nothing is in progress.** Next is the user's: a release with both tickets (testflight-release; its record must
+  say **Gate S** — the stored format changed in machine-settings 02), or more work. **Open (the user's go):** archive the
+  Paseo workspace `wks_ada8d733d3c546b6` (worktree `~/.paseo/worktrees/1qmeipq9/remove-my-settings`, its Codex agent
+  `417ed00b-3004-41d7-9257-7dd1632afe00` and "Test progress" terminal); branches `ericlee4992/remove-my-settings` and
+  `ericlee4992/machine-row-order` kept.
+- **Done 2026-12-05: [scan-unknown-machine 02](../work-record/scan-unknown-machine/issues/02-machine-row-order.md)** —
+  D98: a machine with no catalog model offering one exercise reads that exercise over its Model in Add Exercise →
+  Machines, the Equipment sheet, Templates → Machines, the gym's list and the card pill; lists sort by the shown line;
+  rows sharing an exercise id resolve one way everywhere (`ExerciseByID`). Codex `417ed00b` — rounds 1–2 not clear
+  (4 P2 + 2 P3, then 2 P2), round 3 clear. Unit 1436/1436; UI scope 79/80 + fix runs (flakes rerun alone, recorded).
+  Captures `work-record/scan-unknown-machine/captures/02/`. Merged into `main`. No stored-format change.
 - **Done 2026-12-04: [machine-settings 02](../work-record/machine-settings/issues/02-remove-my-settings.md)** — My
   Settings removed with its stored notes (the user chose deletion). D97 reopens D91. Stored-format change
   `a9e75644…` → `7084bb11…` → **Gate S before the phone installs the next build** (and the next release record says

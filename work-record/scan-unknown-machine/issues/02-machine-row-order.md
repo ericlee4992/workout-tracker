@@ -1,7 +1,7 @@
 # 02 — Machine rows: exercise on top, model underneath (one-exercise machines)
 
-Status: **in review** — Claude implemented (2026-12-05, branch `ericlee4992/machine-row-order` off `main` `02cf518b`);
-Codex (`codex/gpt-6.2-astra`, agent `417ed00b`) reviews (T6).
+Status: **done** — Claude implemented (branch `ericlee4992/machine-row-order` off `main` `02cf518b`); Codex
+(`codex/gpt-6.2-astra`, agent `417ed00b`) clear in round 3; merged into `main` 2026-12-05.
 Type: task (display; no stored-format change expected)
 Driver: Paseo
 Worktree: a new branch `ericlee4992/machine-row-order` off `origin/main` once machine-settings 02 is merged — in the
@@ -169,3 +169,10 @@ card probe — rename, switch, dangling id — passed; round-1 fixes 1–6 confi
 
 Verification: build exit 0; Unit plan 1436/1436, exit 0, `/tmp/wt-mro-t3.xcresult`; FloodlightGyms + GymsFlows UI
 classes 16/16, exit 0, `/tmp/wt-mro-ui14.xcresult`.
+
+### Codex round 3 — clear
+
+[Report](../codex-review-02c.md): both round-2 findings resolved at `9a228995` — ten launches selected the same record;
+a hosted gym screen grouped the machine under the tapped row's body area in both save orders; `MachineRowTextTests`
+13/13 (exit 0); the author's Unit and gym UI results inspected. Not verified: VoiceOver by ear, a real D96 machine on
+the phone. No stored-format change: no Gate S for this ticket (machine-settings 02's Gate S stands).
