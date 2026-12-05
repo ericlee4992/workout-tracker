@@ -291,10 +291,12 @@ App Store Connect with an API key when `~/.appstoreconnect/stacked.json` has `up
 in Apple's cloud, and the feedback script's narrower key was refused ("Cloud signing permission error"). Unlike the
 Xcode account's session, which Apple ended twice in 14 hours (builds 22–23), a key lasts until it is revoked.
 `scripts/testflight.sh auth` says which sign-in will be used. Without `uploadKeyId` the Xcode account signs in as
-before (exit 2 when its session has ended). A set-up key that App Store Connect refuses exits 3 — never a silent
-fallback to the account; a half-done set-up (a key ID without its file, a file others can read, bad JSON) stops with
-exit 1. The key file and IDs stay on this Mac, outside the repository; the script prints only the key ID's last four
-characters. Test: `scripts/test-testflight-auth.sh` (a stub `xcodebuild`; nothing reaches Apple). A new key: App
+before (exit 2 when its session has ended); only a missing config or a config with no `uploadKeyId` at all means the
+account. A set-up key that App Store Connect refuses exits 3 — never a silent fallback to the account; a wrong set-up
+(an `uploadKeyId` that is not a 10-character string, a missing or malformed `issuerId`, a key ID without its file, a
+symbolic link, a file others can read, bad JSON) stops with exit 1. The key file and IDs stay on this Mac, outside the
+repository; the logs the script keeps (`archive.log`, `upload.log`) and everything it prints show the key ID's last four
+characters only and never the issuer (Xcode echoes both in its command line; the script masks them). Test: `scripts/test-testflight-auth.sh` (a stub `xcodebuild`; nothing reaches Apple). A new key: App
 Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys → + (Admin) → download it once →
 move it into `~/.appstoreconnect/private_keys/` → set `uploadKeyId`.
 

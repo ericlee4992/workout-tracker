@@ -35,33 +35,55 @@ asc_keys=${WT_ASC_KEYS:-$HOME/.appstoreconnect/private_keys}
 auth_kind=account   # set by load_auth: "key" or "account"
 auth_args=()        # the xcodebuild sign-in arguments for a key; empty for the account
 auth_key=""
+auth_issuer=""
 
-# Reads the key set-up; dies on a half-done one (a key ID with no file, a file others can read, bad JSON) rather than
-# quietly falling back to the Xcode account.
+# Reads the key set-up. The Xcode account is used only when there is no config file or it has no `uploadKeyId` at
+# all; a present but wrong value (not a string, empty, malformed, an issuer with extra text), a key ID without its
+# file, a symbolic link or a file others can read stops the script (codex-review-08 #1, #4) — never a quiet fallback.
 load_auth() {
-  auth_kind=account; auth_args=(); auth_key=""
-  [ -f "$asc_config" ] || return 0
-  local fields
-  fields=$(python3 -c 'import json, sys
-d = json.load(open(sys.argv[1]))
-if not isinstance(d, dict): raise SystemExit(1)
-v = lambda k: d.get(k) if isinstance(d.get(k), str) else ""
-print(v("uploadKeyId")); print(v("issuerId"))' "$asc_config" 2>/dev/null) || die "$asc_config is not a JSON object"
+  auth_kind=account; auth_args=(); auth_key=""; auth_issuer=""
+  [ -e "$asc_config" ] || return 0
+  local line
+  # Python validates the JSON values themselves and hands Bash one checked line, so nothing can ride along.
+  line=$(python3 -c 'import json, re, sys
+try:
+    d = json.load(open(sys.argv[1]))
+except Exception:
+    sys.exit("is not valid JSON")
+if not isinstance(d, dict):
+    sys.exit("is not a JSON object")
+if "uploadKeyId" not in d:
+    print("account"); sys.exit(0)
+key, issuer = d.get("uploadKeyId"), d.get("issuerId")
+if not isinstance(key, str) or not re.fullmatch(r"[A-Z0-9]{10}", key):
+    sys.exit("has an uploadKeyId that is not a 10-character key ID")
+if not isinstance(issuer, str) or not re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", issuer):
+    sys.exit("has an issuerId that is missing or not an issuer ID")
+print("key " + key + " " + issuer)' "$asc_config" 2>&1) || die "$asc_config $line"
+  [ "$line" = account ] && return 0
   local key issuer
-  key=$(echo "$fields" | sed -n 1p)
-  issuer=$(echo "$fields" | sed -n 2p)
-  [ -n "$key" ] || return 0
-  [[ "$key" =~ ^[A-Z0-9]{10}$ ]] || die "uploadKeyId in $asc_config is not a 10-character key ID"
-  [[ "$issuer" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]] \
-    || die "issuerId in $asc_config is missing or not an issuer ID"
+  read -r _ key issuer <<< "$line"
+  auth_key=$key
+  auth_issuer=$issuer
   local file="$asc_keys/AuthKey_$key.p8"
-  [ -f "$file" ] || die "the upload key's file is missing: $file (App Store Connect lets you download it once)"
+  local shown="$asc_keys/AuthKey_…${key: -4}.p8"
+  [ ! -L "$file" ] || die "$shown is a symbolic link; put the key file itself there"
+  [ -f "$file" ] || die "the upload key's file is missing: $shown (App Store Connect lets you download it once)"
   local mode
   mode=$(stat -f '%Lp' "$file")
-  [ "$mode" = 600 ] || [ "$mode" = 400 ] || die "$file can be read by others (mode $mode); chmod 600 it"
+  [ "$mode" = 600 ] || [ "$mode" = 400 ] || die "$shown can be read by others (mode $mode); chmod 600 it"
   auth_kind=key
-  auth_key=$key
   auth_args=(-authenticationKeyPath "$file" -authenticationKeyID "$key" -authenticationKeyIssuerID "$issuer")
+}
+
+# Xcode echoes its command line, key ID and issuer included, into its output: every log the script keeps and every
+# excerpt it prints goes through this (codex-review-08 #2). The key ID keeps its last four characters.
+mask_ids() {
+  if [ "$auth_kind" = key ]; then
+    sed -e "s/$auth_key/…${auth_key: -4}/g" -e "s/$auth_issuer/<issuer>/g"
+  else
+    cat
+  fi
 }
 
 auth_summary() {
@@ -103,8 +125,13 @@ archive() {
   load_auth
   echo "Archiving $version ($build) at $commit → $path (signing in with $(auth_summary))"
   # `${a[@]+"${a[@]}"}`: an empty array under `set -u` in macOS's bash 3.2.
-  if ! xcodebuild -project "$project" -scheme WorkoutTracker -configuration Release -destination generic/platform=iOS \
-      -archivePath "$path" -allowProvisioningUpdates ${auth_args[@]+"${auth_args[@]}"} archive > "$out/archive.log" 2>&1; then
+  local status
+  set +e
+  xcodebuild -project "$project" -scheme WorkoutTracker -configuration Release -destination generic/platform=iOS \
+    -archivePath "$path" -allowProvisioningUpdates ${auth_args[@]+"${auth_args[@]}"} archive 2>&1 | mask_ids > "$out/archive.log"
+  status=${PIPESTATUS[0]}
+  set -e
+  if [ "$status" != 0 ]; then
     if [ "$auth_kind" = key ] && key_refused "$out/archive.log"; then key_failure "$out/archive.log"; fi
     grep -E "error:" "$out/archive.log" | head -10 >&2 || true
     die "archive failed — see $out/archive.log"
@@ -182,8 +209,8 @@ PLIST
   echo "Uploading $(basename "$path") (log: $log; signing in with $(auth_summary))"
   set +e
   xcodebuild -exportArchive -archivePath "$path" -exportOptionsPlist "$scratch/UploadOptions.plist" \
-    -exportPath "$scratch/export" -allowProvisioningUpdates ${auth_args[@]+"${auth_args[@]}"} > "$log" 2>&1
-  local status=$?
+    -exportPath "$scratch/export" -allowProvisioningUpdates ${auth_args[@]+"${auth_args[@]}"} 2>&1 | mask_ids > "$log"
+  local status=${PIPESTATUS[0]}
   set -e
   if [ $status -eq 0 ] && grep -q "Upload succeeded" "$log"; then
     echo "UPLOAD OK: Upload succeeded ($(date '+%Y-%m-%d %H:%M %Z'))"
@@ -200,8 +227,11 @@ PLIST
 }
 
 # Xcode's words when an API key may not sign or upload (its role or access, or a revoked or wrong key).
+# Only authentication-specific wording and App Store Connect's own error codes and HTTP status lines — not any line
+# that happens to say "forbidden" (codex-review-08 #3).
 key_refused() {
-  grep -qiE "Cloud signing permission error|authentication credentials are missing or invalid|NOT_AUTHORIZED|FORBIDDEN|Unable to authenticate|invalid authentication|(status|HTTP|code)[ :=]*40[13]([^0-9]|$)" "$1"
+  grep -qE "Cloud signing permission error|NOT_AUTHORIZED|FORBIDDEN_ERROR|HTTP/[0-9.]+ 40[13]( |$)|status code:? 40[13]([^0-9]|$)|statusCode[\"]?[:=] ?40[13]([^0-9]|$)" "$1" \
+    || grep -qiE "authentication credentials are missing or invalid|unable to authenticate( with)? (App Store Connect|the API key)|invalid (API key|authentication key)" "$1"
 }
 
 key_failure() {

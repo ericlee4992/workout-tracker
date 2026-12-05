@@ -48,3 +48,29 @@ problem". Asked which role, the user chose **Admin** (cloud signing).
   signed by the team's Apple Distribution certificate (cloud signing). The probe's files were deleted. The first real
   upload with the key is the next release's.
 
+### Codex round 1 — not clear (1 × P1, 3 × P2, 1 × P3)
+
+[Report](../codex-review-08.md) (agent `417ed00b`). Fixes, all in `scripts/testflight.sh` and its test:
+
+1. **P1 — a present but invalid `uploadKeyId` (a number, null, "") fell back to the account.** `load_auth` now asks
+   Python to validate the JSON values themselves (types and full formats with `re.fullmatch`) and hand Bash one checked
+   line; only a missing config or a missing `uploadKeyId` key means the account. Tests: `uploadKeyId` 1234567890, null,
+   "", a 9-character ID; an issuer with a newline and more; an issuer that is a number — each exit 1.
+2. **P2 — full IDs in kept logs and output.** Xcode's output goes through `mask_ids` (the key ID → `…` + its last four,
+   the issuer → `<issuer>`) before `archive.log`/`upload.log`, with xcodebuild's own status kept (`PIPESTATUS`); the
+   wrapper's own messages show the key file as `AuthKey_…<last four>.p8`. The test's stub echoes its command line as
+   Xcode does; tests check the kept logs and both streams on success and on a refusal, and the wrapper's errors.
+3. **P2 — the refusal classifier.** Case-sensitive App Store Connect codes (`NOT_AUTHORIZED`, `FORBIDDEN_ERROR`), HTTP
+   status lines (`HTTP/1.1 401`, `status code 401`, `statusCode: 403`) and authentication-specific phrases; no bare
+   "forbidden". Tests: `HTTP/1.1 401 Unauthorized` → exit 3; "error: cannot find 'Forbidden' in scope" → exit 1;
+   "build 1403" → exit 1.
+4. **P3 — a symbolic link.** Rejected explicitly (exit 1); test with a link to a 600 file.
+5. **P2 — weak tests.** Exact flag/value pairs (path, ID, issuer) for **upload and archive** (the test repository has a
+   minimal `project.pbxproj`; the stub's ARCHIVE SUCCEEDED gets past xcodebuild), no key argument at all for the
+   account. Mutation check: removing the issuer pair, a wrong key ID, removing archive's key arguments, removing the
+   masking — each now fails the test (3, 3, 2, 4 FAIL lines).
+
+Verification: `scripts/test-testflight-auth.sh` 34/34 `ALL OK`, exit 0; `scripts/hooks/test-after-testflight-upload.sh`
+and `scripts/test-release-sync-check.sh` pass; `bash -n` ok; `scripts/testflight.sh auth` → "…L99U". The live export
+(round 0) used the same arguments; not repeated (unchanged flags; nothing uploaded either way).
+

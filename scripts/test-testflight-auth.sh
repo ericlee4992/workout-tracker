@@ -17,11 +17,14 @@ setup() {  # $1 = case name; sets: repo, asc, bin
   mkdir -p "$repo/scripts" "$repo/Config" "$asc/private_keys" "$bin"
   cp "$here/testflight.sh" "$repo/scripts/"
   echo "WT_DEVELOPMENT_TEAM = TEAM123456" > "$repo/Config/Local.xcconfig"
+  mkdir -p "$repo/WorkoutTracker.xcodeproj"
+  printf 'MARKETING_VERSION = 0.2.0;\nCURRENT_PROJECT_VERSION = 99;\n' > "$repo/WorkoutTracker.xcodeproj/project.pbxproj"
   git -C "$repo" init -q && git -C "$repo" add -A && git -C "$repo" commit -qm fixture
   mkdir -p "$dir/Stacked.xcarchive"
   cat > "$bin/xcodebuild" <<'STUB'
 #!/bin/bash
 printf '%s\n' "$@" > "$STUB_ARGS"
+echo "Command line invocation: xcodebuild $*"   # Xcode prints this; the key ID and issuer are in it
 cat "$STUB_LOG"
 exit "${STUB_EXIT:-0}"
 STUB
@@ -43,17 +46,35 @@ expect() {  # $1 name, $2 exit, $3 text the output must contain
   else echo "FAIL $1 — exit $status (want $2); output: $out"; fail=1; fi
 }
 
-args_have() {  # $1 name, $2 yes|no — the stub saw the key arguments
+args_have() {  # $1 name, $2 yes|no — the stub saw any key argument
   local seen=no
-  grep -qx -- "-authenticationKeyID" "$STUB_ARGS" 2>/dev/null && seen=yes
+  grep -qE -- "^-authentication(KeyPath|KeyID|KeyIssuerID)$" "$STUB_ARGS" 2>/dev/null && seen=yes
   if [ "$seen" = "$2" ]; then echo "ok   $1"; else echo "FAIL $1 — key arguments passed: $seen (want $2)"; fail=1; fi
+}
+
+pair() {  # $1 flag, $2 value: the stub saw exactly that value right after that flag (once)
+  awk -v f="$1" -v v="$2" 'prev == f { if ($0 == v) ok++; else bad++ } { prev = $0 } END { exit !(ok == 1 && !bad) }' "$STUB_ARGS"
+}
+
+pairs_ok() {  # $1 name — all three flag/value pairs, exactly (codex-review-08 #5)
+  if pair -authenticationKeyPath "$asc/private_keys/AuthKey_$key.p8" && pair -authenticationKeyID "$key" \
+     && pair -authenticationKeyIssuerID "$issuer"; then echo "ok   $1"
+  else echo "FAIL $1 — the stub saw: $(tr '\n' ' ' < "$STUB_ARGS")"; fail=1; fi
+}
+
+no_ids() {  # $1 name, $2 file — neither the full key ID nor the issuer (codex-review-08 #2)
+  if ! grep -q -e "$key" -e "$issuer" "$2" && [[ "$out" != *"$key"* && "$out" != *"$issuer"* ]]; then echo "ok   $1"
+  else echo "FAIL $1 — a full ID in $2 or the output"; fail=1; fi
 }
 
 # 1. No set-up at all: the Xcode account, as before.
 setup no-config
 run auth; expect "no config → the Xcode account" 0 "the Xcode account"
 run upload "$root/no-config/Stacked.xcarchive"; expect "no config → upload OK" 0 "UPLOAD OK"
-args_have "no config → no key arguments" no
+args_have "no config → upload passes no key argument" no
+printf '** ARCHIVE SUCCEEDED **\n' > "$STUB_LOG"
+run archive "$root/no-config/out"
+args_have "no config → archive passes no key argument" no
 
 # 2. A config without uploadKeyId (the feedback script's): the account.
 setup no-upload-key
@@ -66,17 +87,26 @@ config "{\"uploadKeyId\":\"$key\",\"issuerId\":\"$issuer\"}"; keyfile 600
 run auth; expect "key → the API key" 0 "API key …2345"
 [[ "$out" != *"$issuer"* ]] && echo "ok   the issuer ID is never printed" || { echo "FAIL the issuer ID was printed"; fail=1; }
 run upload "$root/key/Stacked.xcarchive"; expect "key → upload OK" 0 "UPLOAD OK"
-args_have "key → upload passes the key arguments" yes
-grep -qx -- "$repo/../asc/private_keys/AuthKey_$key.p8" "$STUB_ARGS" || grep -q "AuthKey_$key.p8" "$STUB_ARGS" \
-  && echo "ok   key → the key's path is passed" || { echo "FAIL the key's path was not passed"; fail=1; }
+pairs_ok "key → upload passes the exact key path, ID and issuer"
+no_ids "key → the kept upload log and output carry no full ID" "$root/key/upload.log"
+grep -q "…2345" "$root/key/upload.log" && echo "ok   key → the log shows the masked key ID" || { echo "FAIL no masked key ID in the log"; fail=1; }
+# Archive: the stub's "ARCHIVE SUCCEEDED" gets past xcodebuild; the archive check then fails (the stub made no app),
+# after the arguments are recorded.
+printf '** ARCHIVE SUCCEEDED **\n' > "$STUB_LOG"
+run archive "$root/key/out"
+pairs_ok "key → archive passes the exact key path, ID and issuer"
+no_ids "key → the kept archive log carries no full ID" "$root/key/out/archive.log"
 
 # 4. A refused key: exit 3, never the account's exit 2, and no fallback.
 setup refused
 config "{\"uploadKeyId\":\"$key\",\"issuerId\":\"$issuer\"}"; keyfile 600
 printf 'error: exportArchive Cloud signing permission error\nerror: exportArchive No signing certificate "iOS Distribution" found\n' > "$STUB_LOG"
 STUB_EXIT=70 run upload "$root/refused/Stacked.xcarchive"; expect "refused key → exit 3" 3 "refused the API key"
+no_ids "refused key → the log and the excerpts carry no full ID" "$root/refused/upload.log"
 printf 'Error: The request returned status code 401\n' > "$STUB_LOG"
-STUB_EXIT=1 run upload "$root/refused/Stacked.xcarchive"; expect "401 → exit 3" 3 "refused the API key"
+STUB_EXIT=1 run upload "$root/refused/Stacked.xcarchive"; expect "status code 401 → exit 3" 3 "refused the API key"
+printf '< HTTP/1.1 401 Unauthorized\n' > "$STUB_LOG"
+STUB_EXIT=1 run upload "$root/refused/Stacked.xcarchive"; expect "HTTP/1.1 401 → exit 3" 3 "refused the API key"
 
 # 5. The account's own failure still exits 2 (no key set up).
 setup account-expired
@@ -96,9 +126,27 @@ run auth; expect "bad key ID → exit 1" 1 "not a 10-character key ID"
 setup no-issuer
 config "{\"uploadKeyId\":\"$key\"}"; keyfile 600
 run auth; expect "missing issuer → exit 1" 1 "issuerId"
+for value in 1234567890 null '""' '"ABCDE1234"'; do
+  setup "bad-value-$RANDOM"
+  config "{\"uploadKeyId\":$value,\"issuerId\":\"$issuer\"}"; keyfile 600
+  run auth; expect "uploadKeyId $value → exit 1, not the account" 1 "not a 10-character key ID"
+done
+setup issuer-newline
+config "{\"uploadKeyId\":\"$key\",\"issuerId\":\"$issuer\\nextra\"}"; keyfile 600
+run auth; expect "issuer with a newline and more → exit 1" 1 "not an issuer ID"
+setup issuer-number
+config "{\"uploadKeyId\":\"$key\",\"issuerId\":5}"; keyfile 600
+run auth; expect "issuer not a string → exit 1" 1 "not an issuer ID"
+setup symlink
+config "{\"uploadKeyId\":\"$key\",\"issuerId\":\"$issuer\"}"
+echo key > "$asc/real.p8"; chmod 600 "$asc/real.p8"; ln -s "$asc/real.p8" "$asc/private_keys/AuthKey_$key.p8"
+run auth; expect "a symbolic link → exit 1" 1 "symbolic link"
+setup masked-errors
+config "{\"uploadKeyId\":\"$key\",\"issuerId\":\"$issuer\"}"; keyfile 644
+run auth; [[ "$out" != *"$key"* ]] && echo "ok   the wrapper's own errors mask the key ID" || { echo "FAIL the key ID in an error: $out"; fail=1; }
 setup bad-json
 config "{not json"
-run auth; expect "bad JSON → exit 1" 1 "not a JSON object"
+run auth; expect "bad JSON → exit 1" 1 "not valid JSON"
 setup not-object
 config "[1,2]"
 run auth; expect "JSON that is not an object → exit 1" 1 "not a JSON object"
@@ -108,5 +156,7 @@ setup other-failure
 config "{\"uploadKeyId\":\"$key\",\"issuerId\":\"$issuer\"}"; keyfile 600
 printf 'error: exportArchive The archive is invalid (build 1403)\n' > "$STUB_LOG"
 STUB_EXIT=70 run upload "$root/other-failure/Stacked.xcarchive"; expect "other failure → exit 1" 1 "upload failed"
+printf "error: cannot find 'Forbidden' in scope\n" > "$STUB_LOG"
+STUB_EXIT=65 run upload "$root/other-failure/Stacked.xcarchive"; expect "a compiler error saying Forbidden → exit 1" 1 "upload failed"
 
 [ "$fail" = 0 ] && echo "ALL OK" || { echo "FAILURES"; exit 1; }
