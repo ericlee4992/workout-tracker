@@ -1,25 +1,28 @@
 # Current project state
 
-Updated **2026-12-04 (agent-skills 06 in progress on its branch — the after-upload hook, sync check and Fable
-cross-check; the newest upload is still 0.2.0 (22), waiting on the user).** Before that: **2026-12-04 (handoff after
+Updated **2026-12-04 (agent-skills 06 merged — after every TestFlight upload, step 11: a hook adds the checklist,
+`scripts/release-sync-check.sh` and a Fable cross-check of the records; nothing is in progress; the newest upload is
+still 0.2.0 (22), waiting on the user).** Before that: **2026-12-04 (handoff after
 build 22): nothing was in progress.** [0.2.0 (22)](../work-record/release/0.2.0-build-22.md) was uploaded 19:08 EST — scan-unknown-machine 01 (D96: a new machine is Exercise, Model, Category, typed on New Machine or filled in by a scan and edited; Add and Log in a workout); release review clear; server deployed `48018d36`; no What's New; not added to any group (the user's step); GitHub Tests + Server green on `31cae5b4`. **Gate S before the phone installs 22** (format `802d4257…` → `a9e75644…`). Before that: **2026-12-04 (handoff): nothing is in progress.** [0.2.0 (21)](../work-record/release/0.2.0-build-21.md) was uploaded 2026-12-04 04:06 EST (shipped commit `4409b73c`; [exercise-presets 05](../work-record/exercise-presets/issues/05-presets-in-the-workout.md), presets during a workout, D95; no What's New; release review clear; GitHub Tests green on `4f8f57a9` — the same app code before the build number; **no Gate S** — the phone has build 20 and the stored format `802d4257…` is unchanged; not added to any TestFlight group — the user's step). `main` is clean, the home checkout matches it, no task worktree is open. Before that: **the phone has [0.2.0 (20)](../work-record/release/0.2.0-build-20.md) installed** (the user, 2026-12-03) **and so do the testers; nothing is in progress.** Build 20 was uploaded 2026-11-30 23:08 EST (shipped commit `7dc623f3`; live-workout 05, fold an exercise card; no What's New; release review clear; uploaded with no group; **the user, 2026-11-30 later: testers have build 20**). **Nothing is in progress: `main` is clean and the home checkout matches it; no Paseo worktree is open.** The Gate S that stood before the phone installed 19/20 is no longer pending: the phone is on 20 (stored format `802d4257…`); whether the backup was taken first was not said. Earlier 2026-11-30: [live-workout 05, fold an exercise card](../work-record/live-workout-fixes/issues/05-fold-exercise-card.md) — merged into `main` (D94; Codex clear round 4; Driver: Buzz; no stored-format change; shipped in build 20). Earlier 2026-11-29 16:40 EST: [0.2.0 (19)](../work-record/release/0.2.0-build-19.md) uploaded (`main` `eeebc939`; tester-feedback 04 + 05; no What's New; Codex release review clear; not in any group yet — Developer only for now, Friends later). **Gate S before the phone (build 17) installs 19** (format `802d4257…`). Earlier 2026-11-29: [tester-feedback 05, set-complete crash](../work-record/tester-feedback/issues/05-set-complete-crash.md) fixed and merged (Codex clear, round 1): the workout card and screen skip an exercise deleted+saved by Finish, Delete Exercise or Cancel (shared `isLive`); ships in build 19. Earlier 2026-11-29: [tester feedback 04, add an existing exercise to a machine](../work-record/tester-feedback/issues/04-add-existing-exercise-to-machine.md) merged (D93; Codex clear round 1; Unit plan 1365/1365): type an existing name in New Exercise at a machine → "Use “…” at <machine>"; added at a cable station → every cable station. Stored-format change `802d4257…` (the Gate S for build 19). Earlier 2026-11-29: [tester-feedback 03, TestFlight feedback script](../work-record/tester-feedback/issues/03-testflight-feedback-script.md) merged (Codex clear, round 2): `server/scripts/testflight-feedback.mjs` reads TestFlight's own feedback. Earlier 2026-11-29: [agent-skills 05, Buzz tooling](../work-record/agent-skills/issues/05-buzz-tooling.md) merged (Codex clear, round 4) — a task can also be driven from Buzz ([tools-buzz](agents/tools-buzz.md)); Paseo stays the default. Earlier 2026-11-21: [0.2.0 (18)](../work-record/release/0.2.0-build-18.md) uploaded 00:28 EST — N16 pick a day on Today; no Gate S (the phone has build 17, the user 2026-11-21); no What's New. Earlier 2026-11-20: N16 merged (D92, Codex clear). Earlier: the prompt audit fixes merged (agent-skills 04); `scripts/sim-ui.sh` (agent-skills 03); [0.2.0 (17)](../work-record/release/0.2.0-build-17.md) (My settings) uploaded 2026-11-18 — Gate S on the phone before it installs build 17. Earlier: 0.2.0 (13) N12 and (12) N13/N14. The previous STATE (Floodlight delivery, the Oct 10–11 free re-sign, the Oct 3 public-beta handoff) is
 archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-before-testflight.md). Verify Git on resume.
 
 ## RESUME HERE (2026-12-04)
 
-- **In progress: [agent-skills 06](../work-record/agent-skills/issues/06-after-upload-cross-check.md)** — a hook after a
-  successful TestFlight upload, a release sync-check script and a Fable 5.2 cross-check of the records (the user,
-  2026-12-04). Worktree `~/.paseo/worktrees/1qmeipq9/release-cross-check` (Paseo `wks_afdf97e117f40a52`), branch
-  `ericlee4992/release-cross-check`; Driver: Paseo; Claude implements, Codex reviews. **Implemented and tested**
-  (hook 25/25, sync check 30/30, `release-sync-check.sh 0.2.0 22` clean, hook proven end to end in a fresh session).
-  **Trial Fable cross-check** of build 22 (agent `08a454fa-8402-4cfd-a2cd-500d28a679aa`, claude-fable-5-2, in this
-  workspace): round 1 not clear (3 record findings, fixed), round 2 not clear (the script read only the first line of the
-  Updated paragraph — fixed with 2 tests); fixes on this branch (STATE cleanup notes and open Paseo items,
-  README status); **round 3 clear**. Codex `e7444683-adf5-4e51-afde-1589c7ad7ed1` (codex/gpt-6-astra, this workspace): round 1 not clear (4 × P2, fixed); round 2 not clear (1 × P2: a command
-  comment read as the upload — the hook now tokenizes with `shlex`; fixed); round 3 (`codex-review-06c`) next, then
-  ff-merge.
-- **Start here (checked 2026-12-04, handoff after build 22; corrected by agent-skills 06's Fable cross-check):** apart
-  from agent-skills 06 above, nothing is in progress. `main` is the commit carrying this STATE (verify:
+- **Done 2026-12-04: [agent-skills 06](../work-record/agent-skills/issues/06-after-upload-cross-check.md)** (the user,
+  2026-12-04: a hook after a successful TestFlight upload, an up-to-date check and a Fable cross-check; Fable reports,
+  the release session fixes). Merged into `main` (Driver: Paseo; Claude implemented; Codex
+  `e7444683-adf5-4e51-afde-1589c7ad7ed1` reviewed — rounds 1–2 not clear, 4 + 1 × P2 fixed; round 3 clear). **From the
+  next upload on:** testflight-release step 11 — `scripts/release-sync-check.sh <version> <build>`, then a Fable agent
+  with the brief in [release-cross-check](agents/release-cross-check.md) until `Verdict: clear`. The project hook
+  (`.claude/settings.json`) adds that checklist after a foreground `scripts/testflight.sh upload` that prints
+  `UPLOAD OK`; **a Claude session loads it at start**, so sessions opened before this merge (and Buzz agents) do not
+  have it — step 11 is in the skill either way. Trial on build 22: Fable `08a454fa-8402-4cfd-a2cd-500d28a679aa` clear
+  in round 3 ([report](../work-record/release/fable-crosscheck-0.2.0-build-22.md)); its fixes are in this STATE and
+  README. **Open (the user's go):** archive the workspace `wks_afdf97e117f40a52` (worktree
+  `~/.paseo/worktrees/1qmeipq9/release-cross-check`, its Fable and Codex agents; branch
+  `ericlee4992/release-cross-check` kept). Not yet seen: the hook firing on a real upload (the next release).
+- **Start here (checked 2026-12-04, handoff after build 22; corrected by agent-skills 06's Fable cross-check):** nothing
+  is in progress. `main` is the commit carrying this STATE (verify:
   `git fetch && git status`); the home checkout `~/orca/projects/Health App` is on a clean `main` at that tip; GitHub
   Tests 47452264222 and Server 47452264258 are green on `31cae5b4` (records only after it; app code = build 22's `dd385f1f`). **Still open (Paseo):** the task worktree
   `~/.paseo/worktrees/1qmeipq9/simple-unknown-machine` (workspace `wks_68165e2c84ed3823`, clean, on
@@ -31,7 +34,7 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   `f34e6028-…` is closed) and that task's implementer agent `8d3e91eb-…` (idle) in `wks_68165e2c84ed3823` — archive
   with the user's go. Every "Cleanup (the user's go): archive the Paseo workspace …" note further down is already done
   (those workspaces and worktrees are gone and their Codex agents archived — checked 2026-12-04; branches kept): the
-  Paseo items still open are only the ones named in this bullet and the agent-skills 06 one. The release archive checkout `~/orca/workspaces/Health App/release-build`
+  Paseo items still open are only the ones named in this bullet and agent-skills 06's workspace above. The release archive checkout `~/orca/workspaces/Health App/release-build`
   is detached at build 22's commit `dd385f1f`. `git worktree list` also shows the parked
   `~/orca/workspaces/Health App/public-beta` (branch `ericlee4992/beta-18-exercise-media`, keep; it is described only in the superseded history further
   down — search `beta-18`).

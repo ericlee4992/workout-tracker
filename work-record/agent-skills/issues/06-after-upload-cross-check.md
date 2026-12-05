@@ -1,6 +1,6 @@
 # 06 — After a TestFlight upload: a sync check and a Fable cross-check, triggered by a hook
 
-Status: **in progress** — implemented; Fable trial run, then Codex review. Claude implements; Codex reviews (T6).
+Status: **done** — Codex clear (round 3); merged into `main` 2026-12-04. Claude implemented; Codex reviewed (T6).
 Type: task
 Driver: Paseo
 Worktree: `~/.paseo/worktrees/1qmeipq9/release-cross-check` (Paseo workspace `wks_afdf97e117f40a52`), branch
@@ -237,3 +237,19 @@ the comment trick with and without a space after `#`, `echo …; cat log`, `cat 
 conditional (unsupported shape). Hook tests 25/25 exit 0; the comment trick fails against `772b496e`'s hook. Cost:
 ~0.17 s per upload-looking command (Python starts only past the `case` filter). End-to-end `claude -p` rerun: nothing
 after the exit-2 stub; the definite checklist after the successful stub.
+
+### Codex round 3 — clear — [report](../codex-review-06c.md), brief [06c](../codex-review-06c-prompt.md)
+
+No new findings; round 2's P2 confirmed fixed (its reproduction with a real log and captured output now gets only the
+conditional reminder; 17 independent probes; quoted-path, `cd`-first, escaped-space and quoted-`#` successes kept).
+Reran: hook tests 25/25, sync-check tests 30/30, `release-sync-check.sh 0.2.0 22` clean, secrets scan clean,
+`git diff --check` clean, links 106/106.
+
+## Resolution
+
+Merged into `main` by fast-forward (see STATE). Acceptance criteria: the hook adds the checklist only after a
+successful upload, shown with recorded payloads and real commands (25 cases) and end to end in a fresh session; the
+sync check reports build 22 clean and fails a stale STATE with a clear message (30 cases); the Fable brief is a file
+the skill points to, and its trial against build 22 is committed (clear in round 3, after fixing three record gaps
+and one script bug); the skill, tools-paseo, tools-buzz, DEVELOPMENT, README and AGENTS.md agree (Codex checked);
+Codex clear in round 3.
