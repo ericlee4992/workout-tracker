@@ -280,9 +280,22 @@ Record that distinction in STATE and ask the user to open it when necessary.
 ## TestFlight build checklist
 
 The steps — the user's choices, the ready check (Gate S, server), the build number, the record, the release review,
-the merge, `scripts/testflight.sh archive` and `upload`, and the user's App Store Connect steps — are the
-[`testflight-release`](../.claude/skills/testflight-release/SKILL.md) skill. Builds 5 and 6 are worked examples in
-tickets 08 and 13; each build's record is in `work-record/release/`.
+the merge, `scripts/testflight.sh archive` and `upload`, the user's App Store Connect steps and the after-upload check —
+are the [`testflight-release`](../.claude/skills/testflight-release/SKILL.md) skill. Builds 5 and 6 are worked examples
+in tickets 08 and 13; each build's record is in `work-record/release/`.
+
+The after-upload check (step 11; agent-skills 06):
+- **Hook:** `.claude/settings.json` registers `scripts/hooks/after-testflight-upload.sh` as a `PostToolUse` hook on
+  Bash. After a foreground `scripts/testflight.sh upload` whose output has `UPLOAD OK`, it adds steps 10–11 to the
+  session's context; it is silent for everything else. Claude Code sends a failing command to `PostToolUseFailure`
+  (not registered) and gives `PostToolUse` no exit code — hence the `UPLOAD OK` check, which also keeps a failed
+  `upload … | tee` silent. A session loads the hook at start: one opened before the file existed, or a Buzz agent
+  (it runs in `~/.buzz`), does not have it. Test: `scripts/hooks/test-after-testflight-upload.sh` (recorded payloads
+  in `scripts/hooks/fixtures/`).
+- **Sync check:** `scripts/release-sync-check.sh <version> <build>` — read-only; records from `origin/main`, the home
+  and archive checkouts, the release branch and worktree, the archive, the GitHub Tests and Server runs, relative
+  links. Exit 1 on any `FAIL` (a check that could not run counts). Test: `scripts/test-release-sync-check.sh`.
+- **Fable cross-check:** [release-cross-check](agents/release-cross-check.md).
 
 ## Provisioning expiry
 

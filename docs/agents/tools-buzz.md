@@ -83,6 +83,14 @@ reverse). Before handing over:
 - A reviewer that hit a permission or sandbox limit says so (a Buzz reviewer in its reply, a Paseo reviewer in its
   logs or a permission request); the implementer reads it and asks the user only for a decision the user must make.
 
+## Fable release cross-check
+
+After a TestFlight upload driven from Buzz, step 11 of `testflight-release` sends the brief in
+[release-cross-check](release-cross-check.md) to **Mac-fable** in the release's thread (one per release, every re-check
+in the same thread) and waits on the report's `Verdict:` line as for the Codex reviewer above. Buzz agents run in
+`~/.buzz`, outside the repository, so the project's after-upload hook does not reach them: step 11 is done from the
+skill.
+
 ## Test progress tab
 
 The tab lives in the task's Paseo workspace, as in [tools-paseo](tools-paseo.md): check `paseo terminal ls --workspace

@@ -16,6 +16,13 @@ is kept in [tools-orca](tools-orca.md). A task driven from Buzz (its ticket says
   (`work-record/<feature>/codex-review-*.md`), read by you. The user must not have to relay results. If a
   permission request still arrives, read it and answer with `respond_to_permission`.
 
+## Fable release cross-check
+
+After a TestFlight upload (testflight-release step 11) the release session starts a Paseo Fable agent in the release
+worktree's workspace: provider `claude/claude-fable-5-2`, `settings: { modeId: "auto", thinkingOptionId: "high" }`,
+`notifyOnFinish` on — one per release, re-used for every re-check. Brief, rounds and report:
+[release-cross-check](release-cross-check.md).
+
 ## Test progress tab
 
 One reused Paseo terminal named "Test progress" per workspace (`create_terminal`, then `send_terminal_keys` with

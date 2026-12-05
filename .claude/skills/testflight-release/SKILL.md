@@ -1,6 +1,6 @@
 ---
 name: testflight-release
-description: Build and upload a TestFlight release of Stacked — when the user says to release, ship or upload a build — from their choices through the reviewed release branch, the archive, the upload and their App Store Connect steps.
+description: Build and upload a TestFlight release of Stacked — when the user says to release, ship or upload a build — from their choices through the reviewed release branch, the archive, the upload, their App Store Connect steps and the after-upload check.
 ---
 
 # TestFlight release
@@ -94,7 +94,10 @@ Done when: the script prints `ARCHIVE OK` and the archive path.
 
 ## 9. Upload
 
-In the same checkout: `scripts/testflight.sh upload <the .xcarchive>`. **Exit 2** means Xcode is not signed in to App
+In the same checkout, in the foreground: `scripts/testflight.sh upload <the .xcarchive>`. A successful upload makes
+the project's hook (`.claude/settings.json` → `scripts/hooks/after-testflight-upload.sh`) add steps 10–11 to your
+context; it sees only a foreground run, and a session started before the hook existed or outside the repository (a
+Buzz agent) gets nothing — steps 10–11 apply all the same. **Exit 2** means Xcode is not signed in to App
 Store Connect: the user signs in at Xcode → Settings → Accounts (an agent cannot enter the password or code), then
 rerun the upload on the same archive.
 
@@ -120,3 +123,17 @@ Neither group adds new builds automatically. You may select and fill in App Stor
 Submit.
 
 Done when: the record, STATE and `main` show the upload, and the user has their steps.
+
+## 11. After-upload check
+
+Two checks that the published records agree with Git, the checkouts and CI — every release, hook or no hook:
+
+1. **Sync check:** from the release worktree, `scripts/release-sync-check.sh <version> <build>`. It reads the record
+   and STATE from `origin/main` and checks the checkouts, the archive and the GitHub runs; fix every `FAIL`, push,
+   fast-forward `main`, rerun. A `WARN` for a run still going: look again before handing over.
+2. **Fable cross-check:** a Fable 5.2 agent reads the records as a fresh session and reports mismatches; you fix and
+   it re-checks — [release-cross-check](../../../docs/agents/release-cross-check.md) has the agent settings, the
+   rounds and the brief.
+
+Done when: the sync check prints `SYNC CHECK: clean` on the final `main`, the Fable report's last line is
+`Verdict: clear`, that verdict is in the release record, and the user has been told.
