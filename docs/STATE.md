@@ -1,9 +1,9 @@
 # Current project state
 
-Updated **2026-12-04 (machine-settings 02 implemented and in Codex review round 1 — My Settings and its notes removed,
-D97, format `a9e75644…` → `7084bb11…` (Gate S), export v18; branch `ericlee4992/remove-my-settings` at `398544e8`, Unit
-1421/1421; then [scan-unknown-machine 02](../work-record/scan-unknown-machine/issues/02-machine-row-order.md); the newest
-upload is still 0.2.0 (22), waiting on the user).** Before that: **2026-12-04 (next update in progress: [machine-settings 02](../work-record/machine-settings/issues/02-remove-my-settings.md) —
+Updated **2026-12-04 (machine-settings 02 merged into `main` — My Settings and its notes removed, D97, format
+`a9e75644…` → `7084bb11…` (**Gate S** before the phone installs the next build), export v18; Codex `417ed00b` clear in
+round 3. Next: [scan-unknown-machine 02](../work-record/scan-unknown-machine/issues/02-machine-row-order.md) on branch
+`ericlee4992/machine-row-order`; the newest upload is still 0.2.0 (22), waiting on the user).** Before that: **2026-12-04 (next update in progress: [machine-settings 02](../work-record/machine-settings/issues/02-remove-my-settings.md) —
 remove My Settings and its stored notes, Gate S — then [scan-unknown-machine 02](../work-record/scan-unknown-machine/issues/02-machine-row-order.md) —
 one-exercise machines read exercise over model; the newest upload is still 0.2.0 (22), waiting on the user).** Before
 that: **2026-12-04 (Codex reviewers now run `codex/gpt-6.2-astra` — the user; tools-paseo updated. Earlier today:
@@ -17,16 +17,19 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
 
 ## RESUME HERE (2026-12-04)
 
-- **In progress (the user, 2026-12-04, for the next update):** (1) [machine-settings
-  02](../work-record/machine-settings/issues/02-remove-my-settings.md) — remove My Settings entirely, its notes
-  included (the user chose deletion: Gate S). **Implemented** (D97; pin `7084bb11…`; fixture `Build22.store`; export
-  v18; Unit 1421/1421; captures `work-record/machine-settings/captures/02/`); **Codex round 1** sent with
-  [the brief](../work-record/machine-settings/codex-review-02-prompt.md) → report `codex-review-02.md`. **Gate S
-  before the phone installs the build that carries it.** Then (2) [scan-unknown-machine
+- **In progress (the user, 2026-12-04, for the next update):** [scan-unknown-machine
   02](../work-record/scan-unknown-machine/issues/02-machine-row-order.md) — a one-exercise machine added the D96 way
-  reads exercise over model, like the catalog machines; several-exercise stations unchanged. Worktree
-  `~/.paseo/worktrees/1qmeipq9/remove-my-settings` (Paseo `wks_ada8d733d3c546b6`), branch
-  `ericlee4992/remove-my-settings`; Driver: Paseo; Claude implements, Codex `codex/gpt-6.2-astra` reviews; in order.
+  reads "<exercise> / <Model>" in every machine list and the card's pill; several-exercise stations and catalog
+  machines unchanged. Branch `ericlee4992/machine-row-order` off `main`, in the same worktree
+  `~/.paseo/worktrees/1qmeipq9/remove-my-settings` (Paseo `wks_ada8d733d3c546b6`); Driver: Paseo; Claude implements,
+  Codex agent `417ed00b-3004-41d7-9257-7dd1632afe00` (`codex/gpt-6.2-astra`) reviews.
+- **Done 2026-12-04: [machine-settings 02](../work-record/machine-settings/issues/02-remove-my-settings.md)** — My
+  Settings removed with its stored notes (the user chose deletion). D97 reopens D91. Stored-format change
+  `a9e75644…` → `7084bb11…` → **Gate S before the phone installs the next build** (and the next release record says
+  so); fixture `Build22.store` + `MachineNotesRemovalMigrationTests` (row-for-row); export v18 (older backups with
+  notes still read). Codex `417ed00b` — rounds 1–2 not clear (3 P2 + 1 P3, then 1 P2 + 2 P3, all test/evidence
+  fixes), round 3 clear. Unit 1421/1421 (before the round fixes; the changed suites 12/12 after). Merged into `main`
+  (branch `ericlee4992/remove-my-settings` kept). Captures `work-record/machine-settings/captures/02/`.
 - **Done 2026-12-04: [agent-skills 07](../work-record/agent-skills/issues/07-agents-md-trim.md)** — the user's AGENTS.md
   audit (option B: duplicates and stale lines cut, 204 → 136 lines) and **Graft removed completely** (the user: "lets
   just completely get rid of graft"): AGENTS.md's sections, `opencode.json`, `.ignore`, the `.gitignore` line; done

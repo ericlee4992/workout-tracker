@@ -1,6 +1,6 @@
 # 02 — Remove My Settings (feature and stored data)
 
-Status: **in review** — Claude implemented (2026-12-04); Codex (`codex/gpt-6.2-astra`) reviews (T6).
+Status: **done** — Claude implemented; Codex (`codex/gpt-6.2-astra`, agent `417ed00b`) clear in round 3; merged into `main` 2026-12-04. **Gate S** before the phone installs the build that carries it.
 Type: task (removal; **stored-format change → Gate S**)
 Driver: Paseo
 Worktree: `~/.paseo/worktrees/1qmeipq9/remove-my-settings` (Paseo workspace `wks_ada8d733d3c546b6`), branch
@@ -156,3 +156,10 @@ fixes confirmed, the comparison helper probed). Fixes:
 Verification: build-for-testing exit 0; StoreFormatGuard + MachineNotesRemovalMigration + MachineNotesRemovalExport
 12/12, exit 0, `/tmp/wt-rms-t5.xcresult`. Mutation check: with the helper put back to round 2's form (quote only, no
 step check) both new tests failed (6 tests, 2 issues, exit 65, `/tmp/wt-rms-mut.log`); restored. No UI code changed.
+
+### Codex round 3 — clear
+
+[Report](../codex-review-02c.md): all three round-2 findings resolved at `17c9fa1c`; its build and the three suites
+12/12 (exit 0, `/tmp/wt-ms02c-review.EzAlfa/unit.xcresult`); a six-case probe of the comparator; the author's mutation
+log and UI result inspected (no UI rerun due). Not verified: the phone's migration — **Gate S before the phone
+installs the build that carries this.**
