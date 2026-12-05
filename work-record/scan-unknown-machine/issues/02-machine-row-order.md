@@ -138,3 +138,16 @@ exit 0; a SwiftData probe and a hosted card test reproduced findings 1–5). Fix
    Strength" and "Leg Extension / Hammer" are both in the sheet (asserted), shoots `sum02-equipment-more-*`, then
    `sum02-equipment-nautilus-*` for "Machine Shoulder Press / Nautilus"; all retaken. Also: the catalog check in the
    Add Exercise test now asserts "Leg Press" over its model, not presence only.
+
+Verification of the round-1 fixes (WT-Floodlight):
+
+```
+Verified: Unit plan — 1435/1435, exit 0, /tmp/wt-mro-t2.xcresult (with the three new regression tests)
+Verified: MachineRowOrderUITests — 8/8, exit 0, /tmp/wt-mro-ui11.xcresult (captures retaken)
+Verified: NewMachine, CoreLoop, FloodlightLive UI classes (every card shows the new EquipmentPill; 2 workers) —
+  38/39, exit 65, /tmp/wt-mro-ui12.xcresult; the failure rerun alone 2/2 passed, exit 0, /tmp/wt-mro-ui13.xcresult
+Not verified: a rename seen live by a UI test (the pill's query observes the exercises; no cache is left to go stale);
+  the fixture's launchVariants gate by a test (launch arguments cannot be set in a unit test)
+Known flaky: FloodlightLiveUITests.testCaptureLiveChartLightAccessibility — the chart sheet's variation picker did
+  not appear within 5 s under parallel load (FloodlightLiveUITests.swift:291, the chart, not the pill); passes alone
+```
