@@ -88,6 +88,16 @@ edit_state() { sed -i '' 's/^Updated .*/Updated **2026-12-04: build 21 uploaded.
 build_fixture
 expect "build 22 only in the older part of Updated" 1 "STATE's Updated line does not name build 22"
 
+edit_state() { sed -i '' 's/^Updated .*/Updated **2026-12-04: a task is in progress; the newest upload is\
+still 0.2.0 (22).** Before that: build 21./' docs/STATE.md; }
+build_fixture
+expect "build 22 on the Updated paragraph's second line" 0 "STATE's Updated line (before \"Before that\") names build 22"
+
+edit_state() { sed -i '' 's/^Updated .*/Updated **2026-12-04: a task is in progress.**\
+Before that: 0.2.0 (22)./' docs/STATE.md; }
+build_fixture
+expect "build 22 only after a wrapped \"Before that\"" 1 "STATE's Updated line does not name build 22"
+
 edit_state() { printf '%s\n' '/^- \*\*Done/a' '- **Waiting on the user — build 21:** add 21 to Developer.' . w q | ed -s docs/STATE.md; }
 build_fixture
 expect "an older waiting-on-the-user step is a warning" 0 "waiting-on-the-user step that does not name build 22"

@@ -192,4 +192,112 @@ brief lists, found while checking the record's "records (… README, STATE)" lin
 - A live signed-in scan, VoiceOver, and UI tests on the release branch — the record lists them as not verified; not
   rerun here.
 
+Round 1 verdict: not clear
+
+## Round 2
+
+Checked `a90289f599af886cf4a42dd1d3951d22e8714122` — `ericlee4992/release-cross-check`, local = origin, working tree
+clean. `origin/main` is unchanged at `87ff4a87`. Because the fixes are only on this branch (the trial), STATE, README
+and the records were read with `git show HEAD:<path>`; line numbers below are that commit's.
+
+`scripts/release-sync-check.sh 0.2.0 22` against `origin/main` (unchanged records): exit 0, last line
+`SYNC CHECK: clean (0.2.0 (22); 0 warning(s))`. Against this branch's records
+(`RELEASE_CHECK_REF=HEAD RELEASE_CHECK_NO_FETCH=1 scripts/release-sync-check.sh 0.2.0 22`): exit 1, 21 ok, 2 FAIL, last
+line:
+
+```
+SYNC CHECK: 2 problem(s), 0 warning(s) — fix, push, run again
+```
+
+One FAIL is the trial itself ("the home checkout is at 87ff4a87, HEAD is a90289f5" — the branch is not merged yet) and
+is not a finding. The other is finding 4.
+
+### Round 1 findings
+
+1. **Cleanup notes — fixed.** `docs/STATE.md:30–32`: "Every "Cleanup (the user's go): archive the Paseo workspace …"
+   note further down is already done (those workspaces and worktrees are gone and their Codex agents archived — checked
+   2026-12-04; branches kept): the Paseo items still open are only the ones named in this bullet and the agent-skills
+   06 one." Evidence: `paseo workspace ls --background | grep 'Health App'` → the three workspaces STATE names and no
+   other; `ls ~/.paseo/worktrees/1qmeipq9/` → two directories; the twelve agents `Archived true` (round 1);
+   `git rev-parse origin/ericlee4992/<b>` resolves for `release-0.2.0-19`, `set-complete-crash`,
+   `machine-link-exercise`, `testflight-feedback`, `buzz-tooling`, `today-pick-day`, `my-settings`,
+   `lock-screen-log-set`, `nutrition-12-korean-db`, `workout-chart-machines`.
+2. **Unlisted Paseo items — fixed.** `docs/STATE.md:27–30` names `wks_daa99c939467928c` ("Simplify unmatched machine
+   and exercise entry", local, agent `f34e6028-…` closed) and the implementer `8d3e91eb-…` (idle) in
+   `wks_68165e2c84ed3823`. `paseo ls` → the unarchived Health App agents are exactly `f34e602` (closed), `8d3e91e`
+   (idle), `29bb162` (closed), and agent-skills 06's two (`fa40b44`, and this cross-checker `08a454f`);
+   `paseo terminal ls --all` → "Test progress" in `wks_68165e2c84ed3823`. Every one is named in STATE:10–18 or :19–32.
+3. **README status — fixed.** `README.md:198–200`: "testers have build 0.2.0 (20) as of 2026-11-30. Builds 21 (presets
+   added during a workout) and 22 (a new machine as exercise, model and category; Add and Log) are uploaded and not yet
+   in a tester group." Agrees with `docs/STATE.md:39–44` and the two release records.
+
+Also fixed from the "not counted" list: the ticket's line 8 now reads "Decision: **D96** (written;
+`docs/DECISIONS.md`)"; the record's first upload attempt is in the past tense (`0.2.0-build-22.md:55–57`); STATE:34–35
+says the parked `public-beta` branch "is described only in the superseded history further down — search `beta-18`"
+(`git show HEAD:docs/STATE.md | grep -c 'beta-18'` → 3). Left as they were, with the reason recorded in the
+agent-skills 06 ticket: the "Still open — 0.2.0 (18)" heading and the Unit result that predates the branch's first
+commit. Neither is a finding.
+
+### Finding (new, from the fix)
+
+**4. The rewritten Updated paragraph makes the sync check fail on this branch's STATE; it will fail on `main` after
+the merge.** Introduced by `a90289f5`.
+
+- Claim: `docs/STATE.md:13–14` "**Implemented and tested** (hook 10/10, sync check 17/17, `release-sync-check.sh 0.2.0
+  22` clean, …)"; the agent-skills 06 ticket's evidence says the same ("SYNC CHECK: clean").
+- Evidence: the command above, against `HEAD`:
+
+  ```
+  FAIL STATE's Updated line does not name build 22: Updated **2026-12-04 (agent-skills 06 in progress on its branch — the after-upload hook, sync check and Fable…
+  ```
+
+  The paragraph does name the build — joined, its part before "Before that" is "Updated **2026-12-04 (agent-skills 06
+  in progress on its branch — the after-upload hook, sync check and Fable cross-check; the newest upload is still
+  0.2.0 (22), waiting on the user).**" — but it is now wrapped over four physical lines (STATE:3–6) and "0.2.0 (22)" is
+  on the second. `scripts/release-sync-check.sh:154` reads one line: `updated=$(grep -m1 '^Updated ' <<< "$state_text")`
+  (`git show HEAD:docs/STATE.md | grep -m1 '^Updated ' | grep -c -E '\(22\)|[Bb]uild 22'` → 0). On `origin/main` the
+  whole paragraph up to "Before that" was one physical line, so the check passed. The script's own tests use a
+  one-line `Updated` fixture (`scripts/test-release-sync-check.sh:16`), so 17/17 does not cover a wrapped paragraph.
+- Why it misleads: once this branch is fast-forwarded into `main`, a session that runs step 11 for build 22 gets
+  "SYNC CHECK: 1 problem(s)" where STATE and the ticket say "clean", and is told to fix a STATE that already names the
+  build. The next release's STATE will hit the same thing whenever the paragraph wraps before the build number.
+- Suggested fix: make the script read the whole paragraph — from the `^Updated ` line to the first blank line, joined —
+  before cutting at "Before that", and add a test with the build named on the paragraph's second line. (Putting
+  "0.2.0 (22)" on the first physical line also passes, but leaves the trap for the next release.) Then rerun the
+  check against `HEAD` and update the "clean" wording if the output differs.
+
+### Checked and consistent (the fixes and what they touched)
+
+- Branch and commit: `git branch --show-current` → `ericlee4992/release-cross-check`; `git rev-parse HEAD
+  origin/ericlee4992/release-cross-check` → `a90289f5` twice; `git status --short` empty. `git diff --stat 6976e359
+  HEAD` → STATE, README, the build-22 record, the scan-unknown-machine ticket, the agent-skills 06 ticket and brief,
+  the `testflight-release` skill and this report; no app, server or test file.
+- This report's round 1 is committed as written: `git diff --stat HEAD -- work-record/release/
+  fable-crosscheck-0.2.0-build-22.md` was empty before this section was added.
+- STATE top (AGENTS.md's rule): the Updated paragraph (STATE:3–5) and the first RESUME HERE bullet (STATE:10–18) both
+  say agent-skills 06 is in progress on its branch; the build-22 handoff text follows "Before that" with "nothing
+  **was** in progress". The Waiting-on-the-user bullet for build 22 (STATE:39–44) is unchanged.
+- agent-skills 06 bullet (STATE:10–18): worktree, workspace `wks_afdf97e117f40a52` and branch match `git worktree list`
+  and `paseo workspace ls`; `paseo inspect 08a454f` → id `08a454fa-8402-4cfd-a2cd-500d28a679aa`, `claude-fable-5-2`,
+  mode `auto`, thinking high; the brief `work-record/agent-skills/codex-review-06-prompt.md` exists;
+  `scripts/hooks/test-after-testflight-upload.sh` → 10 ok, exit 0; `scripts/test-release-sync-check.sh` → 17 ok, exit
+  0 (both work in a `mktemp` directory). "Round 1 not clear, 3 record findings fixed" matches this file.
+- Checkouts, unchanged since round 1: home `main` at `87ff4a87`, clean; `release-build` detached at `dd385f1f`;
+  `simple-unknown-machine` on `ericlee4992/release-0.2.0-22` at `87ff4a87`; `public-beta` at `81c58c89`.
+- CI on main, unchanged tip: the sync check → "GitHub Tests 47461619605 on 87ff4a87: success", "GitHub Server
+  47461619696 on 87ff4a87: success". STATE:22's runs on `31cae5b4` were verified in round 1.
+- Links: the sync check against `HEAD` → "0.2.0-build-22.md: all 3 relative links resolve", "docs/STATE.md: all 91
+  relative links resolve" (one more than round 1: the agent-skills 06 ticket). The ticket's link to this report
+  (`../../release/fable-crosscheck-0.2.0-build-22.md`) resolves. README's fix changed no link.
+- The record, apart from the tense fix, and the What to Test note (record:33) are unchanged:
+  `git diff 6976e359 HEAD -- work-record/release/0.2.0-build-22.md` → that one bullet.
+
+### Not checked
+
+- "`main` is the commit carrying this STATE" (STATE:20) and the home-checkout line are true only after the
+  fast-forward; on this branch they describe the state the merge will produce. Run the sync check once more after it.
+- "Hook proven end to end in a fresh session" (STATE:14) — the ticket's evidence; not rerun (it starts a nested
+  Claude session).
+- App Store Connect, the phone, the live server and Xcode's sign-in: as in round 1, by scope.
+
 Verdict: not clear

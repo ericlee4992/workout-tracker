@@ -130,8 +130,9 @@ Verified: scripts/hooks/test-after-testflight-upload.sh — 10/10 ok, exit 0 (su
 Verified: end-to-end — a fresh `claude -p` session (no --settings) in a temp repo with this .claude/settings.json,
   scripts/hooks/ and a stub testflight.sh: after `STUB_FAIL=1 … upload` (exit 2) no context; after the successful
   stub upload the model quoted "after-testflight-upload hook: the TestFlight upload of Stacked 0.2.0 (22) succeeded…"
-Verified: scripts/test-release-sync-check.sh — 17/17 ok, exit 0 (clean; STATE naming build 21 in Updated and in
-  RESUME HERE; build 22 only after "Before that"; older waiting step = WARN; no upload line; no verdict; archives
+Verified: scripts/test-release-sync-check.sh — 19/19 ok, exit 0 (clean; STATE naming build 21 in Updated and in
+  RESUME HERE; build 22 only after "Before that"; the Updated paragraph wrapped — build 22 on its second line passes,
+  only after a wrapped "Before that" fails; older waiting step = WARN; no upload line; no verdict; archives
   from two commits; no archive name; broken link; archive checkout on a branch / at another commit; home dirty /
   behind; release branch not merged; app drift = WARN; archive gone = WARN)
 Verified: scripts/release-sync-check.sh 0.2.0 22 on the real repository — "SYNC CHECK: clean (0.2.0 (22); 1
@@ -167,3 +168,13 @@ commit (Codex's own 1433/1433 on `94f4cede` is the commit-tied evidence).
 
 The sync check could not have caught these (they are judgement about what the text means), which is the reason for
 the Fable step.
+
+### Round 2 — not clear (1 new finding, in the script)
+
+The three round-1 fixes confirmed. New: 4. With this branch's STATE (`RELEASE_CHECK_REF=HEAD`), the sync check failed
+"STATE's Updated line does not name build 22": the paragraph now wraps and "0.2.0 (22)" is on its second line, but the
+script read only the first physical line (`grep -m1 '^Updated '`), and the tests' one-line fixture hid it. → Fixed:
+the script joins the paragraph from `Updated ` to the first blank line before cutting at "Before that"; tests added
+for the build on the second line (passes) and for the build only after a wrapped "Before that" (fails) — 19/19.
+Against this branch's records the check's only FAIL now is the home checkout behind the unmerged branch (expected
+until the fast-forward).
