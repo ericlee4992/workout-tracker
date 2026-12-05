@@ -18,7 +18,11 @@ struct GymDetailView: View {
     @Query(sort: \Exercise.name) private var exercises: [Exercise]
     /// D96: the line under a model-less machine's name is its exercises.
     private var exerciseNameMap: [UUID: String] {
-        ExerciseByID.names(exercises)
+        resolvedExercises.mapValues(\.name)
+    }
+    /// One `Exercise` per id (`ExerciseByID`): what every row, group and tap on this screen reads.
+    private var resolvedExercises: [UUID: Exercise] {
+        ExerciseByID.resolve(exercises)
     }
     /// D93: the exercises every cable station offers (a machine's own links come with the machine).
     @Query(filter: #Predicate<MachineExerciseLink> { $0.everyCableStation }) private var stationLinks: [MachineExerciseLink]
@@ -282,7 +286,9 @@ struct GymDetailView: View {
 
     /// The gym's machines, grouped the way this user last asked for. Pure display state (D23).
     private var machineSections: [CatalogSection<MachineBrowseRow>] {
-        let exercisesByID = Dictionary(exercises.map { ($0.id, $0) }) { first, _ in first }
+        // The same row for an id as the machine rows and a tap use (D98, codex-review-02b #2), so a machine is grouped
+        // under the exercise and body area its tap adds.
+        let exercisesByID = resolvedExercises
         let stationWide = MachineExerciseLinking.activeIDs(stationLinks)
         // D98: in the order the rows read (a one-exercise machine with no model under its exercise's name).
         let names = exerciseNameMap
@@ -302,8 +308,8 @@ struct GymDetailView: View {
         guard let title = section.title else { return nil }
         let matching: [Exercise]
         switch machineGrouping {
-        case .exercise: matching = exercises.filter { $0.name == title }
-        case .bodyArea: matching = exercises.filter { $0.muscleGroup == title }
+        case .exercise: matching = resolvedExercises.values.filter { $0.name == title }
+        case .bodyArea: matching = resolvedExercises.values.filter { $0.muscleGroup == title }
         case .alphabetical: return nil
         }
         return matching.isEmpty ? nil : Set(matching.map(\.id))

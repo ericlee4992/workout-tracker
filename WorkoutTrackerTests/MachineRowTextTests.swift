@@ -177,4 +177,27 @@ struct MachineRowTextTests {
         #expect(MachineRowText.sorted([first, second]) { _ in nil }.map(\.id) == [first.id, second.id])
         #expect(MachineRowText.sorted([second, first]) { _ in nil }.map(\.id) == [second.id, first.id])
     }
+
+    /// codex-review-02b #1–#2: rows sharing a name *and* an id resolve to SwiftData's lowest persistent id (stable from
+    /// launch to launch), and the gym list groups the machine under that row's body area — the row a tap adds.
+    @Test(arguments: [false, true]) func rowsSharingANameAndAnIDResolveStablyAndGroupWhereTheTapGoes(reversed: Bool) throws {
+        let (context, _, gym) = try world()
+        let shared = UUID()
+        let pair = [Exercise(id: shared, name: "Press", muscleGroup: "Chest"),
+                    Exercise(id: shared, name: "Press", muscleGroup: "Back")]
+        for exercise in reversed ? pair.reversed() : pair { context.insert(exercise) }
+        let press = MachineInstance(label: "Hammer", gym: gym)
+        press.recognizedExerciseIDs = [shared]
+        context.insert(press)
+        try context.save()
+        let fetched = try context.fetch(FetchDescriptor<Exercise>()).filter { $0.id == shared }
+        let lowest = try #require(fetched.min { $0.persistentModelID < $1.persistentModelID })
+        let all = try context.fetch(FetchDescriptor<Exercise>())
+        #expect(ExerciseByID.resolve(all)[shared]?.persistentModelID == lowest.persistentModelID)
+        #expect(ExerciseByID.resolve(all.reversed())[shared]?.persistentModelID == lowest.persistentModelID)
+        let tapped = try #require(try WorkoutSession(context: context).exercisesFor(machine: press).first)
+        #expect(tapped.persistentModelID == lowest.persistentModelID, "the tap adds the resolved row")
+        let row = MachineBrowseRow(press, exercisesByID: ExerciseByID.resolve(all))
+        #expect(row.bodyAreas == [tapped.muscleGroup ?? ""], "grouped under the body area of the row a tap adds")
+    }
 }

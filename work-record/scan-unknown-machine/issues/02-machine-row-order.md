@@ -151,3 +151,21 @@ Not verified: a rename seen live by a UI test (the pill's query observes the exe
 Known flaky: FloodlightLiveUITests.testCaptureLiveChartLightAccessibility — the chart sheet's variation picker did
   not appear within 5 s under parallel load (FloodlightLiveUITests.swift:291, the chart, not the pill); passes alone
 ```
+
+### Codex round 2 — not clear (2 × P2)
+
+[Report](../codex-review-02b.md) (its runs: Unit 1435/1435, MachineRowOrder + NewMachine 18/18, exit 0; its hosted
+card probe — rename, switch, dangling id — passed; round-1 fixes 1–6 confirmed). Fixes:
+
+1. **P2 — the equal-name tie was not stable across launches** (`String(describing: persistentModelID)` carries a
+   per-process part; Codex saw 7/3 over ten launches). `ExerciseByID` now compares `PersistentIdentifier`s natively.
+   Test `rowsSharingANameAndAnIDResolveStablyAndGroupWhereTheTapGoes` (both insertion orders: the resolved row and the
+   tap's row are the native minimum). A same-process test cannot reproduce a per-launch difference; the fix follows
+   Codex's ten-launch probe, which the native comparison passed 10/10.
+2. **P2 — the gym list grouped a machine from the raw query.** `GymDetailView` builds its rows' exercises, groups and
+   the sections' history filter from `resolvedExercises` (`ExerciseByID`), the same rows the machine row and a tap use.
+   The same test checks `MachineBrowseRow`'s body area against the tapped row's (the view wiring itself is the one line
+   that passes `resolvedExercises`).
+
+Verification: build exit 0; Unit plan 1436/1436, exit 0, `/tmp/wt-mro-t3.xcresult`; FloodlightGyms + GymsFlows UI
+classes 16/16, exit 0, `/tmp/wt-mro-ui14.xcresult`.

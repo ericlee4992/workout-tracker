@@ -362,6 +362,8 @@ enum ExerciseByID {
 
     private static func preferred(_ candidate: Exercise, over held: Exercise) -> Bool {
         if candidate.name != held.name { return candidate.name < held.name }
-        return String(describing: candidate.persistentModelID) < String(describing: held.persistentModelID)
+        // SwiftData's own order of persistent ids: the same row in every launch (codex-review-02b #1 — the ids'
+        // descriptions carry a per-process part, so comparing them as strings was not).
+        return candidate.persistentModelID < held.persistentModelID
     }
 }
