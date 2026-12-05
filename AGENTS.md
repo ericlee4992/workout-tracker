@@ -48,8 +48,8 @@ on a branch in another worktree keeps its STATE there, not in the main checkout.
 - SwiftData stays CloudKit-compatible: UUID IDs, optional relationships, no `@Attribute(.unique)`.
 - **Delete rules** — keep each relationship's rule in `Domain/Models.swift` and `Domain/Nutrition.swift`: catalog and
   context links into history (exercise, preset, machine, gym; a saved food behind an entry or a meal item) `.nullify`,
-  so history survives; owned rows (workout → entries, cardio, sensor samples; machine → My settings notes, its own
-  exercise links; entry → sets; template → items; exercise → presets; food entry → items, photo; saved meal → items)
+  so history survives; owned rows (workout → entries, cardio, sensor samples; machine → its own exercise links;
+  entry → sets; template → items; exercise → presets; food entry → items, photo; saved meal → items)
   `.cascade`.
 - Stored weights retain the entered `(value, unit)` plus `normalizedKg`. Display conversions are plain numbers (D52);
   never silently rewrite entered units or values.

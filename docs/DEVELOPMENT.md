@@ -228,7 +228,7 @@ into the ticket's captures and delete the rest. `scripts/sim-ui.sh <workflow>
 <tool> --help` lists the rest.
 
 - Typing takes US-keyboard characters only: no "·", accents or Korean (`ACTION_FAILED`) — type those in a UI test.
-- Each action is slow, about 10–13 s (a snapshot ~4–13 s): the five-step My settings flow takes ~160 s.
+- Each action is slow, about 10–13 s (a snapshot ~4–13 s): the five-step My settings flow (removed since, D97) took ~160 s.
 - Each action is a little slower through the script's daemon check (the flow: ~187 s).
 - Its daemon keeps running between calls (element refs live there); `scripts/sim-ui.sh daemon stop` ends it. Files:
   logs and state in `~/Library/Developer/MobileBuildMCP`; the socket in `$TMPDIR/mobilebuildmcp-<hash>/`; screenshots

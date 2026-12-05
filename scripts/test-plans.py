@@ -30,7 +30,7 @@ AREAS = {
         "CoreLoopUITests", "FloodlightLiveUITests", "FloodlightFinishUITests", "CardioUITests",
         "FloodlightCardioUITests", "BarbellUITests", "DumbbellCounterpartUITests", "ExercisePresetUITests",
         "HeartRateUITests", "HeartRateSummaryUITests", "WorkoutNameUITests", "FloodlightSystemUITests", "LivePrefillUITests",
-        "LiveRecentUITests", "FoldCardUITests", "MachineLinkUITests",
+        "LiveRecentUITests", "FoldCardUITests", "MachineLinkUITests", "NoMachineNotesUITests",
     ],
     "HistoryProgress": [
         "FloodlightHistoryUITests", "HistoryCalendarUITests", "HistoryEditFlowsUITests", "HistoryEditingUITests",

@@ -41,8 +41,7 @@ taken 2026-11-08 (Today and Log food added with nutrition, 2026-11-11; Today ret
   "Add Your Gym…" before you have one) or from Gyms. A new machine is what you do on it, who
   makes it (Hammer Strength, Nautilus, Panatta…) and, if you like, its category — typed in, or, signed in, filled in
   by Scan Machine from a photo for you to check. In a workout, **Add and Log** saves it and starts logging on it. A
-  scanned machine whose model is in the seeded catalog (1,877 equipment models from 23 manufacturers) is linked to it. **My settings** keeps your own note per machine and exercise — seat 4, pins
-  at 2, "hurt my elbow at 4" — on the workout card under the machine, editable there or on the machine's page.
+  scanned machine whose model is in the seeded catalog (1,877 equipment models from 23 manufacturers) is linked to it.
   A machine can take an exercise its model doesn't list: type the name in New Exercise there ("Use “Face Pull” at
   Cable Station") or use Add Exercise… on its page. Added at a cable station, every cable station offers it.
 - **Fast logging.** Set rows arrive prefilled from your last session on that machine;

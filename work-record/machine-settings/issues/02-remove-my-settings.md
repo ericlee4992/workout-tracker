@@ -1,6 +1,6 @@
 # 02 — Remove My Settings (feature and stored data)
 
-Status: **ready-for-agent** — Claude implements; Codex (`codex/gpt-6.2-astra`) reviews (T6).
+Status: **in review** — Claude implemented (2026-12-04); Codex (`codex/gpt-6.2-astra`) reviews (T6).
 Type: task (removal; **stored-format change → Gate S**)
 Driver: Paseo
 Worktree: `~/.paseo/worktrees/1qmeipq9/remove-my-settings` (Paseo workspace `wks_ada8d733d3c546b6`), branch
@@ -53,3 +53,62 @@ stored-format change (Gate S before the phone and testers install that build) an
 ## Progress
 
 - 2026-12-04: ticket written by the coordinating session (agent-skills 06/07 worktree); implementer to start here.
+- 2026-12-04: implemented (Claude). Code checkpoint `1609dbe7`; docs, UI test class and captures after it.
+
+## Resolution (implementer's notes)
+
+- **Removed:** `Domain/MachineSettings.swift` (`MachineSettingsNote`, the store helper), `Features/ActiveWorkout/
+  MySettingsViews.swift`; from `ExerciseEntryCard` the notes line, the first-use chip (and its per-card history
+  fetch), the sheet and the "⋯" item; from `MachineDetailView` the Setup rows, their sheet and `mySettingsExercises`;
+  `MachineInstance.settingsNotes` and the schema entry; `DesignSampleFixture`'s `-uiTestDesignMySettings`;
+  `MachineSettingsTests`, `MySettingsUITests` (Workout plan, `scripts/test-plans.py`).
+- **Stored format:** `StoreFormatGuardTests.approvedFingerprint` `a9e75644…` (now `build22Fingerprint`) →
+  `7084bb118350d6b5e13e043896fd9cf9b9890fc21b416b9b220c1a52a3a59941`. A removal: SwiftData's lightweight migration
+  drops the notes' table on the first open; N1's safety copy runs before it (the metadata no longer matches).
+  **Gate S before the phone installs the build that carries it**; the next release record must say so.
+- **Fixture `WorkoutTrackerTests/Fixtures/Build22.store`** (format `a9e75644…`, verified by its test): built from
+  `bc7bbe97` (pre-change) in a temporary worktree, launched on WT-iPhone27 with `-uiTestReset -uiTestDesignSample
+  -uiTestDesignGyms -uiTestDesignHistory -uiTestDesignLive -uiTestDesignMySettings`, the UI-test store copied, WAL
+  checkpointed into one file (`PRAGMA wal_checkpoint(TRUNCATE); journal_mode=DELETE`, integrity ok): 3 notes, 13
+  machines, 8 workouts, 73 sets. Then one hand edit so D96's column carries a value: `Shoulder Press`'s
+  `ZEQUIPMENTTYPE = 'plateLoaded'`.
+- **`MachineNotesRemovalMigrationTests`:** the fixture's format and its 3 notes; the safety copy sees the change;
+  opening it keeps every other row (8 workouts, 73 sets, 13 machines, the live workout, the station's model and gym,
+  the stored type), a machine that had notes still deletes with its history kept, the notes' table is gone from the
+  file, the file now carries the approved format, and a second open needs no copy; build 16's store still opens in
+  one step. `MachineCategoryMigrationTests` / `MachineExerciseLinksMigrationTests` lose their note counts (their
+  fixtures had notes; the model can no longer count them).
+- **Export v18:** `machineSettings` and `counts.machineSettings` gone; `MachineNotesRemovalExportTests` decodes a v17
+  backup carrying both (the notes ignored, re-encoding drops them) and checks a fresh export has neither. Every
+  `schemaVersion == 17` expectation → 18.
+- **Docs:** D97 (reopens D91; D91's row marked), SPEC (machine section, data model), README (the My settings
+  sentence), AGENTS.md delete rules, DEVELOPMENT (one timing note marked as past).
+- **Left on purpose by `rg -i "mysettings|settingsNote|MachineSettings"`:** history in `work-record/`, DECISIONS'
+  D91 and D97 rows, `StoreFormatGuardTests`' fingerprint history, `ExportSnapshot`'s v15/v18 version notes, two
+  migration tests' fixture descriptions, and the removal tests themselves (they name the old table and JSON key to
+  prove both are gone); `NoMachineNotesUITests` matches the words "my settings" to prove they are not shown.
+- **New UI class `NoMachineNotesUITests`** (Workout plan): the card's "⋯" keeps Rest Durations…, Add Preset…,
+  Superset with next and Delete Exercise and has no My Settings…; no card shows a notes line or chip; Chest Press 2's
+  and the Cable Station's pages have no My settings rows; captures light/dark × Default/AccessibilityL.
+- **Captures:** [`captures/02/`](../captures/02/) — `ms02-card-menu-*` (the "⋯" menu), `ms02-card-*`,
+  `ms02-machine-setup-*` and `ms02-machine-exercises-*` (Chest Press 2's page: Setup, then Exercises).
+
+## Verification (2026-12-04, WT-Floodlight `9E822EF6…`, build `/tmp/wt-rms-dd`)
+
+Scope (DEVELOPMENT → persistence + UI removal): the Unit plan whole (format guard, the migration and export suites,
+every export-version expectation); the new `NoMachineNotesUITests`; the UI classes over the card's "⋯" menu and the
+machine page — ExercisePresetUITests (Add Preset… in the menu), FoldCardUITests (the card's header buttons),
+FloodlightLiveUITests (the live card), MachineLinkUITests and FloodlightGymsUITests and GymsFlowsUITests (the machine
+page).
+
+```
+Verified: Unit plan — 1421/1421, exit 0, /tmp/wt-rms-unit.xcresult
+Verified: NoMachineNotesUITests — 6/6, exit 0, /tmp/wt-rms-ui1.xcresult (captures in captures/02/)
+Verified: ExercisePreset, FoldCard, MachineLink, FloodlightLive, FloodlightGyms, GymsFlows UI classes (2 parallel
+  workers) — 56/57, exit 65, /tmp/wt-rms-ui2.xcresult; the one failure rerun alone 3/3 passed, exit 0,
+  /tmp/wt-rms-ui3.xcresult
+Not verified: the real migration on the phone (Gate S comes first, at the next install); the safety copy's restore
+  path (unchanged code; its decision is tested by MachineNotesRemovalMigrationTests)
+Known flaky: FloodlightLiveUITests.testANewBestDocksTheBandOnTheRestSlab — under parallel load the simulator keyboard
+  dropped keys ("1" in the field instead of "115"); passes alone; not filed (existing typing flake, no code touched)
+```
