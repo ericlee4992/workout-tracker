@@ -152,7 +152,7 @@ else
   build_re="(\\($build\\)|[Bb]uild $build([^0-9]|\$))"
   # The Updated paragraph keeps older states after "Before that:"; only the newest part counts.
   # The paragraph wraps over several lines: join it, from "Updated " to the first blank line.
-  updated=$(awk '/^Updated /{on=1} on && /^$/{exit} on{printf "%s ", $0}' <<< "$state_text"); updated=${updated%%Before that*}
+  updated=$(awk '/^Updated /{on=1} on && /^$/{exit} on{printf "%s ", $0}' <<< "$state_text" | tr -s ' \t' ' '); updated=${updated%%Before that*}
   if grep -Eq "$build_re" <<< "$updated"; then ok "STATE's Updated line (before \"Before that\") names build $build"
   else fail "STATE's Updated line does not name build $build: ${updated:0:110}…"; fi
 

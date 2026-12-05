@@ -11,11 +11,11 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   successful TestFlight upload, a release sync-check script and a Fable 5.2 cross-check of the records (the user,
   2026-12-04). Worktree `~/.paseo/worktrees/1qmeipq9/release-cross-check` (Paseo `wks_afdf97e117f40a52`), branch
   `ericlee4992/release-cross-check`; Driver: Paseo; Claude implements, Codex reviews. **Implemented and tested**
-  (hook 10/10, sync check 19/19, `release-sync-check.sh 0.2.0 22` clean, hook proven end to end in a fresh session).
+  (hook 10/10, sync check 20/20, `release-sync-check.sh 0.2.0 22` clean, hook proven end to end in a fresh session).
   **Trial Fable cross-check** of build 22 (agent `08a454fa-8402-4cfd-a2cd-500d28a679aa`, claude-fable-5-2, in this
   workspace): round 1 not clear (3 record findings, fixed), round 2 not clear (the script read only the first line of the
   Updated paragraph — fixed with 2 tests); fixes on this branch (STATE cleanup notes and open Paseo items,
-  README status); round 3 next, then Codex round 1 (brief `work-record/agent-skills/codex-review-06-prompt.md`), then
+  README status); **round 3 clear**. Next: Codex round 1 (brief `work-record/agent-skills/codex-review-06-prompt.md`), then
   ff-merge.
 - **Start here (checked 2026-12-04, handoff after build 22; corrected by agent-skills 06's Fable cross-check):** apart
   from agent-skills 06 above, nothing is in progress. `main` is the commit carrying this STATE (verify:

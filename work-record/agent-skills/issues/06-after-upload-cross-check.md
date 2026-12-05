@@ -130,9 +130,9 @@ Verified: scripts/hooks/test-after-testflight-upload.sh — 10/10 ok, exit 0 (su
 Verified: end-to-end — a fresh `claude -p` session (no --settings) in a temp repo with this .claude/settings.json,
   scripts/hooks/ and a stub testflight.sh: after `STUB_FAIL=1 … upload` (exit 2) no context; after the successful
   stub upload the model quoted "after-testflight-upload hook: the TestFlight upload of Stacked 0.2.0 (22) succeeded…"
-Verified: scripts/test-release-sync-check.sh — 19/19 ok, exit 0 (clean; STATE naming build 21 in Updated and in
+Verified: scripts/test-release-sync-check.sh — 20/20 ok, exit 0 (clean; STATE naming build 21 in Updated and in
   RESUME HERE; build 22 only after "Before that"; the Updated paragraph wrapped — build 22 on its second line passes,
-  only after a wrapped "Before that" fails; older waiting step = WARN; no upload line; no verdict; archives
+  only after a wrapped "Before that" fails, also with a trailing space before the wrap; older waiting step = WARN; no upload line; no verdict; archives
   from two commits; no archive name; broken link; archive checkout on a branch / at another commit; home dirty /
   behind; release branch not merged; app drift = WARN; archive gone = WARN)
 Verified: scripts/release-sync-check.sh 0.2.0 22 on the real repository — "SYNC CHECK: clean (0.2.0 (22); 1
@@ -178,3 +178,13 @@ the script joins the paragraph from `Updated ` to the first blank line before cu
 for the build on the second line (passes) and for the build only after a wrapped "Before that" (fails) — 19/19.
 Against this branch's records the check's only FAIL now is the home checkout behind the unmerged branch (expected
 until the fast-forward).
+
+### Round 3 — clear
+
+Finding 4's fix confirmed: against this branch's records the Updated check passes (the one FAIL is the home checkout
+behind the unmerged branch); against `origin/main` `SYNC CHECK: clean`; tests 19/19 and 10/10. Its note (not a
+finding): a trailing space where the paragraph wraps after "Before" would leave two spaces and miss the cut. → Closed
+anyway: the joined paragraph's runs of spaces and tabs are collapsed, with a test (20/20).
+
+**The user saw it work once:** three rounds, four findings (three in build 22's handoff records, one in the new script),
+all fixed; the last line of the report is `Verdict: clear`.

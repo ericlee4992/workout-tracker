@@ -300,4 +300,62 @@ the merge.** Introduced by `a90289f5`.
   Claude session).
 - App Store Connect, the phone, the live server and Xcode's sign-in: as in round 1, by scope.
 
-Verdict: not clear
+Round 2 verdict: not clear
+
+## Round 3
+
+Checked `338924c68e5eba15e50a3666f5171c36a3735b2f` — `ericlee4992/release-cross-check`, local = origin, working tree
+clean; `origin/main` unchanged at `87ff4a87`. As in round 2, STATE and the records were read with
+`git show HEAD:<path>`. `git diff --stat a90289f5 HEAD` → STATE, the two sync-check scripts, the agent-skills 06 ticket
+and this report (rounds 1–2 committed as written: no removed line).
+
+### Finding 4 — fixed
+
+- The fix: `scripts/release-sync-check.sh:155` now builds the Updated text with
+  `awk '/^Updated /{on=1} on && /^$/{exit} on{printf "%s ", $0}'` — the paragraph from `Updated ` to the first blank
+  line, joined — and then cuts at "Before that".
+- Against this branch's records (`RELEASE_CHECK_REF=HEAD RELEASE_CHECK_NO_FETCH=1 scripts/release-sync-check.sh 0.2.0
+  22`): 21 ok, 1 FAIL, exit 1. The line that failed in round 2 now reads
+  `ok   STATE's Updated line (before "Before that") names build 22`. The one FAIL is "the home checkout is at 87ff4a87,
+  HEAD is 338924c6" — the unmerged trial branch, not a finding. Last line:
+  `SYNC CHECK: 1 problem(s), 0 warning(s) — fix, push, run again`.
+- Against `origin/main` (`scripts/release-sync-check.sh 0.2.0 22`): 22 ok, exit 0, last line
+  `SYNC CHECK: clean (0.2.0 (22); 0 warning(s))` — the one-line paragraph there still passes.
+- Tests: `scripts/test-release-sync-check.sh` → 19 ok, exit 0, including the two new cases
+  (`scripts/test-release-sync-check.sh:94` "build 22 on the Updated paragraph's second line" expects exit 0;
+  `:99` "build 22 only after a wrapped "Before that"" expects exit 1 with the "does not name build 22" message).
+  `scripts/hooks/test-after-testflight-upload.sh` → 10 ok, exit 0.
+
+No new finding.
+
+### Not counted
+
+- The join puts one space between lines, so "Before that" split by a wrap is still found. If the line ending in
+  "Before" also has a trailing space, the joined text has two spaces, the cut does not happen and the older part of the
+  paragraph is searched too (tried with `printf 'Updated **x.** Before \nthat: 0.2.0 (22).\n'` through the same `awk`
+  and cut). It needs trailing whitespace at exactly that wrap and a newest part that does not name the build; STATE's
+  paragraph has no trailing space (`… | grep -c ' $'` → 0). Collapsing runs of spaces after the join would close it.
+
+### Checked and consistent (what the fix touched)
+
+- STATE's agent-skills 06 bullet (`docs/STATE.md:10–19`): "hook 10/10, sync check 19/19, `release-sync-check.sh 0.2.0
+  22` clean" (line 14) matches the runs above — clean against `origin/main`; against `HEAD` only the home-checkout
+  FAIL that the fast-forward removes. "Round 1 not clear (3 record findings, fixed), round 2 not clear (… fixed with 2
+  tests) … round 3 next" (lines 16–18) matches this file.
+- The agent-skills 06 ticket: its evidence line now says 19/19 and names the two wrapped-paragraph cases; its "Round 2
+  — not clear (1 new finding, in the script)" section describes finding 4 and the fix as they are.
+- Rounds 1–2 fixes are untouched: `git diff a90289f5 HEAD -- README.md work-record/release/0.2.0-build-22.md
+  work-record/scan-unknown-machine` is empty; STATE's only changes are in that bullet (lines 14 and 16–18).
+- Links: the check against `HEAD` → "0.2.0-build-22.md: all 3 relative links resolve", "docs/STATE.md: all 91
+  relative links resolve".
+- Unchanged since round 2: home checkout `main` at `87ff4a87`; `release-build` detached at `dd385f1f`;
+  `paseo workspace ls --background` → the same three Health App workspaces; `paseo ls` → the same five unarchived
+  agents; CI on `87ff4a87` — Tests 47461619605 and Server 47461619696 success.
+
+### Not checked
+
+- The state after the fast-forward ("`main` is the commit carrying this STATE", the home checkout at the new tip):
+  run `scripts/release-sync-check.sh 0.2.0 22` once more after the merge; it should end "SYNC CHECK: clean".
+- The nested-session hook proof, App Store Connect, the phone, the live server and Xcode's sign-in: as in rounds 1–2.
+
+Verdict: clear
