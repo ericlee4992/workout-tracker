@@ -1,6 +1,6 @@
 # 06 — After a TestFlight upload: a sync check and a Fable cross-check, triggered by a hook
 
-Status: **ready-for-agent** — brief below. Claude implements; Codex reviews (T6).
+Status: **in progress** — implemented; Fable trial run, then Codex review. Claude implements; Codex reviews (T6).
 Type: task
 Driver: Paseo
 Worktree: `~/.paseo/worktrees/1qmeipq9/release-cross-check` (Paseo workspace `wks_afdf97e117f40a52`), branch
@@ -82,3 +82,88 @@ Their choices (asked in the session that shipped 0.2.0 (22)):
 
 - 2026-12-04: ticket written by the session that shipped 0.2.0 (22) (worktree `simple-unknown-machine`); implementer
   started in this workspace.
+- 2026-12-04 (implementer, this workspace): built and checked as below. Commits `51041afd` (hook, sync check, tests),
+  `6976e359` (step 11, the Fable brief, tooling docs, README, AGENTS.md pointer).
+
+## What Claude Code's hook payload carries (verified before relying on it)
+
+Probed with nested `claude -p` sessions (Claude Code 2.1.337, model haiku) and hooks that logged stdin:
+- A Bash command that **exits 0** fires `PostToolUse` with `tool_response: {stdout, stderr, interrupted, isImage,
+  noOutputExpected}` — **no exit code**.
+- A command that **exits non-zero** (the probe: `exit 2`) fires **`PostToolUseFailure`** instead, with
+  `error: "Exit code 2\n<stderr>"`; `PostToolUse` does not fire.
+- A command run with `run_in_background` fires `PostToolUse` at once with empty stdout and `backgroundTaskId`.
+
+So the hook (`PostToolUse` only) treats "succeeded" as: the command invokes `testflight.sh upload` **and** its stdout has
+the script's `UPLOAD OK:` line. The stdout check covers `upload … | tee log`, which exits 0 on a failed upload. A
+backgrounded upload gets a reminder (the hook cannot see the result). Not reached by the hook: a session opened before
+`.claude/settings.json` existed, and Buzz agents (they run in `~/.buzz`) — so step 11 is required by the skill itself.
+
+## Implementation
+
+- `.claude/settings.json` — `PostToolUse` / `Bash` → `"$CLAUDE_PROJECT_DIR"/scripts/hooks/after-testflight-upload.sh`
+  (quoted: the home checkout's path has a space), timeout 10 s.
+- `scripts/hooks/after-testflight-upload.sh` — a `case` filter first (no `jq` for ordinary commands); then event,
+  tool, an invocation regex, background, `^UPLOAD OK:`; prints `hookSpecificOutput.additionalContext` (steps 10–11,
+  the version and build from the archive name) and a one-line `systemMessage`. Exit 0 and silent on any other input,
+  including malformed JSON or no `jq`.
+- `scripts/release-sync-check.sh <version> <build>` — read-only; records from `origin/main`; the shipped commit only
+  from the archive name `Stacked-<v>-<b>-<sha>.xcarchive` (one distinct value, or FAIL). Checks: record on main,
+  "Upload succeeded", release review "Verdict: clear"; shipped commit on main (app-code drift since → WARN); release
+  branch merged and pushed; release worktree clean if it still exists; home checkout on main = origin/main, clean;
+  archive checkout detached at the shipped commit, no tracked changes; archive present (WARN if gone); STATE's Updated
+  line (the part before "Before that") and one of the first three RESUME HERE bullets name the build; an older
+  "Waiting on the user" bullet → WARN; relative links in STATE and the record; GitHub Tests and Server runs on main at
+  or after the shipped commit (newest finished decides; cancelled = superseded; running → WARN; `gh` failure → FAIL).
+  Env overrides for paths, `RELEASE_CHECK_NO_FETCH`, `RELEASE_CHECK_NO_CI`.
+- `docs/agents/release-cross-check.md` — the Fable agent's settings, the rounds, the brief; `testflight-release`
+  step 9 (foreground upload, what the hook sees) and new step 11; tools-paseo and tools-buzz (Mac-fable) sections;
+  DEVELOPMENT → TestFlight build checklist; README layout; AGENTS.md's TestFlight line.
+
+## Evidence
+
+```
+Verified: scripts/hooks/test-after-testflight-upload.sh — 10/10 ok, exit 0 (success → checklist naming
+  release-sync-check.sh 0.2.0 22; background → reminder; silent: exit-2 PostToolUseFailure payload, failed upload piped
+  through tee, unrelated command, commit message naming the command, grep printing the UPLOAD OK line, malformed and
+  empty input; registered in .claude/settings.json)
+Verified: end-to-end — a fresh `claude -p` session (no --settings) in a temp repo with this .claude/settings.json,
+  scripts/hooks/ and a stub testflight.sh: after `STUB_FAIL=1 … upload` (exit 2) no context; after the successful
+  stub upload the model quoted "after-testflight-upload hook: the TestFlight upload of Stacked 0.2.0 (22) succeeded…"
+Verified: scripts/test-release-sync-check.sh — 17/17 ok, exit 0 (clean; STATE naming build 21 in Updated and in
+  RESUME HERE; build 22 only after "Before that"; older waiting step = WARN; no upload line; no verdict; archives
+  from two commits; no archive name; broken link; archive checkout on a branch / at another commit; home dirty /
+  behind; release branch not merged; app drift = WARN; archive gone = WARN)
+Verified: scripts/release-sync-check.sh 0.2.0 22 on the real repository — "SYNC CHECK: clean (0.2.0 (22); 1
+  warning(s))" exit 0; the warning: GitHub Tests 47461619605 on 87ff4a87 still in_progress (Tests 47452264222 on
+  31cae5b4 success; Server 47461619696 success). Records 19–21 parse to their shipped commits (eeebc939, 7dc623f3,
+  4409b73c) and fail as expected (archive checkout at dd385f1f; STATE about build 22).
+Verified: scripts/check-secrets.sh --all exit 0
+Not verified: a real TestFlight upload firing the hook (next release); the hook in a Paseo-started agent session
+  (same Claude Code, same project settings — expected to match the end-to-end check)
+```
+
+## Trial Fable cross-check (build 22)
+
+Agent `08a454fa-8402-4cfd-a2cd-500d28a679aa` (Paseo, `claude/claude-fable-5-2`, mode `auto`, thinking high, this
+workspace), brief from `docs/agents/release-cross-check.md` with one trial line (STATE as published on `origin/main`;
+the script only on this branch). Report: [fable-crosscheck-0.2.0-build-22.md](../../release/fable-crosscheck-0.2.0-build-22.md).
+
+### Round 1 — not clear (3 findings, all in the records; the build itself checked out)
+
+It ran the sync check (clean), checked every SHA, the archive's Info.plist (0.2.0 (22)), the upload log time, the
+fingerprints at builds 20/21/22 (Gate S), `server/` against the deploy source, every CI run ID, branches, tags,
+worktrees and Paseo workspaces/agents, the What to Test note, and STATE at build 21's record commit for dropped items.
+1. Ten "Cleanup (the user's go): archive the Paseo workspace …" notes in STATE read as pending; they are done (the
+   sentence saying so was dropped in `880f6b81`). → Fixed: the Start here bullet says so again.
+2. STATE's "Still open (Paseo)" omitted the home-checkout workspace `wks_daa99c939467928c` and its closed agent
+   `f34e6028-…`, and the idle implementer `8d3e91eb-…`. → Fixed: listed in Start here.
+3. README's status line said build 20 "includes everything described above", but README now describes builds 21–22.
+   → Fixed: the status line names builds 21 and 22 as uploaded, not yet in a tester group.
+Also fixed from its "not counted" list: scan-unknown-machine 01's "D96 (to be written)" line; build 22's record tense
+for the first upload attempt; the `public-beta` "its bullet below" pointer. Left: STATE's old "Still open — 0.2.0
+(18)" heading (history, already covered by the phone-facts bullet); the Unit xcresult predating the branch's first
+commit (Codex's own 1433/1433 on `94f4cede` is the commit-tied evidence).
+
+The sync check could not have caught these (they are judgement about what the text means), which is the reason for
+the Fable step.

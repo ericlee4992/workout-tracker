@@ -5,7 +5,7 @@ Type: task
 Driver: Paseo
 Worktree: `~/.paseo/worktrees/1qmeipq9/simple-unknown-machine` (Paseo workspace `wks_68165e2c84ed3823`), branch
 `ericlee4992/simple-unknown-machine` off `origin/main` `2c72a0fe`.
-Decision: **D96** (to be written once the user has answered the questions below).
+Decision: **D96** (written; `docs/DECISIONS.md`).
 
 ## The user's request (2026-12-04, their words, lightly trimmed)
 

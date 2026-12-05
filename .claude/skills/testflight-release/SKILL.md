@@ -94,11 +94,11 @@ Done when: the script prints `ARCHIVE OK` and the archive path.
 
 ## 9. Upload
 
-In the same checkout, in the foreground: `scripts/testflight.sh upload <the .xcarchive>`. A successful upload makes
-the project's hook (`.claude/settings.json` → `scripts/hooks/after-testflight-upload.sh`) add steps 10–11 to your
-context; it sees only a foreground run, and a session started before the hook existed or outside the repository (a
-Buzz agent) gets nothing — steps 10–11 apply all the same. **Exit 2** means Xcode is not signed in to App
-Store Connect: the user signs in at Xcode → Settings → Accounts (an agent cannot enter the password or code), then
+In the same checkout, as its own foreground command: `scripts/testflight.sh upload <the .xcarchive>`. A successful
+upload makes the project's hook (`.claude/settings.json` → `scripts/hooks/after-testflight-upload.sh`) add steps 10–11
+to your context; it sees only a foreground run whose command exits 0, and a session started before the hook existed
+or outside the repository (a Buzz agent) gets nothing — steps 10–11 apply all the same. **Exit 2** means Xcode is not
+signed in to App Store Connect: the user signs in at Xcode → Settings → Accounts (an agent cannot enter the password or code), then
 rerun the upload on the same archive.
 
 Done when: `UPLOAD OK`, with the time.
