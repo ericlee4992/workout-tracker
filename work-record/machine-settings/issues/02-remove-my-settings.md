@@ -138,3 +138,21 @@ safety copy + migration on builds 16/18/21/22 matched every retained row). Fixes
 Verification of the fixes: build-for-testing exit 0; StoreFormatGuard + MachineNotesRemovalMigration +
 MachineNotesRemovalExport 10/10, exit 0, `/tmp/wt-rms-t4.xcresult`; NoMachineNotesUITests 7/7, exit 0,
 `/tmp/wt-rms-ui4.xcresult`. Only test files and comments changed, so the rest of round 1's evidence stands.
+
+### Codex round 2 — not clear (1 × P2, 2 × P3)
+
+[Report](../codex-review-02b.md) (its runs: build, the 3 unit suites 10/10, NoMachineNotesUITests 7/7, exit 0; round 1's
+fixes confirmed, the comparison helper probed). Fixes:
+
+1. **P2 — a failed read compared as an empty table.** `entityRows`' reader now throws (with the query and SQLite's
+   message) unless the last step is `SQLITE_DONE`. Regression test `theComparisonFailsOnAnUnreadableTable` (the empty
+   `ZSAVEDFOOD`'s root page overwritten → the comparison throws).
+2. **P3 — `quote()` stopped at an embedded NUL.** Each value is now `typeof` + `quote` (exact REAL) + the full bytes
+   (`hex(CAST(… AS BLOB))`). Regression test `theComparisonSeesBytesAfterAnEmbeddedNul` ("Pec Deck" → "Pec Deck\0x"
+   differs, in ZMACHINEINSTANCE only).
+3. **P3 — ticket overstated the hash check.** Round 1's fix 3 now says what the hashes show (dark/default's Setup and
+   Exercises shots are one image: both sections fit one screen).
+
+Verification: build-for-testing exit 0; StoreFormatGuard + MachineNotesRemovalMigration + MachineNotesRemovalExport
+12/12, exit 0, `/tmp/wt-rms-t5.xcresult`. Mutation check: with the helper put back to round 2's form (quote only, no
+step check) both new tests failed (6 tests, 2 issues, exit 65, `/tmp/wt-rms-mut.log`); restored. No UI code changed.
