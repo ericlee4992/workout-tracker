@@ -1,7 +1,7 @@
 # Current project state
 
-Updated **2026-12-04 (agent-skills 07 in review on its branch — AGENTS.md trimmed 204 → 136 lines and Graft removed
-entirely, repo and user-level; the newest upload is still 0.2.0 (22), waiting on the user).** Before that: **2026-12-04
+Updated **2026-12-04 (agent-skills 07 merged — AGENTS.md trimmed 204 → 136 lines and Graft removed entirely, repo and
+user-level; nothing is in progress; the newest upload is still 0.2.0 (22), waiting on the user).** Before that: **2026-12-04
 (agent-skills 06 merged — after every TestFlight upload, step 11: a hook adds the checklist,
 `scripts/release-sync-check.sh` and a Fable cross-check of the records; nothing is in progress; the newest upload is
 still 0.2.0 (22), waiting on the user).** Before that: **2026-12-04 (handoff after
@@ -10,14 +10,15 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
 
 ## RESUME HERE (2026-12-04)
 
-- **In progress: [agent-skills 07](../work-record/agent-skills/issues/07-agents-md-trim.md)** — the user's AGENTS.md
+- **Done 2026-12-04: [agent-skills 07](../work-record/agent-skills/issues/07-agents-md-trim.md)** — the user's AGENTS.md
   audit (option B: duplicates and stale lines cut, 204 → 136 lines) and **Graft removed completely** (the user: "lets
   just completely get rid of graft"): AGENTS.md's sections, `opencode.json`, `.ignore`, the `.gitignore` line; done
   outside the repo already — `npm uninstall -g @nanonets/graft`, Codex's Graft MCP entry and 4 hooks (backup
   `~/.codex/backup-before-graft-removal-2026-12-04/`), `~/graft`, every checkout's `graft/`. Worktree
   `~/.paseo/worktrees/1qmeipq9/agents-md-trim` (Paseo `wks_87f0e0c962efc164`), branch `ericlee4992/agents-md-trim`;
-  Driver: Paseo; Fable advice `50a811fa-…`; Codex `8f45f6b8-a3a1-49ad-8197-3f5aab5cbb01` (round 1 restarted after the
-  scope change), then ff-merge.
+  Driver: Paseo; Fable advice `50a811fa-…`; Codex `8f45f6b8-a3a1-49ad-8197-3f5aab5cbb01` clear in round 1; merged into
+  `main`. Leftover `graft mcp` processes stopped. **Open (the user's go):** archive the workspaces `wks_87f0e0c962efc164`
+  (agent-skills 07) and `wks_afdf97e117f40a52` (agent-skills 06) with their agents; branches kept.
 - **Done 2026-12-04: [agent-skills 06](../work-record/agent-skills/issues/06-after-upload-cross-check.md)** (the user,
   2026-12-04: a hook after a successful TestFlight upload, an up-to-date check and a Fable cross-check; Fable reports,
   the release session fixes). Merged into `main` (Driver: Paseo; Claude implemented; Codex

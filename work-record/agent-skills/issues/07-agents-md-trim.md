@@ -1,6 +1,6 @@
 # 07 — Trim AGENTS.md (option B) and remove Graft
 
-Status: **in review** — Claude implements; Codex reviews (T6).
+Status: **done** — Codex clear (round 1); merged into `main` 2026-12-04. Claude implemented; Codex reviewed (T6).
 Type: task (docs only)
 Driver: Paseo
 Worktree: `~/.paseo/worktrees/1qmeipq9/agents-md-trim` (Paseo workspace `wks_87f0e0c962efc164`), branch
@@ -104,3 +104,17 @@ AGENTS.md: **136 lines**.
 
 Codex round 1 had started on the pointer version (`bb7cca8f`) and was stopped at the scope change (no report); round 1
 restarts on the branch with the removal.
+
+## Codex review
+
+Reviewer: Codex `8f45f6b8-a3a1-49ad-8197-3f5aab5cbb01` (Paseo, codex/gpt-6-astra, full access, high; workspace
+`wks_87f0e0c962efc164`). Brief [07](../codex-review-07-prompt.md) (restarted for the removal scope).
+
+### Codex round 1 — clear — [report](../codex-review-07.md)
+
+No findings. It compared old and new AGENTS.md rule by rule (each cut stated elsewhere, with file:line, or stale);
+checked every name other files point at; links and fragments in AGENTS.md and DEVELOPMENT.md (28, 0 errors);
+`git diff --check` and the secret scan (exit 0); and that the Codex config and hooks equal the backup minus Graft's
+entries only (TOML/JSON parsed, 15 → 11 hooks), with the program, package, hook script, `~/graft` and every
+worktree's `graft/` gone. It noted six `graft mcp` processes left from Codex sessions opened before the removal →
+stopped (`pkill -f "bin/graft mcp"`; `pgrep` → 0). Not verified: a newly started Codex session (expected: no Graft).
