@@ -5,6 +5,10 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
 
 ## RESUME HERE (2026-12-04)
 
+- **In progress: [agent-skills 06](../work-record/agent-skills/issues/06-after-upload-cross-check.md)** — a hook after a
+  successful TestFlight upload, a release sync-check script and a Fable 5.2 cross-check of the records (the user,
+  2026-12-04). Worktree `~/.paseo/worktrees/1qmeipq9/release-cross-check` (Paseo `wks_afdf97e117f40a52`), branch
+  `ericlee4992/release-cross-check`; Driver: Paseo; Claude implements, Codex reviews.
 - **Start here (checked 2026-12-04, handoff after build 22):** nothing is in progress. `main` is the commit carrying this STATE (verify:
   `git fetch && git status`); the home checkout `~/orca/projects/Health App` is on a clean `main` at that tip; GitHub
   Tests 47452264222 and Server 47452264258 are green on `31cae5b4` (records only after it; app code = build 22's `dd385f1f`). **Still open (Paseo):** the task worktree
