@@ -1,6 +1,9 @@
 # Current project state
 
-Updated **2026-12-04 (Codex reviewers now run `codex/gpt-6.2-astra` — the user; tools-paseo updated. Earlier today:
+Updated **2026-12-04 (next update in progress: [machine-settings 02](../work-record/machine-settings/issues/02-remove-my-settings.md) —
+remove My Settings and its stored notes, Gate S — then [scan-unknown-machine 02](../work-record/scan-unknown-machine/issues/02-machine-row-order.md) —
+one-exercise machines read exercise over model; the newest upload is still 0.2.0 (22), waiting on the user).** Before
+that: **2026-12-04 (Codex reviewers now run `codex/gpt-6.2-astra` — the user; tools-paseo updated. Earlier today:
 agent-skills 07 merged — AGENTS.md trimmed 204 → 136 lines and Graft removed entirely, repo and user-level; nothing is
 in progress; the newest upload is still 0.2.0 (22), waiting on the user).** Before that: **2026-12-04
 (agent-skills 06 merged — after every TestFlight upload, step 11: a hook adds the checklist,
@@ -11,6 +14,13 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
 
 ## RESUME HERE (2026-12-04)
 
+- **In progress (the user, 2026-12-04, for the next update):** (1) [machine-settings
+  02](../work-record/machine-settings/issues/02-remove-my-settings.md) — remove My Settings entirely, its notes
+  included (the user chose deletion: Gate S); then (2) [scan-unknown-machine
+  02](../work-record/scan-unknown-machine/issues/02-machine-row-order.md) — a one-exercise machine added the D96 way
+  reads exercise over model, like the catalog machines; several-exercise stations unchanged. Worktree
+  `~/.paseo/worktrees/1qmeipq9/remove-my-settings` (Paseo `wks_ada8d733d3c546b6`), branch
+  `ericlee4992/remove-my-settings`; Driver: Paseo; Claude implements, Codex `codex/gpt-6.2-astra` reviews; in order.
 - **Done 2026-12-04: [agent-skills 07](../work-record/agent-skills/issues/07-agents-md-trim.md)** — the user's AGENTS.md
   audit (option B: duplicates and stale lines cut, 204 → 136 lines) and **Graft removed completely** (the user: "lets
   just completely get rid of graft"): AGENTS.md's sections, `opencode.json`, `.ignore`, the `.gitignore` line; done
