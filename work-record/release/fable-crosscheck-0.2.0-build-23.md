@@ -250,4 +250,111 @@ STATE and README: lines written before build 23's handoff that it left reading a
 - **Xcode's account state** and the proposed App Store Connect API key.
 - **The hook's output on build 23's upload:** read only from the release agent's log (finding 5), not reproduced.
 
+Round 1 verdict: not clear (five findings).
+
+## Round 2
+
+Checked `a273afedb39eb34c027de178e0447d8f22ac1a72` — `origin/main`, this worktree's HEAD and
+`ericlee4992/release-0.2.0-23` (local and origin) are all that commit; the working tree was clean; the home checkout
+is on `main` at `a273afed`, clean. `git diff --stat 3c3a5bac origin/main` → README, STATE, the build 22 and build 23
+records and this report (byte for byte what round 1 wrote). Line numbers below are the published files' at `a273afed`.
+
+`scripts/release-sync-check.sh 0.2.0 23` — exit 0, 22 `ok`, no FAIL, two WARN (Tests 47532571425 and Server
+47532571435 on `a273afed` still running; see CI below). Its last line:
+
+```
+SYNC CHECK: clean (0.2.0 (23); 2 warning(s))
+```
+
+No new finding. All five round 1 findings are fixed.
+
+### Round 1 findings
+
+1. **Paseo items — fixed.** `docs/STATE.md:76–83` lists the open ones: `wks_ada8d733d3c546b6` (worktree
+   `~/.paseo/worktrees/1qmeipq9/remove-my-settings`, on `ericlee4992/release-0.2.0-23`) with `4bc5c09c-…`,
+   `417ed00b-3004-41d7-9257-7dd1632afe00`, `61d28b34-7f1d-47f4-ad4a-860bc6fb6dbc` and the "Test progress" terminal;
+   `wks_afdf97e117f40a52` (its agents closed); `wks_daa99c939467928c` (its agent `f34e6028-…` closed). It says
+   `wks_68165e2c84ed3823` and `wks_87f0e0c962efc164` are archived, and `docs/STATE.md:54–55` no longer asks for the
+   agent-skills 07 workspace to be archived. Evidence: `paseo workspace ls --background | grep 'Health App'` → those
+   three and no other; `paseo ls` → the unarchived Health App agents are `4bc5c09` (idle), `417ed00` (idle), `61d28b3`
+   (running, this check), `f34e602` (closed) and agent-skills 06's four (`e744468`, `08a454f`, `50a811f`, `fa40b44`,
+   all closed) — each named or covered; `paseo terminal ls` → "Test progress" in `wks_ada8d733d3c546b6` only. The first
+   bullet's shorter note (`docs/STATE.md:31–32`) agrees with the list.
+2. **"Start here" — fixed.** `docs/STATE.md:71–89` is rewritten for build 23. Each fact against the evidence:
+   - "`release-build` is detached at `6534e3ae`" — `git -C ~/orca/workspaces/"Health App"/release-build rev-parse
+     --short HEAD` → `6534e3ae`, detached.
+   - "App code on `main` = build 23's shipped commit `6534e3ae` (records only after it)" — `git diff --stat
+     6534e3ae..origin/main` → README, STATE and three files under `work-record/release/`; the same diff limited to the
+     app, test, `Config`, `server`, `scripts` and `.github` folders is empty.
+   - "GitHub Tests 47530556471 and Server 47530556557 green on `3c3a5bac` (the runs on `6534e3ae` and `9f2fcb4b` were
+     cancelled by the next push)" — `gh run view` → both completed, success, `3c3a5bac`; Tests `47529430425` and
+     `47530520204` cancelled. (Server on those two commits succeeded; only the Tests runs were cancelled.)
+   - "nothing is in progress but the after-upload check above; build 23 waits on the user" — agrees with the first
+     bullet (`docs/STATE.md:28–31`).
+   - "Branches kept (all merged)" — `git merge-base --is-ancestor origin/ericlee4992/<b> origin/main` holds for all
+     eight named; both tags exist (`design/presets-in-workout-prototype` → `751c952e`).
+   - The stale lines are gone: `git show origin/main:docs/STATE.md | grep -n 'dd385f1f\|31cae5b4\|simple-unknown-machine'`
+     → only build 22's own history lines (19, 97) and the list of archived workspaces and kept branches.
+3. **README status — fixed.** `README.md:197–200`: "Builds 21 (presets added during a workout), 22 (a new machine as
+   exercise, model and category; Add and Log) and 23 (My Settings removed; a typed one-exercise machine lists its
+   exercise first) are uploaded and not yet in a tester group." Agrees with the record:80 and STATE:5.
+4. **Build 22's steps carried over — fixed.** `docs/STATE.md:29–30` "Say when the phone has 23 (the next Gate S
+   baseline, format `7084bb11…`)" (`approvedFingerprint` at `6534e3ae` → `7084bb11…`, round 1); `docs/STATE.md:42`
+   "Gate S before the phone installs the next build — build 23"; `docs/STATE.md:104` "first on the phone with 23 — 22
+   was never installed". The one "Say when the phone has 22" left (`docs/STATE.md:94`) is under "History — superseded
+   by build 23".
+5. **The hook item — fixed.** `docs/STATE.md:68–70`: "**Seen on build 23's upload (2026-12-05), in its weaker form:**
+   the upload command had a timestamp `echo` appended, so the hook said it could not tell the `UPLOAD OK` line was this
+   upload's and still pointed to steps 10–11. Its full form needs the upload run as its own command; not yet seen."
+   The wording matches the hook's conditional message (`scripts/hooks/after-testflight-upload.sh:101–108`: "the hook
+   cannot tell whether that line came from this upload … Run the upload as its own command next time"). That it fired
+   is still the release session's own account.
+
+Also fixed from the "not counted" list:
+
+- The record's first upload attempt is in the past tense and says the rerun overwrote its log
+  (`0.2.0-build-23.md:75–78`).
+- The Unit plan line says it ran on the working tree before the branch's first commit and names Codex's run on
+  `50e779bb` (`0.2.0-build-23.md:52–54`). `git show --stat 3a266df5` → `project.pbxproj` and the record only, as it
+  says; Codex's round 1 report gives 1,436/1,436, exit 0 on `50e779bb`.
+- The record names this agent (`0.2.0-build-23.md:86–88`); "round 2 pending" there is for the release session to
+  replace with this round's verdict.
+- Build 22's record ends "**Superseded (2026-12-05):** build 22 was never added to a group; 0.2.0 (23) replaces the
+  steps above" (`0.2.0-build-22.md:65–66`).
+- STATE:254 marks machine-settings 01 "(history: My settings was removed by machine-settings 02, D97, 2026-12-04)".
+- STATE:74–75 now names the CI runs at or after the shipped commit.
+
+### Not counted (unchanged from round 1; no wrong action follows)
+
+- `docs/STATE.md:22` the heading is still "## RESUME HERE (2026-12-04)"; the bullets under it are dated 2026-12-05.
+- `docs/STATE.md:34–39` scan-unknown-machine 02's bullet does not say which build carries it; the Updated line
+  (`docs/STATE.md:3–5`), README and the record do.
+
+### Checked and consistent (the fixes and what they touched)
+
+- **Sync check:** above — 22 `ok`, 0 `FAIL`.
+- **Commits and checkouts:** `git rev-parse origin/main` = this worktree's HEAD = `origin/ericlee4992/release-0.2.0-23`
+  = the home checkout's HEAD = `a273afed`; `git worktree list` → the five rows of round 1, `release-build` at
+  `6534e3ae`; `git merge-base --is-ancestor 6534e3ae origin/main` → yes. The archive
+  `/tmp/stacked-release-0.2.0-23/Stacked-0.2.0-23-6534e3ae.xcarchive` exists (the sync check).
+- **Stored format, Gate S, server:** no file outside README, STATE and `work-record/release/` changed since
+  `3c3a5bac`, so round 1's results stand.
+- **What to Test note:** `git grep -n 'Build 23 removes My Settings' origin/main` → the record:42 and this report's
+  quotation of the grep; the text is unchanged.
+- **The user's next steps:** the record:81–85 and STATE:28–30 agree; STATE adds "Say when the phone has 23". Build 22's
+  steps are marked superseded in STATE (90) and in its record (65–66).
+- **Nothing dropped:** `git diff -U0 3c3a5bac origin/main -- docs/STATE.md | grep '^-'` → the lines rewritten above. The
+  items the old "Start here" bullet carried are all in the new one (the home checkout, the parked `public-beta`
+  worktree, the kept branches and tags, "every older archive note is done", "Next product work is the user's to
+  pick") or resolved there (the two archived workspaces and their agents).
+- **Links:** `git cat-file -e origin/main:<path>` for every relative link — build 23's record 7 of 7, build 22's record
+  4 of 4, STATE 101 of 101, README 4 of 4.
+- **CI:** Tests `47530556471` and Server `47530556557` on `3c3a5bac` — success (as STATE:74–75 says). On `a273afed`
+  (records and README only after `3c3a5bac`): CI-A273-PENDING
+
+### Not checked
+
+Unchanged from round 1: App Store Connect (processing, groups), the phone, the live server deployment, Xcode's
+account state, and the hook's output on the upload (read from the release agent's log only).
+
 Verdict: not clear
