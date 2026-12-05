@@ -119,11 +119,34 @@ final class MachineRowOrderUITests: XCTestCase {
         assertReads(station, "Hammer Strength", over: "Lat Pulldown, Seated Row")
         let legPress = any("machineOption.Leg Press")
         scroll(to: legPress)
-        XCTAssertTrue(legPress.staticTexts["Leg Press"].exists, "a catalog machine still reads its name first")
+        assertReads(legPress, "Leg Press", over: "Life Fitness Plate Loaded Linear Leg Press")
         // A one-exercise row adds its exercise on a tap (the row reads what it does).
         for _ in 0..<12 { guard !(hammer.exists && hammer.isHittable) else { break }; app.swipeDown() }
         hammer.tap()
         XCTAssertTrue(any("entryTitle.Leg Extension").waitForExistence(timeout: 8), "Leg Extension added on Hammer")
+    }
+
+    /// codex-review-02 #2: switching the card to another one-exercise machine re-reads the pill — the new machine's own
+    /// exercise (Leg Extension) over its Model, though the entry is the shoulder press.
+    func testSwitchingTheMachineRereadsThePill() {
+        launch()
+        let pill = shoulderPill
+        scroll(to: pill)
+        pill.tap()
+        XCTAssertTrue(app.navigationBars["Equipment"].waitForExistence(timeout: 5))
+        let hammer = revealInSheet("Hammer")
+        XCTAssertNotNil(hammer, "Leg Extension / Hammer in the Equipment sheet")
+        hammer?.tap()
+        // Choosing a machine closes the sheet; Done only if it stayed.
+        if !app.navigationBars["Equipment"].waitForNonExistence(timeout: 3) { app.buttons["Done"].firstMatch.tap() }
+        let onHammer = app.descendants(matching: .any).matching(identifier: "entryEquipment")
+            .matching(NSPredicate(format: "label CONTAINS 'Hammer' AND NOT label CONTAINS 'Hammer Strength'")).firstMatch
+        XCTAssertTrue(onHammer.waitForExistence(timeout: 8), "the shoulder press is on Hammer")
+        let label = onHammer.label
+        let exercise = label.range(of: "Leg Extension"), model = label.range(of: "Hammer")
+        XCTAssertTrue(exercise.map { e in model.map { e.lowerBound < $0.lowerBound } ?? false } ?? false,
+                      "the new machine's exercise, then its Model: \(label)")
+        XCTAssertFalse(label.contains("Nautilus") || label.contains("Machine Shoulder Press"), "nothing of the old pill: \(label)")
     }
 
     func testTheGymListReadsTheNewOrder() {
@@ -156,9 +179,24 @@ final class MachineRowOrderUITests: XCTestCase {
         pill.tap()
         XCTAssertTrue(app.navigationBars["Equipment"].waitForExistence(timeout: 5))
         shoot("sum02-equipment-\(tag)")
-        // The sheet's own rows: "Leg Extension / Hammer" and "Machine Shoulder Press / Nautilus" sort under L and M.
-        XCTAssertNotNil(revealInSheet("Nautilus"), "the Nautilus row in the Equipment sheet")
+        // The sheet's own rows, side by side (codex-review-02 #6): the station "Hammer Strength" at the top, then down
+        // to "Leg Extension / Hammer" and the catalog Leg Extension.
+        XCTAssertNotNil(revealInSheet("Hammer"), "Leg Extension / Hammer in the Equipment sheet")
+        // Small drags either way until the station (above) and Leg Extension / Hammer are both in view.
+        for _ in 0..<10 {
+            let station = sheetText("Hammer Strength"), typed = sheetText("Hammer")
+            if station != nil && typed != nil { break }
+            let down = station == nil  // the station is above: bring it down
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: down ? 0.5 : 0.7))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)))
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+        XCTAssertNotNil(sheetText("Hammer Strength"), "the station is in view")
+        XCTAssertNotNil(sheetText("Hammer"), "Leg Extension / Hammer is in view with it")
         shoot("sum02-equipment-more-\(tag)")
+        // "Machine Shoulder Press / Nautilus", under M.
+        XCTAssertNotNil(revealInSheet("Nautilus"), "the Nautilus row in the Equipment sheet")
+        shoot("sum02-equipment-nautilus-\(tag)")
         app.buttons["Done"].firstMatch.tap()
 
         let add = app.buttons["addExercise"]

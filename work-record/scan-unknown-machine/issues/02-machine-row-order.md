@@ -113,3 +113,28 @@ Not verified: VoiceOver by ear (labels checked by test: the pill's reads exercis
 Known flaky: FloodlightGymsUITests.testCaptureEditorsDarkDefault — "This screen should be searchable" in the catalog
   model picker (Correct Model…, unchanged here) under parallel load; passes alone; not filed
 ```
+
+### Codex round 1 — not clear (4 × P2, 2 × P3)
+
+[Report](../codex-review-02.md) (agent `417ed00b`; its runs: Unit 1432/1432, MachineRowOrder 7/7 + NewMachine 10/10,
+exit 0; a SwiftData probe and a hosted card test reproduced findings 1–5). Fixes:
+
+1. **P2 — the pill counted stored ids before resolving them.** `MachineRowText.singleOfferedID` is gone; the pill is now
+   `EquipmentPill` (`ExerciseEntryCard.swift`), whose `@Query` fetches exactly the machine's offered ids and runs the
+   lists' rule (`MachineRowText.make`) on what resolves — a dangling id does not count. Test
+   `aDanglingIDDoesNotMakeASecondExercise` (row and tap agree on one).
+2. **P2 — a stale cached name after switching machines.** No cache: the pill's query observes the exercises, so a rename
+   shows at once and a switch re-queries. UI test `testSwitchingTheMachineRereadsThePill` (the shoulder press moved to
+   Hammer reads "Leg Extension, Hammer", nothing of the old pill).
+3. **P2 — rows sharing an id named differently per screen.** `ExerciseByID.resolve/names` (lowest name, then lowest
+   persistent id, whatever the fetch order) feeds all four lists, the pill and `WorkoutSession.exercisesFor`. Test
+   `rowsSharingAnIDResolveTheSameWay` (both insertion orders; the tap adds the row the list names).
+4. **P2 — same-named machines could reorder.** `MachineRowText.sorted` breaks equal top lines by incoming order
+   (`Gym.activeMachines`'), not subtitle/id. Test `sameNamedMachinesKeepTheirOrder` (both orders kept).
+5. **P3 — the fixture ignored `launchVariants`.** Gated `launchVariants && typedMachinesIsEnabled`. Not unit-tested:
+   the fixture reads the process's launch arguments, which a unit test cannot set; the line is the same gate every
+   other variant uses.
+6. **P3 — AccessibilityL Equipment captures missed the station.** The capture now drags either way until "Hammer
+   Strength" and "Leg Extension / Hammer" are both in the sheet (asserted), shoots `sum02-equipment-more-*`, then
+   `sum02-equipment-nautilus-*` for "Machine Shoulder Press / Nautilus"; all retaken. Also: the catalog check in the
+   Add Exercise test now asserts "Leg Press" over its model, not presence only.

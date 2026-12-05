@@ -114,9 +114,6 @@ struct MachineRowTextTests {
         #expect(MachineRowText.make(for: hack, name: name)
                 == MachineRowText(title: "Hack Squat", subtitle: "Precor Discovery Plate Loaded Hack Squat (DPL0603)",
                                   exerciseFirst: false))
-        #expect(MachineRowText.singleOfferedID(of: hammer) == ex["Leg Extension"]!.id)
-        #expect(MachineRowText.singleOfferedID(of: station) == nil)
-        #expect(MachineRowText.singleOfferedID(of: hack) == nil, "a catalog machine is never the D98 case")
 
         // By the line each row shows: "Hack Squat", "Hammer Strength", "Incline Chest Press" (Nautilius),
         // "Leg Extension" (Hammer) — not by the Model.
@@ -131,10 +128,53 @@ struct MachineRowTextTests {
         try context.save()
         #expect(MachineRowText.make(for: hammer, name: name)
                 == MachineRowText(title: "Hammer", subtitle: "Leg Extension", exerciseFirst: false))
-        #expect(MachineRowText.singleOfferedID(of: hammer) == nil)
         #expect(try WorkoutSession(context: context).exercisesFor(machine: hammer).count == 2,
                 "agrees with what a tap offers")
         #expect(try WorkoutSession(context: context).exercisesFor(machine: nautilus).map(\.name) == ["Incline Chest Press"],
                 "the one-exercise row is the row a tap adds directly")
+    }
+
+    /// codex-review-02 #1: an id whose exercise is gone does not count — the row, the pill and a tap agree on one.
+    @Test func aDanglingIDDoesNotMakeASecondExercise() throws {
+        let (context, ex, gym) = try world()
+        let hammer = machine("Hammer", [ex["Leg Extension"]!], at: gym, in: context)
+        hammer.recognizedExerciseIDs.append(UUID())  // an exercise deleted since
+        try context.save()
+        let names = ExerciseByID.names(try context.fetch(FetchDescriptor<Exercise>()))
+        #expect(MachineRowText.make(for: hammer) { names[$0] }
+                == MachineRowText(title: "Leg Extension", subtitle: "Hammer", exerciseFirst: true))
+        #expect(try WorkoutSession(context: context).exercisesFor(machine: hammer).map(\.name) == ["Leg Extension"])
+    }
+
+    /// codex-review-02 #3: two rows sharing one id resolve to the same row everywhere, whichever order they come in.
+    @Test(arguments: [false, true]) func rowsSharingAnIDResolveTheSameWay(reversed: Bool) throws {
+        let (context, _, gym) = try world()
+        let shared = UUID()
+        let pair = [Exercise(id: shared, name: "Z Press"), Exercise(id: shared, name: "A Press")]
+        for exercise in reversed ? pair.reversed() : pair { context.insert(exercise) }
+        let press = MachineInstance(label: "Hammer", gym: gym)
+        press.recognizedExerciseIDs = [shared]
+        context.insert(press)
+        try context.save()
+        let fetched = try context.fetch(FetchDescriptor<Exercise>())
+        #expect(ExerciseByID.resolve(fetched)[shared]?.name == "A Press")
+        #expect(ExerciseByID.resolve(fetched.reversed())[shared]?.name == "A Press", "the order it came in does not matter")
+        let names = ExerciseByID.names(fetched)
+        #expect(MachineRowText.make(for: press) { names[$0] }.title == "A Press")
+        #expect(try WorkoutSession(context: context).exercisesFor(machine: press).map(\.name) == ["A Press"],
+                "a tap adds the exercise the row names")
+    }
+
+    /// codex-review-02 #4: same-named machines keep the order they came in (`Gym.activeMachines`').
+    @Test func sameNamedMachinesKeepTheirOrder() throws {
+        let (context, _, gym) = try world()
+        let z = EquipmentModel(manufacturer: "Z", modelName: "Press", isSeeded: true)
+        let a = EquipmentModel(manufacturer: "A", modelName: "Press", isSeeded: true)
+        context.insert(z); context.insert(a)
+        let first = machine("Press", [], at: gym, model: z, in: context)
+        let second = machine("Press", [], at: gym, model: a, in: context)
+        try context.save()
+        #expect(MachineRowText.sorted([first, second]) { _ in nil }.map(\.id) == [first.id, second.id])
+        #expect(MachineRowText.sorted([second, first]) { _ in nil }.map(\.id) == [second.id, first.id])
     }
 }

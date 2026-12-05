@@ -309,7 +309,7 @@ enum DesignSampleFixture {
             try context.save()
         }
         try GymSelection.remember(gym, in: context)
-        let typed = typedMachinesIsEnabled ? try addTypedMachines(at: gym, exercise: exercise, in: context) : [:]
+        let typed = launchVariants && typedMachinesIsEnabled ? try addTypedMachines(at: gym, exercise: exercise, in: context) : [:]
         let barBest = launchVariants && ProcessInfo.processInfo.arguments.contains(barBestArgument)
             ? exercise("Bench Press") : nil
         if liveIsEnabled, let bench = barBest {

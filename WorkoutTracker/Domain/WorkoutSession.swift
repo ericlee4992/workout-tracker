@@ -292,7 +292,8 @@ struct WorkoutSession {
         guard !ids.isEmpty else { return [] }
         let fetched = try context.fetch(FetchDescriptor<Exercise>(
             predicate: #Predicate { ids.contains($0.id) }))
-        let byID = Dictionary(fetched.map { ($0.id, $0) }) { first, _ in first }
+        // The same row for an id as every machine row shows (D98, codex-review-02 #3).
+        let byID = ExerciseByID.resolve(fetched)
         return ids.compactMap { byID[$0] }
     }
 

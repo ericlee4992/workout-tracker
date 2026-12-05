@@ -57,9 +57,6 @@ struct ExerciseEntryCard: View {
     /// until then, and the newest choice wins (codex-review-05e #1). The wait is owned here so it can be cancelled.
     @State private var promptSettling = false
     @State private var settleTask: Task<Void, Never>?
-    /// D98: the name of the one exercise a model-less machine offers, when it is not this entry's own exercise (the
-    /// entry can sit on any machine) — looked up once per machine, not per render.
-    @State private var pillExercise: (id: UUID, name: String)?
 
     private var session: WorkoutSession { WorkoutSession(context: modelContext) }
 
@@ -608,44 +605,9 @@ struct ExerciseEntryCard: View {
 
     /// The equipment row: the machine (weight-stack glyph) or free weight, with the model under it.
     private var machineRow: some View {
-        EquipmentRow(
-            title: pillText?.title ?? entry.equipmentDisplayLabel,
-            // D96: not repeated when the machine is named after its catalog model.
-            subtitle: pillText.map(\.subtitle) ?? entry.machine?.model.flatMap { model in
-                ExerciseNames.comparable(model.displayName) == ExerciseNames.comparable(entry.equipmentDisplayLabel)
-                    ? nil : model.displayName
-            },
-            symbol: entry.machine != nil ? LookIcon.machine : "dumbbell",
-            action: showMachinePicker)
-        .accessibilityIdentifier("entryEquipment")
-        .task(id: pillLookupID) { lookUpPillExercise() }
-    }
-
-    /// D98: the machine row's own rule — a model-less machine offering one exercise reads that exercise over its
-    /// Model ("Incline Chest Press" over "Nautilus"), whichever exercise this entry is. nil: the pill as before.
-    private var pillText: MachineRowText? {
-        guard entry.isLive, let machine = entry.machine, machine.isLive,
-              let id = MachineRowText.singleOfferedID(of: machine) else { return nil }
-        let text = MachineRowText.make(for: machine) { candidate in
-            guard candidate == id else { return nil }
-            if let exercise = entry.exercise, exercise.id == id { return exercise.name }
-            return pillExercise?.id == id ? pillExercise?.name : nil
-        }
-        return text.exerciseFirst ? text : nil
-    }
-
-    /// The machine's single exercise when it is not the entry's own (then the name needs one fetch).
-    private var pillLookupID: UUID? {
-        guard entry.isLive, let machine = entry.machine, machine.isLive,
-              let id = MachineRowText.singleOfferedID(of: machine), id != entry.exercise?.id else { return nil }
-        return id
-    }
-
-    private func lookUpPillExercise() {
-        guard let id = pillLookupID else { return }
-        // A failed fetch leaves the pill as it was (the Model alone) — never a wrong name.
-        let exercise = try? modelContext.fetch(FetchDescriptor<Exercise>(predicate: #Predicate { $0.id == id })).first
-        pillExercise = exercise.map { (id, $0.name) }
+        let machine = entry.isLive ? entry.machine.flatMap { $0.isLive ? $0 : nil } : nil
+        return EquipmentPill(entry: entry, machine: machine, action: showMachinePicker)
+            .accessibilityIdentifier("entryEquipment")
     }
 
     /// In bar mode the field takes the plates on **one** end, so the header has
@@ -691,6 +653,45 @@ struct ExerciseEntryCard: View {
             try session.deleteEntry(entry)
         } catch {
             assertionFailure("Failed to delete entry: \(error)")
+        }
+    }
+}
+
+/// The card's equipment row. D98: a machine with no catalog model that offers one exercise reads that exercise over its
+/// Model ("Machine Shoulder Press" over "Nautilus") — the machine's own exercise, whichever exercise the entry is —
+/// exactly as the machine lists do (`MachineRowText`, `ExerciseByID`). Its exercises come from a query of just this
+/// machine's offered ids, so a rename shows at once and an id whose exercise is gone does not count
+/// (codex-review-02 #1, #2). Otherwise the row is as before: the machine (or free weight) over its catalog model.
+private struct EquipmentPill: View {
+    var entry: ExerciseEntry
+    var machine: MachineInstance?
+    var action: () -> Void
+    @Query private var offered: [Exercise]
+
+    init(entry: ExerciseEntry, machine: MachineInstance?, action: @escaping () -> Void) {
+        self.entry = entry
+        self.machine = machine
+        self.action = action
+        // Only a model-less machine can read exercise-first; anything else queries nothing.
+        let ids = machine.flatMap { $0.model == nil ? $0.offeredExerciseIDs(stationWide: []) : nil } ?? []
+        _offered = Query(filter: #Predicate<Exercise> { ids.contains($0.id) })
+    }
+
+    var body: some View {
+        let names = ExerciseByID.names(offered)
+        let text = machine.map { MachineRowText.make(for: $0) { names[$0] } }
+        if let text, text.exerciseFirst {
+            EquipmentRow(title: text.title, subtitle: text.subtitle, symbol: LookIcon.machine, action: action)
+        } else {
+            EquipmentRow(
+                title: entry.equipmentDisplayLabel,
+                // D96: not repeated when the machine is named after its catalog model.
+                subtitle: entry.machine?.model.flatMap { model in
+                    ExerciseNames.comparable(model.displayName) == ExerciseNames.comparable(entry.equipmentDisplayLabel)
+                        ? nil : model.displayName
+                },
+                symbol: entry.machine != nil ? LookIcon.machine : "dumbbell",
+                action: action)
         }
     }
 }

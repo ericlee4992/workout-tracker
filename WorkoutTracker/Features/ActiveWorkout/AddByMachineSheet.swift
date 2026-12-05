@@ -19,7 +19,7 @@ struct AddByMachineSheet: View {
     /// D96: the line under a model-less machine's name is its exercises — one lookup per screen.
     @Query private var namedExercises: [Exercise]
     private var exerciseNames: [UUID: String] {
-        Dictionary(namedExercises.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        ExerciseByID.names(namedExercises)
     }
     /// D96: New Machine's "Add and Log" logged the new machine's exercise — closing the form closes this sheet too.
     @State private var loggedFromNewMachine = false

@@ -332,25 +332,36 @@ struct MachineRowText: Equatable {
             offeredNames: hasModel ? [] : machine.offeredExerciseIDs(stationWide: []).compactMap(name))
     }
 
-    /// The exercise a model-less machine's single offered id names, when it offers exactly one id (the card looks only
-    /// this one up); nil otherwise.
-    static func singleOfferedID(of machine: MachineInstance) -> UUID? {
-        guard machine.model == nil else { return nil }
-        let ids = machine.offeredExerciseIDs(stationWide: [])
-        return ids.count == 1 ? ids[0] : nil
+    /// `machines` (in `Gym.activeMachines`' order) in the order their rows read: by the top line, with the
+    /// `activeMachines` comparison (`<`), and equal top lines keep their incoming order (codex-review-02 #4) — so a
+    /// machine shown as "Leg Extension" sorts under L, not under its Model, and a list with no D98 row keeps exactly its
+    /// old order, same-named machines included.
+    static func sorted(_ machines: [MachineInstance], name: (UUID) -> String?) -> [MachineInstance] {
+        machines.enumerated()
+            .map { (index: $0.offset, machine: $0.element, title: make(for: $0.element, name: name).title) }
+            .sorted { lhs, rhs in lhs.title != rhs.title ? lhs.title < rhs.title : lhs.index < rhs.index }
+            .map(\.machine)
+    }
+}
+
+/// Which `Exercise` row an id means when more than one row carries it (the schema allows it — no unique constraints,
+/// CloudKit): the lowest name, then the lowest persistent id, whatever order a query or fetch returned them in
+/// (codex-review-02 #3). Every machine row, the card pill and a machine tap (`WorkoutSession.exercisesFor`) use this,
+/// so they never name one machine's exercise differently.
+enum ExerciseByID {
+    static func resolve(_ exercises: [Exercise]) -> [UUID: Exercise] {
+        var byID: [UUID: Exercise] = [:]
+        for exercise in exercises where !exercise.isDeleted {
+            guard let held = byID[exercise.id] else { byID[exercise.id] = exercise; continue }
+            if preferred(exercise, over: held) { byID[exercise.id] = exercise }
+        }
+        return byID
     }
 
-    /// `machines` in the order their rows read: by the top line, then the second line, then id — so a machine shown
-    /// as "Leg Extension" sorts under L, not under its Model. The comparison is `Gym.activeMachines`' (`<`), so a list
-    /// with no D98 row keeps exactly its old order.
-    static func sorted(_ machines: [MachineInstance], name: (UUID) -> String?) -> [MachineInstance] {
-        machines
-            .map { (machine: $0, text: make(for: $0, name: name)) }
-            .sorted { lhs, rhs in
-                if lhs.text.title != rhs.text.title { return lhs.text.title < rhs.text.title }
-                if lhs.text.subtitle != rhs.text.subtitle { return (lhs.text.subtitle ?? "") < (rhs.text.subtitle ?? "") }
-                return lhs.machine.id.uuidString < rhs.machine.id.uuidString
-            }
-            .map(\.machine)
+    static func names(_ exercises: [Exercise]) -> [UUID: String] { resolve(exercises).mapValues(\.name) }
+
+    private static func preferred(_ candidate: Exercise, over held: Exercise) -> Bool {
+        if candidate.name != held.name { return candidate.name < held.name }
+        return String(describing: candidate.persistentModelID) < String(describing: held.persistentModelID)
     }
 }

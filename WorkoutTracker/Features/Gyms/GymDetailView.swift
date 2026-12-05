@@ -18,7 +18,7 @@ struct GymDetailView: View {
     @Query(sort: \Exercise.name) private var exercises: [Exercise]
     /// D96: the line under a model-less machine's name is its exercises.
     private var exerciseNameMap: [UUID: String] {
-        Dictionary(exercises.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        ExerciseByID.names(exercises)
     }
     /// D93: the exercises every cable station offers (a machine's own links come with the machine).
     @Query(filter: #Predicate<MachineExerciseLink> { $0.everyCableStation }) private var stationLinks: [MachineExerciseLink]

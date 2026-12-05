@@ -18,7 +18,7 @@ struct TemplateMachinesTab: View {
     /// D96: the line under a model-less machine's name is its exercises — one lookup per screen.
     @Query private var namedExercises: [Exercise]
     private var exerciseNames: [UUID: String] {
-        Dictionary(namedExercises.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        ExerciseByID.names(namedExercises)
     }
     @State private var chooser: AddByMachineSheet.ExerciseChoice?
     @State private var addingMachine = false
