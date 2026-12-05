@@ -195,6 +195,7 @@ what a change can affect ([verification scope](docs/DEVELOPMENT.md#verification-
 full UI suite for broad changes. The decision log and the work record are the paper trail.
 
 **Status:** TestFlight beta for invited testers (since October 2026); testers have build 0.2.0 (20) as of
-2026-11-30. Builds 21 (presets added during a workout) and 22 (a new machine as exercise, model and category; Add and
-Log) are uploaded and not yet in a tester group. App Store release later. The
+2026-11-30. Builds 21 (presets added during a workout), 22 (a new machine as exercise, model and category; Add and
+Log) and 23 (My Settings removed; a typed one-exercise machine lists its exercise first) are uploaded and not yet in a
+tester group. App Store release later. The
 current work is in [`docs/STATE.md`](docs/STATE.md).

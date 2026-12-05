@@ -5,7 +5,7 @@ Updated **2026-12-05 09:25 EST ([0.2.0 (23)](../work-record/release/0.2.0-build-
 clear; no What's New; not in any group yet (the user's step). **Gate S before the phone (build 20) installs 23** —
 format `802d4257…` → `7084bb11…`. Next: the after-upload check (sync script + Fable).)** Before that: **2026-12-05 (both
 next-update tickets merged).** Before that: **2026-12-04 (machine-settings 02 merged into `main` — My Settings and its notes removed, D97, format
-`a9e75644…` → `7084bb11…` (**Gate S** before the phone installs the next build), export v18; Codex `417ed00b` clear in
+`a9e75644…` → `7084bb11…` (**Gate S** before the phone installs the next build — that is build 23), export v18; Codex `417ed00b` clear in
 round 3. Next: [scan-unknown-machine 02](../work-record/scan-unknown-machine/issues/02-machine-row-order.md) on branch
 `ericlee4992/machine-row-order`; the newest upload is still 0.2.0 (22), waiting on the user).** Before that: **2026-12-04 (next update in progress: [machine-settings 02](../work-record/machine-settings/issues/02-remove-my-settings.md) —
 remove My Settings and its stored notes, Gate S — then [scan-unknown-machine 02](../work-record/scan-unknown-machine/issues/02-machine-row-order.md) —
@@ -26,7 +26,8 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   Codex `417ed00b` clear in round 3 (wording only: the What to Test note, revised twice with the user's approval).
   The first upload hit an expired App Store Connect session (exit 2); the user signed in again and the rerun succeeded.
   **Waiting on the user:** Apple's processing → **Gate S** (back up the phone, on build 20, before it installs 23) →
-  Developer → Builds → + → 23 → Add → install; Friends when wanted with the note in the record. **In progress (Claude):**
+  Developer → Builds → + → 23 → Add → install; Friends when wanted with the note in the record. Say when the phone
+  has 23 (the next Gate S baseline, format `7084bb11…`). **In progress (Claude):**
   testflight-release step 11 (sync check, Fable cross-check). **Open (the user's go):** archive the Paseo workspace
   `wks_ada8d733d3c546b6` (its Codex agent `417ed00b`, "Test progress" terminal); branches kept. **Proposed:** upload with
   an App Store Connect API key so the Xcode sign-in no longer lapses (the user's call).
@@ -38,7 +39,7 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   Captures `work-record/scan-unknown-machine/captures/02/`. Merged into `main`. No stored-format change.
 - **Done 2026-12-04: [machine-settings 02](../work-record/machine-settings/issues/02-remove-my-settings.md)** — My
   Settings removed with its stored notes (the user chose deletion). D97 reopens D91. Stored-format change
-  `a9e75644…` → `7084bb11…` → **Gate S before the phone installs the next build** (and the next release record says
+  `a9e75644…` → `7084bb11…` → **Gate S before the phone installs the next build — build 23** (its release record says
   so); fixture `Build22.store` + `MachineNotesRemovalMigrationTests` (row-for-row); export v18 (older backups with
   notes still read). Codex `417ed00b` — rounds 1–2 not clear (3 P2 + 1 P3, then 1 P2 + 2 P3, all test/evidence
   fixes), round 3 clear. Unit 1421/1421 (before the round fixes; the changed suites 12/12 after). Merged into `main`
@@ -50,8 +51,8 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   `~/.codex/backup-before-graft-removal-2026-12-04/`), `~/graft`, every checkout's `graft/`. Worktree
   `~/.paseo/worktrees/1qmeipq9/agents-md-trim` (Paseo `wks_87f0e0c962efc164`), branch `ericlee4992/agents-md-trim`;
   Driver: Paseo; Fable advice `50a811fa-…`; Codex `8f45f6b8-a3a1-49ad-8197-3f5aab5cbb01` clear in round 1; merged into
-  `main`. Leftover `graft mcp` processes stopped. **Open (the user's go):** archive the workspaces `wks_87f0e0c962efc164`
-  (agent-skills 07) and `wks_afdf97e117f40a52` (agent-skills 06) with their agents; branches kept.
+  `main`. Leftover `graft mcp` processes stopped. Its workspace `wks_87f0e0c962efc164` is archived (gone from `paseo
+  workspace ls`, checked 2026-12-05); agent-skills 06's workspace is still open (below); branches kept.
 - **Done 2026-12-04: [agent-skills 06](../work-record/agent-skills/issues/06-after-upload-cross-check.md)** (the user,
   2026-12-04: a hook after a successful TestFlight upload, an up-to-date check and a Fable cross-check; Fable reports,
   the release session fixes). Merged into `main` (Driver: Paseo; Claude implemented; Codex
@@ -64,27 +65,28 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   in round 3 ([report](../work-record/release/fable-crosscheck-0.2.0-build-22.md)); its fixes are in this STATE and
   README. **Open (the user's go):** archive the workspace `wks_afdf97e117f40a52` (worktree
   `~/.paseo/worktrees/1qmeipq9/release-cross-check`, its Fable and Codex agents; branch
-  `ericlee4992/release-cross-check` kept). Not yet seen: the hook firing on a real upload (the next release).
-- **Start here (checked 2026-12-04, handoff after build 22; corrected by agent-skills 06's Fable cross-check):** nothing
-  is in progress. `main` is the commit carrying this STATE (verify:
-  `git fetch && git status`); the home checkout `~/orca/projects/Health App` is on a clean `main` at that tip; GitHub
-  Tests 47452264222 and Server 47452264258 are green on `31cae5b4` (records only after it; app code = build 22's `dd385f1f`). **Still open (Paseo):** the task worktree
-  `~/.paseo/worktrees/1qmeipq9/simple-unknown-machine` (workspace `wks_68165e2c84ed3823`, clean, on
-  `ericlee4992/release-0.2.0-22` = `main`) with its Codex reviewer agent `29bb162e-6f6d-43cb-84ec-bfcf4632b162`
-  (codex/gpt-6-astra) and a "Test progress" terminal — archive the workspace when the user agrees (branches kept:
-  `ericlee4992/simple-unknown-machine`, `ericlee4992/release-0.2.0-22`; prototype tag
-  `design/scan-unknown-machine-prototype`). Also open: the home-checkout workspace `wks_daa99c939467928c` ("Simplify
-  unmatched machine and exercise entry", local — the session that handed scan-unknown-machine 01 off; its agent
-  `f34e6028-…` is closed) and that task's implementer agent `8d3e91eb-…` (idle) in `wks_68165e2c84ed3823` — archive
-  with the user's go. Every "Cleanup (the user's go): archive the Paseo workspace …" note further down is already done
-  (those workspaces and worktrees are gone and their Codex agents archived — checked 2026-12-04; branches kept): the
-  Paseo items still open are only the ones named in this bullet and agent-skills 06's workspace above. The release archive checkout `~/orca/workspaces/Health App/release-build`
-  is detached at build 22's commit `dd385f1f`. `git worktree list` also shows the parked
-  `~/orca/workspaces/Health App/public-beta` (branch `ericlee4992/beta-18-exercise-media`, keep; it is described only in the superseded history further
-  down — search `beta-18`).
-  Older branches kept (all merged): `ericlee4992/presets-in-workout`, `ericlee4992/release-0.2.0-21`,
-  `ericlee4992/handoff-2026-12-04`; presets prototype tag `design/presets-in-workout-prototype` (`751c952e`).
-  **Next product work is the user's to pick.**
+  `ericlee4992/release-cross-check` kept). **Seen on build 23's upload (2026-12-05), in its weaker form:** the upload
+  command had a timestamp `echo` appended, so the hook said it could not tell the `UPLOAD OK` line was this upload's
+  and still pointed to steps 10–11. Its full form needs the upload run as its own command; not yet seen.
+- **Start here (checked 2026-12-05 after build 23's upload; corrected by its Fable cross-check):** nothing is in
+  progress but the after-upload check above; build 23 waits on the user. `main` is the commit carrying this STATE
+  (verify: `git fetch && git status`); the home checkout `~/orca/projects/Health App` is on a clean `main` at that tip.
+  App code on `main` = build 23's shipped commit `6534e3ae` (records only after it). GitHub Tests 47530556471 and
+  Server 47530556557 green on `3c3a5bac` (the runs on `6534e3ae` and `9f2fcb4b` were cancelled by the next push). The
+  release archive checkout `~/orca/workspaces/Health App/release-build` is detached at `6534e3ae`. **Paseo, open (the
+  user's go to archive):** `wks_ada8d733d3c546b6` (worktree `~/.paseo/worktrees/1qmeipq9/remove-my-settings`, on
+  `ericlee4992/release-0.2.0-23` = `main`'s records) with the release session's own agent `4bc5c09c-…`, the Codex
+  reviewer `417ed00b-3004-41d7-9257-7dd1632afe00`, the Fable cross-checker `61d28b34-7f1d-47f4-ad4a-860bc6fb6dbc` and a
+  "Test progress" terminal; `wks_afdf97e117f40a52` (worktree `~/.paseo/worktrees/1qmeipq9/release-cross-check`,
+  agent-skills 06; its agents closed); `wks_daa99c939467928c` (the home checkout, local; its agent `f34e6028-…`
+  closed). `wks_68165e2c84ed3823` (simple-unknown-machine) and `wks_87f0e0c962efc164` (agents-md-trim) are archived
+  (checked 2026-12-05 with `paseo workspace ls`); every older "archive the Paseo workspace …" note further down is done.
+  `git worktree list` also shows the parked `~/orca/workspaces/Health App/public-beta` (branch
+  `ericlee4992/beta-18-exercise-media`, keep; see `beta-18` in the history below). Branches kept (all merged):
+  `ericlee4992/remove-my-settings`, `ericlee4992/machine-row-order`, `ericlee4992/release-0.2.0-23`,
+  `ericlee4992/release-0.2.0-22`, `ericlee4992/simple-unknown-machine`, `ericlee4992/presets-in-workout`,
+  `ericlee4992/release-0.2.0-21`, `ericlee4992/handoff-2026-12-04`; tags `design/scan-unknown-machine-prototype`,
+  `design/presets-in-workout-prototype` (`751c952e`). **Next product work is the user's to pick.**
 - **History — superseded by build 23 (22 was never added to a group; the steps above for 23 replace these). Was: waiting on the user — build 22:** Apple's processing → **Gate S** (back up the phone's data) **before** the phone
   installs 22 — keep 22 out of Developer or Automatic Updates off until then → **Developer** → Builds → + → 22 → Add →
   install → in a workout, Add Exercise → Machines → Add Machine…: type an exercise and a model, or Scan Machine and
@@ -99,7 +101,7 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   (D96; Driver: Paseo; Claude implemented, Codex `29bb162e` reviewed — round 1 not clear, 3 × P2 fixed; round 2 clear).
   Shipped in 0.2.0 (22). Stored-format change: `MachineInstance.equipmentType` (pin `a9e75644…`, fixture
   `Build21.store`, export v17). Server deployed on the user's go (`48018d36`: the scan answer's `equipmentType`, a
-  readable brand under generic). **Open:** a real signed-in scan (first on the phone with 22); VoiceOver by ear; the
+  readable brand under generic). **Open:** a real signed-in scan (first on the phone with 23 — 22 was never installed); VoiceOver by ear; the
   failure paths (a failed workout log, a saved-but-unopened machine) are verified only by Codex's fault-injection
   fixture outside the repo, not by a repo test; `ExercisePresetUITests.testChangingPresetClearsPrefilledInputsBeforeTheyCanBeLogged`
   failed once in a batch (a tap right after the keyboard) and passed alone — not filed.
@@ -249,7 +251,7 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   review round, author's side) and `testflight-release` (every upload; replaces DEVELOPMENT's checklist, which now
   points to it). **Next in this line (the user's go):** a Gate S wizard (the `wizard` skill) — needed before the phone
   installs 0.2.0 (17).
-- **Done 2026-11-17 — [machine-settings 01, My settings](../work-record/machine-settings/issues/01-my-settings.md): done, merged into `main`** (branch `ericlee4992/my-settings` kept; prototype at tag `design/my-settings-prototype`). D91. `MachineSettingsNote` (cascade from `MachineInstance`), the card line / first-use chip / "⋯" item, machine page rows, export v15. **Verified:** Unit plan 1327/1327 (`build/results/unit-ms2.xcresult`), MySettingsUITests 9/9 (`ui-ms1`), the round-2 fix's suites 17/17 (`unit-ms3`); Codex rounds 1 (1 × P2, fixed) → 2 clear (`work-record/machine-settings/codex-review-01*.md`; Codex agent `4442d010-…`). **Stored-format change:** `approvedFingerprint` `016aa14c…` (from `9d83c203…`, builds 12–16) — **Gate S before the phone installs the next TestFlight build**; it ships in the next build (the user's call). **GitHub Tests 44241084942 on `main` `4c91d905` green.** **Next:** the user's TestFlight steps for 15–16; then the competitor-gaps list. **Cleanup (the user's go):** the Paseo workspace for `~/.paseo/worktrees/1qmeipq9/machine-settings` and Codex `4442d010-…` can be archived (branches kept).
+- **Done 2026-11-17 — [machine-settings 01, My settings](../work-record/machine-settings/issues/01-my-settings.md): done, merged into `main`** (history: My settings was removed by machine-settings 02, D97, 2026-12-04) (branch `ericlee4992/my-settings` kept; prototype at tag `design/my-settings-prototype`). D91. `MachineSettingsNote` (cascade from `MachineInstance`), the card line / first-use chip / "⋯" item, machine page rows, export v15. **Verified:** Unit plan 1327/1327 (`build/results/unit-ms2.xcresult`), MySettingsUITests 9/9 (`ui-ms1`), the round-2 fix's suites 17/17 (`unit-ms3`); Codex rounds 1 (1 × P2, fixed) → 2 clear (`work-record/machine-settings/codex-review-01*.md`; Codex agent `4442d010-…`). **Stored-format change:** `approvedFingerprint` `016aa14c…` (from `9d83c203…`, builds 12–16) — **Gate S before the phone installs the next TestFlight build**; it ships in the next build (the user's call). **GitHub Tests 44241084942 on `main` `4c91d905` green.** **Next:** the user's TestFlight steps for 15–16; then the competitor-gaps list. **Cleanup (the user's go):** the Paseo workspace for `~/.paseo/worktrees/1qmeipq9/machine-settings` and Codex `4442d010-…` can be archived (branches kept).
 - **Earlier — [0.2.0 (16)](../work-record/release/0.2.0-build-16.md) uploaded 2026-11-15 14:41 EST**
   (`main` `0449f245`; live-workout 04, D90; no What's New; no Gate S; no server change; Codex release review clear;
   the CI timing-test fix merged first, branch `ericlee4992/ci-timing-tests`). **The user's steps:** processing →
