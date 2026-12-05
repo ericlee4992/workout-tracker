@@ -42,17 +42,28 @@ auth_issuer=""
 # file, a symbolic link or a file others can read stops the script (codex-review-08 #1, #4) — never a quiet fallback.
 load_auth() {
   auth_kind=account; auth_args=(); auth_key=""; auth_issuer=""
-  if [ ! -e "$asc_config" ]; then
-    # A link to nothing is a set-up gone wrong (moved, an unmounted volume), not "no key" (codex-review-08b #1).
-    [ ! -L "$asc_config" ] || die "$asc_config is a symbolic link to a missing file"
-    return 0
-  fi
   local line
   # Python validates the JSON values themselves and hands Bash one checked line, so nothing can ride along.
-  line=$(python3 -c 'import json, re, sys
+  # Only a config that is truly absent means the account. A link to nothing (moved, an unmounted volume —
+  # codex-review-08b #1) or a path the script may not look into (codex-review-08c #1) stops instead.
+  line=$(python3 -c 'import json, os, re, sys
+p = sys.argv[1]
 try:
-    d = json.load(open(sys.argv[1]))
-except Exception:
+    os.lstat(p)
+except FileNotFoundError:
+    print("account"); sys.exit(0)
+except OSError as e:
+    sys.exit("cannot be looked up (" + (e.strerror or "error") + ")")
+try:
+    with open(p) as f:
+        text = f.read()
+except FileNotFoundError:
+    sys.exit("is a symbolic link to a missing file")
+except OSError as e:
+    sys.exit("cannot be read (" + (e.strerror or "error") + ")")
+try:
+    d = json.loads(text)
+except ValueError:
     sys.exit("is not valid JSON")
 if not isinstance(d, dict):
     sys.exit("is not a JSON object")
@@ -85,11 +96,21 @@ print("key " + key + " " + issuer)' "$asc_config" 2>&1) || die "$asc_config $lin
 mask_ids() {
   if [ "$auth_kind" = key ]; then
     # Case-insensitive (codex-review-08b #3): Xcode may print the issuer in capitals.
-    python3 -u -c 'import re, sys
-key, issuer = sys.argv[1], sys.argv[2]
+    # Binary, buffered and flushed per line: a write the disk only partly takes raises instead of ending quietly with
+    # the last line cut (codex-review-08c #2), so run_xcodebuild sees the failure.
+    python3 -c 'import re, sys
+key, issuer = sys.argv[1].encode(), sys.argv[2].encode()
 k = re.compile(re.escape(key), re.I); i = re.compile(re.escape(issuer), re.I)
-for line in sys.stdin:
-    sys.stdout.write(i.sub("<issuer>", k.sub("…" + key[-4:], line)))' "$auth_key" "$auth_issuer"
+short = ("…" + sys.argv[1][-4:]).encode()
+out = sys.stdout.buffer
+try:
+    for line in sys.stdin.buffer:
+        out.write(i.sub(b"<issuer>", k.sub(short, line)))
+        out.flush()
+    out.close()
+except OSError as e:
+    sys.stderr.write("testflight: writing the log failed: " + (e.strerror or "error") + "\n")
+    sys.exit(1)' "$auth_key" "$auth_issuer"
   else
     cat
   fi

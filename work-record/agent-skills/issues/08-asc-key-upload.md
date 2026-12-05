@@ -98,3 +98,20 @@ Verification: `scripts/test-testflight-auth.sh` 44/44 `ALL OK`, exit 0; the hook
 check — skipping archive's xcodebuild, dropping the log pre-check, a case-sensitive mask, dropping the unreadable-key
 check, dropping the broken-link check — each fails the test (6, 3, 2, 3, 2 FAIL lines).
 
+### Codex round 3 — not clear (2 × P2)
+
+[Report](../codex-review-08c.md). Fixes:
+
+1. **A config the script may not look up selected the account** (`-e`/`-L` are false without search permission). The
+   lookup is now Python's: only `FileNotFoundError` from `lstat` means the account; any other error stops ("cannot be
+   looked up", exit 1); a link to nothing is caught when opening ("a symbolic link to a missing file"). Test: the
+   config's folder at mode 000 → exit 1.
+2. **A partly written last log line could pass silently** (an unbuffered text writer ignores a short write). The mask
+   is now a binary, buffered writer flushed per line, which raises on a short write; `run_xcodebuild` then reports the
+   result as unknown ("check App Store Connect before running it again"). Test: a 2 KB file-size limit inside the final
+   line that ends "Upload succeeded." → exit 1 with that message. DEVELOPMENT distinguishes a log that cannot be opened
+   (Xcode never starts) from one that fails while Xcode runs (unknown result).
+
+Verification: `scripts/test-testflight-auth.sh` 46/46 `ALL OK`, exit 0; hook and sync-check tests pass; mutation check
+— the round-2 writer (unbuffered text) and an `lstat` that treats every error as "absent" each fail the test.
+

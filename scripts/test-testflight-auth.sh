@@ -196,4 +196,20 @@ printf 'xcodebuild: error: Invalid authentication key credential specified (Cryp
 STUB_EXIT=78 run upload "$root/bad-pem/Stacked.xcarchive"; expect "an unreadable key file → exit 1, not a refusal" 1 "could not read the API key file"
 STUB_EXIT=78 run archive "$root/bad-pem/out"; expect "an unreadable key file (archive) → exit 1" 1 "could not read the API key file"
 
+# 9. Round-3 cases (codex-review-08c).
+setup no-search
+config "{\"uploadKeyId\":\"$key\",\"issuerId\":\"$issuer\"}"; keyfile 600
+chmod 000 "$asc"
+run auth; expect "a config the script may not look up → exit 1, not the account" 1 "cannot be looked up"
+chmod 700 "$asc"
+
+setup short-write
+config "{\"uploadKeyId\":\"$key\",\"issuerId\":\"$issuer\"}"; keyfile 600
+{ head -c 3000 /dev/zero | tr '\0' 'x'; printf ' Upload succeeded.\n'; } > "$STUB_LOG"
+# A 2 KB file-size limit (bash counts 1024-byte blocks) falls inside the last line, which ends "Upload succeeded.": the
+# disk takes only part of that write (the failure an unbuffered writer let pass silently).
+out=$(cd "$repo" && ulimit -f 2 && PATH="$bin:$PATH" WT_ASC_CONFIG="$asc/stacked.json" WT_ASC_KEYS="$asc/private_keys" \
+  scripts/testflight.sh upload "$root/short-write/Stacked.xcarchive" 2>&1); status=$?
+expect "a log cut short after Xcode ran → exit 1, the result unknown" 1 "check App Store Connect"
+
 [ "$fail" = 0 ] && echo "ALL OK" || { echo "FAILURES"; exit 1; }
