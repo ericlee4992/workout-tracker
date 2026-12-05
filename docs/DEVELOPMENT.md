@@ -487,28 +487,12 @@ the folder contents (keep `LICENSE`), recheck the AGENTS overrides against the n
 update this table. Rejected alternatives and why are in
 [the skills ticket](../work-record/agent-skills/issues/01-vendor-swift-skills.md).
 
-## Graft code navigation
+## Graft (removed 2026-12-04)
 
-Graft is optional development tooling, separate from the iPhone app: a structural map of the code (files, symbols,
-callers) in a gitignored `graft/` folder that **each checkout builds for itself** — `graft check`, then `graft build`
-(no LLM key). Use `graft map`, `graft ask "<task or symbol>" --source`, `graft skeleton <file>` and
-`graft callers <symbol>` for orientation; confirm the source, its callers and the tests before editing — the static map
-misses SwiftUI callbacks, SwiftData-generated members and runtime dispatch. Use `rg` and direct reads when it lacks
-detail.
-
-How it behaves here (checked 2026-12-04, Graft 0.18.0; 0.30.1 available):
-- **No index in the checkout** (a new Paseo worktree): `graft check` and `graft ask` print "no graft/ here — answering
-  from ~/graft", exit 0 and answer from that other folder — usually empty. That is not "nothing found": build first.
-- **A stale index** (the home checkout until rebuilt): `graft check` exits 1 and lists the changed symbols.
-- **The deep ("meaning") layer** was never built (it needs an LLM key and `--deep`); "pending" for it is expected and is
-  not a failure. Only the structural map exists.
-- **Wiring:** Codex has Graft as an MCP server (`~/.codex/config.toml`) and Graft's session/prompt hooks
-  (`~/.codex/hooks.json`). Claude has no MCP entry or hook: it learns of Graft only from AGENTS.md's one-bullet pointer.
-  Its output asks the model to report "tokens saved"; that line is Graft's advertising, not a project rule.
-
-`graft init` wrote a 40-line generic block into AGENTS.md on 2026-09-17 (fenced `<!-- graft:start -->`…`graft:end`).
-agent-skills 07 (2026-12-04, the user's AGENTS.md trim) replaced it and the project's override paragraph with that
-pointer. **Do not rerun `graft init`** without reading `graft init --dry-run`: it appends the block to AGENTS.md again
-and writes about 25 files — `.claude/settings.json` (which holds the after-upload hook), `.mcp.json`, other agents'
-config files and user-level settings. Setup history:
-[Graft setup ticket](../work-record/graft-setup/issues/01-graft-handoff.md).
+Graft, a code-map tool added 2026-09-17 ([setup ticket](../work-record/graft-setup/issues/01-graft-handoff.md)), was
+removed on the user's call (agent-skills 07): text search (`rg`) found the same code here, its static map misses
+SwiftUI/SwiftData wiring, every checkout needed its own index, and without one it answered from another folder with an
+exit of 0. Removed: AGENTS.md's Graft sections, `opencode.json` (its only entry), `.ignore` and the `.gitignore` line,
+the user-level install (`npm uninstall -g @nanonets/graft`), Codex's Graft MCP server and hooks (backup in
+`~/.codex/backup-before-graft-removal-2026-12-04/`), `~/graft` and every checkout's `graft/` index. Older tickets and
+STATE history that mention `graft` describe that period.

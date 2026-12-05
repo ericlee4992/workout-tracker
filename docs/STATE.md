@@ -1,7 +1,7 @@
 # Current project state
 
-Updated **2026-12-04 (agent-skills 07 in review on its branch — AGENTS.md trimmed 204 → 141 lines, Graft block
-replaced by a pointer; the newest upload is still 0.2.0 (22), waiting on the user).** Before that: **2026-12-04
+Updated **2026-12-04 (agent-skills 07 in review on its branch — AGENTS.md trimmed 204 → 136 lines and Graft removed
+entirely, repo and user-level; the newest upload is still 0.2.0 (22), waiting on the user).** Before that: **2026-12-04
 (agent-skills 06 merged — after every TestFlight upload, step 11: a hook adds the checklist,
 `scripts/release-sync-check.sh` and a Fable cross-check of the records; nothing is in progress; the newest upload is
 still 0.2.0 (22), waiting on the user).** Before that: **2026-12-04 (handoff after
@@ -11,10 +11,13 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
 ## RESUME HERE (2026-12-04)
 
 - **In progress: [agent-skills 07](../work-record/agent-skills/issues/07-agents-md-trim.md)** — the user's AGENTS.md
-  audit (option B): Graft's 49 lines → a pointer, duplicates and stale lines cut, 204 → 141 lines; DEVELOPMENT's Graft
-  section says how Graft really behaves (works only where `graft build` ran; "no graft/ here" answers from another
-  folder; wired only for Codex). Worktree `~/.paseo/worktrees/1qmeipq9/agents-md-trim` (Paseo `wks_87f0e0c962efc164`),
-  branch `ericlee4992/agents-md-trim`; Driver: Paseo; Fable advice agent `50a811fa-…`; Codex review next, then ff-merge.
+  audit (option B: duplicates and stale lines cut, 204 → 136 lines) and **Graft removed completely** (the user: "lets
+  just completely get rid of graft"): AGENTS.md's sections, `opencode.json`, `.ignore`, the `.gitignore` line; done
+  outside the repo already — `npm uninstall -g @nanonets/graft`, Codex's Graft MCP entry and 4 hooks (backup
+  `~/.codex/backup-before-graft-removal-2026-12-04/`), `~/graft`, every checkout's `graft/`. Worktree
+  `~/.paseo/worktrees/1qmeipq9/agents-md-trim` (Paseo `wks_87f0e0c962efc164`), branch `ericlee4992/agents-md-trim`;
+  Driver: Paseo; Fable advice `50a811fa-…`; Codex `8f45f6b8-a3a1-49ad-8197-3f5aab5cbb01` (round 1 restarted after the
+  scope change), then ff-merge.
 - **Done 2026-12-04: [agent-skills 06](../work-record/agent-skills/issues/06-after-upload-cross-check.md)** (the user,
   2026-12-04: a hook after a successful TestFlight upload, an up-to-date check and a Fable cross-check; Fable reports,
   the release session fixes). Merged into `main` (Driver: Paseo; Claude implemented; Codex
@@ -749,8 +752,6 @@ Simulators: **WT-Floodlight** `9E822EF6-DC67-4958-AEA2-D53D2D36D674` (iOS 27; ta
   `/tmp/wt-floodlight/*` scratch checkouts and sixteen older worktrees; `/tmp/wt-floodlight/` kept `results/`,
   `shots/`, runner scripts and `dd-device/`. Simulators: **WT-Floodlight** `9E822EF6-DC67-4958-AEA2-D53D2D36D674`
   (iOS 27); WT-iPhone27 / WT-iPhone kept for regression and compatibility.
-- The Graft index is a git-ignored local cache per checkout: rebuilt in this worktree 2026-10-01 (graft 0.18.0); the
-  main checkout's is older (`graft build` refreshes it).
 - **Branches on origin with commits not in `main`, all deliberately unmerged records** (nothing else is unmerged):
   `ericlee4992/redesign-visual-proposal` (4, the superseded 09-24 visual proposal, the main checkout's branch),
   `ericlee4992/cardio-design-prototype` (3, 09-17 cardio prototypes), `ericlee4992/finish-summary-second-pass` (3,

@@ -1,4 +1,4 @@
-# 07 — Trim AGENTS.md (option B) and say what Graft really does
+# 07 — Trim AGENTS.md (option B) and remove Graft
 
 Status: **in review** — Claude implements; Codex reviews (T6).
 Type: task (docs only)
@@ -13,7 +13,8 @@ Worktree: `~/.paseo/worktrees/1qmeipq9/agents-md-trim` (Paseo workspace `wks_87f
 > Fable
 
 Then, after the audit: "lets do B." (option B: replace the Graft sections with a pointer, plus the safe trims), and
-"is graft currently only isntaelld for Codex?", "is graft even working properly?"
+"is graft currently only isntaelld for Codex?", "is graft even working properly?", "would you say graft is worth using
+though? is it helpful?" — and, after the answer below: **"ok. lets just compeltely get rid of graft"**.
 
 ## Audit
 
@@ -76,3 +77,30 @@ Verified: AGENTS.md 141 lines (was 204); every relative link in AGENTS.md and DE
 Verified: graft behaviour above — commands and outputs in this ticket
 Not verified: a fresh Claude or Codex session reading the new AGENTS.md (docs only; no build or tests are affected)
 ```
+
+## Graft removed (the user's decision, 2026-12-04)
+
+Why (told to the user): on the same question `rg` found the same 14 call sites in 0.05 s that `graft callers` did in
+0.5 s; the static map misses SwiftUI/SwiftData wiring, where this project's defects live; every checkout needed its own
+build; without one it answered from `~/graft`, exit 0, empty; its output asked the model to report "tokens saved"; its
+hooks added text to every Codex prompt; nothing since the setup used it. No other project's instructions use it
+(`~/illustrator-mcp`, `~/todo-app` were only listed in Graft's own `~/graft/workspace.json`).
+
+Removed **outside the repository** (done, not on the branch):
+- `npm uninstall -g @nanonets/graft` (0.18.0, 44 packages) — `which graft` → not found.
+- `~/.codex/config.toml`: the `[mcp_servers.graft]` block; still parses (`tomllib`).
+- `~/.codex/hooks.json`: Graft's 4 hooks (SessionStart, UserPromptSubmit, PostToolUse edit, Stop) — 15 → 11 hook
+  entries; the Orca and impeccable hooks unchanged; valid JSON. `~/.codex/hooks/graft/` deleted.
+- Backup of both files and the hook script: `~/.codex/backup-before-graft-removal-2026-12-04/`.
+- `~/graft` (Graft's workspace cache) and the `graft/` index in the home checkout (45 MB), `release-build` had none,
+  `public-beta`, and the three Paseo worktrees.
+
+Removed **in the repository** (this branch): AGENTS.md's Graft pointer (the trim had already replaced the 49 lines);
+`opencode.json` (its only entry was Graft's MCP server); `.ignore` (only Graft lines); the `.gitignore` Graft lines;
+STATE's old "Graft index" note; DEVELOPMENT's Graft section → a short "Graft (removed 2026-12-04)" note saying what was
+removed and why. Older tickets and STATE history keep their mentions (records of that period).
+
+AGENTS.md: **136 lines**.
+
+Codex round 1 had started on the pointer version (`bb7cca8f`) and was stopped at the scope change (no report); round 1
+restarts on the branch with the removal.

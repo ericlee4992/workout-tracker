@@ -134,8 +134,3 @@ on a branch in another worktree keeps its STATE there, not in the main checkout.
   [triage labels](docs/agents/triage-labels.md).
 - **Domain terminology or architectural decisions:** [domain guide](docs/agents/domain.md); the glossary is
   `CONTEXT.md` and the decision records are in `docs/adr/`.
-- **Code navigation (Graft, optional):** `graft map`, `graft ask "<task or symbol>" --source`,
-  `graft skeleton <file>`, `graft callers <symbol>` — only after `graft build` in this checkout (the index is per
-  checkout and gitignored; with none, Graft prints "no graft/ here" and answers from another folder, often empty).
-  Results are navigation candidates; the source, its callers, the tests and `rg` establish facts.
-  [DEVELOPMENT](docs/DEVELOPMENT.md#graft-code-navigation).
