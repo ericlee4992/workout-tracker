@@ -188,3 +188,37 @@ anyway: the joined paragraph's runs of spaces and tabs are collapsed, with a tes
 
 **The user saw it work once:** three rounds, four findings (three in build 22's handoff records, one in the new script),
 all fixed; the last line of the report is `Verdict: clear`.
+
+## Codex review
+
+Reviewer: Codex `e7444683-adf5-4e51-afde-1589c7ad7ed1` (Paseo, codex/gpt-6-astra, full access, high; this workspace).
+
+### Codex round 1 — not clear (4 × P2) — [report](../codex-review-06.md), brief [06](../codex-review-06-prompt.md)
+
+1. **Hook missed a quoted script path** (`bash "/tmp/Health App/…/testflight.sh" upload …`). → The command is matched
+   with its quotes removed; the script's path may be absolute or `~/…` (spaces allowed once unquoted) or relative
+   without spaces. Tests: double-quoted with `bash`, single-quoted direct, `cd "…" &&` first, `~/…/Health\ App/…`.
+2. **Hook tied any `UPLOAD OK` line and the first archive name in the output to the command** (an old log printed
+   beside a failed new upload announced build 22). → Definite success only for a *single* upload command (optional
+   `cd <dir> &&`, optional `bash`/`sh`, no `;` `|` `&&` `||` redirection or substitution) whose output has exactly one
+   "Uploading <the command's archive>" line and ends with `UPLOAD OK:`; the build comes from the command's archive.
+   A compound command that printed `UPLOAD OK` gets a conditional reminder that asserts nothing and names no build.
+   Tests: old log + failed upload, two uploads, output naming another archive (conditional only); redirected output and
+   `echo …testflight.sh upload…` (silent).
+3. **A failing `git status` read as clean** (home, archive, a stale release-worktree entry). → `status_of` returns
+   clean / changed / could not check; `git worktree list` failure and a registered-but-missing worktree FAIL; an
+   unreadable HEAD or `symbolic-ref` error FAIL. Tests: corrupt index in home and archive; worktree removed without
+   prune.
+4. **CI runs skipped when `merge-base --is-ancestor` errored** (a run whose commit is not local let an older green run
+   decide). → Exit 1 skips (older run); any other exit FAILs "its commit is not in the local repository". Tests with a
+   stub `gh`: newest green; newest failure; unknown commit; running + older green (WARN, exit 0); cancelled + older
+   green; no runs; `gh` failing.
+Also: DEVELOPMENT's hook paragraph now names the conditional reminder and redirected output; step 9 says "as its own
+foreground command with its output on screen".
+
+Verification of the fixes: `scripts/hooks/test-after-testflight-upload.sh` 19/19 exit 0;
+`scripts/test-release-sync-check.sh` 30/30 exit 0; the new cases fail against the round-1 script and hook (9 FAIL lines:
+the 4 sync cases above that pass wrongly or with the wrong message, dq-bash, sq-direct and the 3 conditional cases);
+`scripts/release-sync-check.sh 0.2.0 22` → `SYNC CHECK: clean (0.2.0 (22); 0 warning(s))`; end-to-end nested
+`claude -p` rerun with the new hook: nothing after the exit-2 stub, the checklist after the successful stub
+("…upload of Stacked 0.2.0 (22) succeeded (Stacked-0.2.0-22-dd385f1f.xcarchive). The release is not…").

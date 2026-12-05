@@ -7,11 +7,11 @@ here="$(cd "$(dirname "$0")" && pwd)"
 hook="$here/after-testflight-upload.sh"
 fail=0
 
-run() { "$hook" < "$here/fixtures/$1"; }
+run() { local f=$1; [[ $f == /* ]] || f="$here/fixtures/$f"; "$hook" < "$f"; }
 
 silent() {  # fixture: no output, exit 0
   local out; out=$(run "$1"); local got=$?
-  if [[ $got -eq 0 && -z "$out" ]]; then echo "ok   silent: $1"; else echo "FAIL silent: $1 (exit $got, output: ${out:0:80})"; fail=1; fi
+  if [[ $got -eq 0 && -z "$out" ]]; then echo "ok   silent: ${1##*/}"; else echo "FAIL silent: ${1##*/} (exit $got, output: ${out:0:80})"; fail=1; fi
 }
 
 adds() {  # fixture, then strings the added context must contain
@@ -22,7 +22,7 @@ adds() {  # fixture, then strings the added context must contain
   local ok=1
   [[ $got -eq 0 && "$event" == "PostToolUse" && -n "$ctx" ]] || ok=0
   for want in "$@"; do [[ "$ctx" == *"$want"* ]] || { ok=0; echo "     missing: $want"; }; done
-  if [[ $ok -eq 1 ]]; then echo "ok   adds context: $name"; else echo "FAIL adds context: $name (exit $got)"; fail=1; fi
+  if [[ $ok -eq 1 ]]; then echo "ok   adds context: ${name##*/}"; else echo "FAIL adds context: ${name##*/} (exit $got)"; fail=1; fi
 }
 
 adds upload-success.json "Stacked 0.2.0 (22) succeeded" "scripts/release-sync-check.sh 0.2.0 22" \
@@ -33,6 +33,42 @@ silent upload-failed-piped.json    # `… | tee` exits 0 on a failed upload: no 
 silent unrelated.json
 silent mention-in-commit.json      # names the command but did not run it
 silent grep-for-the-line.json      # prints the UPLOAD OK line but is not an upload
+
+# Variants of the recorded success payload: the command and stdout replaced (codex-review-06 #1, #2).
+ok_out=$'Uploading Stacked-0.2.0-22-dd385f1f.xcarchive (log: /tmp/stacked-release-0.2.0-22/upload.log)\nUPLOAD OK: Upload succeeded (2026-12-04 19:08 EST)'
+A=/tmp/stacked-release-0.2.0-22/Stacked-0.2.0-22-dd385f1f.xcarchive
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+v() {  # name, command, stdout -> $tmp/<name>.json
+  jq --arg c "$2" --arg o "$3" '.tool_input.command = $c | .tool_response.stdout = $o' \
+    "$here/fixtures/upload-success.json" > "$tmp/$1.json"
+}
+v dq-bash "bash \"/tmp/Health App/release-build/scripts/testflight.sh\" upload $A" "$ok_out"
+v sq-direct "'/tmp/Health App/release-build/scripts/testflight.sh' upload '$A'" "$ok_out"
+v cd-first "cd \"/tmp/Health App/release-build\" && scripts/testflight.sh upload \"$A\"" "$ok_out"
+v home-path "~/orca/workspaces/Health\\ App/release-build/scripts/testflight.sh upload $A" "$ok_out"
+v old-log "cat /tmp/previous-upload-output.log; scripts/testflight.sh upload /tmp/x/Stacked-0.2.0-23-dd385f1f.xcarchive || true" \
+  $'Uploading Stacked-0.2.0-22-dd385f1f.xcarchive\nUPLOAD OK: Upload succeeded (previous run)\nUploading Stacked-0.2.0-23-dd385f1f.xcarchive\ntestflight: upload failed'
+v two-uploads "scripts/testflight.sh upload /tmp/x/Stacked-0.2.0-23-1111111.xcarchive; scripts/testflight.sh upload $A" \
+  $'Uploading Stacked-0.2.0-23-1111111.xcarchive\ntestflight: upload failed\n'"$ok_out"
+v other-archive-output "scripts/testflight.sh upload /tmp/x/Stacked-0.2.0-23-1111111.xcarchive" "$ok_out"
+v redirected "scripts/testflight.sh upload $A > /tmp/up.txt 2>&1" ""
+v echo-trick "echo scripts/testflight.sh upload $A" "scripts/testflight.sh upload $A"
+
+adds "$tmp"/dq-bash.json "Stacked 0.2.0 (22) succeeded" "release-sync-check.sh 0.2.0 22"
+adds "$tmp"/sq-direct.json "Stacked 0.2.0 (22) succeeded" "release-sync-check.sh 0.2.0 22"
+adds "$tmp"/cd-first.json "Stacked 0.2.0 (22) succeeded" "release-sync-check.sh 0.2.0 22"
+adds "$tmp"/home-path.json "Stacked 0.2.0 (22) succeeded" "release-sync-check.sh 0.2.0 22"
+conditional() {  # fixture: a reminder that asserts no success and names no build
+  local out ctx; out=$(run "$1"); ctx=$(jq -r '.hookSpecificOutput.additionalContext // empty' <<< "$out" 2> /dev/null)
+  if [[ "$ctx" == *"cannot tell whether that line came from this upload"* && "$ctx" != *"upload of Stacked"* \
+        && "$ctx" != *"0.2.0 2"* ]]; then echo "ok   conditional only: ${1##*/}"
+  else echo "FAIL conditional only: ${1##*/} (${ctx:0:100})"; fail=1; fi
+}
+conditional "$tmp"/old-log.json            # an old log's UPLOAD OK beside a failed new upload
+conditional "$tmp"/two-uploads.json
+conditional "$tmp"/other-archive-output.json   # output names another archive than the command
+silent "$tmp"/redirected.json              # output went to a file: nothing to tie it to
+silent "$tmp"/echo-trick.json
 
 # Bad input never blocks the session.
 out=$(printf 'not json testflight.sh upload' | "$hook"); got=$?

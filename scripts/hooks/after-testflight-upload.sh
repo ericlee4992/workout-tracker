@@ -7,12 +7,15 @@
 #
 # What Claude Code sends (checked 2026-12-04, Claude Code 2.1.337): a Bash command that exits non-zero fires
 # PostToolUseFailure, not PostToolUse, and the PostToolUse payload carries `tool_response.stdout` but no exit code.
-# So "succeeded" here means: this is a PostToolUse event, the command invokes `testflight.sh upload`, AND its stdout
-# has the script's `UPLOAD OK:` line. The stdout check matters: `testflight.sh upload … | tee log` exits 0 even when
-# the upload failed. A command run with run_in_background fires at once with empty stdout, so it gets a reminder
-# instead (the result is not visible to the hook).
+# So "succeeded" here means: a PostToolUse event; the command is a single `testflight.sh upload <archive>` (optionally
+# after `cd <dir> &&`, quoted paths allowed); its stdout is that upload's own — one "Uploading <that archive>" line, the
+# last line "UPLOAD OK:". Then the checklist names the build from the archive. Two weaker cases get a conditional
+# reminder that asserts no success: an UPLOAD OK line from a compound command (`upload … | tee log` exits 0 even when
+# the upload failed; an old log can sit beside a new upload), and a single upload run in the background (it fires at
+# once with empty stdout).
 #
-# Silent (no output, exit 0) for every other command, and on any parse problem: a hook must never block the session.
+# Silent (no output, exit 0) for everything else — including any upload whose output has no UPLOAD OK line — and on any
+# parse problem: a hook must never block the session.
 set -u
 
 input=$(cat) || exit 0
@@ -24,41 +27,68 @@ field() { jq -r "$1 // empty" <<< "$input" 2> /dev/null; }
 [ "$(field .hook_event_name)" = "PostToolUse" ] || exit 0
 [ "$(field .tool_name)" = "Bash" ] || exit 0
 cmd=$(field .tool_input.command)
-# An invocation of the script, not a mention inside a word: `scripts/testflight.sh upload`, `./testflight.sh upload`,
-# `bash scripts/testflight.sh upload`. A commit message that quotes it still matches here; the stdout check below
-# keeps that silent.
-grep -Eq '(^|[^[:alnum:]_.-])testflight\.sh[[:space:]]+upload([[:space:]]|$)' <<< "$cmd" || exit 0
-
 stdout=$(field .tool_response.stdout)
 background=$(field .tool_response.backgroundTaskId)
 
-# Version and build from the archive name (`Stacked-<version>-<build>-<commit>.xcarchive`), printed by the script
-# ("Uploading …") and passed on its command line.
-archive_name=$(grep -Eo 'Stacked-[0-9][0-9.]*-[0-9]+-[0-9a-f]+\.xcarchive' <<< "$stdout"$'\n'"$cmd" | head -1)
-version="<version>"; build="<build>"
-if [ -n "$archive_name" ]; then
-  version=$(sed -E 's/^Stacked-([0-9.]+)-([0-9]+)-.*/\1/' <<< "$archive_name")
-  build=$(sed -E 's/^Stacked-([0-9.]+)-([0-9]+)-.*/\2/' <<< "$archive_name")
+# The command with its quotes removed, so `"/…/Health App/…/testflight.sh" upload` reads like an unquoted path.
+plain=$(tr -d "\"'" <<< "$cmd")
+# An invocation of the script somewhere in the command (not inside a longer name like `xtestflight.sh`).
+grep -Eq '(^|[[:space:]/;&|(])testflight\.sh[[:space:]]+upload([[:space:]]|$)' <<< "$plain" || exit 0
+
+# A *single* upload: optionally `cd <dir> &&`, optionally `bash`/`sh`, the script, `upload`, one archive — and nothing
+# else: no `;`, `|`, `&&`, `||`, redirection, substitution or background `&`. Only then can the output be tied to it.
+single=""
+rest=$(sed -E 's/^[[:space:]]*cd[[:space:]]+[^;&|<>`$]+[[:space:]]*&&[[:space:]]*//' <<< "$plain")
+# The script's path: absolute or `~/…` (it may contain spaces once unquoted), or relative without spaces.
+single_re='^[[:space:]]*((bash|sh)[[:space:]]+)?(~?/[^;&|<>`$]*/|(\.{1,2}/)?([^[:space:];&|<>`$]+/)*)testflight\.sh[[:space:]]+upload[[:space:]]+([^;&|<>`$]+)$'
+if [[ "$rest" =~ $single_re ]]; then
+  single=$(sed -E 's/[[:space:]]+$//' <<< "${BASH_REMATCH[6]}")
+fi
+
+# Version and build from the archive this command uploads (`Stacked-<version>-<build>-<commit>.xcarchive`).
+archive_name=""; version="<version>"; build="<build>"
+if [ -n "$single" ]; then
+  archive_name=$(basename "$single")
+  if [[ "$archive_name" =~ ^Stacked-([0-9][0-9.]*)-([0-9]+)-[0-9a-f]+\.xcarchive$ ]]; then
+    version=${BASH_REMATCH[1]}; build=${BASH_REMATCH[2]}
+  fi
 fi
 
 emit() {  # context for the model, one line for the user
   jq -n --arg ctx "$1" --arg msg "$2" \
     '{systemMessage: $msg, hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: $ctx}}'
 }
+steps="testflight-release step 10 (Record and hand over) and then step 11 (After-upload check: \
+\`scripts/release-sync-check.sh <version> <build>\`, then the Fable cross-check per docs/agents/release-cross-check.md)"
 
 if [ -n "$background" ]; then
-  emit "after-testflight-upload hook: \`testflight.sh upload\` was started in the background, so this hook cannot see \
-whether it succeeded. When the background task ends, read its output: only if it prints \"UPLOAD OK\" do \
-testflight-release step 10 (Record and hand over) and then step 11 (After-upload check: \
-\`scripts/release-sync-check.sh $version $build\`, then the Fable cross-check per docs/agents/release-cross-check.md). \
-Next time run the upload in the foreground so the hook sees the result." \
+  [ -n "$single" ] || exit 0
+  emit "after-testflight-upload hook: \`testflight.sh upload\` ($archive_name) was started in the background, so this \
+hook cannot see whether it succeeded. When the background task ends, read its output: only if its last line is \
+\"UPLOAD OK: …\" do ${steps/<version> <build>/$version $build}. Next time run the upload in the foreground as its own \
+command so the hook sees the result." \
     "TestFlight upload started in the background: step 11 (after-upload check) waits for UPLOAD OK"
   exit 0
 fi
 
 grep -q '^UPLOAD OK:' <<< "$stdout" || exit 0
 
-emit "after-testflight-upload hook: the TestFlight upload of Stacked $version ($build) succeeded${archive_name:+ ($archive_name)}. \
+# Definite success only when the output is this upload's own: one "Uploading <this archive>" line and the last
+# non-empty line "UPLOAD OK:". Anything else that printed UPLOAD OK (a compound command, an old log shown beside a new
+# upload) gets a conditional reminder that asserts nothing and names no build.
+uploading=$(grep -c '^Uploading ' <<< "$stdout")
+last=$(grep -v '^[[:space:]]*$' <<< "$stdout" | tail -1)
+if [ -z "$single" ] || [ "$uploading" -ne 1 ] || ! grep -q "^Uploading $archive_name " <<< "$stdout" \
+   || [[ "$last" != "UPLOAD OK:"* ]]; then
+  emit "after-testflight-upload hook: a command that included \`testflight.sh upload\` printed an \"UPLOAD OK\" line, \
+but the hook cannot tell whether that line came from this upload (a compound command, or more than one upload or \
+log in the output). Read the output: only if this command's upload succeeded do ${steps}. Run the upload as its own \
+command next time." \
+    "TestFlight upload output is ambiguous: check it before step 11"
+  exit 0
+fi
+
+emit "after-testflight-upload hook: the TestFlight upload of Stacked $version ($build) succeeded ($archive_name). \
 The release is not done yet. Follow the testflight-release skill: \
 (1) step 10, Record and hand over — the record's upload line and the user's next steps, STATE's Updated line and first \
 RESUME HERE bullet, commit and push the release branch, fast-forward main from the home checkout, watch GitHub Tests; \

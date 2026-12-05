@@ -153,6 +153,48 @@ build_fixture
 (cd "$root/case/home" && echo "changed" > WorkoutTracker/App.swift && git commit -qam later && git push -q origin main 2> /dev/null)
 expect "app code changed after the shipped commit is a warning" 0 "app changes since the shipped commit"
 
+# A check that cannot run is a FAIL, never a pass (codex-review-06 #3).
+build_fixture
+echo broken > "$root/case/home/.git/index"
+expect "home checkout status unreadable" 1 "could not read the home checkout's status"
+
+build_fixture
+echo broken > "$root/case/archive/.git/index"
+expect "archive checkout status unreadable" 1 "could not read the archive checkout's status"
+
+build_fixture
+git -C "$root/case/home" worktree add -q -b ericlee4992/release-0.2.0-22 "$root/case/rel" 2> /dev/null
+rm -rf "$root/case/rel"
+expect "release worktree registered but missing" 1 "the release worktree is registered but missing"
+
+# GitHub runs, through a stub `gh` that prints $STUB_GH_JSON (or fails), for both workflows (codex-review-06 #4).
+mkdir -p "$root/bin"
+cat > "$root/bin/gh" <<'SH'
+#!/bin/bash
+[ "${STUB_GH_FAIL:-}" = 1 ] && { echo "gh: network down" >&2; exit 1; }
+printf '%s\n' "$STUB_GH_JSON"
+SH
+chmod +x "$root/bin/gh"
+run_ci() {  # name, expected exit, expected text, runs JSON ({sha} = the shipped commit, {tip} = origin/main)
+  local json=${4//\{sha\}/$shipped}; json=${json//\{tip\}/$(git -C "$root/case/home" rev-parse HEAD)}
+  local out got
+  out=$(PATH="$root/bin:$PATH" STUB_GH_JSON="$json" STUB_GH_FAIL="${STUB_GH_FAIL:-}" RELEASE_CHECK_REPO="$root/case/home" \
+    RELEASE_CHECK_HOME="$root/case/home" RELEASE_CHECK_ARCHIVE_CHECKOUT="$root/case/archive" "$check" 0.2.0 22 2>&1)
+  got=$?
+  if [[ $got -eq $2 && "$out" == *"$3"* ]]; then echo "ok   $1"
+  else echo "FAIL $1 (exit $got, want $2; wanted: $3)"; sed 's/^/     | /' <<< "$out" | grep -E 'FAIL|WARN|SYNC|GitHub'; fail=1; fi
+}
+run_() { printf '{"databaseId":%s,"headSha":"%s","status":"%s","conclusion":"%s"}' "$@"; }
+build_fixture
+run_ci "CI: newest finished run green" 0 "GitHub Tests 2 on" "[$(run_ 2 {tip} completed success),$(run_ 1 {sha} completed failure)]"
+run_ci "CI: newest run failed" 1 "GitHub Tests 2 on" "[$(run_ 2 {tip} completed failure),$(run_ 1 {sha} completed success)]"
+run_ci "CI: newest run's commit unknown locally" 1 "its commit is not in the local repository" \
+  "[$(run_ 3 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa completed failure),$(run_ 2 {tip} completed success)]"
+run_ci "CI: running, older green" 0 "is still in_progress" "[$(run_ 2 {tip} in_progress ''),$(run_ 1 {sha} completed success)]"
+run_ci "CI: cancelled, older green" 0 "GitHub Tests 1 on" "[$(run_ 2 {tip} completed cancelled),$(run_ 1 {sha} completed success)]"
+run_ci "CI: no runs" 1 "no GitHub Tests run on main" "[]"
+STUB_GH_FAIL=1 run_ci "CI: gh fails" 1 "could not read the GitHub Tests runs" "[]"
+
 rm -rf "$root/case/tmp"/*.xcarchive 2> /dev/null
 build_fixture; rm -rf "$root/case/tmp/Stacked-0.2.0-22-"*
 expect "archive gone from /tmp is a warning" 0 "the archive named in the record is gone"
