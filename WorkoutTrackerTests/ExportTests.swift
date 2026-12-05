@@ -153,7 +153,7 @@ struct ExportTests {
     @Test func jsonCarriesVersionAndOmitsNilRatherThanNull() throws {
         let text = try #require(
             String(data: try ExportJSON.data(makeSnapshot()), encoding: .utf8))
-        #expect(text.contains("\"schemaVersion\" : 17"), "v6 name, v7 D51 provenance, v8 heart-rate series, v9 series low/high, v10 cardio, v11 machine links, v12 nutrition, v15 My settings, v16 machine exercise links, v17 machine equipment type")
+        #expect(text.contains("\"schemaVersion\" : 18"), "v6 name, v7 D51 provenance, v8 heart-rate series, v9 series low/high, v10 cardio, v11 machine links, v12 nutrition, v15 My settings (gone in v18), v16 machine exercise links, v17 machine equipment type, v18 no My settings")
         #expect(!text.contains("null"), "nil optionals must be omitted, not encoded as null")
         // Sorted keys make the file diffable: `appVersion` precedes `counts`.
         let appVersion = try #require(text.range(of: "\"appVersion\""))

@@ -27,7 +27,6 @@
         "FloodlightSystemUITests",
         "LivePrefillUITests",
         "LiveRecentUITests",
-        "MySettingsUITests",
         "FoldCardUITests",
         "MachineLinkUITests"
       ],

@@ -30,7 +30,6 @@ struct MachineDetailView: View {
     @State private var modelManufacturer = ""
     @State private var modelName = ""
     @State private var savedTick = 0
-    @State private var editingSettings: Exercise?
     /// D93: New Exercise opened from "Add Exercise…".
     @State private var addingExercise: NewExerciseRequest?
     @State private var linkFailure: String?
@@ -84,16 +83,6 @@ struct MachineDetailView: View {
             MachineModelCorrectionSheet(machine: machine)
         }
         .renameModelAlert($renamingModel, manufacturer: $modelManufacturer, modelName: $modelName)
-        // Machine settings 01 (D91): one exercise's My settings.
-        .sheet(item: $editingSettings) { exercise in
-            MySettingsSheet(
-                machineLabel: machine.label, exerciseName: exercise.name,
-                initialNote: MachineSettings.note(on: machine, exerciseID: exercise.id) ?? ""
-            ) { text in
-                try MachineSettings(context: modelContext).save(text, on: machine, exerciseID: exercise.id)
-            }
-            .presentationDetents([.medium, .large])
-        }
         .sheet(item: $addingExercise) { request in
             NewExerciseSheet(initialName: request.name, machine: request.machine)
         }
@@ -326,15 +315,6 @@ struct MachineDetailView: View {
                     .padding(.vertical, 12)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                // Machine settings 01 (D91): a My settings row per exercise — the exercise's name on a station.
-                let settingsExercises = mySettingsExercises
-                ForEach(settingsExercises) { exercise in
-                    MySettingsMachineRow(
-                        exerciseName: settingsExercises.count > 1 ? exercise.name : nil,
-                        note: MachineSettings.note(on: machine, exerciseID: exercise.id)) {
-                        editingSettings = exercise
-                    }
-                }
             }
         }
     }
@@ -392,19 +372,6 @@ struct MachineDetailView: View {
 
     private func orderedPresets(of exercise: Exercise) -> [ExercisePreset] {
         (exercise.presets ?? []).sorted { ($0.order, $0.name) < ($1.order, $1.name) }
-    }
-
-    /// The exercises served, then any other exercise this machine has a note for (a machine with no model can be used
-    /// for a movement it does not list) — a saved note is never hidden.
-    private var mySettingsExercises: [Exercise] {
-        let served = servedExercises
-        let servedIDs = Set(served.map(\.id))
-        let noted = Set((machine.settingsNotes ?? []).compactMap { note -> UUID? in
-            guard !note.isDeleted, !servedIDs.contains(note.exerciseID),
-                  MachineSettings.note(on: machine, exerciseID: note.exerciseID) != nil else { return nil }
-            return note.exerciseID
-        })
-        return served + exercises.filter { noted.contains($0.id) }
     }
 
     /// What the machine offers (D93): its own list, then the exercises the user added.

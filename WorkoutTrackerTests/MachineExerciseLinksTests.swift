@@ -324,7 +324,7 @@ struct MachineExerciseLinksTests {
         try linking.remove(w.facePull.id, from: w.station, now: Date(timeIntervalSince1970: 3_000))
 
         let snapshot = try ExportCollector().snapshot(from: w.context)
-        #expect(snapshot.schemaVersion == 17)
+        #expect(snapshot.schemaVersion == 18)
         #expect(snapshot.counts.machineExerciseLinks == 2)
         let rows = try #require(snapshot.machineExerciseLinks)
         #expect(rows.map(\.exerciseID) == [lateralID, w.facePull.id], "oldest first")
@@ -383,7 +383,6 @@ struct MachineExerciseLinksMigrationTests {
         #expect(try context.fetchCount(FetchDescriptor<Workout>()) == 8)
         #expect(try context.fetchCount(FetchDescriptor<SetRecord>()) == 73)
         #expect(try context.fetchCount(FetchDescriptor<MachineInstance>()) == 13)
-        #expect(try context.fetchCount(FetchDescriptor<MachineSettingsNote>()) == 3)
         #expect(try context.fetchCount(FetchDescriptor<MachineExerciseLink>()) == 0)
 
         let station = try #require(try context.fetch(FetchDescriptor<MachineInstance>()).first { $0.label == "Cable Station" })

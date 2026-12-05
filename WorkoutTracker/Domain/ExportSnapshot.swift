@@ -69,7 +69,9 @@ struct ExportSnapshot: Codable, Equatable {
     /// win over an older duplicate). Optional, so a v15 file still decodes. JSON only.
     /// v17 (scan unknown machine 01, D96): `Machine.equipmentType`, the machine's own equipment type. Optional, so a v16
     /// file still decodes.
-    static let currentSchemaVersion = 17
+    /// v18 (machine settings 02, D97): My settings is gone (D91 reopened), and with it `machineSettings` and its count.
+    /// A v15–v17 file that carries them still decodes; the notes are ignored (the user chose to delete them).
+    static let currentSchemaVersion = 18
 
     var schemaVersion: Int = ExportSnapshot.currentSchemaVersion
     var exportedAt: String
@@ -98,8 +100,6 @@ struct ExportSnapshot: Codable, Equatable {
     var savedMeals: [SavedMealRow]?
     var nutritionGoals: [NutritionGoalRow]?
     var bodyWeights: [BodyWeightRow]?
-    // Machine settings 01 (v15).
-    var machineSettings: [MachineSettingsRow]?
     // Tester feedback 04 (v16).
     var machineExerciseLinks: [MachineExerciseLinkRow]?
 }
@@ -126,7 +126,6 @@ extension ExportSnapshot {
         var savedFoods: Int? = nil
         var savedMeals: Int? = nil
         var bodyWeights: Int? = nil
-        var machineSettings: Int? = nil
         var machineExerciseLinks: Int? = nil
     }
 }
@@ -191,15 +190,6 @@ extension ExportSnapshot {
         var recognizedExerciseIDs: [UUID]? = nil
         /// v17 (D96): the machine's own equipment type, as stored; absent when none was given.
         var equipmentType: EquipmentCategory? = nil
-    }
-
-    /// A "My settings" note (D91): one machine × one exercise. A blank `text` is a cleared note, exported as stored.
-    struct MachineSettingsRow: Codable, Equatable {
-        var id: UUID
-        var machineID: UUID?
-        var exerciseID: UUID
-        var text: String
-        var updatedAt: String
     }
 
     /// An exercise the user added to a machine (D93). `everyCableStation`: offered on every cable station, and

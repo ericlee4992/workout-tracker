@@ -16,7 +16,7 @@ import SwiftData
 // whole catalog when picked (D7); one link would turn that into an auto-fill forever, so such a machine takes none
 // and offers exactly what it did before.
 //
-// Rows are never deleted (MachineSettingsNote's rule): removing a link marks the row removed, so a failed save can be
+// Rows are never deleted: removing a link marks the row removed, so a failed save can be
 // undone exactly and a duplicate that arrives later from a sync cannot resurface behind a removal. Duplicates can
 // exist (no unique constraints); per scope × exercise the canonical row (latest `updatedAt`, then `id`) is the one
 // that counts.

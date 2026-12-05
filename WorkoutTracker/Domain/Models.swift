@@ -192,9 +192,6 @@ final class MachineInstance {
     var model: EquipmentModel?
     @Relationship(deleteRule: .nullify, inverse: \ExerciseEntry.machine)
     var entries: [ExerciseEntry]?
-    /// Machine settings 01 (D91): the user's "My settings" notes, one per exercise. Owned: they go with the machine.
-    @Relationship(deleteRule: .cascade, inverse: \MachineSettingsNote.machine)
-    var settingsNotes: [MachineSettingsNote]?
     /// Tester feedback 04 (D93): exercises the user added to this machine only (`everyCableStation == false`).
     /// Owned: they go with the machine. The links shared by every cable station have no machine.
     @Relationship(deleteRule: .cascade, inverse: \MachineExerciseLink.machine)
@@ -896,8 +893,6 @@ enum WorkoutTrackerStore {
         SavedMealItem.self,
         NutritionGoal.self,
         BodyWeightEntry.self,
-        // Machine settings 01 (D91, MachineSettings.swift).
-        MachineSettingsNote.self,
         // Tester feedback 04 (D93, MachineExerciseLinks.swift).
         MachineExerciseLink.self,
     ]

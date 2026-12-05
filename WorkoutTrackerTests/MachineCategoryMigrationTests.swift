@@ -41,7 +41,6 @@ struct MachineCategoryMigrationTests {
         let context = ModelContext(container)
         #expect(try context.fetchCount(FetchDescriptor<Workout>()) == 8)
         #expect(try context.fetchCount(FetchDescriptor<SetRecord>()) == 73)
-        #expect(try context.fetchCount(FetchDescriptor<MachineSettingsNote>()) == 3)
         let machines = try context.fetch(FetchDescriptor<MachineInstance>())
         #expect(machines.count == 13)
         #expect(machines.allSatisfy { $0.equipmentType == nil }, "no machine had a type of its own")

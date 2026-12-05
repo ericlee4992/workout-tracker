@@ -83,7 +83,15 @@ struct StoreFormatGuardTests {
     /// it changes the stored format: Gate S):** `MachineInstance.equipmentType` (optional) — additive;
     /// `MachineCategoryMigrationTests` opens build 21's format with it, behind N1's safety copy. Gate S before the phone
     /// installs the build that carries it.
-    static let approvedFingerprint = "a9e7564439424e33f9a4bf97d3be9082298b5e13f8f37786037db97d9bfb0b0d"
+    /// **Shipped in 0.2.0 (22)** (`MachineNotesRemovalMigrationTests` opens a fixture in it, `Fixtures/Build22.store`).
+    static let build22Fingerprint = "a9e7564439424e33f9a4bf97d3be9082298b5e13f8f37786037db97d9bfb0b0d"
+
+    /// **Machine settings 02 (D97, reopens D91; the user 2026-12-04 chose to delete My settings and its notes, told it
+    /// is a stored-format change and that saved notes are lost):** the notes' model and `MachineInstance`'s
+    /// relationship to it are removed — a removal, which SwiftData migrates lightweightly (the notes' table is
+    /// dropped); `MachineNotesRemovalMigrationTests` opens build 22's format with notes in it, behind N1's safety copy.
+    /// Gate S before the phone installs the build that carries it.
+    static let approvedFingerprint = "7084bb118350d6b5e13e043896fd9cf9b9890fc21b416b9b220c1a52a3a59941"
 
     static func fingerprint(of types: [any PersistentModel.Type] = WorkoutTrackerStore.modelTypes) throws -> String {
         let model = try #require(NSManagedObjectModel.makeManagedObjectModel(for: types))

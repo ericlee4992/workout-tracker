@@ -43,10 +43,6 @@ struct ExerciseEntryCard: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showingRestSettings = false
     @State private var showingBarPicker = false
-    /// Machine settings 01 (D91): the My settings editor, and whether a finished workout already used this machine for
-    /// this exercise (nil until known; the first-use chip shows only on a known false).
-    @State private var showingMySettings = false
-    @State private var mySettingsUsedBefore: Bool?
     /// Exercise-presets 05 (D95): the add sheet ("⋯" → Add Preset…), a preset it added (selected once the sheet is
     /// gone), and a preset waiting on "were the sets already logged this too?" (asked only for sets under None; Cancel
     /// leaves the entry as it was — an added preset stays added, unselected).
@@ -95,21 +91,8 @@ struct ExerciseEntryCard: View {
             Group {
                 if isFolded { foldedCard } else { card }
             }
-            .task(id: mySettingsKey) { checkMySettingsHistory() }
             // A card that goes away (deleted, finished, folded) drops a question or error still waiting to be shown.
             .onDisappear { cancelPendingPrompt() }
-            .sheet(isPresented: $showingMySettings) {
-                if let machine = mySettingsMachine, let exercise = entry.exercise {
-                    MySettingsSheet(
-                        machineLabel: machine.label, exerciseName: exercise.name,
-                        initialNote: MachineSettings.note(on: machine, exerciseID: exercise.id) ?? ""
-                    ) { text in
-                        try MachineSettings(context: modelContext).save(text, on: machine, exerciseID: exercise.id)
-                    }
-                    .presentationDetents([.medium, .large])
-                    .floodlightSheet(from: look)
-                }
-            }
             .sheet(isPresented: $showingRestSettings) {
                 Group {
                     if let exercise = entry.exercise {
@@ -180,7 +163,6 @@ struct ExerciseEntryCard: View {
                     .font(look.font.subhead).foregroundStyle(look.textSecondary)
             }
             machineRow
-            mySettingsRow
             barRow
 
             if loadType == .assisted {
@@ -598,13 +580,6 @@ struct ExerciseEntryCard: View {
                     Button("Add Preset…", systemImage: "plus") { showingAddPreset = true }
                         .accessibilityIdentifier("presetAddMenu")
                 }
-                // D91: only when the entry has a machine (a note belongs to a machine × exercise).
-                if mySettingsMachine != nil, entry.exercise != nil {
-                    Button(MySettingsCopy.menuItem, systemImage: "slider.horizontal.3") {
-                        showingMySettings = true
-                    }
-                    .accessibilityIdentifier("mySettings.menuItem")
-                }
                 // Offered whether or not this entry is ALREADY grouped.
                 // codex-review 2 (high): hiding it once grouped meant B could
                 // not add C, so the resolution's three-member claim was false.
@@ -626,41 +601,6 @@ struct ExerciseEntryCard: View {
             }
             .accessibilityLabel("Exercise options")
         }
-    }
-
-    // MARK: My settings (machine settings 01, D91)
-
-    /// The machine the note belongs to: the entry's machine (live, as the equipment row shows it).
-    private var mySettingsMachine: MachineInstance? {
-        guard entry.isLive, let machine = entry.machine, machine.isLive else { return nil }
-        return machine
-    }
-
-    /// Under the machine: the note in full; the first-use chip; or nothing.
-    @ViewBuilder
-    private var mySettingsRow: some View {
-        if let note = MachineSettings.note(on: mySettingsMachine, exerciseID: entry.isLive ? entry.exercise?.id : nil) {
-            MySettingsCardLine(note: note) { showingMySettings = true }
-        } else if mySettingsMachine != nil, entry.exercise != nil, mySettingsUsedBefore == false {
-            MySettingsAddChip { showingMySettings = true }
-        }
-    }
-
-    /// Re-checks the history when the machine or exercise changes.
-    private var mySettingsKey: String? {
-        guard let machine = mySettingsMachine, let exercise = entry.exercise else { return nil }
-        return "\(machine.id)|\(exercise.id)"
-    }
-
-    /// One fetch per machine × exercise, not per render. A failed fetch hides the chip (an unknown is not "never used":
-    /// the chip is an offer, and the "⋯" menu still opens the editor).
-    private func checkMySettingsHistory() {
-        guard let machine = mySettingsMachine, let exercise = entry.exercise else {
-            mySettingsUsedBefore = nil
-            return
-        }
-        mySettingsUsedBefore = (try? MachineSettings(context: modelContext)
-            .hasFinishedHistory(machineID: machine.id, exerciseID: exercise.id)) ?? true
     }
 
     /// The equipment row: the machine (weight-stack glyph) or free weight, with the model under it.
