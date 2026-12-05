@@ -42,7 +42,11 @@ auth_issuer=""
 # file, a symbolic link or a file others can read stops the script (codex-review-08 #1, #4) — never a quiet fallback.
 load_auth() {
   auth_kind=account; auth_args=(); auth_key=""; auth_issuer=""
-  [ -e "$asc_config" ] || return 0
+  if [ ! -e "$asc_config" ]; then
+    # A link to nothing is a set-up gone wrong (moved, an unmounted volume), not "no key" (codex-review-08b #1).
+    [ ! -L "$asc_config" ] || die "$asc_config is a symbolic link to a missing file"
+    return 0
+  fi
   local line
   # Python validates the JSON values themselves and hands Bash one checked line, so nothing can ride along.
   line=$(python3 -c 'import json, re, sys
@@ -80,10 +84,29 @@ print("key " + key + " " + issuer)' "$asc_config" 2>&1) || die "$asc_config $lin
 # excerpt it prints goes through this (codex-review-08 #2). The key ID keeps its last four characters.
 mask_ids() {
   if [ "$auth_kind" = key ]; then
-    sed -e "s/$auth_key/…${auth_key: -4}/g" -e "s/$auth_issuer/<issuer>/g"
+    # Case-insensitive (codex-review-08b #3): Xcode may print the issuer in capitals.
+    python3 -u -c 'import re, sys
+key, issuer = sys.argv[1], sys.argv[2]
+k = re.compile(re.escape(key), re.I); i = re.compile(re.escape(issuer), re.I)
+for line in sys.stdin:
+    sys.stdout.write(i.sub("<issuer>", k.sub("…" + key[-4:], line)))' "$auth_key" "$auth_issuer"
   else
     cat
   fi
+}
+
+# Runs xcodebuild ($2…) with its output masked into the log $1, which must be writable before Xcode starts (an
+# unwritable log would leave an earlier attempt's lines to be read as this one's — codex-review-08b #2). Sets
+# `xcode_status`; dies when the log could not be written after Xcode started (the result is then unknown).
+run_xcodebuild() {
+  local log=$1; shift
+  : > "$log" 2>/dev/null || die "cannot write $log; nothing was started"
+  set +e
+  xcodebuild "$@" 2>&1 | mask_ids > "$log"
+  local statuses=("${PIPESTATUS[@]}")
+  set -e
+  xcode_status=${statuses[0]}
+  [ "${statuses[1]}" = 0 ] || die "xcodebuild ran (exit $xcode_status) but its log $log could not be written — the result is unknown; check App Store Connect before running it again"
 }
 
 auth_summary() {
@@ -125,14 +148,10 @@ archive() {
   load_auth
   echo "Archiving $version ($build) at $commit → $path (signing in with $(auth_summary))"
   # `${a[@]+"${a[@]}"}`: an empty array under `set -u` in macOS's bash 3.2.
-  local status
-  set +e
-  xcodebuild -project "$project" -scheme WorkoutTracker -configuration Release -destination generic/platform=iOS \
-    -archivePath "$path" -allowProvisioningUpdates ${auth_args[@]+"${auth_args[@]}"} archive 2>&1 | mask_ids > "$out/archive.log"
-  status=${PIPESTATUS[0]}
-  set -e
-  if [ "$status" != 0 ]; then
-    if [ "$auth_kind" = key ] && key_refused "$out/archive.log"; then key_failure "$out/archive.log"; fi
+  run_xcodebuild "$out/archive.log" -project "$project" -scheme WorkoutTracker -configuration Release \
+    -destination generic/platform=iOS -archivePath "$path" -allowProvisioningUpdates ${auth_args[@]+"${auth_args[@]}"} archive
+  if [ "$xcode_status" != 0 ]; then
+    if [ "$auth_kind" = key ]; then key_unreadable "$out/archive.log"; key_refused "$out/archive.log" && key_failure "$out/archive.log"; fi
     grep -E "error:" "$out/archive.log" | head -10 >&2 || true
     die "archive failed — see $out/archive.log"
   fi
@@ -150,7 +169,8 @@ check() {
   build=$(project_setting CURRENT_PROJECT_VERSION)
   team=$(team_id)
   local app widget server google signed production app_id widget_id
-  app=$(ls -d "$path"/Products/Applications/*.app 2>/dev/null | head -1)
+  # `|| true`: with no app, `ls` fails and `pipefail` would end the script silently, before the message below.
+  app=$(ls -d "$path"/Products/Applications/*.app 2>/dev/null | head -1 || true)
   [ -d "$app" ] || die "no app in the archive"
   # The Live Activity widget must be embedded: an archive without it would install and lose the Lock Screen card.
   widget="$app/PlugIns/WorkoutTrackerWidget.appex"
@@ -207,16 +227,14 @@ PLIST
   log="$(dirname "$path")/upload.log"
   load_auth
   echo "Uploading $(basename "$path") (log: $log; signing in with $(auth_summary))"
-  set +e
-  xcodebuild -exportArchive -archivePath "$path" -exportOptionsPlist "$scratch/UploadOptions.plist" \
-    -exportPath "$scratch/export" -allowProvisioningUpdates ${auth_args[@]+"${auth_args[@]}"} 2>&1 | mask_ids > "$log"
-  local status=${PIPESTATUS[0]}
-  set -e
+  run_xcodebuild "$log" -exportArchive -archivePath "$path" -exportOptionsPlist "$scratch/UploadOptions.plist" \
+    -exportPath "$scratch/export" -allowProvisioningUpdates ${auth_args[@]+"${auth_args[@]}"}
+  local status=$xcode_status
   if [ $status -eq 0 ] && grep -q "Upload succeeded" "$log"; then
     echo "UPLOAD OK: Upload succeeded ($(date '+%Y-%m-%d %H:%M %Z'))"
     return 0
   fi
-  if [ "$auth_kind" = key ] && key_refused "$log"; then key_failure "$log"; fi
+  if [ "$auth_kind" = key ]; then key_unreadable "$log"; key_refused "$log" && key_failure "$log"; fi
   if [ "$auth_kind" = account ] && grep -q "Failed to Use Accounts\|App Store Connect access for" "$log"; then
     echo "testflight: Xcode is not signed in to App Store Connect." >&2
     echo "  The user signs in at Xcode → Settings → Accounts (Apple Account, team $team), then run upload again." >&2
@@ -230,8 +248,17 @@ PLIST
 # Only authentication-specific wording and App Store Connect's own error codes and HTTP status lines — not any line
 # that happens to say "forbidden" (codex-review-08 #3).
 key_refused() {
-  grep -qE "Cloud signing permission error|NOT_AUTHORIZED|FORBIDDEN_ERROR|HTTP/[0-9.]+ 40[13]( |$)|status code:? 40[13]([^0-9]|$)|statusCode[\"]?[:=] ?40[13]([^0-9]|$)" "$1" \
-    || grep -qiE "authentication credentials are missing or invalid|unable to authenticate( with)? (App Store Connect|the API key)|invalid (API key|authentication key)" "$1"
+  grep -qE "Cloud signing permission error|NOT_AUTHORIZED|FORBIDDEN_ERROR|HTTP/[0-9.]+ 40[13]( |$)|status code:? ?['\"]?40[13]['\"]?([^0-9]|$)|statusCode[\"']?[:=] ?['\"]?40[13]([^0-9]|$)" "$1" \
+    || grep -qiE "authentication credentials are missing or invalid|unable to authenticate( with)? (App Store Connect|the API key)" "$1"
+}
+
+# Xcode could not read the key file itself (not a key, or damaged) — a local problem, not App Store Connect refusing a
+# role (codex-review-08b #4). Xcode 27's words: "Invalid authentication key credential specified (…invalidPEMDocument)".
+key_unreadable() {
+  grep -q "Invalid authentication key credential" "$1" || return 0
+  echo "testflight: Xcode could not read the API key file AuthKey_…${auth_key: -4}.p8 (log: $1)." >&2
+  echo "  It must be the .p8 file App Store Connect gave you, unchanged; download a new key if it is damaged." >&2
+  exit 1
 }
 
 key_failure() {

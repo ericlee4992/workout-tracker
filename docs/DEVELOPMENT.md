@@ -294,7 +294,8 @@ Xcode account's session, which Apple ended twice in 14 hours (builds 22–23), a
 before (exit 2 when its session has ended); only a missing config or a config with no `uploadKeyId` at all means the
 account. A set-up key that App Store Connect refuses exits 3 — never a silent fallback to the account; a wrong set-up
 (an `uploadKeyId` that is not a 10-character string, a missing or malformed `issuerId`, a key ID without its file, a
-symbolic link, a file others can read, bad JSON) stops with exit 1. The key file and IDs stay on this Mac, outside the
+symbolic link, a file others can read, bad JSON, a config link to nothing) stops with exit 1, and so does a key file
+Xcode cannot read ("Invalid authentication key credential"). Xcode does not start when its log cannot be written. The key file and IDs stay on this Mac, outside the
 repository; the logs the script keeps (`archive.log`, `upload.log`) and everything it prints show the key ID's last four
 characters only and never the issuer (Xcode echoes both in its command line; the script masks them). Test: `scripts/test-testflight-auth.sh` (a stub `xcodebuild`; nothing reaches Apple). A new key: App
 Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys → + (Admin) → download it once →

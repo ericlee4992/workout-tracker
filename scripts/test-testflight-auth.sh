@@ -25,6 +25,8 @@ setup() {  # $1 = case name; sets: repo, asc, bin
 #!/bin/bash
 printf '%s\n' "$@" > "$STUB_ARGS"
 echo "Command line invocation: xcodebuild $*"   # Xcode prints this; the key ID and issuer are in it
+# An archive run makes its .xcarchive folder, so the script's archive check runs next (and fails: no app inside).
+if [ "${!#}" = archive ]; then prev=""; for a in "$@"; do [ "$prev" = -archivePath ] && mkdir -p "$a"; prev=$a; done; fi
 cat "$STUB_LOG"
 exit "${STUB_EXIT:-0}"
 STUB
@@ -36,7 +38,9 @@ STUB
 config() { printf '%s' "$1" > "$asc/stacked.json"; }
 keyfile() { echo "-----BEGIN PRIVATE KEY-----" > "$asc/private_keys/AuthKey_$key.p8"; chmod "${1:-600}" "$asc/private_keys/AuthKey_$key.p8"; }
 
-run() {  # testflight.sh with the case's set-up; output in $out, exit in $status
+run() {  # testflight.sh with the case's set-up; output in $out, exit in $status. A fresh capture every run, so a
+        # check cannot pass on an earlier call's arguments (codex-review-08b #5).
+  rm -f "$STUB_ARGS"
   out=$(cd "$repo" && PATH="$bin:$PATH" WT_ASC_CONFIG="$asc/stacked.json" WT_ASC_KEYS="$asc/private_keys" \
     scripts/testflight.sh "$@" 2>&1); status=$?
 }
@@ -53,6 +57,7 @@ args_have() {  # $1 name, $2 yes|no — the stub saw any key argument
 }
 
 pair() {  # $1 flag, $2 value: the stub saw exactly that value right after that flag (once)
+  [ -f "$STUB_ARGS" ] || return 1
   awk -v f="$1" -v v="$2" 'prev == f { if ($0 == v) ok++; else bad++ } { prev = $0 } END { exit !(ok == 1 && !bad) }' "$STUB_ARGS"
 }
 
@@ -62,8 +67,10 @@ pairs_ok() {  # $1 name — all three flag/value pairs, exactly (codex-review-08
   else echo "FAIL $1 — the stub saw: $(tr '\n' ' ' < "$STUB_ARGS")"; fail=1; fi
 }
 
-no_ids() {  # $1 name, $2 file — neither the full key ID nor the issuer (codex-review-08 #2)
-  if ! grep -q -e "$key" -e "$issuer" "$2" && [[ "$out" != *"$key"* && "$out" != *"$issuer"* ]]; then echo "ok   $1"
+no_ids() {  # $1 name, $2 file — it exists and holds neither the full key ID nor the issuer, in any case (codex-review-08 #2)
+  local upper; upper=$(echo "$issuer" | tr a-f A-F)
+  if [ -s "$2" ] && ! grep -qi -e "$key" -e "$issuer" "$2" \
+     && [[ "$out" != *"$key"* && "$out" != *"$issuer"* && "$out" != *"$upper"* ]]; then echo "ok   $1"
   else echo "FAIL $1 — a full ID in $2 or the output"; fail=1; fi
 }
 
@@ -74,7 +81,8 @@ run upload "$root/no-config/Stacked.xcarchive"; expect "no config → upload OK"
 args_have "no config → upload passes no key argument" no
 printf '** ARCHIVE SUCCEEDED **\n' > "$STUB_LOG"
 run archive "$root/no-config/out"
-args_have "no config → archive passes no key argument" no
+expect "no config → archive ran xcodebuild, then its check" 1 "no app in the archive"
+[ -f "$STUB_ARGS" ] && args_have "no config → archive passes no key argument" no || { echo "FAIL archive never called xcodebuild"; fail=1; }
 
 # 2. A config without uploadKeyId (the feedback script's): the account.
 setup no-upload-key
@@ -94,6 +102,7 @@ grep -q "…2345" "$root/key/upload.log" && echo "ok   key → the log shows the
 # after the arguments are recorded.
 printf '** ARCHIVE SUCCEEDED **\n' > "$STUB_LOG"
 run archive "$root/key/out"
+expect "key → archive ran xcodebuild, then its check" 1 "no app in the archive"
 pairs_ok "key → archive passes the exact key path, ID and issuer"
 no_ids "key → the kept archive log carries no full ID" "$root/key/out/archive.log"
 
@@ -158,5 +167,33 @@ printf 'error: exportArchive The archive is invalid (build 1403)\n' > "$STUB_LOG
 STUB_EXIT=70 run upload "$root/other-failure/Stacked.xcarchive"; expect "other failure → exit 1" 1 "upload failed"
 printf "error: cannot find 'Forbidden' in scope\n" > "$STUB_LOG"
 STUB_EXIT=65 run upload "$root/other-failure/Stacked.xcarchive"; expect "a compiler error saying Forbidden → exit 1" 1 "upload failed"
+
+# 8. Round-2 cases (codex-review-08b).
+setup broken-link
+ln -s "$asc/nowhere.json" "$asc/stacked.json"
+run auth; expect "a config link to nothing → exit 1, not the account" 1 "symbolic link to a missing file"
+
+setup unwritable-log
+config "{\"uploadKeyId\":\"$key\",\"issuerId\":\"$issuer\"}"; keyfile 600
+echo "Upload succeeded (an earlier attempt)" > "$root/unwritable-log/upload.log"; chmod 444 "$root/unwritable-log/upload.log"
+run upload "$root/unwritable-log/Stacked.xcarchive"; expect "an unwritable log → exit 1" 1 "nothing was started"
+[ ! -f "$STUB_ARGS" ] && echo "ok   an unwritable log → xcodebuild never started" || { echo "FAIL xcodebuild started"; fail=1; }
+
+setup upper-issuer
+config "{\"uploadKeyId\":\"$key\",\"issuerId\":\"$issuer\"}"; keyfile 600
+printf 'error: issuer %s refused: Cloud signing permission error\n' "$(echo "$issuer" | tr a-f A-F)" > "$STUB_LOG"
+STUB_EXIT=70 run upload "$root/upper-issuer/Stacked.xcarchive"; expect "issuer in capitals → still exit 3" 3 "refused the API key"
+no_ids "issuer in capitals → masked in the log and the excerpt" "$root/upper-issuer/upload.log"
+
+setup quoted-403
+config "{\"uploadKeyId\":\"$key\",\"issuerId\":\"$issuer\"}"; keyfile 600
+printf "error: The request failed with HTTP status code '403'.\n" > "$STUB_LOG"
+STUB_EXIT=1 run upload "$root/quoted-403/Stacked.xcarchive"; expect "status code '403' → exit 3" 3 "refused the API key"
+
+setup bad-pem
+config "{\"uploadKeyId\":\"$key\",\"issuerId\":\"$issuer\"}"; keyfile 600
+printf 'xcodebuild: error: Invalid authentication key credential specified (CryptoKit.CryptoKitASN1Error.invalidPEMDocument).\n' > "$STUB_LOG"
+STUB_EXIT=78 run upload "$root/bad-pem/Stacked.xcarchive"; expect "an unreadable key file → exit 1, not a refusal" 1 "could not read the API key file"
+STUB_EXIT=78 run archive "$root/bad-pem/out"; expect "an unreadable key file (archive) → exit 1" 1 "could not read the API key file"
 
 [ "$fail" = 0 ] && echo "ALL OK" || { echo "FAILURES"; exit 1; }

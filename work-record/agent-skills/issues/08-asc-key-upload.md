@@ -74,3 +74,27 @@ Verification: `scripts/test-testflight-auth.sh` 34/34 `ALL OK`, exit 0; `scripts
 and `scripts/test-release-sync-check.sh` pass; `bash -n` ok; `scripts/testflight.sh auth` → "…L99U". The live export
 (round 0) used the same arguments; not repeated (unchanged flags; nothing uploaded either way).
 
+### Codex round 2 — not clear (5 × P2)
+
+[Report](../codex-review-08b.md). Fixes:
+
+1. **A config link to nothing selected the account.** A dangling `stacked.json` link now stops (exit 1). Test.
+2. **An unwritable log let Xcode start and left an old success line.** `run_xcodebuild` truncates the log before Xcode
+   starts (else "nothing was started", exit 1) and checks both pipeline statuses; a log that fails after Xcode started
+   is reported as an unknown result ("check App Store Connect before running it again"). Test: a read-only log holding
+   an old "Upload succeeded" → exit 1 and xcodebuild never invoked.
+3. **The issuer mask was case-sensitive.** Masking is now a Python filter, case-insensitive for the key ID and issuer.
+   Test: the issuer in capitals in a diagnostic → masked in the log and the excerpt.
+4. **Classifier.** Quoted codes (`HTTP status code '403'`) are refusals (exit 3); Xcode's local "Invalid authentication
+   key credential specified (…invalidPEMDocument)" (reproduced with a throwaway key) is a damaged or wrong key file
+   (exit 1, "could not read the API key file"), checked before refusals; the broad "invalid … key" phrase is gone.
+   Tests for both, on upload and archive.
+5. **Archive tests could pass without Xcode.** A fresh argument capture per run; `pair` and `no_ids` require their
+   files to exist; the stub makes the `.xcarchive` folder so the archive check runs, and the tests require its message.
+   This exposed a silent exit in `check` (an archive with no app: `ls | head` under `pipefail` ended the script before
+   "no app in the archive") — fixed with `|| true`.
+
+Verification: `scripts/test-testflight-auth.sh` 44/44 `ALL OK`, exit 0; the hook and sync-check tests pass; mutation
+check — skipping archive's xcodebuild, dropping the log pre-check, a case-sensitive mask, dropping the unreadable-key
+check, dropping the broken-link check — each fails the test (6, 3, 2, 3, 2 FAIL lines).
+
