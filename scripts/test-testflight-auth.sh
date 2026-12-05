@@ -208,8 +208,15 @@ config "{\"uploadKeyId\":\"$key\",\"issuerId\":\"$issuer\"}"; keyfile 600
 { head -c 3000 /dev/zero | tr '\0' 'x'; printf ' Upload succeeded.\n'; } > "$STUB_LOG"
 # A 2 KB file-size limit (bash counts 1024-byte blocks) falls inside the last line, which ends "Upload succeeded.": the
 # disk takes only part of that write (the failure an unbuffered writer let pass silently).
+for unbuffered in "" 1; do  # also with PYTHONUNBUFFERED set in the environment (codex-review-08d #1)
+  out=$(cd "$repo" && ulimit -f 2 && PATH="$bin:$PATH" WT_ASC_CONFIG="$asc/stacked.json" WT_ASC_KEYS="$asc/private_keys" \
+    PYTHONUNBUFFERED=$unbuffered scripts/testflight.sh upload "$root/short-write/Stacked.xcarchive" 2>&1); status=$?
+  expect "a log cut short after Xcode ran (PYTHONUNBUFFERED='$unbuffered') → exit 1, the result unknown" 1 "check App Store Connect"
+done
+# The control: under the same limit, a log that fits ends in its success line and uploads OK.
+printf 'Upload succeeded.\n' > "$STUB_LOG"
 out=$(cd "$repo" && ulimit -f 2 && PATH="$bin:$PATH" WT_ASC_CONFIG="$asc/stacked.json" WT_ASC_KEYS="$asc/private_keys" \
-  scripts/testflight.sh upload "$root/short-write/Stacked.xcarchive" 2>&1); status=$?
-expect "a log cut short after Xcode ran → exit 1, the result unknown" 1 "check App Store Connect"
+  PYTHONUNBUFFERED=1 scripts/testflight.sh upload "$root/short-write/Stacked.xcarchive" 2>&1); status=$?
+expect "a log that fits under the same limit → upload OK" 0 "UPLOAD OK"
 
 [ "$fail" = 0 ] && echo "ALL OK" || { echo "FAILURES"; exit 1; }

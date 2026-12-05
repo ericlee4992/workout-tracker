@@ -115,3 +115,12 @@ check, dropping the broken-link check — each fails the test (6, 3, 2, 3, 2 FAI
 Verification: `scripts/test-testflight-auth.sh` 46/46 `ALL OK`, exit 0; hook and sync-check tests pass; mutation check
 — the round-2 writer (unbuffered text) and an `lstat` that treats every error as "absent" each fail the test.
 
+### Codex round 4 — not clear (1 × P2)
+
+[Report](../codex-review-08d.md). **With `PYTHONUNBUFFERED=1` inherited, a short last write could still pass.** The mask
+now writes every line with `os.write` in a loop until all bytes are taken (a partial write is retried; the retry's
+error fails the filter), independent of buffering, and both of the script's Python calls run with `-E` (PYTHON*
+settings ignored). Test: the short-write case in both modes (default and `PYTHONUNBUFFERED=1`), plus a control that
+fits under the same limit and uploads OK. Mutation: the round-3 writer fails the `PYTHONUNBUFFERED=1` case.
+Verification: `scripts/test-testflight-auth.sh` 48/48 `ALL OK`, exit 0; hook and sync-check tests pass.
+

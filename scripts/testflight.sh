@@ -46,7 +46,7 @@ load_auth() {
   # Python validates the JSON values themselves and hands Bash one checked line, so nothing can ride along.
   # Only a config that is truly absent means the account. A link to nothing (moved, an unmounted volume —
   # codex-review-08b #1) or a path the script may not look into (codex-review-08c #1) stops instead.
-  line=$(python3 -c 'import json, os, re, sys
+  line=$(python3 -E -c 'import json, os, re, sys
 p = sys.argv[1]
 try:
     os.lstat(p)
@@ -96,18 +96,24 @@ print("key " + key + " " + issuer)' "$asc_config" 2>&1) || die "$asc_config $lin
 mask_ids() {
   if [ "$auth_kind" = key ]; then
     # Case-insensitive (codex-review-08b #3): Xcode may print the issuer in capitals.
-    # Binary, buffered and flushed per line: a write the disk only partly takes raises instead of ending quietly with
-    # the last line cut (codex-review-08c #2), so run_xcodebuild sees the failure.
-    python3 -c 'import re, sys
+    # Every byte written with os.write in a loop until done: a write the disk only partly takes is retried, and the
+    # retry's error ends the filter with a failure instead of a quietly cut last line (codex-review-08c #2, 08d #1 —
+    # whatever the buffering; `-E` also ignores PYTHON* settings such as PYTHONUNBUFFERED).
+    python3 -E -c 'import os, re, sys
 key, issuer = sys.argv[1].encode(), sys.argv[2].encode()
 k = re.compile(re.escape(key), re.I); i = re.compile(re.escape(issuer), re.I)
 short = ("…" + sys.argv[1][-4:]).encode()
-out = sys.stdout.buffer
+fd = sys.stdout.fileno()
+def write_all(data):
+    view = memoryview(data)
+    while view:
+        n = os.write(fd, view)
+        if n <= 0:
+            raise OSError(0, "no progress writing")
+        view = view[n:]
 try:
     for line in sys.stdin.buffer:
-        out.write(i.sub(b"<issuer>", k.sub(short, line)))
-        out.flush()
-    out.close()
+        write_all(i.sub(b"<issuer>", k.sub(short, line)))
 except OSError as e:
     sys.stderr.write("testflight: writing the log failed: " + (e.strerror or "error") + "\n")
     sys.exit(1)' "$auth_key" "$auth_issuer"
