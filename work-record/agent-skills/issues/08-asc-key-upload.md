@@ -130,3 +130,12 @@ Verification: `scripts/test-testflight-auth.sh` 48/48 `ALL OK`, exit 0; hook and
 [Report](../codex-review-08e.md): the short final write is resolved in both buffering modes (the cut log reports an
 unknown result; the control uploads OK; a three-bytes-per-write fixture keeps the whole, masked output). No new findings.
 
+## CI after the merge
+
+GitHub Tests 47541600964 on `main` `5c03175b`, attempt 1: **failure** — three timing tests on a slow runner (the Unit
+plan took 470 s, single tests 183 s and 419 s): `SeedingTests.reconcileIsCheapOnceSeeded` (`perRun < 0.05`),
+`WorkoutActivityContentTests.pauseAndResumeOnTheCardDriveTheCardioSegment` (±2 s) and
+`theTickRunsTheScreensCheckWhileTheScreenOwnsTheWorkout` (tick counts). No app or test code changed since the green
+`2375d8d2` (`git diff --stat 2375d8d2..5c03175b -- WorkoutTracker WorkoutTrackerTests …` empty). Attempt 2 (rerun of
+the failed job): **success**. Known flaky on a slow CI runner; not filed.
+

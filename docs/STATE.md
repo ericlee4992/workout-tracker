@@ -30,7 +30,8 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   outside the repo); `scripts/testflight.sh auth` says which sign-in is used; a refused key exits 3, a wrong set-up 1,
   never a fallback; logs mask the IDs. Test `scripts/test-testflight-auth.sh` 48/48. Codex `417ed00b` rounds 1–4 not
   clear (hardening: strict loader, masking, classifier, log writing), round 5 clear. Live: build 23's archive signed
-  with the key (export only, nothing uploaded). Branch `ericlee4992/asc-key-upload` kept.
+  with the key (export only, nothing uploaded). Branch `ericlee4992/asc-key-upload` kept. GitHub Tests 47541600964 on `5c03175b`
+  failed on attempt 1 (three timing tests on a slow runner; no app change) and passed on the rerun.
 - **Uploaded 2026-12-05 09:25 EST — [0.2.0 (23)](../work-record/release/0.2.0-build-23.md)** (`main` `6534e3ae`;
   archive `/tmp/stacked-release-0.2.0-23/Stacked-0.2.0-23-6534e3ae.xcarchive`, `/tmp` — not durable). Release review
   Codex `417ed00b` clear in round 3 (wording only: the What to Test note, revised twice with the user's approval).
