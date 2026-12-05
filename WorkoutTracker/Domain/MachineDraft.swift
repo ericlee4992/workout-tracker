@@ -285,10 +285,72 @@ enum MachineSubtitle {
         }
         return exerciseNames.isEmpty ? "No model" : exerciseNames.joined(separator: ", ")
     }
+}
 
-    /// `text` for a machine, its exercises' names looked up in `names` (one dictionary per screen, not a fetch per row).
-    static func text(for machine: MachineInstance, modelName: String?, names: [UUID: String]) -> String? {
-        text(label: machine.label, modelName: modelName,
-             exerciseNames: machine.model == nil ? machine.recognizedExerciseIDs.compactMap { names[$0] } : [])
+/// Scan unknown machine 02 (D98): what a machine row (and the workout card's machine pill) shows, top line over
+/// second line. A machine with no catalog model that offers exactly **one** exercise — D96's way of adding a machine,
+/// where `label` is the Model — reads like a catalog machine: the exercise on top, the Model under it ("Leg Extension"
+/// over "Hammer"). Every other machine reads as before: its name over `MachineSubtitle` (a several-exercise station
+/// keeps its Model on top with its exercises listed under it, which tells two "Hammer Strength" stations apart).
+///
+/// "One" counts what the machine offers — its own list plus exercises the user added to it (D93) — resolved to
+/// exercises that still exist, the same list `WorkoutSession.exercisesFor(machine:)` returns, so a row that reads as
+/// one exercise is exactly a row that adds that exercise on a tap. A model-less machine is never a cable station, so
+/// no station-wide links apply. Display only: `label` stays the Model (D96); nothing stored changes.
+struct MachineRowText: Equatable {
+    var title: String
+    var subtitle: String?
+    /// True when the exercise is on top (the D98 case).
+    var exerciseFirst: Bool
+
+    /// The VoiceOver label, in the order the row shows it.
+    var spoken: String { [title, subtitle].compactMap { $0 }.joined(separator: ", ") }
+
+    /// The rule itself. `modelName`: the catalog model's display name, nil when the machine has none.
+    /// `listedNames`: what `MachineSubtitle` lists for a model-less machine (its own list, resolved).
+    /// `offeredNames`: every exercise it offers, resolved — one name per exercise, duplicates kept.
+    static func make(label: String, modelName: String?, listedNames: [String], offeredNames: [String]) -> MachineRowText {
+        if modelName == nil, offeredNames.count == 1, let exercise = offeredNames.first,
+           !exercise.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let sameName = ExerciseNames.comparable(exercise) == ExerciseNames.comparable(label)
+            return MachineRowText(title: exercise, subtitle: sameName ? nil : label, exerciseFirst: true)
+        }
+        return MachineRowText(
+            title: label,
+            subtitle: MachineSubtitle.text(label: label, modelName: modelName, exerciseNames: listedNames),
+            exerciseFirst: false)
+    }
+
+    /// For a machine, its exercises' names from `name` (a per-screen dictionary or the card's cached lookup — never a
+    /// fetch per row).
+    static func make(for machine: MachineInstance, name: (UUID) -> String?) -> MachineRowText {
+        let hasModel = machine.model != nil
+        return make(
+            label: machine.label,
+            modelName: machine.model?.displayName,
+            listedNames: hasModel ? [] : machine.recognizedExerciseIDs.compactMap(name),
+            offeredNames: hasModel ? [] : machine.offeredExerciseIDs(stationWide: []).compactMap(name))
+    }
+
+    /// The exercise a model-less machine's single offered id names, when it offers exactly one id (the card looks only
+    /// this one up); nil otherwise.
+    static func singleOfferedID(of machine: MachineInstance) -> UUID? {
+        guard machine.model == nil else { return nil }
+        let ids = machine.offeredExerciseIDs(stationWide: [])
+        return ids.count == 1 ? ids[0] : nil
+    }
+
+    /// `machines` in the order their rows read: by the top line, then the second line, then id — so a machine shown
+    /// as "Leg Extension" sorts under L, not under its Model. The comparison is `Gym.activeMachines`' (`<`), so a list
+    /// with no D98 row keeps exactly its old order.
+    static func sorted(_ machines: [MachineInstance], name: (UUID) -> String?) -> [MachineInstance] {
+        machines
+            .map { (machine: $0, text: make(for: $0, name: name)) }
+            .sorted { lhs, rhs in
+                if lhs.text.title != rhs.text.title { return lhs.text.title < rhs.text.title }
+                if lhs.text.subtitle != rhs.text.subtitle { return (lhs.text.subtitle ?? "") < (rhs.text.subtitle ?? "") }
+                return lhs.machine.id.uuidString < rhs.machine.id.uuidString
+            }
+            .map(\.machine)
     }
 }

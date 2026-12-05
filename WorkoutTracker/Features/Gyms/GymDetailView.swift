@@ -201,22 +201,26 @@ struct GymDetailView: View {
         let best = facts.best(among: exercises)
         let last = facts.lastUsed(among: exercises)
         let ax = typeSize.isAccessibilitySize
+        // D98: a one-exercise machine with no catalog model reads its exercise over its Model.
+        let text = MachineRowText.make(for: machine) { names[$0] }
         return HStack(alignment: ax ? .top : .center, spacing: 12) {
             EquipmentTile(category: machine.shownEquipmentType, size: 40)
             VStack(alignment: .leading, spacing: 6) {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
-                        Text(machine.label)
+                        Text(text.title)
                             .font(.system(.body, weight: .semibold))
                             .foregroundStyle(look.textPrimary)
                             .lineLimit(ax ? nil : 1)
                         if let unit = machine.defaultUnit { GymTag(unit.rawValue) }
                     }
-                    if let subtitle = MachineSubtitle.text(for: machine, modelName: machine.model?.displayName,
-                                                           names: names) {
+                    if let subtitle = text.subtitle {
                         Text(subtitle)
                             .font(look.font.footnote)
-                            .foregroundStyle(machine.model == nil ? look.textTertiary : look.textSecondary)
+                            // The Model under an exercise reads like a catalog model; a station's exercise list stays
+                            // quieter.
+                            .foregroundStyle(machine.model == nil && !text.exerciseFirst ? look.textTertiary
+                                                                                          : look.textSecondary)
                             .lineLimit(ax ? nil : 1)
                     }
                 }
@@ -280,7 +284,10 @@ struct GymDetailView: View {
     private var machineSections: [CatalogSection<MachineBrowseRow>] {
         let exercisesByID = Dictionary(exercises.map { ($0.id, $0) }) { first, _ in first }
         let stationWide = MachineExerciseLinking.activeIDs(stationLinks)
-        let rows = gym.activeMachines.map { MachineBrowseRow($0, exercisesByID: exercisesByID, stationWide: stationWide) }
+        // D98: in the order the rows read (a one-exercise machine with no model under its exercise's name).
+        let names = exerciseNameMap
+        let rows = MachineRowText.sorted(gym.activeMachines) { names[$0] }
+            .map { MachineBrowseRow($0, exercisesByID: exercisesByID, stationWide: stationWide) }
         return CatalogBrowsing.machineSections(rows, by: machineGrouping)
     }
 

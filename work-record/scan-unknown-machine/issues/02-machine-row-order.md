@@ -1,7 +1,7 @@
 # 02 — Machine rows: exercise on top, model underneath (one-exercise machines)
 
-Status: **ready-for-agent — after machine-settings 02 is merged** (built in order). Claude implements; Codex
-(`codex/gpt-6.2-astra`) reviews (T6).
+Status: **in review** — Claude implemented (2026-12-05, branch `ericlee4992/machine-row-order` off `main` `02cf518b`);
+Codex (`codex/gpt-6.2-astra`, agent `417ed00b`) reviews (T6).
 Type: task (display; no stored-format change expected)
 Driver: Paseo
 Worktree: a new branch `ericlee4992/machine-row-order` off `origin/main` once machine-settings 02 is merged — in the
@@ -52,3 +52,46 @@ use `machine.label` (`machineOption.<label>`) must keep working for existing UI 
 
 Scanned names that read oddly in the user's list ("MPRECOR Leg Extension", "PRECOR PRECOR USA") — data the scans
 saved; editable on Edit Machine. Mentioned to the user, not filed.
+
+## Progress
+
+- 2026-12-05: implemented (Claude) on `ericlee4992/machine-row-order`, after machine-settings 02 merged (`02cf518b`).
+
+## Resolution (implementer's notes)
+
+- **Rule (D98)** — `MachineRowText` in `Domain/MachineDraft.swift`: a machine with **no catalog model** that offers
+  **exactly one exercise that still exists** reads that exercise over its Model; anything else reads as before
+  (`MachineSubtitle`, unchanged). "Offers" = `offeredExerciseIDs(stationWide: [])` — its own list plus its own D93
+  links; a model-less machine is never a cable station (`CableStation.contains` requires a model), so no station-wide
+  links apply. This is the list `WorkoutSession.exercisesFor(machine:)` resolves, so a one-exercise row is exactly a row
+  that adds its exercise on a tap. An exercise named like the Model is not repeated. `MachineSubtitle.text(for:)` (no
+  callers left) removed.
+- **One own + one added exercise** reads as a station (Model on top, its own list under it), per the agreed rule
+  "several → unchanged"; the added exercise is listed on the machine page, as today. Unit case
+  `oneOwnPlusOneAddedIsSeveral` and the real-machine test with a link.
+- **Where:** `MachinePickerSheet` (Equipment), `AddByMachineSheet` (Add Exercise → Machines), `TemplateMachinesTab`
+  (VoiceOver label in the shown order for the D98 case; others keep `machine.label`), `GymDetailView` (the Model line
+  in the secondary colour, like a catalog model), and the card pill (`ExerciseEntryCard.machineRow`). The pill uses the
+  machine's own one exercise, not the entry's (an entry can sit on any machine): the entry's exercise when it is that
+  one, else one fetch per machine change (`.task(id:)`, cached in `@State`); a failed or empty fetch leaves the pill as
+  before (the Model alone).
+- **Order:** the four lists sort by the line each row shows (`MachineRowText.sorted`, same `<` comparison as
+  `Gym.activeMachines`, then the second line, then id) — "Leg Extension / Hammer" sits under L. With no D98 row the
+  order is unchanged (unit-tested). The gym list's A–Z mode follows; its Exercise and Body-area groupings are by the
+  machine's exercises as before.
+- **Not changed (decided):** the machine page title and Name field (the machine's name, `label` = the Model, editable
+  there); History, charts and the finish summary (frozen D23 labels); Templates' equipment caption, New Exercise's
+  "Use … at <machine>", deletion/restore rows, Correct Model, the scan's result — all name the machine by its label.
+  Accessibility identifiers stay on `machine.label` (`machineOption.<label>`, `machineRow.<label>`).
+- **Fixture:** `-uiTestDesignTypedMachines` (guarded by `fixtureIsEnabled` through `DesignSampleFixture.isEnabled`):
+  "Hammer" (Leg Extension), "Nautilus" (Machine Shoulder Press; the live shoulder press is put on it), "Hammer
+  Strength" (Lat Pulldown, Seated Row) — no model, with a category, as New Machine saves them.
+- **Tests:** `MachineRowTextTests` (one, several, catalog, catalog name = label, none, exercise = Model, own+added,
+  missing exercise, real machines incl. a link, the sort, agreement with `exercisesFor`); `MachineRowOrderUITests`
+  (Add Exercise → Machines: Hammer reads Leg Extension over Hammer, the station and a catalog row as before, a tap adds
+  Leg Extension; the Equipment sheet's row — texts below the sheet's bar only; the gym list; the pill's VoiceOver label
+  in order; captures).
+- **Captures:** [`captures/02/`](../captures/02/) — `sum02-add-machines-*` and `-more-*` (Add Exercise → Machines),
+  `sum02-equipment-*` and `-more-*` (Equipment sheet), `sum02-card-pill-*`; light/dark × Default/AccessibilityL.
+- **Docs:** D98 (D96's row rule amended, marked), SPEC (machine section). README unchanged (it does not describe how
+  rows read).

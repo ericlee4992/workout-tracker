@@ -44,7 +44,7 @@ struct TemplateMachinesTab: View {
                 } else {
                     LookList(header: "Machines at \(gym.name)") {
                         let names = exerciseNames
-                        ForEach(machines) { machine in row(machine, names: names) }
+                        ForEach(MachineRowText.sorted(machines) { names[$0] }) { machine in row(machine, names: names) }
                     }
                 }
                 Button("Add Machine…", systemImage: "plus") { addingMachine = true }
@@ -93,7 +93,9 @@ struct TemplateMachinesTab: View {
     }
 
     private func row(_ machine: MachineInstance, names: [UUID: String]) -> some View {
-        LookRow(machine.label, subtitle: MachineSubtitle.text(for: machine, modelName: machine.model?.displayName, names: names),
+        // D98: a one-exercise machine with no catalog model reads its exercise over its Model.
+        let text = MachineRowText.make(for: machine) { names[$0] }
+        return LookRow(text.title, subtitle: text.subtitle,
                 symbol: LookIcon.machine,
                 showsChevron: false, action: { select(machine) }) {
             Image(systemName: picked.contains(machine.id) ? "checkmark.circle.fill" : "plus.circle")
@@ -101,7 +103,7 @@ struct TemplateMachinesTab: View {
                 .foregroundStyle(picked.contains(machine.id) ? look.done : look.textSecondary)
                 .contentTransition(.symbolEffect(.replace))
         }
-        .accessibilityLabel(machine.label)
+        .accessibilityLabel(text.exerciseFirst ? text.spoken : machine.label)
         .accessibilityValue(picked.contains(machine.id) ? "Added" : "")
         .accessibilityIdentifier("machineOption.\(machine.label)")
     }

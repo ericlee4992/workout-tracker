@@ -24,7 +24,7 @@ struct MachinePickerSheet: View {
                 if let gym {
                     let names = exerciseNames
                     Section {
-                        ForEach(machines) { machine in
+                        ForEach(MachineRowText.sorted(machines) { names[$0] }) { machine in
                             Button {
                                 select(machine: machine)
                             } label: {
@@ -119,10 +119,12 @@ struct MachinePickerSheet: View {
 
     private func machineRow(_ machine: MachineInstance, names: [UUID: String]) -> some View {
         HStack {
+            // D98: a one-exercise machine with no catalog model reads its exercise over its Model.
+            let text = MachineRowText.make(for: machine) { names[$0] }
             VStack(alignment: .leading, spacing: 2) {
-                Text(machine.label)
+                Text(text.title)
                     .font(.body.weight(.medium))
-                if let subtitle = MachineSubtitle.text(for: machine, modelName: machine.model?.displayName, names: names) {
+                if let subtitle = text.subtitle {
                     Text(subtitle)
                         .font(.caption)
                         .foregroundStyle(.secondary)

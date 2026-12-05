@@ -29,7 +29,8 @@
         "LiveRecentUITests",
         "FoldCardUITests",
         "MachineLinkUITests",
-        "NoMachineNotesUITests"
+        "NoMachineNotesUITests",
+        "MachineRowOrderUITests"
       ],
       "target": {
         "containerPath": "container:WorkoutTracker.xcodeproj",

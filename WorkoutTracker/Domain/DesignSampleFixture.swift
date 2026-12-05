@@ -54,6 +54,13 @@ enum DesignSampleFixture {
     /// Tester feedback 04 (D93): two exercises of the user's own, "Face Pull" and "External Rotation" (Shoulders,
     /// Cable) — the tester's cases — on no machine yet, so a test can type one at the Cable Station.
     static let machineLinksArgument = "-uiTestDesignMachineLinks"
+    /// Scan unknown machine 02 (D98): machines added the D96 way — typed, no catalog model — at the sample gym: "Hammer"
+    /// (Leg Extension) and "Nautilus" (Machine Shoulder Press), one exercise each, and "Hammer Strength" (Lat Pulldown,
+    /// Seated Row), a station. With `-uiTestDesignLive` the live Machine Shoulder Press is on Nautilus.
+    static let typedMachinesArgument = "-uiTestDesignTypedMachines"
+    static var typedMachinesIsEnabled: Bool {
+        isEnabled && ProcessInfo.processInfo.arguments.contains(typedMachinesArgument)
+    }
     static var machinesIsEnabled: Bool {
         isEnabled && ProcessInfo.processInfo.arguments.contains(machinesArgument)
     }
@@ -302,6 +309,7 @@ enum DesignSampleFixture {
             try context.save()
         }
         try GymSelection.remember(gym, in: context)
+        let typed = typedMachinesIsEnabled ? try addTypedMachines(at: gym, exercise: exercise, in: context) : [:]
         let barBest = launchVariants && ProcessInfo.processInfo.arguments.contains(barBestArgument)
             ? exercise("Bench Press") : nil
         if liveIsEnabled, let bench = barBest {
@@ -309,6 +317,11 @@ enum DesignSampleFixture {
         }
         if liveIsEnabled, let push = byName["Push Day"] {
             try startLive(push, at: gym, now: now, in: context)
+            if let nautilus = typed["Nautilus"], let live = try context.fetch(
+                FetchDescriptor<Workout>(predicate: #Predicate { $0.finishedAt == nil })).first,
+               let entry = WorkoutSession.orderedEntries(of: live).first(where: { $0.exercise?.name == "Machine Shoulder Press" }) {
+                try WorkoutSession(context: context).chooseEquipment(for: entry, machine: nautilus, freeWeightTag: nil)
+            }
             if let bench = barBest, let live = try context.fetch(
                 FetchDescriptor<Workout>(predicate: #Predicate { $0.finishedAt == nil })).first {
                 try logBench(bench, perSide: "28.75", into: live, at: gym, on: now.addingTimeInterval(-60), in: context)
@@ -474,6 +487,26 @@ enum DesignSampleFixture {
         try session.toggleCompletion(of: set, at: date)
         if workout == nil { try session.finish(target, at: date.addingTimeInterval(300)) }
         try context.save()
+    }
+
+    /// D98's captures (`-uiTestDesignTypedMachines`): three machines with no catalog model, as New Machine saves them.
+    private static func addTypedMachines(at gym: Gym, exercise: (String) -> Exercise?,
+                                         in context: ModelContext) throws -> [String: MachineInstance] {
+        let specs: [(label: String, exercises: [String], type: EquipmentCategory)] = [
+            ("Hammer", ["Leg Extension"], .plateLoaded),
+            ("Nautilus", ["Machine Shoulder Press"], .selectorized),
+            ("Hammer Strength", ["Lat Pulldown", "Seated Row"], .plateLoaded),
+        ]
+        var made: [String: MachineInstance] = [:]
+        for spec in specs {
+            let machine = MachineInstance(label: spec.label, gym: gym)
+            machine.recognizedExerciseIDs = spec.exercises.compactMap { exercise($0)?.id }
+            machine.equipmentType = spec.type
+            context.insert(machine)
+            made[spec.label] = machine
+        }
+        try context.save()
+        return made
     }
 
     /// Push Day, 18 minutes in: the chest press's first two sets logged (the second a new best),
