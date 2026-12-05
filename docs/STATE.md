@@ -1,7 +1,8 @@
 # Current project state
 
-Updated **2026-12-04 (agent-skills 07 merged — AGENTS.md trimmed 204 → 136 lines and Graft removed entirely, repo and
-user-level; nothing is in progress; the newest upload is still 0.2.0 (22), waiting on the user).** Before that: **2026-12-04
+Updated **2026-12-04 (Codex reviewers now run `codex/gpt-6.2-astra` — the user; tools-paseo updated. Earlier today:
+agent-skills 07 merged — AGENTS.md trimmed 204 → 136 lines and Graft removed entirely, repo and user-level; nothing is
+in progress; the newest upload is still 0.2.0 (22), waiting on the user).** Before that: **2026-12-04
 (agent-skills 06 merged — after every TestFlight upload, step 11: a hook adds the checklist,
 `scripts/release-sync-check.sh` and a Fable cross-check of the records; nothing is in progress; the newest upload is
 still 0.2.0 (22), waiting on the user).** Before that: **2026-12-04 (handoff after
