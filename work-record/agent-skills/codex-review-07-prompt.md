@@ -1,8 +1,9 @@
-# Codex review — agent-skills 07 (round 1): AGENTS.md trim, Graft documentation
+# Codex review — agent-skills 07 (round 1, restarted): AGENTS.md trim and Graft removal
 
 Implementer: Claude (Opus 5.5). Repository: `/Users/ericlee06/.paseo/worktrees/1qmeipq9/agents-md-trim`, branch
-`ericlee4992/agents-md-trim`. **Diff range: `1eb22caa..HEAD`** (the tip named in the send line). Docs only:
-`AGENTS.md`, `docs/DEVELOPMENT.md` (Graft section), the ticket, STATE.
+`ericlee4992/agents-md-trim`. **Diff range: `1eb22caa..HEAD`** (the tip named in the send line). Docs and config only:
+`AGENTS.md`, `docs/DEVELOPMENT.md` (Graft → a removal note), `opencode.json` and `.ignore` deleted, `.gitignore`, the
+ticket, STATE. The round you started on `bb7cca8f` was stopped: the user then decided to remove Graft completely.
 
 ## Read first
 
@@ -22,24 +23,27 @@ Implementer: Claude (Opus 5.5). Repository: `/Users/ericlee06/.paseo/worktrees/1
 2. **References still resolve.** Grep the repo (skills, docs/agents, DEVELOPMENT, scripts, Swift comments; history in
    work-record may be ignored) for names that point into AGENTS.md — "Agent tooling", "Checkout layout",
    "Task-specific guides", "delete rules", "What the reviewer reruns", "self-check", "Start and resume",
-   "Workflow and verification", the Graft section names — and confirm each still lands on text that says what the
+   "Workflow and verification" — and confirm each still lands on text that says what the
    pointer expects. Relative links resolve.
-3. **Graft.** Is the new AGENTS.md pointer and DEVELOPMENT's rewritten section accurate? Check yourself (read-only):
-   `graft check` / `graft ask` in this worktree (no index — expected "no graft/ here"), in
-   `/Users/ericlee06/.paseo/worktrees/1qmeipq9/release-cross-check` (index built) and in the home checkout (stale);
-   `~/.codex/config.toml` and `~/.codex/hooks.json` for the wiring; `graft init --help` (do **not** run `graft init` or
-   `graft build`). Is removing the fenced block safe for your own sessions (you have Graft via MCP and hooks)?
+3. **Graft removal.** The ticket's "Graft removed" section lists what was removed in the repo (this branch) and
+   outside it (already done: `npm uninstall -g`, `~/.codex/config.toml` MCP block, 4 hooks in `~/.codex/hooks.json`,
+   `~/.codex/hooks/graft/`, `~/graft`, every checkout's `graft/`; backup in
+   `~/.codex/backup-before-graft-removal-2026-12-04/`). Check read-only: no Graft reference left in live repo files
+   (`rg -i graft` outside `work-record/` and `docs/archive/` → only DEVELOPMENT's removal note and STATE's current
+   bullets); nothing else depended on `opencode.json` or `.ignore`; `~/.codex/config.toml` parses and `hooks.json` is
+   valid JSON with only Graft's entries gone (compare with the backup); `which graft` finds nothing. Your own session
+   may still have a Graft MCP process from before the change — say so if you see it, do not restart anything.
 4. **Readability.** Any reflow damage (a broken code span or link across lines, a bullet merged into a paragraph, a
    lost line break in a list), or wording that now says more or less than before?
 
 ## What to run
 
 No build or tests (docs only). Link check over AGENTS.md and DEVELOPMENT.md; `git diff --check 1eb22caa..HEAD`;
-`scripts/check-secrets.sh --all`; the Graft commands above (read-only).
+`scripts/check-secrets.sh --all`; the read-only checks in question 3.
 
 ## Rules
 
-Modify nothing but the report. No commits or pushes; no `graft init`/`graft build`; no phone, accounts, uploads,
+Modify nothing but the report. No commits or pushes; nothing written outside this report (the Codex config files included); no phone, accounts, uploads,
 deploys or desktop control.
 
 ## Report

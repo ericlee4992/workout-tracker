@@ -31,7 +31,7 @@ full answer is in the agent's log) agreed:
 
 ## What changed (option B)
 
-- **Graft:** both sections (49 lines) → one 5-line bullet under Task-specific guides: the four commands, "only after
+- **Graft (superseded — see "Graft removed" below):** both sections (49 lines) → one 5-line bullet under Task-specific guides: the four commands, "only after
   `graft build` in this checkout", "navigation candidates; source, callers, tests and `rg` establish facts", a link.
   DEVELOPMENT → *Graft code navigation* rewritten with what was checked (below) and **"do not rerun `graft init`"**
   (it would re-append the block and write ~25 files, `.claude/settings.json` among them).
@@ -51,7 +51,7 @@ full answer is in the agent's log) agreed:
   task"; "a device install alone needs no full UI run" (not stated elsewhere).
 - Reflowed to ~118 columns (the old text wrapped at ~95).
 
-Result: **204 → 141 lines** (no rule removed that is not stated elsewhere; see the list above).
+Result: **204 → 141 lines** (136 after the Graft removal below, which supersedes the Graft pointer) (no rule removed that is not stated elsewhere; see the list above).
 
 ## Is Graft working? (checked 2026-12-04, Graft 0.18.0; 0.30.1 available)
 
