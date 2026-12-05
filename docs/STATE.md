@@ -1,6 +1,9 @@
 # Current project state
 
-Updated **2026-12-05 09:25 EST ([0.2.0 (23)](../work-record/release/0.2.0-build-23.md) uploaded — machine-settings 02
+Updated **2026-12-05 ([agent-skills 08](../work-record/agent-skills/issues/08-asc-key-upload.md) merged: TestFlight
+archive and upload sign in with the user's Admin App Store Connect API key (`…L99U`, on this Mac only), so the Xcode
+sign-in no longer stops uploads — Codex clear in round 5; live export check passed; the first real upload with it is
+build 24's. Build 23 still waits on the user: Gate S, then Developer).** Before that: **2026-12-05 09:25 EST ([0.2.0 (23)](../work-record/release/0.2.0-build-23.md) uploaded — machine-settings 02
 (My Settings removed, D97) and scan-unknown-machine 02 (one-exercise machines read exercise first, D98); release review
 clear; no What's New; not in any group yet (the user's step). **Gate S before the phone (build 20) installs 23** —
 format `802d4257…` → `7084bb11…`. After-upload check done: sync check clean, Fable cross-check clear.)** Before that: **2026-12-05 (both
@@ -21,6 +24,13 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
 
 ## RESUME HERE (2026-12-05)
 
+- **Done 2026-12-05: [agent-skills 08 — upload with an App Store Connect API key](../work-record/agent-skills/issues/08-asc-key-upload.md)**
+  (the user: "set it up for the sign-in expiring problem"; Admin role, the user's choice). `scripts/testflight.sh`
+  reads `uploadKeyId` from `~/.appstoreconnect/stacked.json` (the key in `~/.appstoreconnect/private_keys/`, mode 600 —
+  outside the repo); `scripts/testflight.sh auth` says which sign-in is used; a refused key exits 3, a wrong set-up 1,
+  never a fallback; logs mask the IDs. Test `scripts/test-testflight-auth.sh` 48/48. Codex `417ed00b` rounds 1–4 not
+  clear (hardening: strict loader, masking, classifier, log writing), round 5 clear. Live: build 23's archive signed
+  with the key (export only, nothing uploaded). Branch `ericlee4992/asc-key-upload` kept.
 - **Uploaded 2026-12-05 09:25 EST — [0.2.0 (23)](../work-record/release/0.2.0-build-23.md)** (`main` `6534e3ae`;
   archive `/tmp/stacked-release-0.2.0-23/Stacked-0.2.0-23-6534e3ae.xcarchive`, `/tmp` — not durable). Release review
   Codex `417ed00b` clear in round 3 (wording only: the What to Test note, revised twice with the user's approval).
@@ -29,8 +39,8 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
   Developer → Builds → + → 23 → Add → install; Friends when wanted with the note in the record. Say when the phone
   has 23 (the next Gate S baseline, format `7084bb11…`). **After-upload check
   done** (step 11: sync check clean; Fable `61d28b34` clear in round 3). **Open (the user's go):** archive the Paseo workspace
-  `wks_ada8d733d3c546b6` (its Codex agent `417ed00b`, "Test progress" terminal); branches kept. **Proposed:** upload with
-  an App Store Connect API key so the Xcode sign-in no longer lapses (the user's call).
+  `wks_ada8d733d3c546b6` (its Codex agent `417ed00b`, "Test progress" terminal); branches kept. **Done 2026-12-05:**
+  uploads sign in with an App Store Connect API key ([agent-skills 08](../work-record/agent-skills/issues/08-asc-key-upload.md)).
 - **Done 2026-12-05: [scan-unknown-machine 02](../work-record/scan-unknown-machine/issues/02-machine-row-order.md)** —
   D98: a machine with no catalog model offering one exercise reads that exercise over its Model in Add Exercise →
   Machines, the Equipment sheet, Templates → Machines, the gym's list and the card pill; lists sort by the shown line;

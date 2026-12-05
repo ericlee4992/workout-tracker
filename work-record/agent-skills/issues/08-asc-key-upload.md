@@ -1,6 +1,7 @@
 # 08 — Upload with an App Store Connect API key (the Xcode sign-in keeps expiring)
 
-Status: **in progress** — Claude implements; Codex (`codex/gpt-6.2-astra`, agent `417ed00b`) reviews (T6).
+Status: **done** — Claude implemented; Codex (`codex/gpt-6.2-astra`, agent `417ed00b`) clear in round 5; merged into
+`main` 2026-12-05. The first real upload with the key is the next release's.
 Type: task (release tooling; no app change)
 Driver: Paseo
 Worktree: `~/.paseo/worktrees/1qmeipq9/remove-my-settings` (Paseo `wks_ada8d733d3c546b6`), branch
@@ -123,4 +124,9 @@ error fails the filter), independent of buffering, and both of the script's Pyth
 settings ignored). Test: the short-write case in both modes (default and `PYTHONUNBUFFERED=1`), plus a control that
 fits under the same limit and uploads OK. Mutation: the round-3 writer fails the `PYTHONUNBUFFERED=1` case.
 Verification: `scripts/test-testflight-auth.sh` 48/48 `ALL OK`, exit 0; hook and sync-check tests pass.
+
+### Codex round 5 — clear
+
+[Report](../codex-review-08e.md): the short final write is resolved in both buffering modes (the cut log reports an
+unknown result; the control uploads OK; a three-bytes-per-write fixture keeps the whole, masked output). No new findings.
 
