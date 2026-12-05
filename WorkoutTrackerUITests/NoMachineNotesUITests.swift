@@ -82,6 +82,32 @@ final class NoMachineNotesUITests: XCTestCase {
         XCTAssertEqual(notesText.count, 0)
     }
 
+    /// The old chip's own condition (codex-review-02 #2): a machine never used for the exercise. Machine Shoulder Press
+    /// has no machine in the sample; Pec Deck has never been used for it — the old card offered "Add My Settings" here.
+    func testAMachineUsedForTheFirstTimeOffersNoMySettings() {
+        launch()
+        let title = any("entryTitle.Machine Shoulder Press")
+        for _ in 0..<10 { guard !(title.exists && title.isHittable) else { break }; app.swipeUp() }
+        XCTAssertTrue(title.exists)
+        let equipment = app.descendants(matching: .any).matching(identifier: "entryEquipment")
+            .matching(NSPredicate(format: "label CONTAINS 'Choose equipment'")).firstMatch
+        XCTAssertTrue(equipment.waitForExistence(timeout: 5), "the shoulder press has no equipment yet")
+        XCTAssertGreaterThan(equipment.frame.minY, title.frame.minY, "the card under the shoulder press title")
+        equipment.tap()
+        let pecDeck = app.staticTexts["Pec Deck"].firstMatch
+        for _ in 0..<6 { guard !(pecDeck.exists && pecDeck.isHittable) else { break }; app.swipeUp() }
+        XCTAssertTrue(pecDeck.waitForExistence(timeout: 5), "Iron Temple's Pec Deck in the picker")
+        pecDeck.tap()
+        let onPecDeck = app.descendants(matching: .any).matching(identifier: "entryEquipment")
+            .matching(NSPredicate(format: "label CONTAINS 'Pec Deck'")).firstMatch
+        XCTAssertTrue(onPecDeck.waitForExistence(timeout: 8), "the shoulder press is on the Pec Deck")
+        for _ in 0..<4 { guard !(onPecDeck.isHittable && onPecDeck.frame.maxY < app.frame.maxY - 260) else { break }
+                         app.swipeUp() }
+        Thread.sleep(forTimeInterval: 1.5)  // the old chip waited for a history fetch
+        XCTAssertEqual(notesText.count, 0, "no Add My Settings on a first use")
+        shoot("ms02-first-use-light-default")
+    }
+
     func testTheMachinePageHasNoMySettingsRows() {
         launch()
         openMachine("Chest Press 2")
@@ -118,12 +144,21 @@ final class NoMachineNotesUITests: XCTestCase {
 
         launch(appearance: appearance, large: large)
         openMachine("Chest Press 2")
+        // Small drags until the Setup heading and the Default unit control are both on screen (codex-review-02 #3: a
+        // whole swipe carried Setup under the navigation bar at AccessibilityL).
         let unit = any("machineDetail.unit")
-        for _ in 0..<8 {
-            guard !(unit.exists && unit.isHittable && unit.frame.maxY < app.frame.maxY - 220) else { break }
-            app.swipeUp()
+        let heading = app.staticTexts["Setup"].firstMatch
+        let top = { self.app.navigationBars.firstMatch.frame.maxY }
+        let bottom = { self.app.tabBars.firstMatch.exists ? self.app.tabBars.firstMatch.frame.minY : self.app.frame.maxY }
+        let setupShows = { heading.exists && heading.frame.minY >= top() && unit.exists && unit.frame.minY < bottom() - 60 }
+        for _ in 0..<24 {
+            guard !setupShows() else { break }
+            let up = !(heading.exists && heading.frame.minY < top())
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.62 : 0.42))
+            from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.48 : 0.56)))
             Thread.sleep(forTimeInterval: 0.4)
         }
+        XCTAssertTrue(setupShows(), "Setup's heading and Default unit are in view")
         shoot("ms02-machine-setup-\(tag)")
         scrollPastSetup()
         shoot("ms02-machine-exercises-\(tag)")

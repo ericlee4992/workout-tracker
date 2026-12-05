@@ -8,9 +8,10 @@ import Testing
 
 // Machine settings 02 (D97, reopens D91): My settings is gone, its stored notes with it — the user chose deletion
 // knowing it is a stored-format change (Gate S) and that every saved note is lost. These tests prove the removal is
-// safe for everything else: a store written by the format the phone and testers have (`a9e75644…`) with notes in it
-// opens cleanly, N1's safety copy runs first, every other row survives; and a backup written before the removal (v15–
-// v17, which carries the notes) still reads.
+// safe for everything else: a store in the newest uploaded build's format (0.2.0 (22), `a9e75644…`) with notes in it
+// opens cleanly, N1's safety copy runs first, every other row survives column for column; older shipped formats still
+// open (build 16 here; builds 18 and 21 in their own suites); and a backup written before the removal (v15–v17, which
+// carries the notes) still reads. Which build a phone has installed is STATE's to say, not this file's.
 
 /// The old notes' table, as Core Data named it for the removed model. Named here only to prove it is gone.
 private let removedNotesTable = "ZMACHINESETTINGSNOTE"
@@ -47,6 +48,47 @@ private func rowCount(of table: String, in url: URL) throws -> Int {
     else { sqlite3_finalize(statement); throw CocoaError(.fileReadCorruptFile) }
     defer { sqlite3_finalize(statement) }
     return Int(sqlite3_column_int64(statement, 0))
+}
+
+/// Every retained entity table's rows, column for column, keyed by table: each row its `quote()`d values in primary-key
+/// order. `Z_ENT` is left out — Core Data may renumber entities when one is removed; every other column must match.
+/// Core Data's own bookkeeping (`Z_…`) and persistent-history (`A…`) tables are not user data and are skipped.
+private func entityRows(in url: URL, columnsFrom reference: URL? = nil) throws -> [String: [String]] {
+    let source = reference ?? url
+    var db: OpaquePointer?
+    guard sqlite3_open_v2(url.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else {
+        sqlite3_close(db)
+        throw CocoaError(.fileReadUnknown)
+    }
+    defer { sqlite3_close(db) }
+    func strings(_ sql: String, in db: OpaquePointer?) throws -> [String] {
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else {
+            sqlite3_finalize(statement)
+            throw CocoaError(.fileReadCorruptFile, userInfo: [NSDebugDescriptionErrorKey: sql])
+        }
+        defer { sqlite3_finalize(statement) }
+        var out: [String] = []
+        while sqlite3_step(statement) == SQLITE_ROW {
+            out.append(sqlite3_column_text(statement, 0).map { String(cString: $0) } ?? "NULL")
+        }
+        return out
+    }
+    // The columns come from the reference (the original fixture): a column the migration lost fails the query.
+    var refDB: OpaquePointer?
+    guard sqlite3_open_v2(source.path, &refDB, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else {
+        sqlite3_close(refDB)
+        throw CocoaError(.fileReadUnknown)
+    }
+    defer { sqlite3_close(refDB) }
+    let tables = try strings("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'Z%' AND name NOT LIKE 'Z\\_%' ESCAPE '\\' AND name != '\(removedNotesTable)' ORDER BY name", in: refDB)
+    var result: [String: [String]] = [:]
+    for table in tables {
+        let columns = try strings("SELECT name FROM pragma_table_info('\(table)') WHERE name != 'Z_ENT' ORDER BY name", in: refDB)
+        let row = columns.map { "quote(\($0))" }.joined(separator: " || char(31) || ")
+        result[table] = try strings("SELECT \(row) FROM \(table) ORDER BY Z_PK", in: db)
+    }
+    return result
 }
 
 private func fingerprint(ofStoreAt url: URL) throws -> String {
@@ -93,13 +135,26 @@ struct MachineNotesRemovalMigrationTests {
     }
 
     @Test func everyOtherRowSurvivesAndTheNotesAreGone() throws {
-        let fixture = try copyOfFixture(try fixtureURL(), named: "build-22")
+        let original = try fixtureURL()
+        let before = try entityRows(in: original)
+        #expect(before.count == 24, "every entity table but the notes' (codex-review-02 #1)")
+        #expect(before.values.reduce(0) { $0 + $1.count } > 2_000)
+        let fixture = try copyOfFixture(original, named: "build-22")
         defer { fixture.cleanup() }
         do {
             let container = try WorkoutTrackerStore.makeContainer(url: fixture.url)
+            // Column for column, before anything is changed (codex-review-02 #1: counts alone missed a lost entry).
+            let after = try entityRows(in: fixture.url, columnsFrom: original)
+            // Proof the read sees the migrated store, not the file as copied: the notes' table is already gone.
+            #expect(!(try tableNames(in: fixture.url)).contains(removedNotesTable))
+            #expect(after.keys.sorted() == before.keys.sorted())
+            for (table, rows) in before {
+                #expect(after[table] == rows, "\(table): every row and column as it was")
+            }
             let context = ModelContext(container)
+            #expect(try context.fetchCount(FetchDescriptor<TemplateItem>()) == 13)
+            #expect(try context.fetchCount(FetchDescriptor<ExerciseEntry>()) == 31)
             #expect(try context.fetchCount(FetchDescriptor<Workout>()) == 8)
-            #expect(try context.fetchCount(FetchDescriptor<ExerciseEntry>()) > 0)
             #expect(try context.fetchCount(FetchDescriptor<SetRecord>()) == 73)
             #expect(try context.fetchCount(FetchDescriptor<Workout>(predicate: #Predicate { $0.finishedAt == nil })) == 1,
                     "the live workout is still in progress")

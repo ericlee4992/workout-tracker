@@ -48,7 +48,7 @@ struct StoreFormatGuardTests {
     /// opens the shipped-format fixture. The photo is a row in the database, not `.externalStorage` (codex-review-n7
     /// T1: the safety copy carries only the SQLite files); N7's first value, with external storage, was `15051efe…`.
     /// **Release 0.2.0 (TestFlight build 10, 2026-11-11, `e48ca60`) shipped that last value** — the format on testers'
-    /// phones now (`GoalSetupMigrationTests` opens a fixture in it).
+    /// phones then (`GoalSetupMigrationTests` opens a fixture in it).
     static let release020Fingerprint = "ad42bc469f293250bcfedef97805a72147cc97142a39e7c7a8fe8475745b7f19"
 
     /// **N13 (D84; the ticket's stored-format change, approved with the ticket by the user 2026-11-11):**
@@ -59,15 +59,15 @@ struct StoreFormatGuardTests {
 
     /// **N14 (D85; the user 2026-11-12, AI-generated goals):** `NutritionGoal` gains `generated` (Bool, default false) —
     /// additive; `GeneratedGoalsMigrationTests` opens build 11's format with it, behind N1's safety copy.
-    /// **Shipped in 0.2.0 (12) and unchanged through (16)** — the format on testers' phones now
-    /// (`MachineSettingsMigrationTests` opens a fixture in it, `Fixtures/Build16.store`).
+    /// **Shipped in 0.2.0 (12) and unchanged through (16)** — the format on testers' phones then
+    /// (`Fixtures/Build16.store`; `MachineNotesRemovalMigrationTests.buildSixteensStoreStillOpens` opens it).
     static let build16Fingerprint = "9d83c2037f51078e1ea1a5bf792852683747935e89990d8f2beb6698dd597e6c"
 
     /// **Machine settings 01 (D91; the user 2026-11-17 approved the prototype: "looks good. get started"):** the new
     /// `MachineSettingsNote` (owned by `MachineInstance`, cascade) and `MachineInstance.settingsNotes` — additive;
-    /// `MachineSettingsMigrationTests` opens build 16's format with it, behind N1's safety copy. Gate S before the phone
-    /// installs the build that carries it.
-    /// **Shipped in 0.2.0 (17) and unchanged in (18)** — the format on testers' phones now
+    /// `MachineSettingsMigrationTests` (removed with it in machine settings 02) opened build 16's format with it, behind
+    /// N1's safety copy. Gate S before the phone installs the build that carries it.
+    /// **Shipped in 0.2.0 (17) and unchanged in (18)** — the format on testers' phones then
     /// (`MachineExerciseLinksMigrationTests` opens a fixture in it, `Fixtures/Build18.store`).
     static let build18Fingerprint = "016aa14c5d14bc707a3b7019c7c692484efd1560fd9889908774c9a8bd53c06b"
 
@@ -75,7 +75,7 @@ struct StoreFormatGuardTests {
     /// `MachineExerciseLink` (owned by `MachineInstance` for a machine's own links, cascade; none for the links every
     /// cable station shares) and `MachineInstance.exerciseLinks` — additive; `MachineExerciseLinksMigrationTests` opens
     /// build 18's format with it, behind N1's safety copy. Gate S before the phone installs the build that carries it.
-    /// **Shipped in 0.2.0 (19) and unchanged through (21)** — the format on the phone and testers' phones now
+    /// **Shipped in 0.2.0 (19) and unchanged through (21)** — the format on the phone and testers' phones then
     /// (`MachineCategoryMigrationTests` opens a fixture in it, `Fixtures/Build21.store`).
     static let build21Fingerprint = "802d4257d0b153e813d31eb79556246bb6b0c963cadc008c75ec5a0277a66854"
 

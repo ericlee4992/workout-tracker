@@ -112,3 +112,28 @@ Not verified: the real migration on the phone (Gate S comes first, at the next i
 Known flaky: FloodlightLiveUITests.testANewBestDocksTheBandOnTheRestSlab — under parallel load the simulator keyboard
   dropped keys ("1" in the field instead of "115"); passes alone; not filed (existing typing flake, no code touched)
 ```
+
+### Codex round 1 — not clear (3 × P2, 1 × P3)
+
+[Report](../codex-review-02.md) (agent `417ed00b-3004-41d7-9257-7dd1632afe00`, `codex/gpt-6.2-astra`; reviewed
+`51914314..737d9a23`; its own runs: Unit 1421/1421, NoMachineNotes 6/6 + ExercisePreset 4/4, exit 0; a probe of the
+safety copy + migration on builds 16/18/21/22 matched every retained row). Fixes:
+
+1. **P2 — migration test could miss lost rows.** `MachineNotesRemovalTests.swift`: `entityRows` snapshots every
+   retained entity table of the original fixture (every row, every column but `Z_ENT`, in primary-key order) and the
+   test compares the migrated file to it right after the open, before anything is changed (24 tables, >2,000 rows);
+   the same read must already lack the notes' table (proof it sees the migrated store). Exact counts for entries (31)
+   and template items (13).
+2. **P2 — the card test never hit first use.** `NoMachineNotesUITests.testAMachineUsedForTheFirstTimeOffersNoMySettings`:
+   Machine Shoulder Press (no machine) is put on Pec Deck — never used for it, the old chip's condition — its pill
+   is asserted, then no "my settings" text; capture `ms02-first-use-light-default.png`.
+3. **P2 — AccessibilityL Setup captures missed Setup.** The capture now drags in small steps until the Setup heading
+   is below the navigation bar and the Default unit control is above the tab bar, asserts it, then shoots; the four
+   Setup and Exercises captures differ (md5 checked) and were retaken.
+4. **P3 — stale comments.** The test file describes `Build22.store` as the newest uploaded build's format and leaves
+   install status to STATE; `StoreFormatGuardTests` points build 16 at `buildSixteensStoreStillOpens`, puts the
+   removed suite in the past tense, and its old "the format on testers' phones now" lines say "then".
+
+Verification of the fixes: build-for-testing exit 0; StoreFormatGuard + MachineNotesRemovalMigration +
+MachineNotesRemovalExport 10/10, exit 0, `/tmp/wt-rms-t4.xcresult`; NoMachineNotesUITests 7/7, exit 0,
+`/tmp/wt-rms-ui4.xcresult`. Only test files and comments changed, so the rest of round 1's evidence stands.
