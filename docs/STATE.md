@@ -1,6 +1,10 @@
 # Current project state
 
-Updated **2026-12-04 (machine-settings 02 merged into `main` — My Settings and its notes removed, D97, format
+Updated **2026-12-05 (scan-unknown-machine 02 implemented on `ericlee4992/machine-row-order` — one-exercise machines
+with no catalog model read "<exercise>" over "<Model>" in every machine list and the card pill, lists sort by the shown
+line, D98; Unit 1432/1432; UI scope running, then Codex `417ed00b`. machine-settings 02 is merged (`main` `02cf518b`,
+GitHub Tests green): **Gate S** before the phone installs the next build; the newest upload is still 0.2.0 (22)).**
+Before that: **2026-12-04 (machine-settings 02 merged into `main` — My Settings and its notes removed, D97, format
 `a9e75644…` → `7084bb11…` (**Gate S** before the phone installs the next build), export v18; Codex `417ed00b` clear in
 round 3. Next: [scan-unknown-machine 02](../work-record/scan-unknown-machine/issues/02-machine-row-order.md) on branch
 `ericlee4992/machine-row-order`; the newest upload is still 0.2.0 (22), waiting on the user).** Before that: **2026-12-04 (next update in progress: [machine-settings 02](../work-record/machine-settings/issues/02-remove-my-settings.md) —
@@ -20,7 +24,9 @@ archived byte-for-byte: [STATE before TestFlight](archive/STATE-2026-10-13-befor
 - **In progress (the user, 2026-12-04, for the next update):** [scan-unknown-machine
   02](../work-record/scan-unknown-machine/issues/02-machine-row-order.md) — a one-exercise machine added the D96 way
   reads "<exercise> / <Model>" in every machine list and the card's pill; several-exercise stations and catalog
-  machines unchanged. Branch `ericlee4992/machine-row-order` off `main`, in the same worktree
+  machines unchanged. **Implemented 2026-12-05** (D98, `MachineRowText`; fixture `-uiTestDesignTypedMachines`;
+  `MachineRowTextTests`, `MachineRowOrderUITests`; captures `work-record/scan-unknown-machine/captures/02/`; Unit
+  1432/1432). Next: the UI scope's result (`/tmp/wt-mro-ui8.xcresult`), then Codex round 1. No stored-format change. Branch `ericlee4992/machine-row-order` off `main`, in the same worktree
   `~/.paseo/worktrees/1qmeipq9/remove-my-settings` (Paseo `wks_ada8d733d3c546b6`); Driver: Paseo; Claude implements,
   Codex agent `417ed00b-3004-41d7-9257-7dd1632afe00` (`codex/gpt-6.2-astra`) reviews.
 - **Done 2026-12-04: [machine-settings 02](../work-record/machine-settings/issues/02-remove-my-settings.md)** — My
