@@ -287,7 +287,7 @@ in tickets 08 and 13; each build's record is in `work-record/release/`.
 The after-upload check (step 11; agent-skills 06):
 - **Hook:** `.claude/settings.json` registers `scripts/hooks/after-testflight-upload.sh` as a `PostToolUse` hook on
   Bash. After a foreground `scripts/testflight.sh upload <archive>` run as its own command (optionally after `cd <dir>
-  &&`; quoted paths are fine) whose output is that upload's own — "Uploading <that archive>", last line `UPLOAD OK:` —
+  &&`; quoted paths are fine; read with Python's `shlex`, never evaluated) whose output is that upload's own — "Uploading <that archive>", last line `UPLOAD OK:` —
   it adds steps 10–11, naming the build, to the session's context. A conditional reminder that asserts no success
   goes instead to an upload run in the background, and to a compound command that printed `UPLOAD OK` (an old log
   beside a new upload, `upload … | tee`); everything else, including redirected output, gets nothing. Claude Code

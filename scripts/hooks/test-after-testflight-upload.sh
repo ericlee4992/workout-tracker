@@ -67,6 +67,23 @@ conditional() {  # fixture: a reminder that asserts no success and names no buil
 conditional "$tmp"/old-log.json            # an old log's UPLOAD OK beside a failed new upload
 conditional "$tmp"/two-uploads.json
 conditional "$tmp"/other-archive-output.json   # output names another archive than the command
+# Real shell commands whose output is an old upload's log (codex-review-06b #1): the command is run, its stdout
+# captured, and the hook must not call it a successful upload — the upload text is a comment or a second command.
+printf '%s\n' "$ok_out" > "$tmp/previous-upload-output.log"
+real() {  # name, command run by bash
+  local out; out=$(bash -c "$2") || { echo "FAIL $1: the command itself failed"; fail=1; }
+  v "$1" "$2" "$out"
+}
+real comment-trick "/bin/cat $tmp/previous-upload-output.log # scripts/testflight.sh upload $A"
+real comment-bare "cat $tmp/previous-upload-output.log #scripts/testflight.sh upload $A"
+real echo-then-cat "echo scripts/testflight.sh upload $A > /dev/null; cat $tmp/previous-upload-output.log"
+real cat-arg "cat $tmp/previous-upload-output.log scripts/testflight.sh upload $A 2> /dev/null || true"
+for f in comment-trick comment-bare echo-then-cat cat-arg; do conditional "$tmp/$f.json"; done
+v quoted-hash "scripts/testflight.sh upload '/tmp/a#b/Stacked-0.2.0-22-dd385f1f.xcarchive'" \
+  $'Uploading Stacked-0.2.0-22-dd385f1f.xcarchive (log: /tmp/a#b/upload.log)\nUPLOAD OK: Upload succeeded (x)'
+adds "$tmp"/quoted-hash.json "Stacked 0.2.0 (22) succeeded"   # a quoted # is part of the path, not a comment
+v env-prefix "FOO=1 scripts/testflight.sh upload $A" "$ok_out"
+conditional "$tmp"/env-prefix.json            # an unsupported shape: conservative
 silent "$tmp"/redirected.json              # output went to a file: nothing to tie it to
 silent "$tmp"/echo-trick.json
 

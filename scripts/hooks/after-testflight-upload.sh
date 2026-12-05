@@ -30,20 +30,40 @@ cmd=$(field .tool_input.command)
 stdout=$(field .tool_response.stdout)
 background=$(field .tool_response.backgroundTaskId)
 
-# The command with its quotes removed, so `"/…/Health App/…/testflight.sh" upload` reads like an unquoted path.
+# Some mention of an upload in the command, quotes removed (not inside a longer name like `xtestflight.sh`); the exact
+# shape is checked below.
 plain=$(tr -d "\"'" <<< "$cmd")
-# An invocation of the script somewhere in the command (not inside a longer name like `xtestflight.sh`).
 grep -Eq '(^|[[:space:]/;&|(])testflight\.sh[[:space:]]+upload([[:space:]]|$)' <<< "$plain" || exit 0
 
-# A *single* upload: optionally `cd <dir> &&`, optionally `bash`/`sh`, the script, `upload`, one archive — and nothing
-# else: no `;`, `|`, `&&`, `||`, redirection, substitution or background `&`. Only then can the output be tied to it.
-single=""
-rest=$(sed -E 's/^[[:space:]]*cd[[:space:]]+[^;&|<>`$]+[[:space:]]*&&[[:space:]]*//' <<< "$plain")
-# The script's path: absolute or `~/…` (it may contain spaces once unquoted), or relative without spaces.
-single_re='^[[:space:]]*((bash|sh)[[:space:]]+)?(~?/[^;&|<>`$]*/|(\.{1,2}/)?([^[:space:];&|<>`$]+/)*)testflight\.sh[[:space:]]+upload[[:space:]]+([^;&|<>`$]+)$'
-if [[ "$rest" =~ $single_re ]]; then
-  single=$(sed -E 's/[[:space:]]+$//' <<< "${BASH_REMATCH[6]}")
-fi
+# A *single* upload, read with a shell tokenizer (Python's shlex; nothing is evaluated), so quoted paths keep their
+# spaces and a comment or a second command is never part of the script's path. The accepted shapes, and nothing else:
+#   [cd <dir> &&] [bash|sh] <path>/testflight.sh upload <archive>
+# Any operator (; | & < > ( )), comment, `$` or backquote, or a token that does not fit makes it "not single" — then
+# the output cannot be tied to the upload (below). Prints the archive argument, or nothing.
+single=$(python3 -I -c '
+import os, shlex, sys
+cmd = sys.argv[1]
+if "$" in cmd or "`" in cmd:
+    sys.exit(0)
+def tokens(commenters):
+    lex = shlex.shlex(cmd, posix=True, punctuation_chars=";&|<>()")
+    lex.whitespace_split = True
+    lex.commenters = commenters
+    return list(lex)
+try:
+    t = tokens("")
+    if tokens("#") != t:          # an unquoted # starts a comment: not a plain upload
+        sys.exit(0)
+except ValueError:                 # unbalanced quotes
+    sys.exit(0)
+if len(t) >= 3 and t[0] == "cd" and t[2] == "&&":
+    t = t[3:]
+if t[:1] in (["bash"], ["sh"]):
+    t = t[1:]
+if len(t) == 3 and os.path.basename(t[0]) == "testflight.sh" and t[1] == "upload" \
+        and not any(c in t[2] for c in ";&|<>()"):
+    print(t[2])
+' "$cmd" 2> /dev/null)
 
 # Version and build from the archive this command uploads (`Stacked-<version>-<build>-<commit>.xcarchive`).
 archive_name=""; version="<version>"; build="<build>"

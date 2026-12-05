@@ -222,3 +222,18 @@ the 4 sync cases above that pass wrongly or with the wrong message, dq-bash, sq-
 `scripts/release-sync-check.sh 0.2.0 22` → `SYNC CHECK: clean (0.2.0 (22); 0 warning(s))`; end-to-end nested
 `claude -p` rerun with the new hook: nothing after the exit-2 stub, the checklist after the successful stub
 ("…upload of Stacked 0.2.0 (22) succeeded (Stacked-0.2.0-22-dd385f1f.xcarchive). The release is not…").
+
+### Codex round 2 — not clear (1 × P2) — [report](../codex-review-06b.md), brief [06b](../codex-review-06b-prompt.md)
+
+Findings 1, 3 and 4 confirmed fixed. Finding 2 only partly: removing quotes lost token boundaries, and the
+absolute-path pattern swallowed a different command and a comment — `/bin/cat old.log # scripts/testflight.sh upload
+…` (real shell, real captured output) still produced a definite "upload of Stacked 0.2.0 (22) succeeded".
+→ Fixed at the root, as suggested: the single-upload shape is read with Python's `shlex` (posix, punctuation chars
+`;&|<>()`, nothing evaluated): exactly `[cd <dir> &&] [bash|sh] <path>/testflight.sh upload <archive>`; any operator,
+unquoted `#` comment (detected by tokenizing with and without commenters), `$` or backquote, unbalanced quote, or
+other shape is "not single" → at most the conditional reminder. Tests (real commands run by bash, stdout captured):
+the comment trick with and without a space after `#`, `echo …; cat log`, `cat log scripts/testflight.sh upload …`
+→ conditional only; a quoted `#` inside the archive path → definite success; `FOO=1 scripts/testflight.sh upload` →
+conditional (unsupported shape). Hook tests 25/25 exit 0; the comment trick fails against `772b496e`'s hook. Cost:
+~0.17 s per upload-looking command (Python starts only past the `case` filter). End-to-end `claude -p` rerun: nothing
+after the exit-2 stub; the definite checklist after the successful stub.
