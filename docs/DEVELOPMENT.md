@@ -146,8 +146,9 @@ rerun before diagnosis.
 
 - **An Xcode update can remove every simulator runtime** (found 2026-12-20 after Xcode 27.3): `xcrun simctl list
   runtimes` is empty and each simulator says "unavailable, runtime profile not found". Builds still succeed, so check
-  runtimes before planning a test run. `xcodebuild -downloadPlatform iOS` installs the current one (several GB: ask
-  first); simulators of an older runtime stay unavailable until that runtime is installed again.
+  runtimes before planning a test run. `xcodebuild -downloadPlatform iOS` installs the current one (9 GB for 27.3: ask
+  first), then `xcrun simctl upgrade <udid> <runtime id>` moves an existing simulator to it and keeps its ID, so nothing
+  that names the WT-… simulators changes (done 2026-12-20).
 - Match the simulator runtime to the phone OS in STATE when investigating device-only UI bugs.
   `xcodebuild -showsdks` reports SDKs, not installed runtimes; use `xcrun simctl list runtimes`.
   AI ticket 07's blank template row reproduced on iOS 27 but passed on iOS 26.5. The added

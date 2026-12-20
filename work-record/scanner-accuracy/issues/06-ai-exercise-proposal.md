@@ -1,6 +1,6 @@
 # 06 — Create-new: let Claude propose which exercises a new machine serves
 
-Status: DRAFT — the user's second idea (2026-09-05); not started
+Status: superseded — built as New Model's "Suggest exercises" (D53), removed with the on-device reader (D88, 2026-11-14); Scan Machine proposes the exercises now (status corrected 2026-12-20)
 Blocked by: 05 (shares the client, the key handling and the opt-in)
 
 ## Why

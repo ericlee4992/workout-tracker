@@ -10,8 +10,8 @@ reproduction and scope before implementation; detailed history is in the linked 
 | Area | Remaining work or evidence | Record |
 |---|---|---|
 | AI device trial | Post-update template visibility, scan-in-setup, preserved preferences, actual label/whole-machine recognition and exercise proposals; visual history acceptance. AI routine creation already works (through the server since build 3) | [AI acceptance](ai-gym/issues/06-device-acceptance.md), [delivered follow-up](ai-gym/issues/07-template-visibility-and-scanning.md) |
-| Cardio hardware | Pause and reconnect, accuracy by phone position, background GPS, mixed sessions on a real phone | [Cardio acceptance](cardio/issues/02-device-acceptance.md) |
-| Scanner | The on-device label reader and its matcher were removed (D88), so the old read-quality, brand-prior and alias items are closed. Open: framing, sharpness and speed feedback on Scan Machine from a real gym; ticket 06 is still a draft | [Scanner record](scanner-accuracy/) |
+| Cardio hardware | Pause and reconnect, accuracy by phone position, background GPS, mixed sessions and real sensors on a phone | [Cardio acceptance](cardio/issues/02-device-acceptance.md) |
+| Scanner | The on-device label reader, its matcher and New Model's suggestions were removed (D88), so the old read-quality, brand-prior, alias and exercise-proposal items are closed. Open: framing, sharpness and speed feedback on Scan Machine from a real gym | [Scanner record](scanner-accuracy/) |
 | Machine picker | Model-less machine did not push an exercise picker in the simulator; confirm on the phone before opening a fix. Get delete/restore feedback at the gym | [Machine deletion](machine-deletion/issues/01-delete-machines.md) |
 | Real-workout UX | Bar plates-per-side vs total, PREVIOUS total vs plate input, missing bar presets, preset-chip reachability; export correctness over real history | [Archived questions](../docs/archive/STATE-2026-09-17-before-codex-setup.md#what-to-do-next-in-priority-order) |
 | Real history / summary | Real hour-long heart-rate graph density/range, variation naming, history edits/deletes, load-type correction, calendar, workout naming, and the moved session’s “Reclassified from …” line; new summary/zone/template flows on the phone | [Milestone 9](milestone-9-history-and-summary/), [finish graph](finish-graph-and-plain-numbers/) |
@@ -38,7 +38,10 @@ Covered by tests only, or not at all. Any of them can be tried on build 23.
 | Presets added mid-workout; folding a card; the Lock Screen's Done finishing an exercise | [presets 05](exercise-presets/issues/05-presets-in-the-workout.md), [live-workout 05](live-workout-fixes/issues/05-fold-exercise-card.md), [04](live-workout-fixes/issues/04-log-set-from-lock-screen.md) |
 | The live chart by machine; saving a food from Today's log; picking a day on Today | [live-workout 03](live-workout-fixes/issues/03-chart-from-workout.md), [N15](nutrition/issues/15-save-any-food.md), [N16](nutrition/issues/16-pick-a-day-on-today.md) |
 | The first signed-in Generate Goals; a Korean search (김치찌개) and a Korean barcode | [N14](nutrition/issues/14-ai-goals.md), [N12](nutrition/issues/12-korean-food-database.md) |
-| The Lock Screen card going away after a cancelled workout; the cardio-only clock on it; its heart rate while the workout is minimised | [beta 21](public-beta/issues/21-live-activity-after-cancel.md), [17](public-beta/issues/17-cardio-pause-clock.md), [01b](public-beta/issues/01b-background-mode.md) |
+| The Lock Screen card going away after a cancelled workout; the cardio-only clock on it; its other controls (+15s, Skip, cardio Pause / Resume) | [beta 21](public-beta/issues/21-live-activity-after-cancel.md), [17](public-beta/issues/17-cardio-pause-clock.md) |
+| Add Gym… from Train; Add Exercise's Exercises / Machines tabs in a workout and in a template; the rest of build 9's checks | [tester feedback 02](tester-feedback/issues/02-add-gym-from-train.md), [beta 22](public-beta/issues/22-one-add-exercise-button.md), [23](public-beta/issues/23-template-machines-tab.md) |
+| Deleting an account: that Apple's "Apps using Apple ID" list drops the app (never separately confirmed) | [beta 03](public-beta/issues/03-server-and-apple-sign-in.md) |
+| Orca's workspace Sleep with a real session |  old STATE |
 | VoiceOver by ear and Reduce Motion anywhere; real GPS on the cardio screens; a restore from a backup on a phone; a non-US region | old STATE |
 
 App Store Connect → App Privacy: confirm sex, age and weight are declared for App Functionality (N14 sends them).
@@ -51,22 +54,40 @@ wording in [copy 01](copy/issues/01-no-ai-wording.md).
 
 ## Tests known to flake or fail
 
-As last recorded, not rerun on 2026-12-20 (no simulator runtime). Rerun alone before treating one as a defect.
+As last recorded; none has run on iOS 27.3 yet. Rerun alone before treating one as a defect.
 
-- **Failed on `main` in October, last word not recorded:** `AskAIUITests.testEditingGeneratedWeekKeepsRowsAndSavesOnlyOnce`
-  (the reorder drag), `CoreLoopUITests.testModelPickerFiltersAndSearchesDownToOneModel`, `FloodlightHistoryUITests`
+- **Failed on `main` in October, last word not recorded:** `CoreLoopUITests.testModelPickerFiltersAndSearchesDownToOneModel`, `FloodlightHistoryUITests`
   light/dark captures ("a multi-day series draws", likely date-dependent).
 - **Under parallel load:** `GymsFlowsUITests.testMachinePageEditsApplyAndDeleteCloses`, `AskAIUITests` goal typing,
   `FloodlightAIRoutineUITests.testBackKeepsInputsAndLeavingTheWeekAsksFirst`, `LogFoodFlowUITests` "2 servings",
   `FloodlightLiveUITests.testMakingAFreshBestAWarmupTakesTheBandAway`,
-  `ExercisePresetUITests.testChangingPresetClearsPrefilledInputsBeforeTheyCanBeLogged` (once, a tap right after the keyboard).
+  `ExercisePresetUITests.testChangingPresetClearsPrefilledInputsBeforeTheyCanBeLogged` (once, a tap right after the keyboard),
+  the warm-up launch, and a Log food capture that lands on Today.
+- **History:** `AskAIUITests.testEditingGeneratedWeekKeepsRowsAndSavesOnlyOnce` failed in October and passed in nutrition
+  N3's run. Invalid-frame warnings in UI runs do not fail them.
 - [dev-speed 02](dev-speed/issues/02-ui-test-launch-unfinished-workout.md): a UI-test launch that finds an unfinished workout.
+
+## Release and server tooling not yet seen working
+
+- The first real upload with the App Store Connect API key (agent-skills 08): build 24's.
+- The after-upload hook in its full form: it needs the upload run as its own command (agent-skills 06; build 23 showed
+  the weaker form).
+- `server/scripts/feedback.mjs` against the production database since its refactor (tester feedback 03).
+- A Gate S wizard was proposed (agent-skills 02) and never built; worth it before the next stored-format change.
+
+## Parked: exercise media
+
+Branch `ericlee4992/beta-18-exercise-media`, worktree `public-beta`; its records are on that branch only
+(`work-record/exercise-media/`: ticket 03 and `research/diy-animation-summary.md`). It waits for the user to choose:
+make the animations (Blender, starting with three exercises) or buy clips; whether to buy the $18.10 pilot as the
+benchmark; whether private motion capture may be used as motion data; and how realistic the figure should look.
 
 ## Follow-ups to propose
 
+- **Known gap:** while a workout is minimised, the Lock Screen card's heart rate gets no recurring update (beta 01b, R3-P1).
 - `LiveSetRow` / `MachinePickerSheet` hardening against deleted rows, and a UI fixture with planned rest (tester feedback 05).
 - Scan-unknown-machine 01's failure paths (a failed workout log, a saved-but-unopened machine) and presets 05's "Couldn't
-  Save" alert are proven only by the reviewer's fixtures outside the repo.
+  Save" alert and re-asked question are proven only by the reviewer's fixtures outside the repo.
 - A UI test for Ask AI's Add Gym…; a pre-seeded UI-test store to save each launch's ~4 s.
 - `ExerciseProgressView`'s metric pills carry `.accessibilityLabel("Metric")`, hiding each option's name from VoiceOver.
 - Training Profile's Weight field sits half under the number pad; a long workout title truncates beside Cancel.
@@ -83,7 +104,8 @@ For DEVELOPMENT (or tools-buzz), as one agent-skills ticket:
   label has a Spacer needs `.contentShape(Rectangle())`; the live List is lazy (an index means another row after a
   scroll), a slow swipe over a set row is its swipe-to-delete, and a tap right after the keyboard opens can land on a
   moved row; type into a prefilled field with a tap at its trailing edge and assert the value.
-- **Dialogs:** an alert set from inside another one's button is lost; queue it until the dismissal.
+- **Dialogs:** an alert set from inside another one's button is lost; queue it until the dismissal. A small host app
+  around the real card, linking the app's debug dylib, checks dialog flows a UI test cannot reach.
 - **Runs:** a background wait on a test run must match only the `** TEST … **` line; the unit runner sometimes "hung
   before establishing connection" until `scripts/prepare-test-simulator.sh` ran again; a throwaway capture UI test beats
   `scripts/sim-ui.sh` for a flow of ten steps.
