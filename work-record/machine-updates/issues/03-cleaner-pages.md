@@ -11,6 +11,9 @@ Design: [combined](../captures/00-options/machine-pages-final-e57.png) — the u
 
 - **After a scan:** a small photo beside the model and category; Exercises as one line each (name, body part, ✕) with Add
   exercise at the end; then Model and Category. "Retake photo" under the main button.
+- **Every scan uses this page** (the user, 2026-12-20: "make sure this new design applies for any scan, not just for cable
+  machine scans"): one exercise, several, and not identified ([drawn](../captures/00-options/scan-any-machine-a83.png)), and
+  wherever a scan starts — a workout, a gym's page, a template, the Equipment sheet, Ask AI's equipment step.
 - **Add Machine:** Scan Machine as the black button, then "Or type it in": Exercise, Another exercise, Model, Category, Unit in
   one list.
 - **Category on both pages:** five buttons in one row, picked in place: Pin stack, Plates, Cable, Rack, Bodyweight. Tapping
