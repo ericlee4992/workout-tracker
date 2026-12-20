@@ -33,7 +33,8 @@ unattended: do not ask questions; decide and write.
 ## Run
 
 - Unit: `CardFoldsTests`, `WorkoutActivityContentTests`, and any other suite you judge affected.
-- UI, round 1: `FoldCardUITests`, `LivePrefillUITests`, `NoMachineNotesUITests`.
+- UI, round 1: `FoldCardUITests`, `LivePrefillUITests`, `NoMachineNotesUITests`. `FloodlightSystemUITests.testRealLiveActivityDoneLogsTheSet` only right after
+  restarting the simulator (the ticket's *Known flaky* says why).
 - On **WT-Redesign-2** (`EB4328A1-87BD-4850-A3B2-A6E604701F1C`), `-derivedDataPath /tmp/wt-machine-codex`, `-collect-test-diagnostics never`; run
   `scripts/prepare-test-simulator.sh EB4328A1-87BD-4850-A3B2-A6E604701F1C` first. Leave WT-Floodlight and WT-iPhone27 alone. The author runs nothing
   heavy while you work. Keep the derived data for the next tickets.

@@ -78,6 +78,7 @@ final class MachineRowOrderUITests: XCTestCase {
 
     func testTheCardPillReadsExerciseOverModel() {
         launch()
+        app.openCard("Machine Shoulder Press") // folded at the start (D100)
         let pill = shoulderPill
         scroll(to: pill)
         XCTAssertTrue(pill.waitForExistence(timeout: 5))
@@ -91,6 +92,7 @@ final class MachineRowOrderUITests: XCTestCase {
     func testAddExerciseMachinesAndTheEquipmentSheetReadTheNewOrder() {
         launch()
         // The Equipment sheet from the shoulder press card.
+        app.openCard("Machine Shoulder Press") // folded at the start (D100)
         let pill = shoulderPill
         scroll(to: pill)
         pill.tap()
@@ -130,6 +132,7 @@ final class MachineRowOrderUITests: XCTestCase {
     /// exercise (Leg Extension) over its Model, though the entry is the shoulder press.
     func testSwitchingTheMachineRereadsThePill() {
         launch()
+        app.openCard("Machine Shoulder Press") // folded at the start (D100)
         let pill = shoulderPill
         scroll(to: pill)
         pill.tap()
@@ -171,6 +174,7 @@ final class MachineRowOrderUITests: XCTestCase {
     private func capture(appearance: String, large: Bool) {
         let tag = "\(appearance)-\(large ? "axl" : "default")"
         launch(appearance: appearance, large: large)
+        app.openCard("Machine Shoulder Press") // folded at the start (D100)
         let pill = shoulderPill
         scroll(to: pill)
         XCTAssertTrue(pill.exists)

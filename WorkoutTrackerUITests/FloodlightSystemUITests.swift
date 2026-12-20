@@ -196,9 +196,16 @@ final class FloodlightSystemUITests: XCTestCase {
 
         app.activate()
         XCTAssertTrue(app.buttons["finishWorkout"].waitForExistence(timeout: 10))
-        XCTAssertEqual(setsDoneInApp(), before + 1, "Done on the card logged one set")
-        XCTAssertNotNil(restSecondsInApp(), "and started its rest")
+        XCTAssertNotNil(restSecondsInApp(), "Done on the card started the set's rest")
+        // D100: it was the chest press's last set, so the next card opened behind the Lock Screen, filled with last
+        // time's values, and the app scrolled to it. The header's figure is then above the screen: back to the top.
+        let next = app.descendants(matching: .any).matching(identifier: "entryTitle.Incline Chest Press").firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 5) && next.isHittable, "the next card opened and is on screen")
+        let filled = app.textFields.matching(identifier: "setRow.weight").matching(NSPredicate(format: "value == '55'"))
+        XCTAssertTrue(filled.firstMatch.exists, "with last time's weight")
         shoot("04-real-app-after-done")
+        app.swipeDown(); app.swipeDown()
+        XCTAssertEqual(setsDoneInApp(), before + 1, "and logged one set")
         app.terminate()
     }
 

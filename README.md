@@ -19,7 +19,7 @@ opens on its first exercise with the rest folded to a name and a set count; fini
 folds or opens with a tap, so a long workout scrolls less.
 
 <!-- Screenshots in docs/readme/: the capture UI tests' Soft look (dark, default text size, built-in sample data),
-taken 2026-11-08 (Today and Log food added with nutrition, 2026-11-11; Today retaken 2026-11-20 for N16; the live workout retaken 2026-11-30 for the fold chevron) and resized to 603 px wide. Retake them when a shown screen changes visibly (AGENTS.md). -->
+taken 2026-11-08 (Today and Log food added with nutrition, 2026-11-11; Today retaken 2026-11-20 for N16; the live workout retaken 2026-12-20, now starting folded) and resized to 603 px wide. Retake them when a shown screen changes visibly (AGENTS.md). -->
 <p>
 <img src="docs/readme/today.png" width="150" alt="Today: the week's rings, calories and protein left, and the workout up next">
 <img src="docs/readme/workout.png" width="150" alt="The Train tab: gym, the template up next, start buttons and other templates">

@@ -64,6 +64,10 @@ As last recorded; on iOS 27.3 only the classes named in [machine-updates 01](mac
   `FloodlightLiveUITests.testMakingAFreshBestAWarmupTakesTheBandAway`,
   `ExercisePresetUITests.testChangingPresetClearsPrefilledInputsBeforeTheyCanBeLogged` (once, a tap right after the keyboard),
   the warm-up launch, and a Log food capture that lands on Today.
+- **The real Lock Screen card on iOS 27.3:** `FloodlightSystemUITests.testRealLiveActivityDoneLogsTheSet` and
+  `…EndsWhenTheWorkoutIsCancelled`: XCTest sometimes waits 60 s at a time for the Lock Screen's animations, and the sample's two-minute rest
+  runs out ("the card's Skip", "started its rest"). Restart the simulator and run them alone
+  ([machine-updates 02](machine-updates/issues/02-fold-at-start.md)).
 - **On GitHub's slow runner only:** `WorkoutActivityContentTests.theTickRunsTheScreensCheckWhileTheScreenOwnsTheWorkout` counts
   real-time ticks; it failed the Tests run on 2026-12-05 and again on 2026-12-20, with no app change either time (1436/1436
   here the same day). Worth a controlled clock before it hides a real failure.

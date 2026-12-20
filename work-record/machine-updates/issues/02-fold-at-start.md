@@ -73,7 +73,29 @@ The first two were put to Fable, as the overnight rules ask for hard product cho
 - `CardFoldsTests`: `noteCompleted` returns what it folded and what it opened; the old checks read the folded part.
   `anUnfinishedCardNeverFoldsItself` makes the screen's opening folds first.
 
+- `MachineRowOrderUITests`: opens the shoulder press first. `FloodlightSystemUITests.testRealLiveActivityDoneLogsTheSet`: after Done on the
+  chest press's last set the app has scrolled to the next card, so the test checks that card is open, filled and on screen, then scrolls up
+  for the same "3 sets done".
+
 ### Screens
 
 [captures/02](../captures/02/): a template start (`start-*`) and the moment after the first exercise's last set (`next-*`), light and
 dark, default and AccessibilityL. The folded card itself is D94's, unchanged.
+
+## Evidence
+
+Scope (DEVELOPMENT → Verification scope): the card every workout is logged on, so the Unit plan, the whole Workout plan, and the classes
+outside it that start a workout from a template (TodayUpNext, FloodlightWorkoutTab, HistoryTemplate, 2 of AskAI). WT-Floodlight, iOS 27.3,
+results in `/tmp/machine-updates/runs/`. The app code did not change after `t02-unit`; later commits touch tests and docs.
+
+```
+Verified: Unit plan — 1474/1474, exit 0, t02-unit.xcresult
+Verified: the UI scope above — 139/149 in t02-ui.xcresult (exit 65, two workers). The 10 failures:
+  7 MachineRowOrder (it needed its card opened first; test corrected) and the live chart capture at AccessibilityL — 9/11 in t02-ui-b.xcresult, run alone
+    (exit 65: the two below)
+  2 FloodlightSystem, the real Lock Screen card — DoneLogsTheSet (test corrected, see above) 3/3, exit 0, t02-done1…3.xcresult;
+    EndsWhenTheWorkoutIsCancelled 2/2, exit 0, t02-cancel1…2.xcresult, the simulator restarted before each run
+Not verified: the Lock Screen and the scroll on a real phone; VoiceOver by ear
+Known flaky: the two FloodlightSystem tests — on iOS 27.3 XCTest sometimes waits 60 s at a time for the Lock Screen's animations, and the sample's
+  two-minute rest runs out. Unchanged `main` does the same (5 of 11 runs there failed so: t02-base-sys, t02-sys-base3, t02-ab-base1…3). Recorded in deferred work
+```
