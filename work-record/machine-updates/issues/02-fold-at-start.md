@@ -1,7 +1,7 @@
 # 02 — Start folded; finishing one opens the next
 
 Type: feature
-Status: in review — built 2026-12-20 on `ericlee4992/machine-02-fold-at-start` ([overnight rules](../overnight.md))
+Status: done — Codex round 5 clear 2026-12-20, merged into `main` from `ericlee4992/machine-02-fold-at-start`; in no build yet; a phone check is open ([overnight rules](../overnight.md))
 Driver: Orca
 Reviewer session: Codex terminal `term_881d4a0b-cd31-4274-ad51-4dbc03025af4` (all six tickets)
 Implementer: Claude; Reviewer: Codex.
@@ -213,3 +213,13 @@ Verified: Unit plan — 1494/1494, exit 0, t02-r5-unit.xcresult
 Verified: LivePrefill, Barbell, FoldCard — 19/19, exit 0, t02-ui5.xcresult (the fix is one comparison in CardFolds; round 4's 87/87 covers the rest)
 Not verified, known flaky: as in round 3
 ```
+
+### Codex round 5 — clear
+
+[Report](../codex-review-02e.md), on `76062cf8`: round 4's finding resolved, nothing new; its own build and 285 unit tests passed, and it inspected the UI results.
+
+## Handoff
+
+Nothing left to build. Open: the phone check under *Not verified* (also in [deferred work](../../deferred-work.md)), and the wording "Couldn't Save — The
+equipment wasn't changed. Try again." for the user to look at. Known limit, recorded in D100: after the app is closed, a picked bar is kept only while last
+time's numbers are still the ones in the set. The next ticket is [03](03-cleaner-pages.md), with notes from this one at its end.
