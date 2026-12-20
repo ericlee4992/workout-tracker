@@ -1,6 +1,6 @@
 # 01 — The docs match the app again
 
-Status: in review
+Status: **done 2026-12-20** — Codex (`gpt-6.3-astra`, one Orca session) clear in round 3; merged into `main`
 Type: task (documentation and agent tooling; no app or server code)
 Driver: Orca
 Implementer: Claude (Opus 5.5); Reviewer: Codex.
@@ -78,3 +78,8 @@ Also fixed, from its notes: templates' planned rest, and the two user-made snaps
 6. A Buzz task creates its worktree without starting an Orca agent; Orca's workspace Sleep moved to the tooling list.
 
 Also added to tools-orca: what happened when round 2's message notice arrived cut off.
+
+### Codex round 3 — clear
+
+[Report](../codex-review-01c.md) on `cfdb2be9`: all six round 2 findings closed, none open. Docs only, so no test rerun; it
+inspected the Unit result above. Merged into `main` with `--ff-only`; branch `ericlee4992/docs-consistency` kept.
