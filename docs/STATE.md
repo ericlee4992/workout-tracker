@@ -18,7 +18,7 @@ is kept byte for byte: [STATE 2026-12-20](archive/STATE-2026-12-20-before-docs-c
   can run, and local tests are the merge gate. The simulators below still exist but are "unavailable". Installing iOS
   27.3 (`xcodebuild -downloadPlatform iOS`) needs the user's go and then new simulators; the old ones need the iOS 27.0
   runtime back.
-- **Waiting on the user:** when wanted, **Friends** → Builds → + → 23 with the What to Test note in the release record
+- **Waiting on the user (build 23):** when wanted, **Friends** → Builds → + → 23 with the What to Test note in the release record
   (outside testers had build 20 when last recorded, 2026-11-30; builds 21 and 22 were never given to a group).
 - **Paseo leftovers:** two finished worktrees under `~/.paseo/worktrees/1qmeipq9/` — `remove-my-settings` (branch
   `ericlee4992/asc-key-upload`) and `release-cross-check` (its own branch), both clean and merged. Their workspaces

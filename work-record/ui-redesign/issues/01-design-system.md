@@ -1,6 +1,6 @@
 # 01 — Design system + root: dark, one warm accent, cards
 
-Status: done — merged with ticket 02 in September 2026; its look was replaced by D59, then D67 (status corrected 2026-12-20)
+Status: superseded 2026-09-10 — this branch (`1db593c`) was retired; the user chose Codex's Ink/Amber design, adopted in `f20ff4a9` (Outcome below), itself replaced by D59, then D67 (status corrected 2026-12-20)
 
 Spec: `work-record/ui-redesign/spec.md` (the approved plan). This ticket adds the tokens and
 components every later screen ticket uses, forces dark at the window, swaps the teal accent for
