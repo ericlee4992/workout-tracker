@@ -77,12 +77,12 @@ struct CardFolds: Equatable {
 
     private struct BarChoice: Equatable {
         var equipment: String
-        /// nil: no bar.
-        var weight: Double?
+        /// nil: no bar. With its unit: there are 15 kg and 15 lb bars (D40; codex-review-02d).
+        var bar: BarWeight?
 
         init(_ set: SetRecord, on entry: ExerciseEntry) {
             equipment = entry.machine?.id.uuidString ?? entry.freeWeightTag?.rawValue ?? ""
-            weight = set.barWeightValue
+            bar = set.resolvedBarWeight
         }
     }
 

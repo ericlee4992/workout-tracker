@@ -274,6 +274,39 @@ struct PreviousPerformanceTests {
         #expect(row.weightValue == 60 && row.reps == 8)
     }
 
+    /// codex-review-02d: a 15 kg bar picked, then another machine and back, and a warmup whose history has a 15 lb bar. That
+    /// bar was inherited, not picked: back on a working set, last time's 50 kg on a 20 kg bar fills it, ready to log.
+    @Test func anInheritedPoundBarIsNotThePickedKilogramBar() throws {
+        let rig = try makeRig()
+        let old = try log(rig: rig, gym: rig.gymA, tag: .barbell,
+                          values: [(.warmup, 45, .lb, 12), (.working, 50, .kg, 10)], start: Date(timeIntervalSince1970: 100))
+        let sets = WorkoutSession.orderedSets(of: old)
+        (sets[0].barWeightValue, sets[0].barNormalizedKg) = (15, WeightMath.normalizedKg(value: 15, unit: .lb))
+        (sets[1].barWeightValue, sets[1].barNormalizedKg) = (20, 20)
+        try rig.context.save()
+        let workout = try rig.session.startWorkout(at: rig.gymA, on: Date(timeIntervalSince1970: 300))
+        let entry = try rig.session.addEntry(for: rig.exercise, to: workout, freeWeightTag: .barbell)
+        let row = try #require(WorkoutSession.orderedSets(of: entry).first)
+        var folds = CardFolds()
+        func readLastTime() throws { // what the set row does after a change to its set
+            let candidate = try #require(try rig.history.reference(for: row))
+            try rig.history.applyPrefill(candidate, to: row, isDirty: false, keepsBar: folds.choseBar(row, in: workout.id))
+        }
+        try readLastTime()
+        try rig.session.chooseBar(weight: 15, unit: .kg, for: entry)
+        folds.noteBarChosen(for: entry, in: workout.id)
+        #expect(row.weightValue == 50 && folds.choseBar(row, in: workout.id))
+        try rig.session.chooseEquipment(for: entry, machine: nil, freeWeightTag: .smith)
+        try rig.session.setType(.warmup, of: row)
+        try rig.session.chooseEquipment(for: entry, machine: nil, freeWeightTag: .barbell)
+        try readLastTime()
+        #expect(row.barWeightValue == 15 && row.weightUnit == .lb && row.weightValue == 45)
+        #expect(!folds.choseBar(row, in: workout.id), "the pound bar came from last time")
+        try rig.session.setType(.working, of: row)
+        try readLastTime()
+        #expect(row.weightValue == 50 && row.weightUnit == .kg && row.barWeightValue == 20 && WorkoutSession.isLoggable(row))
+    }
+
     /// codex-review-02c #4: 50.25 kg on a 20 kg bar shows 15.13 a side. Leaving the field as it was writes nothing, whatever
     /// else in the row was edited; writing the rounded figure back would make it 50.26.
     @Test func aRoundedFieldLeftAloneKeepsTheExactWeight() throws {

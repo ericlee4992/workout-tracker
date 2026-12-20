@@ -198,3 +198,18 @@ Verified: the same twelve UI classes as round 3 — 87/87, exit 0, t02-ui4.xcres
 Verified: FloodlightSystem testRealLiveActivityDoneLogsTheSet, the simulator restarted before it — 1/1, exit 0, t02-r4done1.xcresult
 Not verified, known flaky: as in round 3
 ```
+
+### Codex round 4 — not clear (1 × P2)
+
+[Report](../codex-review-02d.md), on `fff3a819`: round 3's four fixes hold; the "no history keeps the numbers" choice kept, as older behaviour.
+
+1. **P2, new in this ticket: a 15 lb bar inherited from history counted as the 15 kg bar picked earlier**, so a working set could be emptied. The pick now
+   remembers the bar with its unit. Test: `anInheritedPoundBarIsNotThePickedKilogramBar` (fails without the fix, `t02-mut5.xcresult`).
+
+## Evidence, round 5
+
+```
+Verified: Unit plan — 1494/1494, exit 0, t02-r5-unit.xcresult
+Verified: LivePrefill, Barbell, FoldCard — 19/19, exit 0, t02-ui5.xcresult (the fix is one comparison in CardFolds; round 4's 87/87 covers the rest)
+Not verified, known flaky: as in round 3
+```
