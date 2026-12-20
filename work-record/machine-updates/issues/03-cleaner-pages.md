@@ -122,3 +122,19 @@ FloodlightScan 35/35, AskAI's routine scans 2/2 — all exit 0.
 
 Fix check: MachineDraftTests + the two new UI tests + the AccessibilityL capture — 30/30, exit 0,
 `/tmp/machine-updates/runs/t03-fix1.xcresult`.
+
+## Evidence
+
+Scope (DEVELOPMENT → Verification scope, chosen once): the Unit plan, and every UI test that drives New Machine or the
+scan's result — NewMachine, FloodlightScan, MachineDeletion, ExercisePreset (whole classes), AskAI's 14 scan tests,
+TemplateMachines' station pick (2), FloodlightGyms' editor captures (4) and CoreLoop's gym-settings test; selection in
+`/tmp/machine-updates/runs/t03-ui-selection.txt`, the classes checked in the xcresult. WT-Floodlight, iOS 27.3. Not
+run: the Review plan's screenshot suites (CodexScreenshot, RedesignScreenshot), which type into the same fields the
+scope already types into. First run on `ecfb3cd3`: Unit 1496/1496, UI 62/62, both exit 0 (`t03-unit1`, `t03-ui1`).
+
+```
+Verified: Unit plan — 1498/1498, exit 0, /tmp/machine-updates/runs/t03-unit2.xcresult (d0d40ebb, the final app code)
+Verified: the UI scope above — 64/64, exit 0, /tmp/machine-updates/runs/t03-ui2.xcresult (d0d40ebb); captures/03 is from this run
+Not verified: VoiceOver's spoken output; rows at the small text sizes measured on screen (the 44 pt floor is read from the code); a real camera and real AI answers (the fixtures stand in)
+Known flaky: none seen
+```
