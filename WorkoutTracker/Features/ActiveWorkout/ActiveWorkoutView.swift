@@ -120,6 +120,7 @@ struct ActiveWorkoutView: View {
             // A List, not a ScrollView, SO THAT EXERCISES CAN BE DRAGGED
             // (requested 2026-08-29). `.onMove` is List-only; every row is
             // stripped back to nothing and the cards draw their own surface.
+            ScrollViewReader { list in
             List {
                 header
                     .liveRow(top: 4, bottom: 6)
@@ -177,7 +178,7 @@ struct ActiveWorkoutView: View {
                             completionChanged: { set, completed in
                                 updateRest(for: set, isCompleted: completed)
                                 celebrateIfNewBest(set, completed: completed)
-                                if completed { foldFinishedCards(after: set) }
+                                if completed { moveCards(after: set) }
                             },
                             isFolded: heartRateCoordinator.cardFolds.isFolded(entry.id, in: workout.id),
                             setFolded: { setFolded($0, entry) },
@@ -208,6 +209,8 @@ struct ActiveWorkoutView: View {
                     addCardio: { showCardioPicker = true })
                 // The list now ends here (Discard moved to the toolbar): the end spacing it had.
                 .liveRow(top: entries.isEmpty ? 10 : 18, bottom: 28)
+            }
+            .task(id: reveal) { await showRevealed(reveal, in: list) }
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
@@ -409,6 +412,8 @@ struct ActiveWorkoutView: View {
             } content: {
                 MaxHeartRateSheet()
             }
+            // D100: before the first frame, so the folded cards are never seen open.
+            .onAppear { heartRateCoordinator.cardFolds.begin(workout) }
             .onAppear(perform: refreshRest)
             // Minimised or dismissed: the runtime evaluates D43 itself and tells the Watch, alarm and card
             // (codex-review-04 R3) — a dismissed screen can no longer redraw or push anything.
@@ -681,13 +686,37 @@ struct ActiveWorkoutView: View {
         announceFold(entry, folded: folded)
     }
 
-    /// Auto-fold: a set was logged in one exercise, so the other finished cards fold.
-    private func foldFinishedCards(after set: SetRecord) {
-        var folded: [ExerciseEntry] = []
+    /// A set was logged: the other finished cards fold (D94), and when its turn comes the next card opens (D100).
+    private func moveCards(after set: SetRecord) {
+        var moves = CardFolds.Moves()
         withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
-            folded = heartRateCoordinator.cardFolds.noteCompleted(set)
+            moves = heartRateCoordinator.cardFolds.noteCompleted(set)
         }
-        for entry in folded where entry.isLive { announceFold(entry, folded: true) }
+        for entry in moves.folded where entry.isLive { announceFold(entry, folded: true) }
+        for entry in moves.opened where entry.isLive { announceFold(entry, folded: false) }
+    }
+
+    /// The card to scroll to, once the list can show it: not behind the Lock Screen, and not in cardio focus.
+    private struct Reveal: Equatable {
+        var entryID: UUID?
+        var isShowingList: Bool
+    }
+
+    private var reveal: Reveal {
+        Reveal(entryID: heartRateCoordinator.cardFolds.revealEntryID,
+               isShowingList: scenePhase == .active && !cardioFocus)
+    }
+
+    /// D100: scrolls to the card that just opened, after it has unfolded and the rest slab has come in (the slab
+    /// shortens the list). Only as far as needed, so the set just logged stays in view when both fit.
+    private func showRevealed(_ reveal: Reveal, in list: ScrollViewProxy) async {
+        guard let id = reveal.entryID, reveal.isShowingList else { return }
+        try? await Task.sleep(for: .milliseconds(400))
+        guard !Task.isCancelled else { return }
+        if entries.contains(where: { $0.id == id }) {
+            withAnimation(reduceMotion ? nil : .snappy(duration: 0.35)) { list.scrollTo(id) }
+        }
+        heartRateCoordinator.cardFolds.revealed(id)
     }
 
     private func announceFold(_ entry: ExerciseEntry, folded: Bool) {

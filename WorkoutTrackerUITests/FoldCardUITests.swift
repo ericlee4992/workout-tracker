@@ -4,6 +4,7 @@ import XCTest
 /// Chest Press: two of three sets done, the third drafted and next). The chevron folds; a tap on the folded card
 /// unfolds; the fold survives minimise and resume; logging works after unfolding; a finished card folds when a set
 /// is logged in another exercise.
+/// Machine updates 02 (D100): only the card with the next set starts open; a card's last set opens the next card.
 /// Captures light/dark × Default/AccessibilityL.
 final class FoldCardUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -35,6 +36,8 @@ final class FoldCardUITests: XCTestCase {
 
     private var pressTitle: XCUIElement { any("entryTitle.Seated Chest Press") }
     private var pressFolded: XCUIElement { any("entryFolded.Seated Chest Press") }
+    private var inclineFolded: XCUIElement { any("entryFolded.Incline Chest Press") }
+    private var inclineTitle: XCUIElement { any("entryTitle.Incline Chest Press") }
     /// The first open card's chevron (the chest press while it is open).
     private var firstFold: XCUIElement { app.buttons.matching(identifier: "entryFold").firstMatch }
 
@@ -56,7 +59,8 @@ final class FoldCardUITests: XCTestCase {
 
     func testFoldUnfoldAndTheFoldSurvivesMinimise() {
         launch()
-        XCTAssertFalse(pressFolded.exists, "cards start open")
+        XCTAssertFalse(pressFolded.exists, "the card with the next set starts open")
+        XCTAssertEqual(inclineFolded.value as? String, "Folded, 3 sets", "the others start folded")
         XCTAssertEqual(firstFold.label, "Fold")
         firstFold.tap()
 
@@ -64,7 +68,7 @@ final class FoldCardUITests: XCTestCase {
         XCTAssertTrue(pressTitle.waitForNonExistence(timeout: 5), "the open card is gone")
         XCTAssertEqual(pressFolded.label, "Seated Chest Press")
         XCTAssertEqual(pressFolded.value as? String, "Folded, Next, 2 of 3 sets done")
-        XCTAssertTrue(any("entryTitle.Incline Chest Press").exists, "the other cards stay open")
+        XCTAssertTrue(inclineFolded.exists, "the other cards stay as they are")
 
         app.buttons["minimizeWorkout"].tap()
         let resume = app.buttons["resumeWorkout"].firstMatch
@@ -114,7 +118,8 @@ final class FoldCardUITests: XCTestCase {
         completeNextOpenSet()
         Thread.sleep(forTimeInterval: 1)
         XCTAssertFalse(pressFolded.exists, "its own last set does not fold the card")
-        XCTAssertTrue(pressTitle.exists)
+        XCTAssertTrue(inclineTitle.waitForExistence(timeout: 5), "the next card opens")
+        XCTAssertFalse(inclineFolded.exists)
 
         // The incline press's first set (prefilled from history): a set in another exercise folds the finished card.
         completeNextOpenSet()
@@ -176,10 +181,12 @@ final class FoldCardUITests: XCTestCase {
         // Fold the chest press first: the incline press's rows come up clear of the rest slab and are the first rows.
         firstFold.tap()
         XCTAssertTrue(pressFolded.waitForExistence(timeout: 5))
+        app.openCard("Incline Chest Press")
         let weight = app.textFields.matching(identifier: "setRow.weight").firstMatch
         let reps = app.textFields.matching(identifier: "setRow.reps").firstMatch
         XCTAssertTrue(weight.waitForExistence(timeout: 5))
-        XCTAssertEqual(weight.value as? String, "55", "prefilled from last time")
+        let filled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "55"), object: weight)
+        XCTAssertEqual(XCTWaiter.wait(for: [filled], timeout: 5), .completed, "prefilled from last time")
         XCTAssertEqual(reps.value as? String, "10")
         focus(weight)
         weight.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4))
@@ -219,6 +226,7 @@ final class FoldCardUITests: XCTestCase {
         XCTAssertTrue(pressFolded.waitForExistence(timeout: 5))
 
         // The folded chest press, then Incline open: superset Incline with the next card, then delete it.
+        app.openCard("Incline Chest Press")
         let options = app.buttons.matching(NSPredicate(format: "label == %@", "Exercise options")).firstMatch
         XCTAssertTrue(options.waitForExistence(timeout: 5))
         options.tap()
@@ -226,7 +234,6 @@ final class FoldCardUITests: XCTestCase {
         XCTAssertTrue(any("supersetBadge").waitForExistence(timeout: 5), "the open card joined a superset")
         // Fold a superset member: the folded card says its position.
         firstFold.tap()
-        let inclineFolded = any("entryFolded.Incline Chest Press")
         XCTAssertTrue(inclineFolded.waitForExistence(timeout: 5))
         XCTAssertEqual(inclineFolded.label, "Incline Chest Press, superset position A")
         inclineFolded.tap()
@@ -243,9 +250,7 @@ final class FoldCardUITests: XCTestCase {
         launch()
         firstFold.tap()
         XCTAssertTrue(pressFolded.waitForExistence(timeout: 5))
-        firstFold.tap()
-        let inclineFolded = any("entryFolded.Incline Chest Press")
-        XCTAssertTrue(inclineFolded.waitForExistence(timeout: 5))
+        XCTAssertTrue(inclineFolded.waitForExistence(timeout: 5), "folded since the start")
         XCTAssertLessThan(pressFolded.frame.minY, inclineFolded.frame.minY, "the chest press starts first")
 
         // The drag is a synthesized long press: under load (parallel clones) the List sometimes does not pick the row
@@ -258,6 +263,69 @@ final class FoldCardUITests: XCTestCase {
         }
         XCTAssertTrue(pressFolded.exists && inclineFolded.exists, "both stay folded")
         XCTAssertLessThan(inclineFolded.frame.minY, pressFolded.frame.minY, "the chest press moved below the incline press")
+    }
+
+    // MARK: Machine updates 02 (D100): folded at the start, the next card opens
+
+    /// Starts Push Day from Today: four exercises, three sets each, filled with last time's values.
+    private func startPushDay(appearance: String = "light", large: Bool = false) {
+        app.launchArguments = ["-uiTestReset", "-uiTestDesignSample", "-uiTestDesignGyms", "-appearance", appearance]
+        if large { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"] }
+        app.launch()
+        let start = app.buttons["todayStartUpNext"]
+        XCTAssertTrue(start.waitForExistence(timeout: 40))
+        for _ in 0..<6 { guard !start.isHittable else { break }; app.swipeUp() }
+        XCTAssertEqual(start.label, "Start Push Day")
+        start.tap()
+        XCTAssertTrue(pressTitle.waitForExistence(timeout: 10), "the first card is open")
+    }
+
+    func testATemplateStartsFoldedAndFinishingACardOpensTheNext() {
+        startPushDay()
+        let titles = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'entryTitle.'"))
+        let folded = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'entryFolded.'"))
+        XCTAssertEqual(titles.count, 1, "only the first card is open")
+        XCTAssertGreaterThanOrEqual(folded.count, 2, "the rest are folded, and fit the screen")
+        XCTAssertEqual(inclineFolded.value as? String, "Folded, 3 sets")
+
+        completeNextOpenSet()
+        completeNextOpenSet()
+        XCTAssertTrue(inclineFolded.exists, "a set is left: nothing moves")
+        completeNextOpenSet()
+        XCTAssertTrue(inclineTitle.waitForExistence(timeout: 5), "the next card opens")
+        Thread.sleep(forTimeInterval: 1.2) // the scroll, after the unfold
+        XCTAssertFalse(pressFolded.exists, "the card just finished does not fold under the finger")
+        let nextCheck = app.buttons.matching(NSPredicate(
+            format: "identifier == %@ AND value == %@", "setRow.complete", "Not completed")).firstMatch
+        XCTAssertTrue(nextCheck.isHittable, "scrolled to: its first set is in reach")
+        XCTAssertLessThan(nextCheck.frame.maxY, app.buttons["Skip"].firstMatch.frame.minY, "above the rest slab")
+
+        nextCheck.tap()
+        scrollBackToChestPress()
+        XCTAssertTrue(pressFolded.waitForExistence(timeout: 5), "moved on: the finished card folds")
+        XCTAssertEqual(pressFolded.value as? String, "Folded, Done, 3 sets")
+
+        app.buttons["minimizeWorkout"].tap()
+        let resume = app.buttons["resumeWorkout"].firstMatch
+        XCTAssertTrue(resume.waitForExistence(timeout: 5))
+        resume.tap()
+        XCTAssertTrue(inclineTitle.waitForExistence(timeout: 5), "still open after minimise and resume")
+        XCTAssertTrue(pressFolded.exists)
+    }
+
+    func testCaptureStartLightDefault() { captureStart(appearance: "light", large: false) }
+    func testCaptureStartLightAccessibility() { captureStart(appearance: "light", large: true) }
+    func testCaptureStartDarkDefault() { captureStart(appearance: "dark", large: false) }
+    func testCaptureStartDarkAccessibility() { captureStart(appearance: "dark", large: true) }
+
+    private func captureStart(appearance: String, large: Bool) {
+        let tag = "\(appearance)-\(large ? "axl" : "default")"
+        startPushDay(appearance: appearance, large: large)
+        shoot("machine-02-start-\(tag)")
+        for _ in 0..<3 { completeNextOpenSet() }
+        XCTAssertTrue(inclineTitle.waitForExistence(timeout: 5), "the next card opens")
+        Thread.sleep(forTimeInterval: 1)
+        shoot("machine-02-next-\(tag)")
     }
 
     // MARK: Captures

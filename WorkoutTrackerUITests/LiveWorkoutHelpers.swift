@@ -13,6 +13,23 @@ extension XCUIApplication {
         confirm.tap()
     }
 
+    /// Opens an exercise's card in the running workout: one started with several exercises has only the first open (D100).
+    /// Scrolls in small steps, in the gutter left of the cards: a swipe over a set row belongs to the row.
+    func openCard(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        let folded = descendants(matching: .any).matching(identifier: "entryFolded.\(name)").firstMatch
+        let title = descendants(matching: .any).matching(identifier: "entryTitle.\(name)").firstMatch
+        for _ in 0..<10 {
+            guard !title.exists else { return }
+            if folded.exists && folded.isHittable && folded.frame.maxY < frame.maxY - 140 { break }
+            let from = coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.62))
+            from.press(forDuration: 0.05, thenDragTo: coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.42)),
+                       withVelocity: .default, thenHoldForDuration: 0.2)
+        }
+        XCTAssertTrue(folded.exists, "\(name) is in the workout, folded", file: file, line: line)
+        folded.tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "\(name) opens", file: file, line: line)
+    }
+
     /// One pill of Add Exercise's Machines | Exercises switch, in a workout or a template. The pills carry the
     /// switch's identifier: the tab bar also has an "Exercises" button.
     func addExercisePill(_ title: String) -> XCUIElement {

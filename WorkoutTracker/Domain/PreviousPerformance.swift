@@ -142,7 +142,8 @@ struct PerformanceHistory {
     func applyPrefill(
         _ value: PreviousSetValue,
         to target: SetRecord,
-        isDirty: Bool
+        isDirty: Bool,
+        save: (ModelContext) throws -> Void = { try $0.save() }
     ) throws -> Bool {
         guard !isDirty, target.completedAt == nil, !Self.holdsTypedValues(target),
               !entryHasOtherCompletedSet(than: target)
@@ -159,8 +160,18 @@ struct PerformanceHistory {
         // these rather than letting last session's other context be logged as
         // this one (D36).
         target.prefilledAt = .now
-        try context.save()
+        try save(context)
         return true
+    }
+
+    /// Last time's values in every draft of `entry` that still has none, as its rows do when they appear. For a card
+    /// whose rows are not on screen: it opened while the phone was locked, or is still folded (D100).
+    func prefillDrafts(of entry: ExerciseEntry, isDirty: (SetRecord) -> Bool,
+                       save: (ModelContext) throws -> Void = { try $0.save() }) throws {
+        for set in WorkoutSession.orderedSets(of: entry) where set.isLive && set.completedAt == nil {
+            guard let candidate = try prefill(for: set) else { continue }
+            try applyPrefill(candidate, to: set, isDirty: isDirty(set), save: save)
+        }
     }
 
     /// Values the user typed: present without `prefilledAt` (every commit clears it; only prefill and

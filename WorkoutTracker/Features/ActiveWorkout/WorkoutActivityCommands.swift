@@ -169,7 +169,7 @@ final class WorkoutActivityCommands {
             }
             // From here the set IS logged.
             self.coordinator.lastRestResult = nil
-            // D94: the other finished cards fold, here as under the set row's check.
+            // D94, D100: the other finished cards fold and the next one opens, here as under the set row's check.
             self.coordinator.cardFolds.noteCompleted(set)
             var restTimer = rest
             restTimer.persist = self.save
@@ -180,6 +180,7 @@ final class WorkoutActivityCommands {
                 context.rollback()
                 Self.log.error("logSet: the rest was not saved: \(String(describing: error), privacy: .public)")
             }
+            self.prefillNext(in: workout, context: context)
             // The fallback belongs to its rest (the live screen's rule, codex-review-11b #2).
             if let degraded = self.coordinator.degradedRestSetID,
                workout.restEndsAt == nil || workout.restStartedBySetID != degraded {
@@ -187,6 +188,25 @@ final class WorkoutActivityCommands {
             }
             self.coordinator.broadcastRest(endsAt: workout.restEndsAt)
             return true
+        }
+    }
+
+    /// D100: last time's values are put in a draft by its set ROW, and a card that was folded until now has had none —
+    /// so at every new exercise the card would have no value to log and no Done. Fills the next set's card as its rows
+    /// would (never over what the user typed or cleared). A failed save leaves the drafts empty: no Done, as before.
+    private func prefillNext(in workout: Workout, context: ModelContext) {
+        guard let entry = WorkoutSession.nextSet(in: workout)?.entry, entry.isLive,
+              // The whole history is read only when a draft is still empty.
+              WorkoutSession.orderedSets(of: entry).contains(where: { $0.completedAt == nil && $0.reps == nil })
+        else { return }
+        let folds = coordinator.cardFolds
+        do {
+            try PerformanceHistory(context: context, finishedEntries: SetBadgeMath.finishedEntries(in: context))
+                .prefillDrafts(of: entry, isDirty: { folds.wasEdited($0.id, in: workout.id) }, save: save)
+        } catch {
+            // The set and its rest are saved, so only the prefill is pending.
+            context.rollback()
+            Self.log.error("logSet: the next exercise was not prefilled: \(String(describing: error), privacy: .public)")
         }
     }
 

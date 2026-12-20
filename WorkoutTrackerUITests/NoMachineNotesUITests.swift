@@ -86,6 +86,7 @@ final class NoMachineNotesUITests: XCTestCase {
     /// has no machine in the sample; Pec Deck has never been used for it — the old card offered "Add My Settings" here.
     func testAMachineUsedForTheFirstTimeOffersNoMySettings() {
         launch()
+        app.openCard("Machine Shoulder Press")
         let title = any("entryTitle.Machine Shoulder Press")
         for _ in 0..<10 { guard !(title.exists && title.isHittable) else { break }; app.swipeUp() }
         XCTAssertTrue(title.exists)

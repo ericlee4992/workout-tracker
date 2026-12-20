@@ -85,14 +85,14 @@ struct CardFoldsTests {
         var folds = CardFolds()
         rig.pressSets[1].completedAt = .now
         try rig.context.save()
-        let onItsOwnLastSet = folds.noteCompleted(rig.pressSets[1])
+        let onItsOwnLastSet = folds.noteCompleted(rig.pressSets[1]).folded
         #expect(onItsOwnLastSet.isEmpty, "its own last set (the warm-up counts as a set): it stays open")
         #expect(!folds.isFolded(rig.press.id, in: rig.workout.id))
 
         let rowSet = try #require(WorkoutSession.orderedSets(of: rig.row).first)
         rowSet.completedAt = .now
         try rig.context.save()
-        let movedOn = folds.noteCompleted(rowSet)
+        let movedOn = folds.noteCompleted(rowSet).folded
         #expect(movedOn.map(\.id) == [rig.press.id], "a set in another exercise: the finished card folds")
         #expect(folds.isFolded(rig.press.id, in: rig.workout.id))
         #expect(!folds.isFolded(rig.row.id, in: rig.workout.id), "the card just logged in stays open, finished or not")
@@ -101,10 +101,11 @@ struct CardFoldsTests {
     @Test func anUnfinishedCardNeverFoldsItself() throws {
         let rig = try rig()
         var folds = CardFolds()
+        folds.begin(rig.workout) // the screen's opening folds (D100): the chest press open, the row folded
         let rowSet = try #require(WorkoutSession.orderedSets(of: rig.row).first)
         rowSet.completedAt = .now
         try rig.context.save()
-        let folded = folds.noteCompleted(rowSet)
+        let folded = folds.noteCompleted(rowSet).folded
         #expect(folded.isEmpty, "the chest press still has an open set")
         #expect(!folds.isFolded(rig.press.id, in: rig.workout.id) && !folds.isFolded(rig.row.id, in: rig.workout.id))
     }
@@ -120,13 +121,13 @@ struct CardFoldsTests {
         rig.context.insert(rowThird)
         rowSet.completedAt = .now
         try rig.context.save()
-        let first = folds.noteCompleted(rowSet)
+        let first = folds.noteCompleted(rowSet).folded
         #expect(first.map(\.id) == [rig.press.id])
 
         folds.setFolded(false, entry: rig.press, in: rig.workout.id)
         rowSecond.completedAt = .now
         try rig.context.save()
-        let afterReopen = folds.noteCompleted(rowSecond)
+        let afterReopen = folds.noteCompleted(rowSecond).folded
         #expect(afterReopen.isEmpty && !folds.isFolded(rig.press.id, in: rig.workout.id), "reopened by the user: left open")
 
         // A set added to the reopened card and logged there: the user worked in it again, so it folds when they move on.
@@ -134,11 +135,11 @@ struct CardFoldsTests {
         rig.context.insert(added)
         added.completedAt = .now
         try rig.context.save()
-        let onItsOwn = folds.noteCompleted(added)
+        let onItsOwn = folds.noteCompleted(added).folded
         #expect(onItsOwn.isEmpty, "logged in the card itself")
         rowThird.completedAt = .now
         try rig.context.save()
-        let again = folds.noteCompleted(rowThird)
+        let again = folds.noteCompleted(rowThird).folded
         #expect(again.map(\.id) == [rig.press.id], "finished again, and the user moved on again")
     }
 
@@ -156,7 +157,7 @@ struct CardFoldsTests {
         rig.context.insert(rowSets[2])
         rowSets[0].completedAt = .now
         try rig.context.save()
-        let first = folds.noteCompleted(rowSets[0])
+        let first = folds.noteCompleted(rowSets[0]).folded
         #expect(first.map(\.id) == [rig.press.id])
         folds.setFolded(false, entry: rig.press, in: rig.workout.id)
 
@@ -166,13 +167,13 @@ struct CardFoldsTests {
         if loggedElsewhereMeanwhile {
             rowSets[1].completedAt = .now
             try rig.context.save()
-            let meanwhile = folds.noteCompleted(rowSets[1])
+            let meanwhile = folds.noteCompleted(rowSets[1]).folded
             #expect(meanwhile.isEmpty)
         }
         try WorkoutSession(context: rig.context).deleteSet(draft)
         rowSets[2].completedAt = .now
         try rig.context.save()
-        let after = folds.noteCompleted(rowSets[2])
+        let after = folds.noteCompleted(rowSets[2]).folded
         #expect(after.isEmpty, "nothing more was logged in the reopened card")
         #expect(!folds.isFolded(rig.press.id, in: rig.workout.id))
     }
@@ -188,7 +189,7 @@ struct CardFoldsTests {
         let rowSet = try #require(WorkoutSession.orderedSets(of: rig.row).first)
         rowSet.completedAt = .now
         try rig.context.save()
-        let folded = folds.noteCompleted(rowSet)
+        let folded = folds.noteCompleted(rowSet).folded
         #expect(folded.map(\.id) == [rig.press.id], "finished now, and never reopened as a finished card")
     }
 
@@ -206,7 +207,7 @@ struct CardFoldsTests {
         rig.context.insert(rowSets[1])
         rowSets[0].completedAt = .now
         try rig.context.save()
-        let first = folds.noteCompleted(rowSets[0])
+        let first = folds.noteCompleted(rowSets[0]).folded
         #expect(first.map(\.id) == [rig.press.id], "auto-folded")
 
         if reopenedFinishedFirst { folds.setFolded(false, entry: rig.press, in: rig.workout.id) }
@@ -219,7 +220,7 @@ struct CardFoldsTests {
         try WorkoutSession(context: rig.context).deleteSet(draft)
         rowSets[1].completedAt = .now
         try rig.context.save()
-        let after = folds.noteCompleted(rowSets[1])
+        let after = folds.noteCompleted(rowSets[1]).folded
         #expect(after.map(\.id) == [rig.press.id], "finished again and not reopened as a finished card: it folds")
     }
 
@@ -306,7 +307,7 @@ struct CardFoldsTests {
         let rowSet = try #require(WorkoutSession.orderedSets(of: rig.row).first)
         rowSet.completedAt = .now
         try rig.context.save()
-        let folded = folds.noteCompleted(rowSet)
+        let folded = folds.noteCompleted(rowSet).folded
         #expect(folded.isEmpty, "already folded: nothing new to announce")
         #expect(folds.isFolded(rig.press.id, in: rig.workout.id))
     }
@@ -319,9 +320,316 @@ struct CardFoldsTests {
         rowSet.completedAt = .now
         try rig.context.save()
         try WorkoutSession(context: rig.context).deleteEntry(rig.row)
-        let folded = folds.noteCompleted(rowSet)
+        let folded = folds.noteCompleted(rowSet).folded
         #expect(folded.isEmpty, "its exercise is gone (saved delete: not live)")
         #expect(folds == CardFolds())
+    }
+
+    // MARK: Opening folded, and the next card (machine updates 02, D100)
+
+    /// A started plan: each exercise's set count, with targets (a template's) or none (added by hand). Every set is an
+    /// empty draft. `superset`: the indices that share a group.
+    private func started(_ sets: [Int], planned: Bool = true, superset: [Int] = []) throws -> (Rig, [ExerciseEntry]) {
+        let base = try rig(empty: true)
+        let group = UUID()
+        var entries: [ExerciseEntry] = []
+        for (order, count) in sets.enumerated() {
+            let entry = add("Exercise \(order)", order: order, sets: count, planned: planned, to: base)
+            if superset.contains(order) { entry.supersetGroupID = group }
+            entries.append(entry)
+        }
+        try base.context.save()
+        return (base, entries)
+    }
+
+    @discardableResult
+    private func add(_ name: String, order: Int, sets: Int, planned: Bool, to rig: Rig) -> ExerciseEntry {
+        let exercise = Exercise(name: name)
+        rig.context.insert(exercise)
+        let entry = ExerciseEntry(order: order, workout: rig.workout, exercise: exercise, snapshotExerciseID: exercise.id,
+                                  snapshotLoadType: .weighted, snapshotExerciseName: name)
+        entry.plannedRepsBySet = planned ? Array(repeating: 10, count: sets) : []
+        rig.context.insert(entry)
+        for index in 0..<sets { rig.context.insert(SetRecord(order: index, entry: entry)) }
+        return entry
+    }
+
+    /// Logs the entry's next open set; `step` orders the logged sets in time.
+    @discardableResult
+    private func log(_ entry: ExerciseEntry, at step: Int, _ folds: inout CardFolds) throws -> CardFolds.Moves {
+        let set = try #require(WorkoutSession.orderedSets(of: entry).first { $0.completedAt == nil })
+        let start = try #require(entry.workout?.startedAt)
+        set.weightValue = 50
+        set.reps = 8
+        set.completedAt = start.addingTimeInterval(Double(step + 1) * 10)
+        try entry.modelContext?.save()
+        return folds.noteCompleted(set)
+    }
+
+    /// The indices of the open cards.
+    private func open(_ entries: [ExerciseEntry], _ folds: CardFolds, _ rig: Rig) -> [Int] {
+        entries.indices.filter { !folds.isFolded(entries[$0].id, in: rig.workout.id) }
+    }
+
+    @Test func aPlannedStartOpensTheFirstCardAndFoldsTheRest() throws {
+        let (rig, entries) = try started([3, 3, 3])
+        var folds = CardFolds()
+        folds.begin(rig.workout)
+        #expect(open(entries, folds, rig) == [0])
+        #expect(folds.revealEntryID == nil, "a start shows the top of the list")
+    }
+
+    @Test func oneExerciseOrNoneIsNeverFolded() throws {
+        let (one, entries) = try started([3])
+        var folds = CardFolds()
+        folds.begin(one.workout)
+        #expect(open(entries, folds, one) == [0])
+        let (none, _) = try started([])
+        var empty = CardFolds()
+        empty.begin(none.workout)
+        #expect(empty.foldedEntryIDs.isEmpty && empty.revealEntryID == nil)
+    }
+
+    /// Minimise and resume call `begin` again; so does an empty workout that has since been given exercises.
+    @Test func theOpeningFoldsAreMadeOnceAndAddedExercisesOpen() throws {
+        let (rig, entries) = try started([2, 2])
+        var folds = CardFolds()
+        folds.begin(rig.workout)
+        folds.setFolded(false, entry: entries[1], in: rig.workout.id)
+        let added = add("Added", order: 2, sets: 1, planned: false, to: rig)
+        try rig.context.save()
+        #expect(open(entries + [added], folds, rig) == [0, 1, 2], "an added exercise opens, the others stay as they are")
+        folds.begin(rig.workout)
+        #expect(open(entries + [added], folds, rig) == [0, 1, 2], "resumed: nothing folds under the user")
+
+        let (scratch, _) = try started([])
+        var scratchFolds = CardFolds()
+        scratchFolds.begin(scratch.workout)
+        let two = [add("A", order: 0, sets: 1, planned: false, to: scratch), add("B", order: 1, sets: 1, planned: false, to: scratch)]
+        try scratch.context.save()
+        scratchFolds.begin(scratch.workout)
+        #expect(open(two, scratchFolds, scratch) == [0, 1])
+    }
+
+    @Test func aWorkoutReopenedAfterTheAppClosedOpensTheCardWithTheNextSet() throws {
+        let (rig, entries) = try started([2, 2, 2])
+        var before = CardFolds()
+        for step in 0..<3 { try log(entries[step / 2], at: step, &before) }
+        var folds = CardFolds() // a new launch
+        folds.begin(rig.workout)
+        #expect(open(entries, folds, rig) == [1], "one of two done in the second: it holds the next set")
+        #expect(folds.revealEntryID == entries[1].id)
+        folds.revealed(entries[0].id)
+        #expect(folds.revealEntryID == entries[1].id, "only the card shown is cleared")
+        folds.revealed(entries[1].id)
+        folds.begin(rig.workout)
+        #expect(folds.revealEntryID == nil, "shown once, not at every resume")
+    }
+
+    @Test func aWorkoutWithNothingLeftToDoOpensTheCardLastLoggedIn() throws {
+        let (rig, entries) = try started([1, 1, 1])
+        var before = CardFolds()
+        for (step, index) in [0, 2, 1].enumerated() { try log(entries[index], at: step, &before) }
+        var folds = CardFolds()
+        folds.begin(rig.workout)
+        #expect(open(entries, folds, rig) == [1])
+    }
+
+    @Test func aFinishedWorkoutFoldsNothing() throws {
+        let (rig, _) = try started([2, 2])
+        rig.workout.finishedAt = .now
+        var folds = CardFolds()
+        folds.begin(rig.workout)
+        #expect(folds == CardFolds())
+    }
+
+    @Test func finishingAPlannedCardOpensTheNextAndKeepsTheFinishedOneOpen() throws {
+        let (rig, entries) = try started([2, 2, 2])
+        var folds = CardFolds()
+        folds.begin(rig.workout)
+        let first = try log(entries[0], at: 0, &folds)
+        #expect(first == CardFolds.Moves() && open(entries, folds, rig) == [0], "one set left: nothing moves")
+        let last = try log(entries[0], at: 1, &folds)
+        #expect(last.opened.map(\.id) == [entries[1].id] && last.folded.isEmpty)
+        #expect(open(entries, folds, rig) == [0, 1], "the card just logged in does not fold under the finger")
+        #expect(folds.revealEntryID == entries[1].id)
+        let next = try log(entries[1], at: 2, &folds)
+        #expect(next.folded.map(\.id) == [entries[0].id] && next.opened.isEmpty)
+        #expect(open(entries, folds, rig) == [1])
+    }
+
+    /// The last card done, an earlier one skipped: its turn comes last, also when the user folded it ("not now").
+    @Test func theTurnOpensACardTheUserFolded() throws {
+        let (rig, entries) = try started([1, 1, 1])
+        var folds = CardFolds()
+        folds.begin(rig.workout)
+        folds.setFolded(true, entry: entries[0], in: rig.workout.id)
+        folds.setFolded(false, entry: entries[1], in: rig.workout.id)
+        let second = try log(entries[1], at: 0, &folds)
+        #expect(second.opened.map(\.id) == [entries[2].id], "the following card first: the skipped one stays folded")
+        #expect(folds.isFolded(entries[0].id, in: rig.workout.id))
+        let third = try log(entries[2], at: 1, &folds)
+        #expect(third.opened.map(\.id) == [entries[0].id] && folds.revealEntryID == entries[0].id)
+    }
+
+    @Test func aCardTheUserOpenedStaysOpen() throws {
+        let (rig, entries) = try started([1, 1, 2])
+        var folds = CardFolds()
+        folds.begin(rig.workout)
+        folds.setFolded(false, entry: entries[2], in: rig.workout.id)
+        try log(entries[0], at: 0, &folds)
+        #expect(open(entries, folds, rig) == [0, 1, 2])
+        try log(entries[1], at: 1, &folds)
+        #expect(open(entries, folds, rig) == [1, 2])
+    }
+
+    @Test func theLastCardFinishedOpensNothing() throws {
+        let (rig, entries) = try started([1, 1])
+        var folds = CardFolds()
+        folds.begin(rig.workout)
+        try log(entries[0], at: 0, &folds)
+        folds.revealed(entries[1].id)
+        let last = try log(entries[1], at: 1, &folds)
+        #expect(last.opened.isEmpty && folds.revealEntryID == nil)
+    }
+
+    @Test func anExerciseAddedByHandMovesNobodyOn() throws {
+        let (rig, entries) = try started([2, 2])
+        var folds = CardFolds()
+        folds.begin(rig.workout)
+        let added = add("Added", order: 2, sets: 1, planned: false, to: rig)
+        try rig.context.save()
+        let moves = try log(added, at: 0, &folds)
+        #expect(moves.opened.isEmpty && folds.revealEntryID == nil, "Add Set stays in reach")
+        #expect(open(entries + [added], folds, rig) == [0, 2])
+    }
+
+    @Test func aSetBeyondThePlanDoesNotScrollAwayOnceTheNextCardIsOpen() throws {
+        let (rig, entries) = try started([1, 1])
+        var folds = CardFolds()
+        folds.begin(rig.workout)
+        try log(entries[0], at: 0, &folds)
+        folds.revealed(entries[1].id)
+        rig.context.insert(SetRecord(order: 1, entry: entries[0]))
+        try rig.context.save()
+        let bonus = try log(entries[0], at: 1, &folds)
+        #expect(bonus == CardFolds.Moves() && folds.revealEntryID == nil)
+        #expect(open(entries, folds, rig) == [0, 1])
+    }
+
+    @Test func aSetAddedBeforeThePlanIsDoneStillMovesOnAtTheEnd() throws {
+        let (rig, entries) = try started([1, 1])
+        var folds = CardFolds()
+        folds.begin(rig.workout)
+        rig.context.insert(SetRecord(order: 1, entry: entries[0]))
+        try rig.context.save()
+        let planned = try log(entries[0], at: 0, &folds)
+        #expect(planned.opened.isEmpty, "the added set is still open")
+        let last = try log(entries[0], at: 1, &folds)
+        #expect(last.opened.map(\.id) == [entries[1].id] && folds.revealEntryID == entries[1].id)
+    }
+
+    /// Changing the preset after a logged set continues the exercise in a new card with no plan of its own.
+    @Test func aPlannedExerciseSplitMidwayStillMovesOn() throws {
+        let (rig, entries) = try started([2, 1])
+        var folds = CardFolds()
+        folds.begin(rig.workout)
+        try log(entries[0], at: 0, &folds)
+        let preset = ExercisePreset(name: "Wide", exercise: entries[0].exercise)
+        rig.context.insert(preset)
+        // `log` stamps the set without the snapshot the row's check takes (D23); the snapshot is what makes it split.
+        entries[0].snapshotCapturedAt = .now
+        try rig.context.save()
+        let split = try WorkoutSession(context: rig.context).choosePreset(preset, for: entries[0])
+        #expect(split.id != entries[0].id && split.plannedRepsBySet.isEmpty)
+        #expect(!folds.isFolded(split.id, in: rig.workout.id), "the new card is open")
+        let last = try log(split, at: 1, &folds)
+        #expect(last.opened.map(\.id) == [entries[1].id] && last.folded.map(\.id) == [entries[0].id])
+    }
+
+    @Test func aSupersetOpensTogetherAndMovesOnTogether() throws {
+        let (rig, entries) = try started([2, 1, 1, 1, 1], superset: [0, 1])
+        let second = UUID()
+        entries[2].supersetGroupID = second
+        entries[3].supersetGroupID = second
+        try rig.context.save()
+        var folds = CardFolds()
+        folds.begin(rig.workout)
+        #expect(open(entries, folds, rig) == [0, 1])
+        try log(entries[0], at: 0, &folds)
+        try log(entries[1], at: 1, &folds)
+        #expect(open(entries, folds, rig) == [0, 1], "the first still has a set")
+        let last = try log(entries[0], at: 2, &folds)
+        #expect(last.opened.map(\.id) == [entries[2].id, entries[3].id], "the next superset opens together")
+        #expect(folds.revealEntryID == entries[2].id)
+    }
+
+    /// Cards joined into a superset during the workout: the partner was folded, and the next set is in it.
+    @Test func aFoldedPartnerOpensWhenTheSupersetReachesIt() throws {
+        let (rig, entries) = try started([2, 2, 2], planned: false)
+        var folds = CardFolds()
+        folds.begin(rig.workout)
+        Supersets.group([entries[0], entries[1]])
+        try rig.context.save()
+        let moves = try log(entries[0], at: 0, &folds)
+        #expect(moves.opened.map(\.id) == [entries[1].id] && folds.revealEntryID == entries[1].id)
+        #expect(open(entries, folds, rig) == [0, 1])
+    }
+
+    /// Done on the Lock Screen after the app was closed: no screen has begun the folds.
+    @Test func aSetLoggedBeforeAnyScreenMakesTheOpeningFolds() throws {
+        let (rig, entries) = try started([2, 1, 1])
+        var cold = CardFolds()
+        try log(entries[0], at: 0, &cold)
+        #expect(open(entries, cold, rig) == [0])
+        try log(entries[0], at: 1, &cold)
+        #expect(open(entries, cold, rig) == [0, 1])
+        cold.begin(rig.workout)
+        #expect(open(entries, cold, rig) == [0, 1] && cold.revealEntryID == entries[1].id, "the screen keeps them")
+    }
+
+    /// The Lock Screen's Done logs the next set wherever it is: exercises added by hand, the app reopened, so the
+    /// second card is folded and the first one's last set moves nobody on.
+    @Test func aSetLoggedInAFoldedCardOpensIt() throws {
+        let (rig, entries) = try started([1, 2, 1], planned: false)
+        var folds = CardFolds()
+        folds.begin(rig.workout)
+        try log(entries[0], at: 0, &folds)
+        #expect(open(entries, folds, rig) == [0])
+        let moves = try log(entries[1], at: 1, &folds)
+        #expect(moves.opened.map(\.id) == [entries[1].id] && moves.folded.map(\.id) == [entries[0].id])
+        #expect(open(entries, folds, rig) == [1] && folds.revealEntryID == entries[1].id)
+    }
+
+    @Test func anEndedWorkoutsOpeningFoldsAreForgotten() throws {
+        let (rig, entries) = try started([1, 1])
+        var folds = CardFolds()
+        folds.begin(rig.workout)
+        try log(entries[0], at: 0, &folds)
+        folds.end(rig.workout.id)
+        #expect(folds == CardFolds())
+    }
+
+    /// A card whose rows never appeared has none of last time's values; the same rules fill them without a row.
+    @Test func lastTimesValuesFillACardWithoutItsRows() throws {
+        let (rig, entries) = try started([1, 3])
+        let past = Workout(startedAt: .now.addingTimeInterval(-90_000), finishedAt: .now.addingTimeInterval(-86_400))
+        rig.context.insert(past)
+        let exercise = try #require(entries[1].exercise)
+        let old = ExerciseEntry(order: 0, workout: past, exercise: exercise, snapshotCapturedAt: past.startedAt,
+                                snapshotExerciseID: exercise.id, snapshotLoadType: .weighted, snapshotExerciseName: exercise.name)
+        rig.context.insert(old)
+        for index in 0..<3 {
+            rig.context.insert(SetRecord(order: index, reps: 10 - index, weightValue: 60, normalizedKg: 60,
+                                         completedAt: past.startedAt.addingTimeInterval(Double(index)), entry: old))
+        }
+        let drafts = WorkoutSession.orderedSets(of: entries[1])
+        try WorkoutSession(context: rig.context).commitReps("5", for: drafts[1]) // typed
+        let cleared = drafts[2].id
+        try PerformanceHistory(context: rig.context).prefillDrafts(of: entries[1], isDirty: { $0.id == cleared })
+        #expect(drafts[0].weightValue == 60 && drafts[0].reps == 10 && drafts[0].prefilledAt != nil)
+        #expect(drafts[1].weightValue == nil && drafts[1].reps == 5, "typed: kept")
+        #expect(drafts[2].weightValue == nil && drafts[2].reps == nil, "cleared: kept")
     }
 
     // MARK: Rig
@@ -336,7 +644,7 @@ struct CardFoldsTests {
     }
 
     /// Chest Press: the warm-up done, set 1 drafted; Seated Row: one drafted set.
-    private func rig() throws -> Rig {
+    private func rig(empty: Bool = false) throws -> Rig {
         let schema = WorkoutTrackerStore.schema
         let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)])
         let context = container.mainContext
@@ -349,6 +657,12 @@ struct CardFoldsTests {
                                       snapshotLoadType: .weighted, snapshotExerciseName: name)
             context.insert(entry)
             return entry
+        }
+        if empty {
+            try context.save()
+            // Unused by the tests that ask for an empty workout, and never inserted.
+            let none = ExerciseEntry(order: 0, snapshotExerciseID: UUID(), snapshotLoadType: .weighted, snapshotExerciseName: "")
+            return Rig(container: container, workout: workout, press: none, row: none, pressSets: [])
         }
         let press = entry("Chest Press", order: 0)
         let row = entry("Seated Row", order: 1)

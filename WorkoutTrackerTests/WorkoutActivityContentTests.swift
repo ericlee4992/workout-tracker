@@ -330,6 +330,76 @@ struct WorkoutActivityContentTests {
         #expect(!c.commands.coordinator.cardFolds.isFolded(rig.row.id, in: rig.workout.id))
     }
 
+    /// The chest press one set from done, the row's draft empty, and the row logged last week at 40 × 12: what a
+    /// template start leaves, since a folded card has no set rows to fill in last time's values.
+    private func rigWithAnEmptyNextCard() throws -> (Rig, SetRecord) {
+        let rig = try rig()
+        rig.context.delete(rig.pressSets[3])
+        rig.press.plannedRepsBySet = [12, 8, 8]
+        let draft = try #require(rig.row.sets?.first)
+        draft.weightValue = nil
+        draft.reps = nil
+        let past = Workout(startedAt: .now.addingTimeInterval(-90_000), finishedAt: .now.addingTimeInterval(-86_400))
+        rig.context.insert(past)
+        let exercise = try #require(rig.row.exercise)
+        let old = ExerciseEntry(order: 0, workout: past, exercise: exercise, snapshotCapturedAt: past.startedAt,
+                                snapshotExerciseID: exercise.id, snapshotLoadType: .weighted, snapshotExerciseName: exercise.name)
+        rig.context.insert(old)
+        rig.context.insert(SetRecord(order: 0, reps: 12, weightValue: 40, normalizedKg: 40, completedAt: past.startedAt, entry: old))
+        try rig.context.save()
+        return (rig, draft)
+    }
+
+    /// Machine updates 02 (D100): Done on the chest press's last set opens the folded row and fills it, so the card
+    /// offers Done for it. A failed save opens nothing.
+    @Test func doneOnTheLastSetOpensTheNextCardAndFillsIt() throws {
+        struct SaveFailed: Error {}
+        let (rig, draft) = try rigWithAnEmptyNextCard()
+        let c = commands(rig)
+        c.commands.coordinator.cardFolds.begin(rig.workout)
+        #expect(c.commands.coordinator.cardFolds.isFolded(rig.row.id, in: rig.workout.id))
+
+        let card = try shown(rig)
+        c.commands.save = { _ in throw SaveFailed() }
+        #expect(!c.commands.performLogSet(card))
+        #expect(c.commands.coordinator.cardFolds.isFolded(rig.row.id, in: rig.workout.id), "not logged: nothing opens")
+        c.commands.save = { try $0.save() }
+
+        #expect(c.commands.performLogSet(try shown(rig)))
+        let folds = c.commands.coordinator.cardFolds
+        #expect(!folds.isFolded(rig.row.id, in: rig.workout.id) && folds.revealEntryID == rig.row.id)
+        #expect(draft.weightValue == 40 && draft.reps == 12 && draft.prefilledAt != nil)
+        #expect(c.presenter.lastState?.next?.setID == draft.id, "the card offers Done for it")
+        #expect(c.commands.performLogSet(try shown(rig)))
+        #expect(c.commands.coordinator.cardFolds.isFolded(rig.press.id, in: rig.workout.id))
+    }
+
+    /// Fields the user cleared in the app stay empty: no value is put back, and the card offers no Done.
+    @Test func doneDoesNotFillASetTheUserCleared() throws {
+        let (rig, draft) = try rigWithAnEmptyNextCard()
+        let c = commands(rig)
+        c.commands.coordinator.cardFolds.noteEdited(draft.id, in: rig.workout.id)
+        #expect(c.commands.performLogSet(try shown(rig)))
+        #expect(draft.weightValue == nil && draft.reps == nil)
+        #expect(c.presenter.lastState?.next?.isLoggable == false)
+    }
+
+    /// The prefill's save fails: the logged set and its rest stay, and nothing half-filled is left behind.
+    @Test func aFailedFillOfTheNextCardKeepsTheLoggedSet() throws {
+        struct SaveFailed: Error {}
+        let (rig, draft) = try rigWithAnEmptyNextCard()
+        let c = commands(rig)
+        let card = try shown(rig)
+        try rig.context.save() // reading the card may create the preferences row; nothing else is pending
+        c.commands.save = { context in
+            if draft.prefilledAt != nil { throw SaveFailed() }
+            try context.save()
+        }
+        #expect(c.commands.performLogSet(card))
+        #expect(rig.pressSets[2].completedAt != nil && rig.workout.restEndsAt != nil)
+        #expect(draft.weightValue == nil && draft.reps == nil && !rig.context.hasChanges)
+    }
+
     @Test func doneLogsTheShownSetAndStartsItsRestAlarmAndCard() throws {
         let rig = try rig()
         let c = commands(rig)

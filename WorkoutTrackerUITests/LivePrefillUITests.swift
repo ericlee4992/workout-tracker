@@ -21,6 +21,7 @@ final class LivePrefillUITests: XCTestCase {
         let skip = app.buttons["Skip"].firstMatch
         XCTAssertTrue(skip.waitForExistence(timeout: 5))
         skip.tap()
+        app.openCard("Incline Chest Press") // folded at first (D100); unfolding is when its rows are filled
         let weights = app.textFields.matching(identifier: "setRow.weight")
         // The incline press's first row: after the chest press's three.
         let incline = weights.element(boundBy: 3)

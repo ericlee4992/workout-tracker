@@ -5,6 +5,9 @@ import Foundation
 // The folds (and the draft sets the user edited) are view state of ONE running workout, kept on the workout's runtime
 // (`WorkoutHeartRateCoordinator.cardFolds`) rather than on the screen, so they survive minimise and resume. They are
 // never stored: closing the app forgets them (the user's choice; storing them would change the stored format).
+//
+// Machine updates 02 (D100, amends D94): a workout opens with only the card holding its next set open (`begin`), and
+// logging a card's last set opens the card the next set is in (`noteCompleted`).
 
 /// Which exercise cards of one workout are folded.
 struct CardFolds: Equatable {
@@ -20,6 +23,18 @@ struct CardFolds: Equatable {
     /// row, and folding removes the rows: a row rebuilt on unfold would prefill last time's values over fields the
     /// user cleared on purpose (a cleared field is nil in the store, like an untouched one).
     private var editedSetIDs: Set<UUID> = []
+    /// The opening folds were made (D100): once per workout while the app runs, also when there was nothing to fold,
+    /// so a minimise and resume never folds a card that was open.
+    private var hasBegun = false
+    /// The card the app just opened because its turn came: the screen scrolls to it, then says so (`revealed`). Kept
+    /// here because Done on the Lock Screen opens a card while the screen is off or minimised.
+    private(set) var revealEntryID: UUID?
+
+    /// The cards one logged set folded and opened, each in workout order: for the screen's announcements.
+    struct Moves: Equatable {
+        var folded: [ExerciseEntry] = []
+        var opened: [ExerciseEntry] = []
+    }
 
     func wasEdited(_ setID: UUID, in workoutID: UUID) -> Bool {
         self.workoutID == workoutID && editedSetIDs.contains(setID)
@@ -69,7 +84,47 @@ struct CardFolds: Equatable {
             foldedEntryIDs = []
             settledEntryIDs = []
             editedSetIDs = []
+            hasBegun = false
+            revealEntryID = nil
         }
+    }
+
+    // MARK: The opening folds (D100)
+
+    /// The workout is on screen, for the first time while the app runs (a start, or the app opened again mid-workout):
+    /// the card holding the next set opens and the rest fold. With nothing left to do, the card last logged in stays
+    /// open. One card alone is never folded. Later calls do nothing.
+    mutating func begin(_ workout: Workout) {
+        guard workout.isLive, workout.finishedAt == nil else { return }
+        adopt(workout.id)
+        guard !hasBegun else { return }
+        let entries = WorkoutSession.orderedEntries(of: workout).filter(\.isLive)
+        let current = WorkoutSession.nextSet(in: workout)?.entry ?? Self.lastLogged(in: entries) ?? entries.first
+        foldAll(entries, around: current, in: workout)
+        // A start shows the top of the list; mid-workout the open card can be below the screen.
+        if let current, current.id != entries.first?.id { revealEntryID = current.id }
+    }
+
+    private mutating func foldAll(_ entries: [ExerciseEntry], around current: ExerciseEntry?, in workout: Workout) {
+        hasBegun = true
+        guard entries.count > 1, let current else { return }
+        let open = Set([current.id] + Self.unfinishedPartners(of: current, in: workout).map(\.id))
+        for entry in entries where !open.contains(entry.id) { foldedEntryIDs.insert(entry.id) }
+    }
+
+    /// The other cards of its superset that still have a set to do: a superset alternates, so its cards open together.
+    private static func unfinishedPartners(of entry: ExerciseEntry, in workout: Workout) -> [ExerciseEntry] {
+        Supersets.run(containing: entry, in: workout).filter { $0.id != entry.id && $0.isLive && !isFinished($0) }
+    }
+
+    private static func lastLogged(in entries: [ExerciseEntry]) -> ExerciseEntry? {
+        entries.compactMap { entry in (entry.sets ?? []).filter(\.isLive).compactMap(\.completedAt).max().map { (entry, $0) } }
+            .max { $0.1 < $1.1 }?.0
+    }
+
+    /// The screen showed the card (or it is gone): nothing is waiting to be scrolled to.
+    mutating func revealed(_ entryID: UUID) {
+        if revealEntryID == entryID { revealEntryID = nil }
     }
 
     /// A card is finished when it has sets and every one (warmups too) is done. An exercise with no sets is not.
@@ -77,28 +132,80 @@ struct CardFolds: Equatable {
         !setsCompleted.isEmpty && setsCompleted.allSatisfy { $0 }
     }
 
-    /// Auto-fold (D94): a set was just completed in one exercise, so every OTHER finished card folds — the user has
-    /// moved on from it. The card the set is in never folds here, even when that was its last set: a new exercise
-    /// starts with one set, and folding on it would hide Add Set and the row just logged. Returns the cards folded
-    /// now, in workout order.
+    static func isFinished(_ entry: ExerciseEntry) -> Bool {
+        isFinished(setsCompleted: WorkoutSession.orderedSets(of: entry).map { $0.completedAt != nil })
+    }
+
+    /// A set was just completed, by the set row's check or the Lock Screen's Done.
+    ///
+    /// **Auto-fold (D94):** every OTHER finished card folds — the user has moved on from it. The card the set is in
+    /// never folds here, even when that was its last set: a new exercise starts with one set, and folding on it would
+    /// hide Add Set and the row just logged.
+    ///
+    /// **The next card opens (D100)** when this was the last set of a planned exercise — the card holding the
+    /// workout's next set, the one the "Next" tag names, also when the user folded it ("not now", and now it is its
+    /// turn) — and when the next set is in another card of the same superset. An exercise added by hand moves nobody
+    /// on: it grows set by set, so its only set is always "the last", and Add Set must stay in reach.
     @discardableResult
-    mutating func noteCompleted(_ set: SetRecord) -> [ExerciseEntry] {
+    mutating func noteCompleted(_ set: SetRecord) -> Moves {
         guard set.isLive, let entry = set.entry, entry.isLive, let workout = entry.workout, workout.isLive
-        else { return [] }
+        else { return Moves() }
         adopt(workout.id)
         // The card just logged in is being worked on again: whatever was settled about it no longer holds (a card
         // reopened by hand, then given another set, folds once the user moves on from it).
         settledEntryIDs.remove(entry.id)
-        var folded: [ExerciseEntry] = []
-        for other in WorkoutSession.orderedEntries(of: workout) where other.isLive {
-            let sets = WorkoutSession.orderedSets(of: other)
-            guard other.id != entry.id, !settledEntryIDs.contains(other.id),
-                  Self.isFinished(setsCompleted: sets.map { $0.completedAt != nil })
-            else { continue }
+        let entries = WorkoutSession.orderedEntries(of: workout).filter(\.isLive)
+        var moves = Moves()
+        for other in entries {
+            guard other.id != entry.id, !settledEntryIDs.contains(other.id), Self.isFinished(other) else { continue }
             settledEntryIDs.insert(other.id)
-            if foldedEntryIDs.insert(other.id).inserted { folded.append(other) }
+            if foldedEntryIDs.insert(other.id).inserted { moves.folded.append(other) }
         }
-        return folded
+        // Done on the Lock Screen after the app was closed: no screen has made the opening folds yet. The card just
+        // logged in is the open one, as it would have been.
+        if !hasBegun { foldAll(entries, around: entry, in: workout) }
+        // Done on the Lock Screen logs the next set wherever it is, also in a folded card: the user is in it now.
+        if foldedEntryIDs.remove(entry.id) != nil {
+            moves.opened.append(entry)
+            revealEntryID = entry.id
+        }
+        moves.opened += openNext(after: entry, among: entries, in: workout)
+        return moves
+    }
+
+    private mutating func openNext(after entry: ExerciseEntry, among entries: [ExerciseEntry],
+                                   in workout: Workout) -> [ExerciseEntry] {
+        guard let next = WorkoutSession.nextSet(in: workout)?.entry, next.isLive, next.id != entry.id else { return [] }
+        let partners = Self.unfinishedPartners(of: entry, in: workout)
+        let plan = Self.isFinished(entry) ? Self.plan(behind: entry, among: entries) : nil
+        guard plan != nil || partners.contains(where: { $0.id == next.id }) else { return [] }
+
+        let turn = Set([next.id] + Self.unfinishedPartners(of: next, in: workout).map(\.id))
+        let opened = entries.filter { turn.contains($0.id) && foldedEntryIDs.contains($0.id) }
+        for card in opened {
+            foldedEntryIDs.remove(card.id)
+            settledEntryIDs.remove(card.id)
+        }
+        // A set beyond the plan, with the next card open already: the user is staying here, so nothing scrolls.
+        if !opened.isEmpty || plan.map({ $0.sets <= $0.planned }) == true { revealEntryID = next.id }
+        return opened
+    }
+
+    /// The plan `entry` was started from (a template, Repeat, an AI routine: sets with targets) and the sets it has now;
+    /// nil for an exercise added by hand. Changing the machine, preset or to dumbbells after a logged set continues the
+    /// exercise in a new card right after the old one (D19, D36): the plan behind it is the old card's.
+    private static func plan(behind entry: ExerciseEntry, among entries: [ExerciseEntry]) -> (planned: Int, sets: Int)? {
+        guard var index = entries.firstIndex(where: { $0.id == entry.id }) else { return nil }
+        var sets = WorkoutSession.orderedSets(of: entry).count
+        while entries[index].plannedRepsBySet.isEmpty {
+            guard index > 0 else { return nil }
+            let before = entries[index - 1], exercise = entries[index].snapshotExerciseID
+            guard before.snapshotExerciseID == exercise
+                    || DumbbellCounterparts.counterpart(of: before.snapshotExerciseID) == exercise else { return nil }
+            index -= 1
+            sets += WorkoutSession.orderedSets(of: before).count
+        }
+        return (entries[index].plannedRepsBySet.count, sets)
     }
 }
 
