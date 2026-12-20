@@ -173,3 +173,28 @@ Verified: FloodlightSystem testRealLiveActivityDoneLogsTheSet, the simulator res
 Not verified: the Lock Screen and the scroll on a real phone; VoiceOver by ear; a real store failure, and the Equipment sheet's alert on screen
 Known flaky: as in round 2
 ```
+
+### Codex round 3 — not clear (1 × P1, 3 × P2)
+
+[Report](../codex-review-02c.md), on `9eae5a0d`: the folding, split, save and scroll fixes hold; four more cases of the picked bar and the unchanged field.
+All accepted and fixed:
+
+1. **P1, a set changed to a type whose history the picked bar cannot carry kept the old type's numbers**, ready to log. It is emptied now (the bar and typed
+   numbers stay), and the row shows it. Test: `aHistoryThePickedBarCannotCarryEmptiesTheSet` (too light; another unit). Left as it was: a type with no
+   history at all keeps the numbers, with "—" beside them.
+2. **P2, Add Set copied a picked bar without the pick.** Test: `anAddedSetKeepsThePickedBar` (a bar; none).
+3. **P2, back on an earlier machine, an old pick came alive as "no bar".** The pick now remembers the bar itself. Test:
+   `comingBackToAMachineDoesNotMakeNoBarThePick`.
+4. **P2, a field only looked at could still be rewritten rounded** after the row's other field was edited (50.25 kg became 50.26). Only typing in that field, in that
+   visit, counts. Test: `aRoundedFieldLeftAloneKeepsTheExactWeight`.
+
+D100 now says how long a picked bar is remembered.
+
+## Evidence, round 4
+
+```
+Verified: Unit plan — 1493/1493, exit 0, t02-r4-a.xcresult
+Verified: the same twelve UI classes as round 3 — 87/87, exit 0, t02-ui4.xcresult
+Verified: FloodlightSystem testRealLiveActivityDoneLogsTheSet, the simulator restarted before it — 1/1, exit 0, t02-r4done1.xcresult
+Not verified, known flaky: as in round 3
+```
