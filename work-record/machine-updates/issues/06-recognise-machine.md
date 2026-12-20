@@ -1,0 +1,45 @@
+# 06 — Scan a machine you already have: it logs
+
+Type: feature
+Status: planned — waits for the user's go
+Driver: Orca
+Implementer: Claude; Reviewer: Codex.
+Spec: [machine updates](../spec.md)
+Blocked by: 05 (its photos help when two machines look alike).
+
+## What changes
+
+- **Scan** sits next to Add Exercise on the workout screen and at the top of the Machines tab.
+- The scan sends the photo **and the gym's machine list** (a number for each, its name, model, category and exercises) and asks
+  whether it is one of them. This works for machines added long ago, without a saved photo.
+- **Sure** → it is logged straight away, with a message naming the machine and **Not this one**. A station with several exercises
+  opens its exercise list, as a tap does today.
+- **Not sure** → the closest two or three, with photos where there are any, and **It's new**.
+- **New** → ticket 03's page, as today.
+- Outside a workout (a gym's page), a match opens the machine's page instead of adding it twice.
+
+## Why not compare saved photos
+
+Two machines of one brand look nearly alike, and one machine looks different from another angle. The list also covers every
+machine the user has now. Saved photos are the tie-breaker, shown to the user.
+
+## Care — a wrong match puts sets in another machine's history (D1, D23)
+
+- "Sure" needs the AI's answer **and** the app's own check: the machine is at this gym, not deleted, and its exercises fit what
+  was seen. Two machines that fit equally are never "sure".
+- **Not this one** takes the exercise back out, and offers the other choices. Once a set is logged on it, D19 applies.
+- The gym list is new data leaving the phone: privacy page and consent wording, approved by the user, before the deploy. Older
+  app versions keep working (an extra, optional field). No photo but the one just taken is sent.
+- The answer is tied to the workout and gym it was asked in: finished, changed or cancelled meanwhile → nothing is logged.
+- Signed out or offline: the Machines list and its search, with a line saying why.
+
+## Measure first
+
+The user was asked for two photos from different angles of about ten machines they already have. Run them against their real
+list before choosing what counts as sure: how often right, wrong, and unsure. **Zero wrong automatic matches** in that set is the
+bar; more "not sure" is the acceptable cost. Photos stay out of the repository.
+
+## Done when
+
+Server tests; unit tests for every outcome; UI tests with fixtures; the measured results in this ticket; the user has tried it on
+the phone; Codex clear.

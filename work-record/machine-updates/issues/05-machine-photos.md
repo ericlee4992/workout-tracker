@@ -1,0 +1,28 @@
+# 05 — Keep a small photo of each scanned machine
+
+Type: feature
+Status: planned — waits for the user's go
+Driver: Orca
+Implementer: Claude; Reviewer: Codex.
+Spec: [machine updates](../spec.md)
+**Stored-format change → Gate S** before the phone (build 23, `7084bb11…`) installs the build that carries it.
+
+## What changes (reopens D34 and D56's "does not retain photos", for machines)
+
+- Adding a machine from a scan keeps a small copy of its photo on the phone. It shows in the machine lists and on the machine's
+  page, where it can be replaced or removed.
+- Machines added before, or typed in, show their category's symbol until they are scanned.
+- The photo is stored like a meal's (`FoodPhoto`): its own row, owned by the machine, so lists load without it.
+
+## Care
+
+- Location and camera details are stripped, as for the photo sent to the AI.
+- The photo may show other people in the gym: it stays on the phone (and in the phone's own backup), is never in the JSON
+  export (which says only that there is one), and goes when the machine's photo is removed. The privacy page says so (the
+  user approves the words).
+- The consent text for Scan Machine must stop saying the photo is not kept.
+- Migration fixture from build 23, the safety copy, export version and `StoreFormatGuardTests`, as DEVELOPMENT says.
+
+## Done when
+
+Migration and export tests; UI tests; captures; the user's approval of the privacy and consent wording; Codex clear.

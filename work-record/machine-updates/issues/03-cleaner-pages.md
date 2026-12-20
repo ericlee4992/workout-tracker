@@ -1,0 +1,34 @@
+# 03 — The scan result and Add Machine pages, redrawn
+
+Type: feature
+Status: planned — waits for the user's go
+Driver: Orca
+Implementer: Claude; Reviewer: Codex.
+Spec: [machine updates](../spec.md)
+Design: [combined](../captures/00-options/machine-pages-final-e57.png) — the user's picks, 2026-12-20.
+
+## What changes (amends how D96's three answers look, not what they mean)
+
+- **After a scan:** a small photo beside the model and category; Exercises as one line each (name, body part, ✕) with Add
+  exercise at the end; then Model and Category. "Retake photo" under the main button.
+- **Add Machine:** Scan Machine as the black button, then "Or type it in": Exercise, Another exercise, Model, Category, Unit in
+  one list.
+- **Category on both pages:** five buttons in one row, picked in place: Pin stack, Plates, Cable, Rack, Bodyweight. Tapping
+  the picked one clears it. The full names stay for VoiceOver and on the machine's own page.
+- **Smaller text:** 15 pt rows and 13 pt labels, instead of 20 pt headings and fields.
+
+## Must survive
+
+Every D96 rule the old page showed: an existing exercise is used, never copied; a new name says "New exercise" and offers
+close names; several exercises with one name are each offered; "Already at <gym>" (until ticket 06); answers locked after a
+save that could not be handed back; a failed save keeps everything; not identified still says so. "Your exercise …" under each
+row goes: the body part on the line already says it.
+
+## Care
+
+Rows are at least 44 pt tall (the drawing's are 38). At the large text sizes rows stack, and the category buttons wrap.
+
+## Done when
+
+The user has seen the real screens, default and AccessibilityL, light and dark; the D96 unit and UI tests pass, updated for the
+new layout; Codex clear.

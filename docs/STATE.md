@@ -1,6 +1,7 @@
 # Current project state
 
-Updated **2026-12-20: the phone has 0.2.0 (23) installed; agent work is back on Orca; the docs were brought in line with
+Updated **2026-12-20: six machine updates planned as tickets, waiting for the user's go; the phone has 0.2.0 (23)
+installed; agent work is back on Orca; the docs were brought in line with
 the app ([docs-review 01](../work-record/docs-review/issues/01-docs-match-the-app.md)).** The state before this rewrite
 is kept byte for byte: [STATE 2026-12-20](archive/STATE-2026-12-20-before-docs-consistency.md). Verify Git on resume.
 
@@ -9,8 +10,9 @@ is kept byte for byte: [STATE 2026-12-20](archive/STATE-2026-12-20-before-docs-c
 - **Shipped: [0.2.0 (23)](../work-record/release/0.2.0-build-23.md)** — uploaded 2026-12-05 from `main` `6534e3ae`
   (My Settings removed, D97; one-exercise machines read exercise first, D98). **Installed on the user's phone** (the
   user, 2026-12-20). Every commit on `main` after it is records or tooling, not app code. Next build number: **24**.
-- **Next: the user's list of app updates** (announced 2026-12-20, not given yet). One ticket each, built in order, each
-  reviewed to clear before the next.
+- **Next: [machine updates](../work-record/machine-updates/spec.md)** — the user's six requests of 2026-12-20 as tickets 01–06, designs
+  picked. **Planned only: build on the user's go** ("Dont start building yet"). Tickets are on branch
+  `ericlee4992/machine-updates` (worktree `~/orca/workspaces/Health App/machine-updates`).
 - **This Mac can test again** (2026-12-20): Xcode 27.3 had removed every simulator runtime; iOS 27.3 is installed and the
   five test simulators were upgraded in place, IDs unchanged. Unit plan on `main`'s app code: 1436/1436, exit 0
   (`/tmp/wt-unit-2026-12-20.xcresult`). UI tests have not been run on iOS 27.3 yet.

@@ -62,6 +62,9 @@ As last recorded; none has run on iOS 27.3 yet. Rerun alone before treating one 
   `FloodlightLiveUITests.testMakingAFreshBestAWarmupTakesTheBandAway`,
   `ExercisePresetUITests.testChangingPresetClearsPrefilledInputsBeforeTheyCanBeLogged` (once, a tap right after the keyboard),
   the warm-up launch, and a Log food capture that lands on Today.
+- **On GitHub's slow runner only:** `WorkoutActivityContentTests.theTickRunsTheScreensCheckWhileTheScreenOwnsTheWorkout` counts
+  real-time ticks; it failed the Tests run on 2026-12-05 and again on 2026-12-20, with no app change either time (1436/1436
+  here the same day). Worth a controlled clock before it hides a real failure.
 - **History:** `AskAIUITests.testEditingGeneratedWeekKeepsRowsAndSavesOnlyOnce` failed in October and passed in nutrition
   N3's run. Invalid-frame warnings in UI runs do not fail them.
 - [dev-speed 02](dev-speed/issues/02-ui-test-launch-unfinished-workout.md): a UI-test launch that finds an unfinished workout.
