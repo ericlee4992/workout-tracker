@@ -120,9 +120,12 @@ final class FloodlightScanUITests: XCTestCase {
         XCTAssertTrue(model.waitForExistence(timeout: 5))
         XCTAssertEqual(model.value as? String, "Life Fitness Insignia Series Chest Press")
         XCTAssertEqual(any("scannedExercise.0").value as? String, "Seated Chest Press")
-        XCTAssertTrue(any("scannedExerciseStatus.0").label.contains("Your exercise"))
+        XCTAssertEqual(any("scannedExerciseStatus.0").label, "Chest", "the existing exercise's body part (D101)")
         XCTAssertTrue(any("scannedCategory.selectorized").isSelected, "the AI's category guess")
-        XCTAssertTrue(any("scanResultHero").label.contains("Check what it read"), any("scanResultHero").label)
+        // D101: the hero names the machine by its Model, its category and the gym.
+        let hero = any("scanResultHero").label
+        XCTAssertTrue(hero.contains("Life Fitness Insignia Series Chest Press") && hero.contains("Selectorized")
+                      && hero.contains("Iron Temple"), hero)
         XCTAssertTrue(use.isEnabled)
         Thread.sleep(forTimeInterval: 1.2)
         shoot("floodlight-07-result-specific-\(suffix)-1")

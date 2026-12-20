@@ -280,6 +280,9 @@ struct IdentifyEquipmentSheet: View {
         let allowed = Set(exercises.filter(\.isSeeded).map(\.id))
         let fixtureID = exercises.first { $0.name == "Seated Chest Press" }?.id ?? exercises.first?.id
         let fixtureAllowed = Set(exercises.map(\.id))
+        // A cable station's six exercises (D101's drawing), by their seeded names, in this order.
+        let stationIDs = ["Seated Row", "Cable Crossover", "Lat Pulldown", "Low Row", "Triceps Pushdown", "Machine Biceps Curl"]
+            .compactMap { name in exercises.first { $0.isSeeded && $0.name == name }?.id }
         work = Task {
             do {
                 let answer: EquipmentIdentification
@@ -292,6 +295,9 @@ struct IdentifyEquipmentSheet: View {
                         fixture = EquipmentIdentification(identity: "uncertain", label: "", manufacturer: "", modelName: "", visibleText: "", exerciseIDs: [], equipmentType: "unknown")
                     } else if flags.contains("-uiTestTerraSpecific") || flags.contains("-uiTestTerraAmbiguous") {
                         fixture = EquipmentIdentification(identity: "specific", label: "Chest press", manufacturer: "Life Fitness", modelName: "Insignia Series Chest Press", visibleText: "Life Fitness Insignia Series Chest Press", exerciseIDs: proposed, equipmentType: "selectorized")
+                    } else if flags.contains("-uiTestTerraStation") {
+                        // Machine updates 03: a cable station — several exercises, a maker and model the catalog lacks.
+                        fixture = EquipmentIdentification(identity: "specific", label: "Cable station", manufacturer: "Technogym", modelName: "Selection 900 Pulley", visibleText: "TECHNOGYM Selection 900", exerciseIDs: stationIDs, equipmentType: "cable")
                     } else if flags.contains("-uiTestTerraNewModel") {
                         fixture = EquipmentIdentification(identity: "specific", label: "Chest press", manufacturer: "Fixture Brand", modelName: "Printed Test Press", visibleText: "Fixture Brand Printed Test Press", exerciseIDs: proposed, equipmentType: "plateLoaded")
                     } else if flags.contains("-uiTestTerraMakerOnly") {

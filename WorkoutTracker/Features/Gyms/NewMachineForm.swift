@@ -7,6 +7,9 @@ import SwiftUI
 /// answers (Exercise, Model, Category), then its default unit. The Catalog model row is gone (the user: "Remove it");
 /// a scan still links a catalog model silently, and "Correct Model…" on a machine's page picks one later.
 ///
+/// Machine updates 03 (D101, the user's drawing): Scan Machine is the black button on top, then "Or type it in" — one
+/// list of Exercise, Another exercise, Model, Category (five buttons, picked in place) and Unit.
+///
 /// Add saves the machine and any new exercise in one save (`MachineCreation`); in a workout (`onAdded`) the first
 /// exercise is then logged on it ("Add and Log"). Scan Machine saves from its own screen and closes this form too.
 /// Cancel — here or in the scan — saves nothing.
@@ -14,7 +17,6 @@ struct NewMachineForm: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Environment(\.look) private var look
-    @Environment(\.dynamicTypeSize) private var typeSize
     var gym: Gym
     /// The exercise to start with (an entry's own, when the machine is added from its equipment).
     var initialExercise: String?
@@ -44,19 +46,26 @@ struct NewMachineForm: View {
             VStack(spacing: 0) {
                 ScanTopBar(title: "New Machine", onCancel: { dismiss() })
                 ScanPagedScroll {
-                    VStack(alignment: .leading, spacing: 24) {
+                    VStack(alignment: .leading, spacing: 18) {
                         ScanInlineTitle(title: "New Machine")
-                        scanRow
+                        scanButton
                             .disabled(saved)
-                        MachineDraftFields(draft: $draft, exercises: options, focus: $focus)
-                            .disabled(saved)
-                        unitRow
-                            .disabled(saved)
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Or type it in")
+                                .font(.system(.footnote, weight: .semibold))
+                                .foregroundStyle(look.textSecondary)
+                                .padding(.horizontal, 8)
+                                .accessibilityAddTraits(.isHeader)
+                            MachineDraftFields(draft: $draft, exercises: options, focus: $focus, arrangement: .form,
+                                               unit: $defaultUnit)
+                                .disabled(saved)
+                        }
                         if let saveFailure {
                             Text(saveFailure)
-                                .font(look.font.subhead)
+                                .font(look.font.footnote)
                                 .foregroundStyle(look.destructive)
                                 .fixedSize(horizontal: false, vertical: true)
+                                .padding(.horizontal, 8)
                                 .accessibilityIdentifier("machineSaveFailure")
                         }
                     }
@@ -94,55 +103,10 @@ struct NewMachineForm: View {
         }
     }
 
-    private var scanRow: some View {
-        Button { focus = nil; scanning = true } label: {
-            HStack(spacing: 14) {
-                Image(systemName: "camera.viewfinder")
-                    .font(.system(.title2, weight: .semibold))
-                    .foregroundStyle(look.textPrimary)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Scan Machine")
-                        .font(look.font.cardTitle)
-                        .foregroundStyle(look.textPrimary)
-                    Text("Take a photo and check what it reads — or type it below.")
-                        .font(look.font.subhead)
-                        .foregroundStyle(look.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.system(.footnote, weight: .bold))
-                    .foregroundStyle(look.textTertiary)
-                    .accessibilityHidden(true)
-            }
-            .padding(look.space.panelPadding)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .lookSurface(.panel)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("scanMachineLabel")
-    }
-
-    private var unitRow: some View {
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-            : AnyLayout(HStackLayout(spacing: 12))
-        return layout {
-            Text("Default unit").font(look.font.body).foregroundStyle(look.textPrimary)
-            if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
-            Picker("Default unit", selection: $defaultUnit) {
-                Text("Gym default").tag(WeightUnit?.none)
-                ForEach(WeightUnit.allCases) { unit in Text(unit.rawValue).tag(WeightUnit?.some(unit)) }
-            }
-            .labelsHidden()
-            .accessibilityIdentifier("machineUnitPicker")
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .frame(minHeight: 54)
-        .lookSurface(.field)
+    /// Scan Machine, the black button on top (D101); typing it in is the quieter way below.
+    private var scanButton: some View {
+        PrimaryButton("Scan Machine", symbol: "viewfinder") { focus = nil; scanning = true }
+            .accessibilityIdentifier("scanMachineLabel")
     }
 
     private func load() {

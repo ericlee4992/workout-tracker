@@ -23,9 +23,9 @@ final class NewMachineUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
 
-    private func launch(_ extra: [String] = [], large: Bool = false) {
+    private func launch(_ extra: [String] = [], large: Bool = false, appearance: String = "light") {
         app.launchArguments = ["-uiTestReset", "-uiTestDesignSample", "-uiTestDesignGyms", "-uiTestDesignLiveEmpty",
-                               "-uiTestTerra", "-appearance", "light"] + extra
+                               "-uiTestTerra", "-appearance", appearance] + extra
         if large { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"] }
         app.launch()
     }
@@ -91,7 +91,6 @@ final class NewMachineUITests: XCTestCase {
         XCTAssertFalse(add.isEnabled, "the model is required")
         type("Hammer Strength", into: "machineModel")
         dismissKeyboard()
-        XCTAssertTrue(any("machineSavedAs").label.contains("Chest Press, on Hammer Strength"))
         let plate = any("machineCategory.plateLoaded")
         reach(plate)
         plate.tap()
@@ -109,7 +108,8 @@ final class NewMachineUITests: XCTestCase {
         type("seated chest PRESS", into: "machineExercise.0")
         let status = any("machineExerciseStatus.0")
         XCTAssertTrue(status.waitForExistence(timeout: 3))
-        XCTAssertTrue(status.label.contains("Your exercise “Seated Chest Press”"), status.label)
+        // D101: the line says what the name is — the existing exercise's body part, not "New exercise".
+        XCTAssertEqual(status.label, "Chest")
         dismissKeyboard()
         type("Nautilus", into: "machineModel")
         dismissKeyboard()
@@ -132,8 +132,8 @@ final class NewMachineUITests: XCTestCase {
 
     // MARK: Scan from New Machine
 
-    private func scanFromNewMachine(_ flag: String, large: Bool = false) {
-        launch([flag], large: large)
+    private func scanFromNewMachine(_ flag: String, large: Bool = false, appearance: String = "light") {
+        launch([flag], large: large, appearance: appearance)
         openNewMachine()
         let scan = app.buttons["scanMachineLabel"]
         XCTAssertTrue(scan.waitForExistence(timeout: 5))
@@ -152,7 +152,7 @@ final class NewMachineUITests: XCTestCase {
         let suffix = large ? "axl" : "default"
         XCTAssertEqual(any("scannedModel").value as? String, "Life Fitness Insignia Series Chest Press")
         XCTAssertEqual(any("scannedExercise.0").value as? String, "Seated Chest Press")
-        XCTAssertTrue(any("scannedExerciseStatus.0").label.contains("Your exercise"))
+        XCTAssertEqual(any("scannedExerciseStatus.0").label, "Chest", "the existing exercise's body part (D101)")
         XCTAssertTrue(any("scannedCategory.selectorized").isSelected, "the AI's category guess")
         shoot("scan-01-identified-\(suffix)")
         app.swipeUp()
@@ -210,5 +210,63 @@ final class NewMachineUITests: XCTestCase {
         dismissKeyboard()
         use.tap()
         XCTAssertTrue(app.staticTexts["Added to Iron Temple"].waitForExistence(timeout: 8))
+    }
+
+    // MARK: The redrawn pages (machine updates 03, D101), compared with the user's drawing
+
+    func testCaptureMachinePagesLightDefault() { captureMachinePages(appearance: "light", large: false) }
+    func testCaptureMachinePagesLightAccessibility() { captureMachinePages(appearance: "light", large: true) }
+    func testCaptureMachinePagesDarkDefault() { captureMachinePages(appearance: "dark", large: false) }
+    func testCaptureMachinePagesDarkAccessibility() { captureMachinePages(appearance: "dark", large: true) }
+
+    private func captureMachinePages(appearance: String, large: Bool) {
+        let suffix = "\(appearance)-\(large ? "axl" : "default")"
+
+        // New Machine as it opens, then filled in: one tap picks the category.
+        launch(large: large, appearance: appearance)
+        openNewMachine()
+        shoot("t03-new-machine-1-empty-\(suffix)")
+        type("Incline Chest Press", into: "machineExercise.0")
+        dismissKeyboard()
+        type("Hammer Strength", into: "machineModel")
+        dismissKeyboard()
+        let plate = any("machineCategory.plateLoaded")
+        reach(plate)
+        plate.tap()
+        XCTAssertTrue(plate.isSelected)
+        XCTAssertEqual(plate.label, "Plate-loaded", "VoiceOver reads the full name")
+        for _ in 0..<4 { app.swipeDown() }
+        shoot("t03-new-machine-2-filled-\(suffix)")
+        // A second, new name: it says so and offers close names.
+        let another = any("machineAnotherExercise")
+        reach(another)
+        another.tap()
+        any("machineExercise.1").typeText("Chest")
+        XCTAssertEqual(any("machineExerciseStatus.1").label, "New exercise")
+        let offered = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "machineUseExercise.")).firstMatch
+        XCTAssertTrue(offered.exists, "a close name is offered")
+        dismissKeyboard()
+        shoot("t03-new-machine-3-new-name-\(suffix)")
+
+        // The scan of a cable station: six lines, Cable already picked.
+        scanFromNewMachine("-uiTestTerraStation", large: large, appearance: appearance)
+        XCTAssertTrue(any("scanResultHero").label.contains("Technogym Selection 900 Pulley"), any("scanResultHero").label)
+        XCTAssertEqual(any("scannedExercise.5").value as? String, "Machine Biceps Curl")
+        XCTAssertEqual(any("scannedExerciseStatus.0").label, "Back")
+        XCTAssertTrue(any("scannedCategory.cable").isSelected)
+        shoot("t03-scan-station-1-\(suffix)")
+        app.swipeUp()
+        shoot("t03-scan-station-2-\(suffix)")
+
+        // One exercise.
+        scanFromNewMachine("-uiTestTerraSpecific", large: large, appearance: appearance)
+        XCTAssertTrue(any("scannedModel").waitForExistence(timeout: 5))
+        shoot("t03-scan-one-\(suffix)")
+
+        // Not identified: the same page, empty.
+        scanFromNewMachine("-uiTestTerraUncertain", large: large, appearance: appearance)
+        XCTAssertTrue(any("scanResultHero").label.contains("Not identified"), any("scanResultHero").label)
+        shoot("t03-scan-none-\(suffix)")
     }
 }
