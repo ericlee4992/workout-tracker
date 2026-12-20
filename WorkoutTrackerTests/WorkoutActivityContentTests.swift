@@ -332,7 +332,7 @@ struct WorkoutActivityContentTests {
 
     /// The chest press one set from done, the row's draft empty, and the row logged last week at 40 × 12: what a
     /// template start leaves, since a folded card has no set rows to fill in last time's values.
-    private func rigWithAnEmptyNextCard() throws -> (Rig, SetRecord) {
+    private func rigWithAnEmptyNextCard(secondDraft: Bool = false) throws -> (Rig, SetRecord) {
         let rig = try rig()
         rig.context.delete(rig.pressSets[3])
         rig.press.plannedRepsBySet = [12, 8, 8]
@@ -346,6 +346,11 @@ struct WorkoutActivityContentTests {
                                 snapshotExerciseID: exercise.id, snapshotLoadType: .weighted, snapshotExerciseName: exercise.name)
         rig.context.insert(old)
         rig.context.insert(SetRecord(order: 0, reps: 12, weightValue: 40, normalizedKg: 40, completedAt: past.startedAt, entry: old))
+        if secondDraft {
+            rig.context.insert(SetRecord(order: 1, entry: rig.row))
+            rig.context.insert(SetRecord(order: 1, reps: 10, weightValue: 42.5, normalizedKg: 42.5,
+                                         completedAt: past.startedAt.addingTimeInterval(60), entry: old))
+        }
         try rig.context.save()
         return (rig, draft)
     }
@@ -387,17 +392,74 @@ struct WorkoutActivityContentTests {
     /// The prefill's save fails: the logged set and its rest stay, and nothing half-filled is left behind.
     @Test func aFailedFillOfTheNextCardKeepsTheLoggedSet() throws {
         struct SaveFailed: Error {}
-        let (rig, draft) = try rigWithAnEmptyNextCard()
+        let (rig, draft) = try rigWithAnEmptyNextCard(secondDraft: true)
+        let second = try #require(WorkoutSession.orderedSets(of: rig.row).last)
         let c = commands(rig)
         let card = try shown(rig)
         try rig.context.save() // reading the card may create the preferences row; nothing else is pending
+        // Fails as soon as the second draft is in it: filling and saving one at a time would leave the first behind
+        // (codex-review-02 #4).
         c.commands.save = { context in
-            if draft.prefilledAt != nil { throw SaveFailed() }
+            if second.prefilledAt != nil { throw SaveFailed() }
             try context.save()
         }
         #expect(c.commands.performLogSet(card))
         #expect(rig.pressSets[2].completedAt != nil && rig.workout.restEndsAt != nil)
-        #expect(draft.weightValue == nil && draft.reps == nil && !rig.context.hasChanges)
+        #expect(draft.weightValue == nil && draft.reps == nil && second.reps == nil && !rig.context.hasChanges)
+        let ids = [draft.id, second.id]
+        let stored = try ModelContext(rig.container).fetch(FetchDescriptor<SetRecord>(predicate: #Predicate { ids.contains($0.id) }))
+        #expect(stored.count == 2 && stored.allSatisfy { $0.reps == nil && $0.weightValue == nil }, "nothing reached the store")
+        #expect(c.presenter.lastState?.next?.isLoggable == false, "and no Done is offered for it")
+    }
+
+    /// codex-review-02 #1: the next card was opened, filled and given another bar (or none) before Done; a third set,
+    /// which last time did not have, is still empty. Done leaves the bar as it is.
+    @Test(arguments: [15.0, nil] as [Double?])
+    func doneKeepsTheBarChosenOnTheNextCard(bar: Double?) throws {
+        let (rig, draft) = try rigWithAnEmptyNextCard(secondDraft: true)
+        for set in rig.row.exercise?.entries?.first(where: { $0.workout?.finishedAt != nil })?.sets ?? [] {
+            set.barWeightValue = 20
+            set.barNormalizedKg = 20
+        }
+        rig.context.insert(SetRecord(order: 2, entry: rig.row))
+        try rig.context.save()
+        let history = PerformanceHistory(context: rig.context)
+        func rebuildRows() throws { // what each set row does as it appears
+            for set in WorkoutSession.orderedSets(of: rig.row) {
+                guard let candidate = try history.reference(for: set) else { continue }
+                try history.applyPrefill(candidate, to: set, isDirty: false)
+            }
+        }
+        try rebuildRows()
+        #expect(draft.weightValue == 40 && draft.barWeightValue == 20)
+        let session = WorkoutSession(context: rig.context)
+        if let bar { try session.chooseBar(weight: bar, unit: .kg, for: rig.row) } else { try session.clearBar(for: rig.row) }
+
+        let c = commands(rig)
+        #expect(c.commands.performLogSet(try shown(rig)))
+        #expect(draft.barWeightValue == bar && draft.weightValue == 40)
+        let next = try #require(c.presenter.lastState?.next)
+        #expect(next.setID == draft.id && next.fingerprint == WorkoutActivityContent.logFingerprint(of: draft))
+        try rebuildRows() // folded and opened again
+        #expect(WorkoutSession.orderedSets(of: rig.row).allSatisfy { $0.barWeightValue == bar }, "nor does a rebuilt row")
+    }
+
+    /// codex-review-02 #2: Done filled the next card from the machine it was on; then the user takes another one, never
+    /// used. Its sets are empty again, and the card offers no Done with the first machine's numbers.
+    @Test func switchingTheMachineAfterTheFillOffersNoDone() throws {
+        let (rig, draft) = try rigWithAnEmptyNextCard()
+        let c = commands(rig)
+        #expect(c.commands.performLogSet(try shown(rig)))
+        #expect(draft.weightValue == 40)
+        let gym = Gym(name: "Iron Temple")
+        rig.context.insert(gym)
+        let other = MachineInstance(label: "Row 2", gym: gym)
+        rig.context.insert(other)
+        try rig.context.save()
+        try WorkoutSession(context: rig.context).chooseEquipment(for: rig.row, machine: other, freeWeightTag: nil)
+        #expect(draft.weightValue == nil && draft.reps == nil)
+        let next = try #require(WorkoutActivityContent.make(for: rig.workout, in: rig.context, heart: nil).next)
+        #expect(!next.isLoggable && next.setID == nil)
     }
 
     @Test func doneLogsTheShownSetAndStartsItsRestAlarmAndCard() throws {

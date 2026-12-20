@@ -120,6 +120,9 @@ final class FoldCardUITests: XCTestCase {
         XCTAssertFalse(pressFolded.exists, "its own last set does not fold the card")
         XCTAssertTrue(inclineTitle.waitForExistence(timeout: 5), "the next card opens")
         XCTAssertFalse(inclineFolded.exists)
+        scrollBackToChestPress()
+        XCTAssertTrue(pressTitle.waitForExistence(timeout: 5), "the finished card is still open")
+        XCTAssertFalse(pressFolded.exists)
 
         // The incline press's first set (prefilled from history): a set in another exercise folds the finished card.
         completeNextOpenSet()

@@ -712,8 +712,9 @@ struct ActiveWorkoutView: View {
     private func showRevealed(_ reveal: Reveal, in list: ScrollViewProxy) async {
         guard let id = reveal.entryID, reveal.isShowingList else { return }
         try? await Task.sleep(for: .milliseconds(400))
-        guard !Task.isCancelled else { return }
-        if entries.contains(where: { $0.id == id }) {
+        let folds = heartRateCoordinator.cardFolds
+        guard !Task.isCancelled, folds.revealEntryID == id else { return }
+        if entries.contains(where: { $0.id == id }), !folds.isFolded(id, in: workout.id) {
             withAnimation(reduceMotion ? nil : .snappy(duration: 0.35)) { list.scrollTo(id) }
         }
         heartRateCoordinator.cardFolds.revealed(id)

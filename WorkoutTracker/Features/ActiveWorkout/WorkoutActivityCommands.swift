@@ -195,16 +195,15 @@ final class WorkoutActivityCommands {
     /// so at every new exercise the card would have no value to log and no Done. Fills the next set's card as its rows
     /// would (never over what the user typed or cleared). A failed save leaves the drafts empty: no Done, as before.
     private func prefillNext(in workout: Workout, context: ModelContext) {
-        guard let entry = WorkoutSession.nextSet(in: workout)?.entry, entry.isLive,
-              // The whole history is read only when there is something to fill: an empty draft, and nothing logged in
-              // the card yet (after that, today's sets lead — B1).
-              case let sets = WorkoutSession.orderedSets(of: entry), sets.allSatisfy({ $0.completedAt == nil }),
-              sets.contains(where: { $0.reps == nil })
-        else { return }
         let folds = coordinator.cardFolds
+        let isDirty: (SetRecord) -> Bool = { folds.wasEdited($0.id, in: workout.id) }
+        // The whole history is read only when there is something to fill.
+        guard let entry = WorkoutSession.nextSet(in: workout)?.entry, entry.isLive,
+              !PerformanceHistory.emptyDrafts(of: entry, isDirty: isDirty).isEmpty
+        else { return }
         do {
             try PerformanceHistory(context: context, finishedEntries: SetBadgeMath.finishedEntries(in: context))
-                .prefillDrafts(of: entry, isDirty: { folds.wasEdited($0.id, in: workout.id) }, save: save)
+                .prefillDrafts(of: entry, isDirty: isDirty, save: save)
         } catch {
             // The set and its rest are saved, so only the prefill is pending.
             context.rollback()

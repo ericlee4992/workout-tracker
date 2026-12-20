@@ -111,7 +111,8 @@ final class WorkoutHeartRateCoordinator {
     /// Tearing a workout down clears only facts that are ITS own (codex-review-11d #1).
     private var restFactsWorkoutID: UUID?
     /// Live-workout 05 (D94): which exercise cards are folded. On the runtime, not the screen, so the folds survive
-    /// minimise and resume; never stored, so closing the app forgets them. Cleared when its workout ends.
+    /// minimise and resume; never stored, so closing the app forgets them. Not cleared when the runtime ends, since a
+    /// finish can fail and leave the workout running; another workout replaces them.
     var cardFolds = CardFolds()
 
     /// Marks the rest facts as this workout's (the live screen writes them before its first
@@ -423,7 +424,6 @@ final class WorkoutHeartRateCoordinator {
         lastSoundedRestEnd = nil
         // The workout's rest facts end with it (codex-review-11b #3) — not another workout's that
         // already took them over (codex-review-11d #1).
-        cardFolds.end(endingID)
         if restFactsWorkoutID == nil || restFactsWorkoutID == endingID {
             lastRestResult = nil
             degradedRestSetID = nil

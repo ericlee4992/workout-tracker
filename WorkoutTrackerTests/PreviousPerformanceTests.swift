@@ -224,6 +224,30 @@ struct PreviousPerformanceTests {
         #expect(third.weightValue == 60 && third.reps == 10)
     }
 
+    /// codex-review-02 #2 (machine updates): another machine chosen before anything is logged. Machine A's three sets are not
+    /// machine B's: B has one set of history, so one row is filled and the others are empty. A typed row is kept.
+    @Test func changingTheMachineDropsTheOtherMachinesNumbers() throws {
+        let rig = try makeRig()
+        try log(rig: rig, gym: rig.gymA, machine: rig.machineB, values: [(.working, 30, .kg, 12)],
+                start: Date(timeIntervalSince1970: 50))
+        try log(rig: rig, gym: rig.gymA, machine: rig.machineA,
+                values: [(.working, 60, .kg, 10), (.working, 62.5, .kg, 8), (.working, 65, .kg, 6)],
+                start: Date(timeIntervalSince1970: 100))
+        let workout = try rig.session.startWorkout(at: rig.gymA, on: Date(timeIntervalSince1970: 300))
+        let entry = try rig.session.addEntry(for: rig.exercise, to: workout, machine: rig.machineA)
+        try rig.session.addSet(to: entry)
+        try rig.session.addSet(to: entry)
+        let rows = WorkoutSession.orderedSets(of: entry)
+        try rig.history.prefillDrafts(of: entry, isDirty: { _ in false })
+        #expect(rows.map(\.weightValue) == [60, 62.5, 65])
+        try rig.session.commitReps("5", for: rows[2])
+
+        try rig.session.chooseEquipment(for: entry, machine: rig.machineB, freeWeightTag: nil)
+        #expect(rows.map(\.weightValue) == [nil, nil, 65] && rows.map(\.reps) == [nil, nil, 5], "only the typed row stays")
+        try rig.history.prefillDrafts(of: entry, isDirty: { _ in false })
+        #expect(rows.map(\.weightValue) == [30, nil, 65] && rows.map(\.reps) == [12, nil, 5])
+    }
+
     /// Performance P1: the live workout hands the finished history it already holds; `reference` and `prefill`
     /// must pick the same row as when they read every entry themselves, whatever order the list is in.
     @Test func sharedFinishedHistoryGivesTheSameReference() throws {

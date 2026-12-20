@@ -9,7 +9,9 @@ import Foundation
 // A workout opens with only the card holding its next set open (`begin`); logging a planned card's last set opens the
 // card the next set is in (`noteCompleted`).
 
-/// Which exercise cards of one workout are folded.
+/// Which exercise cards of one workout are folded. Kept until another workout takes over, also when the runtime ends:
+/// a finish that fails leaves the workout running, with its folds and edited drafts (codex-review-02 #5). Everything is
+/// read by the workout's ID, so a finished workout's are never seen again.
 struct CardFolds: Equatable {
     /// The workout these folds belong to. Folds never carry over to another workout.
     private(set) var workoutID: UUID?
@@ -55,6 +57,8 @@ struct CardFolds: Equatable {
         adopt(workoutID)
         if folded {
             foldedEntryIDs.insert(entryID)
+            // Folded again before the list got to it: the user is not going there.
+            revealed(entryID)
         } else {
             foldedEntryIDs.remove(entryID)
             // A FINISHED card reopened by hand: the auto-fold leaves it open until a set is logged in it again.
@@ -70,12 +74,6 @@ struct CardFolds: Equatable {
         let sets = entry.isLive ? WorkoutSession.orderedSets(of: entry) : []
         setFolded(folded, entryID: entry.id, in: workoutID,
                   isFinished: Self.isFinished(setsCompleted: sets.map { $0.completedAt != nil }))
-    }
-
-    /// The workout ended (finished or cancelled): its folds go with it. Another workout's folds are left alone.
-    mutating func end(_ workoutID: UUID?) {
-        guard self.workoutID == nil || self.workoutID == workoutID else { return }
-        self = CardFolds()
     }
 
     private mutating func adopt(_ workoutID: UUID) {
@@ -101,8 +99,6 @@ struct CardFolds: Equatable {
         let entries = WorkoutSession.orderedEntries(of: workout).filter(\.isLive)
         let current = WorkoutSession.nextSet(in: workout)?.entry ?? Self.lastLogged(in: entries) ?? entries.first
         foldAll(entries, around: current, in: workout)
-        // A start shows the top of the list; mid-workout the open card can be below the screen.
-        if let current, current.id != entries.first?.id { revealEntryID = current.id }
     }
 
     private mutating func foldAll(_ entries: [ExerciseEntry], around current: ExerciseEntry?, in workout: Workout) {
@@ -110,6 +106,8 @@ struct CardFolds: Equatable {
         guard entries.count > 1, let current else { return }
         let open = Set([current.id] + Self.unfinishedPartners(of: current, in: workout).map(\.id))
         for entry in entries where !open.contains(entry.id) { foldedEntryIDs.insert(entry.id) }
+        // A start shows the top of the list; mid-workout the open card can be below the screen.
+        if current.id != entries.first?.id { revealEntryID = current.id }
     }
 
     /// The other cards of its superset that still have a set to do: a superset alternates, so its cards open together.
@@ -177,8 +175,11 @@ struct CardFolds: Equatable {
                                    in workout: Workout) -> [ExerciseEntry] {
         guard let next = WorkoutSession.nextSet(in: workout)?.entry, next.isLive, next.id != entry.id else { return [] }
         let partners = Self.unfinishedPartners(of: entry, in: workout)
-        let plan = Self.isFinished(entry) ? Self.plan(behind: entry, among: entries) : nil
-        guard plan != nil || partners.contains(where: { $0.id == next.id }) else { return [] }
+        // Targets came with a template, Repeat or an AI routine; an exercise added by hand has none. A card split off by a
+        // machine, preset or dumbbell change carries the rest of them (`WorkoutSession.split`).
+        let planned = entry.plannedRepsBySet.count
+        let finishedPlan = planned > 0 && Self.isFinished(entry)
+        guard finishedPlan || partners.contains(where: { $0.id == next.id }) else { return [] }
 
         let turn = Set([next.id] + Self.unfinishedPartners(of: next, in: workout).map(\.id))
         let opened = entries.filter { turn.contains($0.id) && foldedEntryIDs.contains($0.id) }
@@ -187,25 +188,10 @@ struct CardFolds: Equatable {
             settledEntryIDs.remove(card.id)
         }
         // A set beyond the plan, with the next card open already: the user is staying here, so nothing scrolls.
-        if !opened.isEmpty || plan.map({ $0.sets <= $0.planned }) == true { revealEntryID = next.id }
-        return opened
-    }
-
-    /// The plan `entry` was started from (a template, Repeat, an AI routine: sets with targets) and the sets it has now;
-    /// nil for an exercise added by hand. Changing the machine, preset or to dumbbells after a logged set continues the
-    /// exercise in a new card right after the old one (D19, D36): the plan behind it is the old card's.
-    private static func plan(behind entry: ExerciseEntry, among entries: [ExerciseEntry]) -> (planned: Int, sets: Int)? {
-        guard var index = entries.firstIndex(where: { $0.id == entry.id }) else { return nil }
-        var sets = WorkoutSession.orderedSets(of: entry).count
-        while entries[index].plannedRepsBySet.isEmpty {
-            guard index > 0 else { return nil }
-            let before = entries[index - 1], exercise = entries[index].snapshotExerciseID
-            guard before.snapshotExerciseID == exercise
-                    || DumbbellCounterparts.counterpart(of: before.snapshotExerciseID) == exercise else { return nil }
-            index -= 1
-            sets += WorkoutSession.orderedSets(of: before).count
+        if !opened.isEmpty || (finishedPlan && WorkoutSession.orderedSets(of: entry).count <= planned) {
+            revealEntryID = next.id
         }
-        return (entries[index].plannedRepsBySet.count, sets)
+        return opened
     }
 }
 

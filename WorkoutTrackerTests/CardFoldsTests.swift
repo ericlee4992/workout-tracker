@@ -60,14 +60,29 @@ struct CardFoldsTests {
         #expect(!folds.isFolded(second, in: workout) && !folds.isFolded(second, in: other))
     }
 
-    @Test func endingAWorkoutForgetsItsFoldsButNotAnotherWorkouts() {
-        var folds = CardFolds()
-        let workout = UUID(), other = UUID(), entry = UUID()
-        folds.setFolded(true, entryID: entry, in: workout, isFinished: false)
-        folds.end(other)
-        #expect(folds.isFolded(entry, in: workout), "another workout ending changes nothing")
-        folds.end(workout)
-        #expect(!folds.isFolded(entry, in: workout) && folds == CardFolds())
+    /// codex-review-02 #5: the runtime ends before a finish is saved, and the finish can fail: the workout is still
+    /// running and comes back with its folds and its edited drafts, not opened afresh. Another workout replaces them.
+    @Test func endingTheRuntimeKeepsTheFoldsForAFinishThatFails() async throws {
+        let (rig, entries) = try started([2, 2, 2])
+        let coordinator = WorkoutHeartRateCoordinator()
+        let cleared = try #require(WorkoutSession.orderedSets(of: entries[2]).first)
+        coordinator.cardFolds.begin(rig.workout)
+        coordinator.cardFolds.setFolded(false, entry: entries[2], in: rig.workout.id)
+        coordinator.cardFolds.noteEdited(cleared.id, in: rig.workout.id)
+        let monitor = coordinator.monitor(for: rig.workout, maxHeartRate: nil)
+        #expect(coordinator.monitor === monitor)
+        coordinator.end(rig.workout)
+        #expect(coordinator.monitor == nil, "the runtime is torn down")
+        await coordinator.settled() // its last save, while the store is still here
+        // The finish failed: the workout has no `finishedAt`, and the screen is shown again.
+        coordinator.cardFolds.begin(rig.workout)
+        #expect(open(entries, coordinator.cardFolds, rig) == [0, 2])
+        #expect(coordinator.cardFolds.wasEdited(cleared.id, in: rig.workout.id), "a cleared field is not filled again")
+
+        let (next, nextEntries) = try started([1, 1])
+        coordinator.cardFolds.begin(next.workout)
+        #expect(open(nextEntries, coordinator.cardFolds, next) == [0])
+        #expect(!coordinator.cardFolds.wasEdited(cleared.id, in: rig.workout.id) && !coordinator.cardFolds.isFolded(entries[1].id, in: rig.workout.id))
     }
 
     // MARK: Auto-fold
@@ -232,8 +247,8 @@ struct CardFoldsTests {
         #expect(!folds.wasEdited(set, in: workout))
         folds.noteEdited(set, in: workout)
         #expect(folds.wasEdited(set, in: workout) && !folds.wasEdited(set, in: other))
-        folds.end(workout)
-        #expect(!folds.wasEdited(set, in: workout))
+        folds.noteEdited(UUID(), in: other)
+        #expect(!folds.wasEdited(set, in: workout), "another workout took over")
     }
 
     /// The store cannot tell a cleared draft from an untouched one, so the prefill must be told it was edited.
@@ -529,7 +544,7 @@ struct CardFoldsTests {
         #expect(last.opened.map(\.id) == [entries[1].id] && folds.revealEntryID == entries[1].id)
     }
 
-    /// Changing the preset after a logged set continues the exercise in a new card with no plan of its own.
+    /// Changing the preset after a logged set continues the exercise, and the rest of its plan, in a new card.
     @Test func aPlannedExerciseSplitMidwayStillMovesOn() throws {
         let (rig, entries) = try started([2, 1])
         var folds = CardFolds()
@@ -541,7 +556,7 @@ struct CardFoldsTests {
         entries[0].snapshotCapturedAt = .now
         try rig.context.save()
         let split = try WorkoutSession(context: rig.context).choosePreset(preset, for: entries[0])
-        #expect(split.id != entries[0].id && split.plannedRepsBySet.isEmpty)
+        #expect(split.id != entries[0].id && split.plannedRepsBySet == [10], "the rest of the plan")
         #expect(!folds.isFolded(split.id, in: rig.workout.id), "the new card is open")
         let last = try log(split, at: 1, &folds)
         #expect(last.opened.map(\.id) == [entries[1].id] && last.folded.map(\.id) == [entries[0].id])
@@ -601,13 +616,102 @@ struct CardFoldsTests {
         #expect(open(entries, folds, rig) == [1] && folds.revealEntryID == entries[1].id)
     }
 
-    @Test func anEndedWorkoutsOpeningFoldsAreForgotten() throws {
+    /// codex-review-02 #6: cold, the only open card can be far down the list, and the first screen makes no folds.
+    @Test func aSetLoggedBeforeAnyScreenLeavesItsCardToBeScrolledTo() throws {
+        let (rig, entries) = try started([1, 1, 2])
+        var before = CardFolds()
+        try log(entries[0], at: 0, &before)
+        try log(entries[1], at: 1, &before)
+        var cold = CardFolds()
+        try log(entries[2], at: 2, &cold)
+        #expect(open(entries, cold, rig) == [2] && cold.revealEntryID == entries[2].id)
+        cold.begin(rig.workout)
+        #expect(cold.revealEntryID == entries[2].id, "the first screen scrolls to it")
+        cold.revealed(entries[2].id)
+        cold.begin(rig.workout)
+        #expect(cold.revealEntryID == nil, "once")
+    }
+
+    /// codex-review-02 #7: the user folds the card again before the list has scrolled to it.
+    @Test func foldingTheOpenedCardCancelsItsScroll() throws {
+        let (rig, entries) = try started([1, 1, 1])
+        var folds = CardFolds()
+        folds.begin(rig.workout)
+        try log(entries[0], at: 0, &folds)
+        #expect(folds.revealEntryID == entries[1].id)
+        folds.setFolded(true, entry: entries[2], in: rig.workout.id)
+        #expect(folds.revealEntryID == entries[1].id, "another card's fold changes nothing")
+        folds.setFolded(true, entry: entries[1], in: rig.workout.id)
+        #expect(folds.revealEntryID == nil)
+        folds.setFolded(false, entry: entries[1], in: rig.workout.id)
+        try log(entries[1], at: 1, &folds)
+        #expect(folds.revealEntryID == entries[2].id, "a later card's turn still scrolls")
+    }
+
+    /// codex-review-02 #3: the same exercise added by hand after the planned one is its own exercise, not its rest.
+    @Test func aPlannedExerciseAddedAgainByHandMovesNobodyOn() throws {
+        let (rig, entries) = try started([2, 1])
+        var folds = CardFolds()
+        folds.begin(rig.workout)
+        folds.setFolded(true, entry: entries[0], in: rig.workout.id)
+        let exercise = try #require(entries[1].exercise)
+        let again = try WorkoutSession(context: rig.context).addEntry(for: exercise, to: rig.workout)
+        let moves = try log(again, at: 0, &folds)
+        #expect(moves.opened.isEmpty && folds.revealEntryID == nil)
+    }
+
+    /// codex-review-02 #3: the continuation is dragged away from the card it came from, or that card is deleted.
+    @Test(arguments: [true, false])
+    func aContinuationKeepsItsPlanWhereverItIs(sourceDeleted: Bool) throws {
+        let (rig, entries) = try started([3, 2, 1])
+        var folds = CardFolds()
+        folds.begin(rig.workout)
+        try log(entries[0], at: 0, &folds)
+        let preset = ExercisePreset(name: "Wide", exercise: entries[0].exercise)
+        rig.context.insert(preset)
+        entries[0].snapshotCapturedAt = .now
+        entries[0].plannedRepsBySet = [10, 8, nil]
+        try rig.context.save()
+        let session = WorkoutSession(context: rig.context)
+        let rest = try session.choosePreset(preset, for: entries[0])
+        #expect(rest.plannedRepsBySet == [8, nil] && entries[0].plannedRepsBySet == [10, 8, nil], "the old card keeps its plan")
+        try session.moveEntries(of: rig.workout, fromOffsets: [1], toOffset: 3) // first, second, rest, third
+        if sourceDeleted { try session.deleteEntry(entries[0]) }
+        try log(rest, at: 1, &folds)
+        let last = try log(rest, at: 2, &folds)
+        #expect(last.opened.map(\.id) == [entries[2].id], "the card with the next set")
+    }
+
+    @Test func aSwitchToTheDumbbellExerciseKeepsThePlan() throws {
+        let (rig, entries) = try started([2, 1])
+        let pair = DumbbellCounterparts.pairs[0]
+        let bench = Exercise(id: pair.source, name: "Bench Press"), dumbbell = Exercise(id: pair.target, name: pair.targetName)
+        rig.context.insert(bench)
+        rig.context.insert(dumbbell)
+        entries[0].exercise = bench
+        var folds = CardFolds()
+        folds.begin(rig.workout)
+        try log(entries[0], at: 0, &folds)
+        entries[0].snapshotCapturedAt = .now
+        try rig.context.save()
+        let moved = try #require(try WorkoutSession(context: rig.context).switchToDumbbellCounterpart(of: entries[0]))
+        #expect(moved.exercise?.id == pair.target && moved.plannedRepsBySet == [10])
+        let last = try log(moved, at: 1, &folds)
+        #expect(last.opened.map(\.id) == [entries[1].id])
+    }
+
+    /// Every planned set done, then another grip for a set more: that set is beyond the plan.
+    @Test func aContinuationBegunAfterThePlanIsDoneHasNone() throws {
         let (rig, entries) = try started([1, 1])
         var folds = CardFolds()
         folds.begin(rig.workout)
         try log(entries[0], at: 0, &folds)
-        folds.end(rig.workout.id)
-        #expect(folds == CardFolds())
+        let preset = ExercisePreset(name: "Wide", exercise: entries[0].exercise)
+        rig.context.insert(preset)
+        entries[0].snapshotCapturedAt = .now
+        try rig.context.save()
+        let more = try WorkoutSession(context: rig.context).choosePreset(preset, for: entries[0])
+        #expect(more.plannedRepsBySet.isEmpty)
     }
 
     /// A card whose rows never appeared has none of last time's values; the same rules fill them without a row.

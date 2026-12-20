@@ -370,6 +370,9 @@ struct WorkoutSession {
             entry.machine = machine
             entry.freeWeightTag = tag
             clearBars(of: entry)
+            // Last time's numbers on the old machine say nothing about this one (D11): its rows, or the Lock Screen's
+            // Done, would log them here (machine updates 02, codex-review-02 #2).
+            clearUntouchedDrafts(of: entry)
             try context.save()
             return entry
         }
@@ -656,6 +659,15 @@ struct WorkoutSession {
         // prefill or within-session carry-forward — describe the context being
         // left, so the row moves and the false comparison does not (D36).
         let drafts = Self.orderedSets(of: entry).filter { $0.completedAt == nil }
+        // The rest of the plan goes with the drafts (D100): logging the last of them finishes the planned exercise. The old
+        // entry keeps the plan it was started from. A set added beyond the plan has no target.
+        if !entry.plannedRepsBySet.isEmpty {
+            let done = Self.orderedSets(of: entry).count - drafts.count
+            newEntry.plannedRepsBySet = drafts.indices.map { index in
+                let slot = done + index
+                return entry.plannedRepsBySet.indices.contains(slot) ? entry.plannedRepsBySet[slot] : nil
+            }
+        }
         for (offset, draft) in drafts.enumerated() {
             draft.entry = newEntry
             draft.order = offset
