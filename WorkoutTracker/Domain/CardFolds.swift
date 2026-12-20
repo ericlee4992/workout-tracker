@@ -1,13 +1,13 @@
 import Foundation
 
-// Live-workout 05 (D94): folding an exercise card during a workout.
+// Live-workout 05 (D94) and machine updates 02 (D100): folding an exercise card during a workout.
 //
 // The folds (and the draft sets the user edited) are view state of ONE running workout, kept on the workout's runtime
 // (`WorkoutHeartRateCoordinator.cardFolds`) rather than on the screen, so they survive minimise and resume. They are
 // never stored: closing the app forgets them (the user's choice; storing them would change the stored format).
 //
-// Machine updates 02 (D100, amends D94): a workout opens with only the card holding its next set open (`begin`), and
-// logging a card's last set opens the card the next set is in (`noteCompleted`).
+// A workout opens with only the card holding its next set open (`begin`); logging a planned card's last set opens the
+// card the next set is in (`noteCompleted`).
 
 /// Which exercise cards of one workout are folded.
 struct CardFolds: Equatable {

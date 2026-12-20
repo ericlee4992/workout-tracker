@@ -196,8 +196,10 @@ final class WorkoutActivityCommands {
     /// would (never over what the user typed or cleared). A failed save leaves the drafts empty: no Done, as before.
     private func prefillNext(in workout: Workout, context: ModelContext) {
         guard let entry = WorkoutSession.nextSet(in: workout)?.entry, entry.isLive,
-              // The whole history is read only when a draft is still empty.
-              WorkoutSession.orderedSets(of: entry).contains(where: { $0.completedAt == nil && $0.reps == nil })
+              // The whole history is read only when there is something to fill: an empty draft, and nothing logged in
+              // the card yet (after that, today's sets lead — B1).
+              case let sets = WorkoutSession.orderedSets(of: entry), sets.allSatisfy({ $0.completedAt == nil }),
+              sets.contains(where: { $0.reps == nil })
         else { return }
         let folds = coordinator.cardFolds
         do {

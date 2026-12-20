@@ -267,7 +267,7 @@ final class FoldCardUITests: XCTestCase {
 
     // MARK: Machine updates 02 (D100): folded at the start, the next card opens
 
-    /// Starts Push Day from Today: four exercises, three sets each, filled with last time's values.
+    /// Starts Push Day from Today: five exercises of three sets, filled with last time's values (it had two each).
     private func startPushDay(appearance: String = "light", large: Bool = false) {
         app.launchArguments = ["-uiTestReset", "-uiTestDesignSample", "-uiTestDesignGyms", "-appearance", appearance]
         if large { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"] }
@@ -278,6 +278,19 @@ final class FoldCardUITests: XCTestCase {
         XCTAssertEqual(start.label, "Start Push Day")
         start.tap()
         XCTAssertTrue(pressTitle.waitForExistence(timeout: 10), "the first card is open")
+    }
+
+    /// Logs the chest press: two sets filled from last time, the third (last time had two) typed as 50 × 6.
+    private func logThirdSet() {
+        for (field, text) in [("setRow.weight", "50"), ("setRow.reps", "6")] {
+            let box = app.textFields.matching(identifier: field).element(boundBy: 2)
+            XCTAssertTrue(box.waitForExistence(timeout: 5))
+            scroll(to: box)
+            focus(box)
+            box.typeText(text)
+        }
+        app.buttons["keyboardDone"].firstMatch.tap()
+        completeNextOpenSet()
     }
 
     func testATemplateStartsFoldedAndFinishingACardOpensTheNext() {
@@ -291,7 +304,7 @@ final class FoldCardUITests: XCTestCase {
         completeNextOpenSet()
         completeNextOpenSet()
         XCTAssertTrue(inclineFolded.exists, "a set is left: nothing moves")
-        completeNextOpenSet()
+        logThirdSet()
         XCTAssertTrue(inclineTitle.waitForExistence(timeout: 5), "the next card opens")
         Thread.sleep(forTimeInterval: 1.2) // the scroll, after the unfold
         XCTAssertFalse(pressFolded.exists, "the card just finished does not fold under the finger")
@@ -322,7 +335,8 @@ final class FoldCardUITests: XCTestCase {
         let tag = "\(appearance)-\(large ? "axl" : "default")"
         startPushDay(appearance: appearance, large: large)
         shoot("machine-02-start-\(tag)")
-        for _ in 0..<3 { completeNextOpenSet() }
+        for _ in 0..<2 { completeNextOpenSet() }
+        logThirdSet()
         XCTAssertTrue(inclineTitle.waitForExistence(timeout: 5), "the next card opens")
         Thread.sleep(forTimeInterval: 1)
         shoot("machine-02-next-\(tag)")
