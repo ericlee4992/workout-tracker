@@ -24,11 +24,12 @@ reproduction and scope before implementation; detailed history is in the linked 
 | Watch experiment | Wear the watch with no companion installed and inspect the source label before investing in it. Pairing, streaming, rest mirroring, and phone-triggered wake remain unverified; revisit D41 only with evidence | [Watch ticket](milestone-7-heart-rate/issues/04-watch-companion.md) |
 | Catalog gaps | Atlantis dealer-only coverage; Titan/Sorinex gaps; Life Fitness Signature Series | [Catalog sources](../docs/catalog-sources/README.md) |
 | App Store / collaborators | The paid program, privacy policy, usage strings and uploads are in place since the beta. Left: the App Store launch itself ([ticket 09](public-beta/issues/09-app-store-launch.md)). Reopen D5/T6 deliberately if a human collaborator joins; branch protection and review policy then need a decision | [DECISIONS](../docs/DECISIONS.md) |
+| Scan Food camera | A camera session that stops by itself while focusing gives no message; the sheet may have to be closed and opened again (older than D99; Scan Machine gives up after ten seconds) | [machine-updates 01](machine-updates/issues/01-quick-fixes.md) |
 | CI | The hosted unit run works (first green 2026-11-14). Left: move off the `xcode-27` preview label once GitHub ships a GA image with Xcode 27; timing tests can fail on a slow runner (three on 2026-12-05, green on the rerun) | [DEVELOPMENT](../docs/DEVELOPMENT.md#ci-tooling-and-time-based-behavior) |
 
 ## Phone checks nobody has reported yet
 
-Covered by tests only, or not at all. Any of them can be tried on build 23.
+Covered by tests only, or not at all. Any of them can be tried on build 23, unless the row says otherwise.
 
 | Check | From |
 |---|---|
@@ -39,7 +40,7 @@ Covered by tests only, or not at all. Any of them can be tried on build 23.
 | The live chart by machine; saving a food from Today's log; picking a day on Today | [live-workout 03](live-workout-fixes/issues/03-chart-from-workout.md), [N15](nutrition/issues/15-save-any-food.md), [N16](nutrition/issues/16-pick-a-day-on-today.md) |
 | The first signed-in Generate Goals; a Korean search (김치찌개) and a Korean barcode | [N14](nutrition/issues/14-ai-goals.md), [N12](nutrition/issues/12-korean-food-database.md) |
 | The Lock Screen card going away after a cancelled workout; the cardio-only clock on it; its other controls (+15s, Skip, cardio Pause / Resume) | [beta 21](public-beta/issues/21-live-activity-after-cancel.md), [17](public-beta/issues/17-cardio-pause-clock.md) |
-| The scanned photo is exactly what Scan Machine's camera showed, sharp enough to read a label, and its buttons are readable over a bright gym (D99; the simulator has no camera) | [machine-updates 01](machine-updates/issues/01-quick-fixes.md) |
+| **Not in build 23:** the scanned photo is exactly what Scan Machine's camera showed, sharp enough to read a label, and its buttons are readable over a bright gym (D99; the simulator has no camera) | [machine-updates 01](machine-updates/issues/01-quick-fixes.md) |
 | Add Gym… from Train; Add Exercise's Machines / Exercises tabs in a workout and in a template; the rest of build 9's checks | [tester feedback 02](tester-feedback/issues/02-add-gym-from-train.md), [beta 22](public-beta/issues/22-one-add-exercise-button.md), [23](public-beta/issues/23-template-machines-tab.md) |
 | Deleting an account: that Apple's "Apps using Apple ID" list drops the app (never separately confirmed) | [beta 03](public-beta/issues/03-server-and-apple-sign-in.md) |
 | VoiceOver by ear and Reduce Motion anywhere; real GPS on the cardio screens; a restore from a backup on a phone; a non-US region | old STATE |
@@ -54,7 +55,7 @@ wording in [copy 01](copy/issues/01-no-ai-wording.md).
 
 ## Tests known to flake or fail
 
-As last recorded; none has run on iOS 27.3 yet. Rerun alone before treating one as a defect.
+As last recorded; on iOS 27.3 only the classes named in [machine-updates 01](machine-updates/issues/01-quick-fixes.md) have run, with no flake seen. Rerun alone before treating one as a defect.
 
 - **Failed on `main` in October, last word not recorded:** `CoreLoopUITests.testModelPickerFiltersAndSearchesDownToOneModel`, `FloodlightHistoryUITests`
   light/dark captures ("a multi-day series draws", likely date-dependent).

@@ -66,7 +66,7 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
 
 | Ticket | Session | Result |
 |---|---|---|
-| 01 | | |
+| 01 | `term_e3d083c8…`, 02:59 | **Done:** Codex clear in round 2 (round 1: 3 findings, all fixed), merged; unit 1451/1451, affected UI green; phone check open |
 | 02 | | |
 | 03 | | |
 | 04 | | |
@@ -91,6 +91,8 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
 
 - **01 — No UI test had run on iOS 27.3.** 62 tests of the affected screens were run on the unchanged code first: all passed, so later
   failures are the change's own.
+- **01 — Codex's first round found three real faults:** a late photo could be taken for the next tap, Scan Food's label photo had become
+  a square, and a gym deleted during a workout still took new machines. All fixed with a test each; round 2 clear.
 
 ## For the user
 

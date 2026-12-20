@@ -1,7 +1,7 @@
 # 01 — Machines first, Add Machine on top, the photo is what you saw
 
 Type: feature
-Status: in progress — built on `ericlee4992/machine-01-quick-fixes`, not yet reviewed ([overnight rules](../overnight.md))
+Status: done — Codex round 2 clear 2026-12-20, merged into `main` from `ericlee4992/machine-01-quick-fixes`; in no build yet; a phone check is open ([overnight rules](../overnight.md))
 Driver: Orca
 Reviewer session: Codex terminal `term_881d4a0b-cd31-4274-ad51-4dbc03025af4` (all six tickets)
 Implementer: Claude; Reviewer: Codex.
@@ -113,3 +113,13 @@ Verified: FloodlightLive, MachineDeletion, MachineRowOrder, MachineLink, CoreLoo
 Not verified: the cut, a late photo and the buttons on a real camera — a phone check
 Known flaky: none seen
 ```
+
+### Codex round 2 — clear
+
+[Report](../codex-review-01b.md), on `0e2bc271`: all three findings resolved, no new ones; its own build, 32 unit and 3 UI tests passed. It names one older
+limit, left for later ([deferred work](../../deferred-work.md)): in Scan Food, a camera session that stops by itself while focusing gives no
+message, and the sheet may have to be closed and opened again (Scan Machine gives up after ten seconds and says so).
+
+## Handoff
+
+Nothing left to build. Open: the phone check under *Not verified*. The next ticket is [02](02-fold-at-start.md), with notes from this one at its end.

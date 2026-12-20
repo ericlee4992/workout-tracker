@@ -27,7 +27,7 @@ Branch with these tickets: `ericlee4992/machine-updates` (worktree `~/orca/works
 
 | # | Ticket | Stored format | Server |
 |---|---|---|---|
-| [01](issues/01-quick-fixes.md) | Machines tab first, Add Machine on top, the photo is what you saw | — | — |
+| [01](issues/01-quick-fixes.md) ✓ merged | Machines tab first, Add Machine on top, the photo is what you saw | — | — |
 | [02](issues/02-fold-at-start.md) | Start folded; finishing one opens the next | — | — |
 | [03](issues/03-cleaner-pages.md) | The scan result and Add Machine pages redrawn | — | — |
 | [04](issues/04-machine-list.md) | Machine lists by body part, with search | — | — |
