@@ -96,6 +96,12 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
   kept) and could write a rounded weight back. Typing, even the same number, still saves.
 - **02 — A bar the user picks is remembered while the app runs** (the stored format must not change in this ticket). After the app is closed it is kept only while
   last time's numbers are still the ones in the set.
+- **03 — The scan page's title follows the Model as edited; "Not identified" stays while the scan found nothing.** So the title and the Model row
+  never disagree, and an empty scan still says so (the ticket's rule).
+- **03 — New Machine marks only a name that needs a choice** ("New exercise", or several sharing a name), not an existing one's body part (with Fable:
+  the drawing's filled row has no such line, and it made the row two lines tall). The scan page shows the body part on each line, as drawn.
+- **03 — At six exercises, Add exercise stays dimmed with "Up to 6"** (with Fable): the drawing shows it after six exercises; the limit of six stands.
+- **03 — The other scan steps keep "Take another photo"**; only the result page says "Retake photo", as drawn.
 
 ## Roadblocks
 

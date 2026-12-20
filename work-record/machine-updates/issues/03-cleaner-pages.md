@@ -1,7 +1,7 @@
 # 03 — The scan result and Add Machine pages, redrawn
 
 Type: feature
-Status: ready-for-agent — the user's go 2026-12-20 ([overnight rules](../overnight.md))
+Status: in review — built overnight 2026-12-20 on branch `ericlee4992/machine-03-cleaner-pages` ([overnight rules](../overnight.md)); D101
 Driver: Orca
 Implementer: Claude; Reviewer: Codex.
 Spec: [machine updates](../spec.md)
@@ -50,3 +50,48 @@ new layout; Codex clear.
 - Choosing equipment before a set is logged empties the sets filled from the old machine's history; an edited set is kept whole.
 - The two real Lock Screen card tests (`FloodlightSystemUITests`) need the simulator restarted first on iOS 27.3 ([deferred work](../../deferred-work.md)).
 - Check which classes a run really contained in its xcresult, not in the command: a selection edited by script once missed a class.
+
+## Built (2026-12-20, overnight; D101)
+
+Branch `ericlee4992/machine-03-cleaner-pages` from `origin/main` `0c47d33d`. Codex: the one terminal of the run,
+`term_881d4a0b-cd31-4274-ad51-4dbc03025af4`.
+
+- **`MachineDraftFields`** (shared by both pages) is now plain rows in grouped cards with two arrangements: `.scan`
+  (an Exercises card — name, body part / "New exercise" / "Choose one", ✕; Add exercise — and a Machine card with Model
+  and Category) and `.form` (one card: Exercise, Another exercise, Model, Category, Unit). The body part comes from the
+  exact match of the row's text as it stands (`MachineDraft.match` → that id), never a first match or an older choice.
+- **Category:** `CategoryButton` (glyph over `EquipmentCategory.shortLabel`; VoiceOver reads `label`) in
+  `CategoryButtonsLayout`: one row when they fit, the narrow ones raised to one width (`levelled`), otherwise wrapped.
+  `TypeChip`, the full `label` and the machine page's own picker are unchanged.
+- **`ScanResultStep`:** a 52 pt photo beside the title (the Model as it stands; "Not identified"; "Model not read") and
+  the category · gym; "Already at …" kept; "Retake photo" (a quiet line, `scanRescan`) under the main button.
+- **`NewMachineForm`:** Scan Machine as the `PrimaryButton`, "Or type it in", the fields with the Unit row.
+- **Every scan** already lands on `ScanResultStep` (`IdentifyEquipmentSheet`, which a workout, a gym, a template, the
+  Equipment sheet and Ask AI all open); nothing else shows a scan's answers (`ScanExercisePicker` is the machine page's
+  "Change exercises").
+- **Test fixture:** `-uiTestTerraStation`, a cable station with six seeded exercises (the drawing's), so the
+  several-exercise page is tested and captured.
+- Accessibility identifiers are unchanged, so the other UI tests needed only their text checks: "Your exercise" →
+  the body part ("Chest"); "Check what it read" → the Model, category and gym in the title; New Machine's existing name
+  → no "New exercise" line (and it is logged under the existing exercise's own name). The "In your workout: …" check
+  went with the line; the logged card still checks the machine's name.
+
+### Decisions (overnight, with Fable)
+
+- **The title follows the Model as edited**, so the two never disagree; "Not identified" stays while the scan found
+  nothing, even after typing (the ticket: "not identified still says so"). A generic answer (an exercise, no maker)
+  says "Model not read — Type it in below".
+- **New Machine marks only a name that needs a choice** ("New exercise", or how many share it). An existing name has no
+  line: the drawing's filled row has none, and a body-part line made the row two lines tall (Fable).
+- **At six exercises Add exercise stays, dimmed, with "Up to 6"**: the drawing shows it after six, and D56's limit of six
+  stands, so the page says why it does nothing (Fable).
+- **The photo stays beside the title at large text** so the first exercises are still on the first screen (Fable).
+- **The other scan steps keep "Take another photo"** (identifying, error): the ticket redraws the result page only.
+
+### Screens
+
+[captures/03](../captures/03/): New Machine empty, filled, a new name; the scan of a cable station (two scroll
+positions), one exercise, nothing identified — light and dark, default and AccessibilityL
+(`NewMachineUITests.testCaptureMachinePages*`). Compared side by side with the two drawings; Fable's second opinion:
+every page reads within 2–3 seconds except New Machine with a new name, which was then changed (the line now sits
+left-aligned above its offers, and existing names have no line).
