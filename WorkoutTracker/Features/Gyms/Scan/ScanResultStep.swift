@@ -6,7 +6,7 @@ import UIKit
 // one exercise, several (a cable station) and nothing identified, wherever the scan started.
 //
 // Scan unknown machine 01 (D96, the user 2026-12-04: "have the AI fill out the exercise and model … And if it looks
-// wrong user can just edit it"): every scan lands here — the photo with what was read, then the machine's three answers
+// wrong user can just edit it"): every scan lands here — the photo, then the machine's three answers
 // (Exercise, Model, Category) filled in by the AI and editable, then the one filled command. There are no separate
 // outcomes to understand any more (the matched / several / new model / generic screens and "Use generic identity" are
 // gone): a catalog model is linked silently when the AI's maker + model name exactly one (`MachineDraft.CatalogLink`).
@@ -103,14 +103,13 @@ struct ScanResultStep: View {
         return [draft.equipmentType?.label, gym?.name].compactMap { $0 }.joined(separator: " · ")
     }
 
-    /// The photo beside the machine as it will be saved — a small tile; at accessibility sizes the text goes under it.
+    /// The photo beside the machine as it will be saved: a small tile.
     private var hero: some View {
         let ax = typeSize.isAccessibilitySize
-        let layout = ax ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-                        : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
-        return layout {
+        // Beside the text at every size, so large text still shows the first exercises on the first screen.
+        return HStack(alignment: ax ? .top : .center, spacing: 12) {
             ScanPhotoTile(image: photo, cornerRadius: 10)
-                .frame(width: ax ? 72 : 52, height: ax ? 72 : 52)
+                .frame(width: 52, height: 52)
             VStack(alignment: .leading, spacing: 2) {
                 Text(heroTitle)
                     .font(look.font.headline)
@@ -123,7 +122,7 @@ struct ScanResultStep: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            if !ax { Spacer(minLength: 0) }
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, 4)
         .frame(maxWidth: .infinity, alignment: .leading)

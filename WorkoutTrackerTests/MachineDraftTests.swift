@@ -54,6 +54,25 @@ struct MachineDraftTests {
 
     // MARK: The answers
 
+    // MARK: Machine updates 03 (D101): the category buttons
+
+    @Test func categoryButtonsUseShortWordsAndKeepTheFullNames() {
+        #expect(EquipmentCategory.allCases.map(\.shortLabel) == ["Pin stack", "Plates", "Cable", "Rack", "Bodyweight"])
+        // VoiceOver and the machine's own page keep the full names.
+        #expect(EquipmentCategory.allCases.map(\.label)
+                == ["Selectorized", "Plate-loaded", "Cable & functional", "Rack, Smith & bench", "Bodyweight station"])
+    }
+
+    @Test func categoryRowRaisesTheNarrowButtonsToOneWidthAndKeepsAWiderOne() {
+        let widths = CategoryButtonsLayout.levelled([50, 46, 40, 36, 80], to: 340)
+        #expect(widths[4] == 80, "the widest keeps its own width")
+        #expect(Set(widths[0..<4]).count == 1, "the others share one width: \(widths)")
+        #expect(abs(widths.reduce(0, +) - 340) < 0.001)
+        // Room for all at one width: every button gets it.
+        #expect(CategoryButtonsLayout.levelled([50, 46, 40, 36, 60], to: 400) == Array(repeating: 80, count: 5))
+        #expect(CategoryButtonsLayout.levelled([], to: 100).isEmpty)
+    }
+
     @Test func saveNeedsAnExerciseAndAModel() {
         #expect(!MachineDraft().canSave)
         #expect(!draft(["Chest Press"], model: "  ").canSave, "the model is required (the user, 2026-12-04)")

@@ -44,10 +44,8 @@ struct MachineDraftFields: View {
                                  count: draft.filledRows.count > 1 ? draft.filledRows.count : nil)
                     card {
                         exerciseRows
-                        if draft.canAddExercise {
-                            divider
-                            addRow(title: "Add exercise", identifier: "\(idPrefix)AnotherExercise")
-                        }
+                        divider
+                        addRow(title: "Add exercise", identifier: "\(idPrefix)AnotherExercise")
                     }
                 }
                 VStack(alignment: .leading, spacing: 6) {
@@ -62,10 +60,8 @@ struct MachineDraftFields: View {
         case .form:
             card {
                 exerciseRows
-                if draft.canAddExercise {
-                    divider
-                    addRow(title: "Another exercise", identifier: "\(idPrefix)AnotherExercise")
-                }
+                divider
+                addRow(title: "Another exercise", identifier: "\(idPrefix)AnotherExercise")
                 divider
                 modelRow
                 divider
@@ -121,7 +117,7 @@ struct MachineDraftFields: View {
     @ViewBuilder private func formExerciseLine(_ row: MachineDraft.ExerciseRow, index: Int) -> some View {
         let field = nameField(row, index: index, placeholder: index == 0 ? "Chest Press" : "Another",
                               alignment: stacks ? .leading : .trailing)
-        VStack(alignment: stacks ? .leading : .trailing, spacing: 2) {
+        VStack(alignment: .leading, spacing: 2) {
             if stacks {
                 rowTitle("Exercise")
                 HStack(spacing: 4) {
@@ -135,7 +131,25 @@ struct MachineDraftFields: View {
                     removeButton(row, index: index)
                 }
             }
-            tag(for: row, index: index)
+            formStatus(for: row, index: index)
+        }
+    }
+
+    /// New Machine says only what needs a choice: a new name, or a name several exercises share. An existing name
+    /// needs nothing (the drawing's filled row); it is used as it is.
+    @ViewBuilder private func formStatus(for row: MachineDraft.ExerciseRow, index: Int) -> some View {
+        let text: String? = switch MachineDraft.match(row, among: exercises) {
+        case .empty, .existing: nil
+        case .several(let ids): "\(ids.count) exercises are called “\(row.name.trimmingCharacters(in: .whitespacesAndNewlines))” — choose one"
+        case .new: "New exercise"
+        }
+        if let text {
+            Text(text)
+                .font(look.font.footnote)
+                .foregroundStyle(look.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("\(idPrefix)ExerciseStatus.\(index)")
         }
     }
 
@@ -225,8 +239,10 @@ struct MachineDraftFields: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// Add exercise; at the limit it stays in its place, dimmed, and says how many a machine takes.
     private func addRow(title: String, identifier: String) -> some View {
-        Button { addRow() } label: {
+        let full = !draft.canAddExercise
+        return Button { addRow() } label: {
             HStack(spacing: 10) {
                 Image(systemName: "plus")
                     .font(.system(.subheadline, weight: .semibold))
@@ -235,14 +251,20 @@ struct MachineDraftFields: View {
                     .font(.system(.subheadline, weight: .semibold))
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
+                if full {
+                    Text("Up to \(draft.exerciseCapacity)")
+                        .font(look.font.footnote)
+                        .accessibilityLabel("A machine takes up to \(draft.exerciseCapacity) exercises")
+                }
             }
-            .foregroundStyle(look.textPrimary)
+            .foregroundStyle(full ? look.textTertiary : look.textPrimary)
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: rowHeight, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(full)
         .accessibilityIdentifier(identifier)
     }
 
@@ -281,7 +303,7 @@ struct MachineDraftFields: View {
 
     private var categoryRow: some View {
         VStack(alignment: .leading, spacing: 10) {
-            rowTitle("Category")
+            rowTitle("Category", spoken: true)
             CategoryButtonsLayout(spacing: 6) {
                 ForEach(EquipmentCategory.allCases) { type in
                     CategoryButton(category: type, isSelected: draft.equipmentType == type) {
@@ -350,12 +372,14 @@ struct MachineDraftFields: View {
         .padding(.horizontal, 8)
     }
 
-    private func rowTitle(_ title: String) -> some View {
-        Text(title)
+    /// A row's name. Hidden from VoiceOver where its field already carries it as its label; Category, whose buttons
+    /// carry only their own names, is read as a header.
+    @ViewBuilder private func rowTitle(_ title: String, spoken: Bool = false) -> some View {
+        let text = Text(title)
             .font(look.font.subhead)
             .foregroundStyle(look.textPrimary)
             .fixedSize(horizontal: !stacks, vertical: true)
-            .accessibilityHidden(true)
+        if spoken { text.accessibilityAddTraits(.isHeader) } else { text.accessibilityHidden(true) }
     }
 
     // MARK: Editing
@@ -430,7 +454,7 @@ struct CategoryButton: View {
         .buttonStyle(.lookPressable)
         .accessibilityLabel(category.label)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityHint(isSelected ? "Tap to clear" : "")
+        .accessibilityHint(isSelected ? "Clears the category" : "")
     }
 }
 
@@ -451,18 +475,35 @@ struct CategoryButtonsLayout: Layout {
         }
     }
 
+    /// Widths summing to `space`: every width below a common level is raised to it, the wider ones are kept.
+    static func levelled(_ widths: [CGFloat], to space: CGFloat) -> [CGFloat] {
+        guard !widths.isEmpty else { return [] }
+        var rest = space
+        var count = CGFloat(widths.count)
+        var level = space / count
+        for w in widths.sorted(by: >) {
+            guard w > level else { break }
+            // This one is wider than the level: it keeps its width, the others share what is left.
+            rest -= w
+            count -= 1
+            level = count > 0 ? rest / count : 0
+        }
+        return widths.map { max($0, level) }
+    }
+
     private func arrange(_ subviews: Subviews, in width: CGFloat) -> (size: CGSize, frames: [CGRect]) {
         let ideals = subviews.map { $0.sizeThatFits(.unspecified) }
         guard !ideals.isEmpty else { return (.zero, []) }
         let total = ideals.reduce(0) { $0 + $1.width } + spacing * CGFloat(ideals.count - 1)
         let height = ideals.map(\.height).max() ?? 0
         if total <= width || !width.isFinite {
-            // One row: each keeps its own width plus an equal share of what is left.
-            let extra = width.isFinite ? (width - total) / CGFloat(ideals.count) : 0
+            // One row: the narrow buttons grow to one shared width, a wider one keeps its own (the drawing's row).
+            let widths = width.isFinite ? Self.levelled(ideals.map(\.width), to: width - spacing * CGFloat(ideals.count - 1))
+                                        : ideals.map(\.width)
             var x: CGFloat = 0
-            let frames = ideals.map { ideal -> CGRect in
-                let frame = CGRect(x: x, y: 0, width: ideal.width + extra, height: height)
-                x += frame.width + spacing
+            let frames = widths.map { w -> CGRect in
+                let frame = CGRect(x: x, y: 0, width: w, height: height)
+                x += w + spacing
                 return frame
             }
             return (CGSize(width: width.isFinite ? width : total, height: height), frames)

@@ -106,10 +106,9 @@ final class NewMachineUITests: XCTestCase {
         launch()
         openNewMachine()
         type("seated chest PRESS", into: "machineExercise.0")
+        // D101: New Machine marks only a name that needs a choice; an existing one gets no "New exercise" line.
         let status = any("machineExerciseStatus.0")
-        XCTAssertTrue(status.waitForExistence(timeout: 3))
-        // D101: the line says what the name is — the existing exercise's body part, not "New exercise".
-        XCTAssertEqual(status.label, "Chest")
+        XCTAssertFalse(status.waitForExistence(timeout: 2), "an existing name is not new: \(status.label)")
         dismissKeyboard()
         type("Nautilus", into: "machineModel")
         dismissKeyboard()
