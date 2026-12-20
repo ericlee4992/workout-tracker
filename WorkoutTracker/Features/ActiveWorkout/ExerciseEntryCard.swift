@@ -637,7 +637,8 @@ struct ExerciseEntryCard: View {
 
     private func addSet() {
         do {
-            try session.addSet(to: entry)
+            let set = try session.addSet(to: entry)
+            if let workoutID = entry.workout?.id { runtime?.cardFolds.noteAdded(set, in: workoutID) }
         } catch {
             assertionFailure("Failed to add set: \(error)")
         }

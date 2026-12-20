@@ -475,6 +475,34 @@ struct WorkoutActivityContentTests {
         }
     }
 
+    /// codex-review-02c #2: a bar picked before anything is logged, then Add Set. The new set's bar is the picked one through a
+    /// rebuilt row and Done, though last time's second set had another.
+    @Test(arguments: [15.0, nil] as [Double?])
+    func anAddedSetKeepsThePickedBar(bar: Double?) throws {
+        let (rig, draft) = try rigWithAnEmptyNextCard(secondDraft: true)
+        for set in rig.row.exercise?.entries?.first(where: { $0.workout?.finishedAt != nil })?.sets ?? [] {
+            set.barWeightValue = 20
+            set.barNormalizedKg = 20
+        }
+        let session = WorkoutSession(context: rig.context)
+        try session.deleteSet(WorkoutSession.orderedSets(of: rig.row)[1])
+        let c = commands(rig)
+        let id = rig.workout.id
+        try session.chooseBar(weight: bar, unit: .kg, for: rig.row)
+        c.commands.coordinator.cardFolds.noteBarChosen(for: rig.row, in: id)
+        let added = try session.addSet(to: rig.row)
+        c.commands.coordinator.cardFolds.noteAdded(added, in: id)
+        #expect(added.barWeightValue == bar && c.commands.coordinator.cardFolds.choseBar(added, in: id))
+        #expect(c.commands.performLogSet(try shown(rig)))
+        #expect(draft.weightValue == 40 && added.weightValue == 42.5, "both filled from last time")
+        #expect(draft.barWeightValue == bar && added.barWeightValue == bar)
+        let history = PerformanceHistory(context: rig.context)
+        let candidate = try #require(try history.reference(for: added))
+        try history.applyPrefill(candidate, to: added, isDirty: false, isRebuilt: true,
+                                 keepsBar: c.commands.coordinator.cardFolds.choseBar(added, in: id))
+        #expect(added.barWeightValue == bar)
+    }
+
     /// codex-review-02 #2: Done filled the next card from the machine it was on; then the user takes another one, never
     /// used. Its sets are empty again, and the card offers no Done with the first machine's numbers.
     @Test func switchingTheMachineAfterTheFillOffersNoDone() throws {

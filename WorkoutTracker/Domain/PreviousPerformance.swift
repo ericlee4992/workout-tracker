@@ -158,7 +158,18 @@ struct PerformanceHistory {
            target.weightUnit == value.weightUnit {
             return true
         }
-        guard fill(target, with: value, keepsBar: keepsBar) else { return false }
+        guard fill(target, with: value, keepsBar: keepsBar) else {
+            // The set now stands for something else (its type or place changed) and the picked bar cannot carry that
+            // history: the numbers it had inherited before are not this set's (codex-review-02c #1).
+            if target.prefilledAt != nil {
+                target.reps = nil
+                target.weightValue = nil
+                target.normalizedKg = nil
+                target.prefilledAt = nil
+                try context.save()
+            }
+            return false
+        }
         try context.save()
         return true
     }

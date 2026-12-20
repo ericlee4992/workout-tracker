@@ -27,7 +27,7 @@ struct CardFolds: Equatable {
     private var editedSetIDs: Set<UUID> = []
     /// Drafts whose bar, or no bar, the user picked, with the equipment it was picked for: a rack's bar says nothing about
     /// the machine chosen next. The store cannot tell a picked bar from an inherited one (codex-review-02b #1).
-    private var chosenBars: [UUID: String] = [:]
+    private var chosenBars: [UUID: BarChoice] = [:]
     /// The opening folds were made (D100): once per workout while the app runs, also when there was nothing to fold,
     /// so a minimise and resume never folds a card that was open.
     private var hasBegun = false
@@ -54,18 +54,36 @@ struct CardFolds: Equatable {
     mutating func noteBarChosen(for entry: ExerciseEntry, in workoutID: UUID) {
         adopt(workoutID)
         for set in WorkoutSession.orderedSets(of: entry) where set.completedAt == nil {
-            chosenBars[set.id] = Self.equipmentKey(of: entry)
+            chosenBars[set.id] = BarChoice(set, on: entry)
         }
     }
 
-    /// Whether the user picked this draft's bar on the equipment it is on now.
-    func choseBar(_ set: SetRecord, in workoutID: UUID) -> Bool {
-        guard self.workoutID == workoutID, let entry = set.entry, let chosenOn = chosenBars[set.id] else { return false }
-        return chosenOn == Self.equipmentKey(of: entry)
+    /// Add Set copied the set above, its bar too: a picked bar is picked for the new set as well. Not once a set is logged
+    /// in the card — then the new one carries that set's values, and last time's no longer fill it (B1).
+    mutating func noteAdded(_ set: SetRecord, in workoutID: UUID) {
+        guard let entry = set.entry else { return }
+        let sets = WorkoutSession.orderedSets(of: entry)
+        guard sets.allSatisfy({ $0.completedAt == nil }), let index = sets.firstIndex(where: { $0.id == set.id }), index > 0,
+              choseBar(sets[index - 1], in: workoutID) else { return }
+        chosenBars[set.id] = BarChoice(set, on: entry)
     }
 
-    private static func equipmentKey(of entry: ExerciseEntry) -> String {
-        entry.machine?.id.uuidString ?? entry.freeWeightTag?.rawValue ?? ""
+    /// Whether the draft's bar now is the one the user picked, on the equipment it is on now. Compared with the bar itself:
+    /// a change of machine takes the bar away, and coming back does not make "no bar" the pick (codex-review-02c #3).
+    func choseBar(_ set: SetRecord, in workoutID: UUID) -> Bool {
+        guard self.workoutID == workoutID, let entry = set.entry, let choice = chosenBars[set.id] else { return false }
+        return choice == BarChoice(set, on: entry)
+    }
+
+    private struct BarChoice: Equatable {
+        var equipment: String
+        /// nil: no bar.
+        var weight: Double?
+
+        init(_ set: SetRecord, on entry: ExerciseEntry) {
+            equipment = entry.machine?.id.uuidString ?? entry.freeWeightTag?.rawValue ?? ""
+            weight = set.barWeightValue
+        }
     }
 
     func isFolded(_ entryID: UUID, in workoutID: UUID) -> Bool {

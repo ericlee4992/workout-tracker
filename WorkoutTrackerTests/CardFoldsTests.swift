@@ -751,6 +751,30 @@ struct CardFoldsTests {
         #expect(!folds.choseBar(sets[1], in: rig.workout.id), "another workout took over")
     }
 
+    /// codex-review-02c #3: to another machine and back, which takes the bar away each time. No bar was never the pick, so last
+    /// time's bar may come back; a pick of no bar is still one. A grip change keeps the pick.
+    @Test func comingBackToAMachineDoesNotMakeNoBarThePick() throws {
+        let (rig, entries) = try started([1, 1])
+        let entry = entries[0], set = try #require(WorkoutSession.orderedSets(of: entry).first), id = rig.workout.id
+        let session = WorkoutSession(context: rig.context)
+        try session.chooseEquipment(for: entry, machine: nil, freeWeightTag: .barbell)
+        var folds = CardFolds()
+        try session.chooseBar(weight: 15, unit: set.weightUnit, for: entry)
+        folds.noteBarChosen(for: entry, in: id)
+        let preset = ExercisePreset(name: "Wide", exercise: entry.exercise)
+        rig.context.insert(preset)
+        try session.choosePreset(preset, for: entry)
+        #expect(folds.choseBar(set, in: id), "another grip, the same bar")
+        try session.chooseEquipment(for: entry, machine: nil, freeWeightTag: .smith)
+        #expect(!folds.choseBar(set, in: id))
+        try session.chooseEquipment(for: entry, machine: nil, freeWeightTag: .barbell)
+        #expect(set.barWeightValue == nil && !folds.choseBar(set, in: id))
+
+        try session.clearBar(for: entry)
+        folds.noteBarChosen(for: entry, in: id)
+        #expect(folds.choseBar(set, in: id), "picked: no bar")
+    }
+
     @Test func aSwitchToTheDumbbellExerciseKeepsThePlan() throws {
         let (rig, entries) = try started([2, 1])
         let pair = DumbbellCounterparts.pairs[0]

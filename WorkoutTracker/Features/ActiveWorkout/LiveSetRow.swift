@@ -40,6 +40,9 @@ struct LiveSetRow: View {
     @State private var repsText: String
     @State private var previous: PreviousSetValue?
     @State private var isDirty = false
+    /// The field being edited was typed in since it got the keyboard. Not `isDirty`, which stays for the row's life: the
+    /// other field, only looked at, would be saved as it is shown — rounded (codex-review-02c #4).
+    @State private var editedInFocus = false
     /// What last time's values were last read for (`prefillTaskID`); nil in a new row.
     @State private var loadedFor: String?
     /// Swipe-to-delete: how far the row is pulled left (≤ 0) and whether it has settled open.
@@ -89,7 +92,7 @@ struct LiveSetRow: View {
     /// What the weight field shows: the plates on one end in bar mode, the total otherwise.
     /// Through `WeightMath.displayNumber` (2 decimals): halving an odd total puts a second decimal
     /// there (47.5 → 23.75 a side), and the field's text becomes the stored value on the check.
-    private static func weightFieldText(for set: SetRecord) -> String {
+    static func weightFieldText(for set: SetRecord) -> String {
         guard let bar = set.barWeightValue else {
             return set.weightValue.map { WeightMath.displayNumber($0) } ?? ""
         }
@@ -115,13 +118,14 @@ struct LiveSetRow: View {
             case .reps: commitReps()
             case nil: break
             }
+            editedInFocus = false
         }
         .onChange(of: isDirty) { _, dirty in
             guard dirty, !set.isDeleted, let workoutID = set.entry?.workout?.id else { return }
             runtime?.cardFolds.noteEdited(set.id, in: workoutID)
         }
-        .onChange(of: weightText) { _, _ in if focusedField == .weight { isDirty = true } }
-        .onChange(of: repsText) { _, _ in if focusedField == .reps { isDirty = true } }
+        .onChange(of: weightText) { _, _ in if focusedField == .weight { isDirty = true; editedInFocus = true } }
+        .onChange(of: repsText) { _, _ in if focusedField == .reps { isDirty = true; editedInFocus = true } }
         // Picking or clearing a bar changes what the field MEANS, so the text is re-read.
         .onChange(of: barInputContext) { _, _ in
             guard !set.isDeleted else { return }
@@ -436,7 +440,7 @@ struct LiveSetRow: View {
     /// One commit path for the weight field, whatever it currently means: `commitPerSide`
     /// computes the total from the row's bar, and falls through to the total without one.
     private func commitWeight() {
-        guard !set.isDeleted, Self.endsInCommit(weightText, stored: Self.weightFieldText(for: set), wasEdited: wasEdited)
+        guard !set.isDeleted, Self.endsInCommit(weightText, stored: Self.weightFieldText(for: set), wasEdited: editedInFocus)
         else { return }
         do { try session.commitPerSide(weightText, for: set) }
         catch { assertionFailure("Failed to commit weight: \(error)") }
@@ -449,7 +453,7 @@ struct LiveSetRow: View {
 
     private func commitReps() {
         guard !set.isDeleted,
-              Self.endsInCommit(repsText, stored: set.reps.map(String.init) ?? "", wasEdited: wasEdited) else { return }
+              Self.endsInCommit(repsText, stored: set.reps.map(String.init) ?? "", wasEdited: editedInFocus) else { return }
         do { try session.commitReps(repsText, for: set) }
         catch { assertionFailure("Failed to commit reps: \(error)") }
     }
@@ -546,12 +550,13 @@ struct LiveSetRow: View {
             }
             previous = candidate
             let keepsBar = set.entry?.workout.map { runtime?.cardFolds.choseBar(set, in: $0.id) ?? false } ?? false
-            guard try history.applyPrefill(candidate, to: set, isDirty: wasEdited, isRebuilt: isRebuilt, keepsBar: keepsBar)
-            else { return }
+            try history.applyPrefill(candidate, to: set, isDirty: wasEdited, isRebuilt: isRebuilt, keepsBar: keepsBar)
+            // Filled, or emptied because the picked bar cannot carry it: an unedited row shows what its set holds.
+            guard !wasEdited else { return }
             // Read the field back off the row: the prefill carries the bar too, so in bar mode
             // the field must show the plates it implies, not last session's total.
             weightText = Self.weightFieldText(for: set)
-            repsText = String(candidate.reps)
+            repsText = set.reps.map(String.init) ?? ""
         } catch {
             assertionFailure("Failed to load previous performance: \(error)")
         }

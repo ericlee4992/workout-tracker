@@ -247,6 +247,50 @@ struct PreviousPerformanceTests {
         #expect(row.barWeightValue == 15 && row.weightValue == 50 && row.reps == 10)
     }
 
+    /// codex-review-02c #1: a filled set on a picked 15 kg bar becomes a warmup, whose history the bar cannot carry: lighter
+    /// than the bar, or in the other unit. The old 50 × 10 goes; the bar stays; nothing is left to log.
+    @Test(arguments: [WeightUnit.kg, .lb])
+    func aHistoryThePickedBarCannotCarryEmptiesTheSet(warmupUnit: WeightUnit) throws {
+        let rig = try makeRig()
+        try log(rig: rig, gym: rig.gymA, tag: .barbell,
+                values: [(.warmup, warmupUnit == .kg ? 10 : 95, warmupUnit, 12), (.working, 50, .kg, 10)],
+                start: Date(timeIntervalSince1970: 100))
+        let workout = try rig.session.startWorkout(at: rig.gymA, on: Date(timeIntervalSince1970: 300))
+        let entry = try rig.session.addEntry(for: rig.exercise, to: workout, freeWeightTag: .barbell)
+        try rig.history.prefillDrafts(of: entry, isDirty: { _ in false })
+        try rig.session.chooseBar(weight: 15, unit: .kg, for: entry)
+        let row = try #require(WorkoutSession.orderedSets(of: entry).first)
+        #expect(row.weightValue == 50 && row.barWeightValue == 15)
+        try rig.session.setType(.warmup, of: row)
+        let warmup = try #require(try rig.history.prefill(for: row))
+        #expect(try !rig.history.applyPrefill(warmup, to: row, isDirty: false, keepsBar: true))
+        #expect(row.weightValue == nil && row.reps == nil && row.barWeightValue == 15 && !WorkoutSession.isLoggable(row))
+        #expect(LiveSetRow.weightFieldText(for: row).isEmpty, "the row shows it empty")
+        #expect(WorkoutActivityContent.make(for: workout, in: rig.context, heart: nil).next?.isLoggable == false)
+        // Typed numbers are the user's: not emptied.
+        try rig.session.commitWeight("60", for: row)
+        try rig.session.commitReps("8", for: row)
+        #expect(try !rig.history.applyPrefill(warmup, to: row, isDirty: false, keepsBar: true))
+        #expect(row.weightValue == 60 && row.reps == 8)
+    }
+
+    /// codex-review-02c #4: 50.25 kg on a 20 kg bar shows 15.13 a side. Leaving the field as it was writes nothing, whatever
+    /// else in the row was edited; writing the rounded figure back would make it 50.26.
+    @Test func aRoundedFieldLeftAloneKeepsTheExactWeight() throws {
+        let rig = try makeRig()
+        let workout = try rig.session.startWorkout(at: rig.gymA, on: Date(timeIntervalSince1970: 300))
+        let entry = try rig.session.addEntry(for: rig.exercise, to: workout, freeWeightTag: .barbell)
+        let row = try #require(WorkoutSession.orderedSets(of: entry).first)
+        row.weightUnit = .kg
+        try rig.session.commitWeight("50.25", for: row)
+        try rig.session.chooseBar(weight: 20, unit: .kg, for: entry)
+        let shown = LiveSetRow.weightFieldText(for: row)
+        #expect(shown == "15.13" && row.weightValue == 50.25)
+        #expect(!LiveSetRow.endsInCommit(shown, stored: LiveSetRow.weightFieldText(for: row), wasEdited: false))
+        try rig.session.commitPerSide(shown, for: row)
+        #expect(row.weightValue != 50.25, "what a needless commit would do")
+    }
+
     /// codex-review-02b #4: the new machine's save fails. The machine and the drafts are as they were, an edit pending
     /// elsewhere is still there, and the same choice then works.
     @Test func aFailedMachineChangePutsEverythingBack() throws {
