@@ -42,7 +42,7 @@ struct AddByMachineSheet: View {
 
     private var session: WorkoutSession { WorkoutSession(context: modelContext) }
 
-    private var gym: Gym? { workout.gym }
+    private var gym: Gym? { workout.gymForMachines }
 
     private var machines: [MachineInstance] { gym?.activeMachines ?? [] }
 

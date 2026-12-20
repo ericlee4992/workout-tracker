@@ -275,6 +275,22 @@ final class ScanFoodUITests: XCTestCase {
     func testCaptureLightDefault() { capture("light", large: false) }
     func testCaptureDarkAccessibility() { capture("dark", large: true) }
 
+    /// Machine updates 01 (codex-review-01 #2): the label's photo fills the width, and at the default size the height
+    /// down to the card under it — never a square in the middle.
+    private func assertLabelPhotoFillsItsSpace(above card: XCUIElement, large: Bool) {
+        let photo = app.images["The photo you took"].firstMatch
+        XCTAssertTrue(photo.waitForExistence(timeout: 5))
+        XCTAssertTrue(card.exists, "the card under the photo")
+        let window = app.windows.firstMatch.frame
+        XCTAssertGreaterThan(photo.frame.width, window.width - 50, "the photo fills the width")
+        XCTAssertLessThan(card.frame.minY - photo.frame.maxY, 60, "no gap under the photo")
+        if large {
+            XCTAssertEqual(photo.frame.height, 300, accuracy: 1)
+        } else {
+            XCTAssertGreaterThan(photo.frame.height, photo.frame.width * 1.2, "taller than a square")
+        }
+    }
+
     private func capture(_ appearance: String, large: Bool) {
         // 1. Today's buttons, the camera's three modes.
         launch(appearance, large: large, ["-uiTestFoodScanHold", "-uiTestBarcodeNoRead"])
@@ -318,6 +334,7 @@ final class ScanFoodUITests: XCTestCase {
         app.buttons["scanFoodMode.label"].tap()
         app.buttons["scanFoodShutter"].tap()
         XCTAssertTrue(app.buttons["scanFoodRetake"].waitForExistence(timeout: 5))
+        assertLabelPhotoFillsItsSpace(above: app.descendants(matching: .any)["Reading the label…"].firstMatch, large: large)
         shoot("label-reading")
         launch(appearance, large: large)
         openCamera()
@@ -342,6 +359,7 @@ final class ScanFoodUITests: XCTestCase {
         app.buttons["scanFoodMode.label"].tap()
         app.buttons["scanFoodShutter"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["scanFoodLabelFailure"].waitForExistence(timeout: 10))
+        assertLabelPhotoFillsItsSpace(above: app.descendants(matching: .any)["scanFoodLabelFailure"].firstMatch, large: large)
         shoot("label-not-found")
 
         // 6. Signed out; camera off.

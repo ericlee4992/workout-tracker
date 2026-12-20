@@ -20,7 +20,7 @@ enum AddExerciseTab: Int, CaseIterable {
 /// Can we maybe combine them into one button?"): the live workout's one Add Exercise. **Machines** is machine-first
 /// logging (D7, unchanged: a one-exercise machine fills itself in, a station asks which exercise, Add Machine…,
 /// delete); **Exercises** is the picker (recent at this gym first, then body areas). Opens on Machines, or on
-/// Exercises in a workout with no gym (D99).
+/// Exercises in a workout with no gym, or whose gym was deleted meanwhile (D99).
 struct AddExerciseSheet: View {
     var workout: Workout
     var onSelect: (Exercise) -> Void
@@ -29,7 +29,7 @@ struct AddExerciseSheet: View {
     init(workout: Workout, onSelect: @escaping (Exercise) -> Void) {
         self.workout = workout
         self.onSelect = onSelect
-        _tab = State(initialValue: .opening(hasGym: !workout.isDeleted && workout.gym != nil))
+        _tab = State(initialValue: .opening(hasGym: workout.gymForMachines != nil))
     }
 
     var body: some View {

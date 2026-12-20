@@ -34,7 +34,7 @@ ask questions; decide and write.
 
 - The affected unit suites: `LabelFramingBoxTests`, `LabelCropTests`, `LabelCropRenderingTests`, `ScanPhotoAsShownTests`, `AddExerciseTabTests`.
 - UI, round 1: `FloodlightScanUITests/testThePhotoIsWhatTheCameraShowed`, `FloodlightScanUITests/testScanMachineAddsTheMachineDirectly`,
-  `TemplateMachinesUITests`, `LiveRecentUITests`, `FloodlightLiveUITests/testCaptureListEndLightDefault`,
+  `TemplateMachinesUITests`, `LiveRecentUITests`, `FloodlightLiveUITests/testCaptureListEndLight`,
   `CoreLoopUITests/testFinishingAnEmptyWorkoutDiscardsItAndSaysSo`.
 - On **WT-Redesign-2** (`EB4328A1-87BD-4850-A3B2-A6E604701F1C`), `-derivedDataPath /tmp/wt-machine-codex`, `-collect-test-diagnostics never`; run
   `scripts/prepare-test-simulator.sh EB4328A1-87BD-4850-A3B2-A6E604701F1C` first. Leave WT-Floodlight and WT-iPhone27 alone. The author runs nothing

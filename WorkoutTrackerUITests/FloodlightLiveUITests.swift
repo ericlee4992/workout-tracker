@@ -122,6 +122,43 @@ final class FloodlightLiveUITests: XCTestCase {
         app.buttons["Cancel"].firstMatch.tap()
     }
 
+    /// codex-review-01 #3: the workout's gym deleted while it runs — nothing to add a machine to, so Add Exercise opens
+    /// on Exercises, and neither Machines nor the Equipment sheet offers Add Machine….
+    func testADeletedGymOffersNoMachines() {
+        launch()
+        app.buttons["minimizeWorkout"].tap()
+        app.openTrain("Gyms")
+        let iron = any("gymRow.Iron Temple")
+        XCTAssertTrue(iron.waitForExistence(timeout: 10))
+        iron.tap()
+        app.buttons["editGym"].tap()
+        let delete = app.buttons["deleteGym"]
+        for _ in 0..<4 { guard !(delete.exists && delete.isHittable) else { break }; app.swipeUp() }
+        delete.tap()
+        let confirm = app.alerts.buttons["Delete Gym"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        XCTAssertTrue(any("deletedGyms").waitForExistence(timeout: 10))
+        app.openTrain()
+        let resume = any("resumeWorkout")
+        XCTAssertTrue(resume.waitForExistence(timeout: 10))
+        resume.tap()
+        let pill = any("entryEquipment")
+        XCTAssertTrue(pill.waitForExistence(timeout: 5))
+        pill.tap()
+        XCTAssertTrue(app.buttons["Barbell"].waitForExistence(timeout: 5), "the Equipment sheet")
+        XCTAssertFalse(app.buttons["addMachineHere"].exists)
+        app.buttons["Done"].firstMatch.tap()
+        let add = app.buttons["addExercise"]
+        for _ in 0..<20 { guard !(add.exists && add.isHittable) else { break }; app.swipeUp() }
+        add.tap()
+        XCTAssertTrue(app.addExercisePill("Exercises").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.addExercisePill("Exercises").isSelected, "no gym to add a machine to: it opens on Exercises")
+        app.addExercisePill("Machines").tap()
+        XCTAssertTrue(any("addByMachineUnavailable").waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["addMachineHere"].exists)
+    }
+
     /// D99: the Equipment sheet (an exercise card's machine pill) has Add Machine… in the same place.
     func testCaptureEquipmentSheetLightDefault() { captureEquipment("light", large: false) }
     func testCaptureEquipmentSheetLightAccessibility() { captureEquipment("light", large: true) }

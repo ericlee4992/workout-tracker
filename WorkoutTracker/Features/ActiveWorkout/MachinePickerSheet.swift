@@ -14,7 +14,7 @@ struct MachinePickerSheet: View {
 
     private var session: WorkoutSession { WorkoutSession(context: modelContext) }
 
-    private var gym: Gym? { entry.workout?.gym }
+    private var gym: Gym? { entry.workout?.gymForMachines }
 
     private var machines: [MachineInstance] { gym?.activeMachines ?? [] }
 

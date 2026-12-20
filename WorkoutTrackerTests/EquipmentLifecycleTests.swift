@@ -17,6 +17,23 @@ struct EquipmentLifecycleTests {
         let otherEntry: ExerciseEntry
     }
 
+    /// codex-review-01 #3: deleting a gym keeps the running workout's link to it (its history), but offers no machines
+    /// there — while a gym that simply has none yet still takes new ones.
+    @Test func aDeletedGymTakesNoMachinesFromARunningWorkout() throws {
+        let fixture = try makeFixture()
+        let empty = Gym(name: "New Gym")
+        fixture.context.insert(empty)
+        try fixture.context.save()
+        let workout = try WorkoutSession(context: fixture.context).startWorkout(at: empty)
+        #expect(workout.gymForMachines === empty)
+        #expect(AddExerciseTab.opening(hasGym: workout.gymForMachines != nil) == .machines)
+        try fixture.lifecycle.archive(empty)
+        #expect(workout.gym === empty)
+        #expect(workout.gymForMachines == nil)
+        workout.gym = nil
+        #expect(workout.gymForMachines == nil)
+    }
+
     private func makeFixture() throws -> Fixture {
         let schema = WorkoutTrackerStore.schema
         let container = try ModelContainer(

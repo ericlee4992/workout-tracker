@@ -46,9 +46,14 @@ struct ScanPhotoTile: View {
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .strokeBorder(.white.opacity(0.08), lineWidth: 1)
         }
-        .accessibilityElement()
-        .accessibilityLabel(image == nil ? "Camera" : "The photo you took")
-        .accessibilityAddTraits(.isImage)
+        .accessibilityHidden(true)
+        // Its own element, the tile's size: the filling image's frame is the whole picture's, past the tile.
+        .overlay {
+            Color.clear
+                .accessibilityElement()
+                .accessibilityLabel(image == nil ? "Camera" : "The photo you took")
+                .accessibilityAddTraits(.isImage)
+        }
     }
 }
 
@@ -541,6 +546,16 @@ struct ScanStepBody<Content: View, Bar: View, Trailing: View>: View {
     }
 }
 
+/// `ratio`'s shape, fitted; nil leaves the view filling its space — `aspectRatio(nil)` would not, it fits the content's
+/// own ideal shape, which made Scan Food's photo a square (codex-review-01 #2).
+private struct FittedShape: ViewModifier {
+    var ratio: CGFloat?
+
+    func body(content: Content) -> some View {
+        if let ratio { content.aspectRatio(ratio, contentMode: .fit) } else { content }
+    }
+}
+
 /// The photo at full width with the framing corners; `scanning` adds the live sweep, `failed`
 /// greys it under a stamped "!" disc. `height` nil fills what the column leaves (never under
 /// 260 pt); at accessibility sizes the scroll gives it a fixed height. `whole` (Scan Machine, D99)
@@ -583,7 +598,7 @@ struct ScanPhotoHero: View {
                     .environment(\.look, look.darkCounterpart)
             }
         }
-        .aspectRatio(shape, contentMode: .fit)
+        .modifier(FittedShape(ratio: shape))
         .frame(maxWidth: .infinity)
         .frame(height: typeSize.isAccessibilitySize ? 300 : nil)
         .frame(minHeight: typeSize.isAccessibilitySize ? nil : 260, maxHeight: typeSize.isAccessibilitySize ? nil : .infinity)

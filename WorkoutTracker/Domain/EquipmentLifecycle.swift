@@ -38,6 +38,15 @@ extension Gym {
     }
 }
 
+extension Workout {
+    /// The gym whose machines this workout can log on and add to: none when its gym was deleted while the workout was
+    /// running (D10 archives it and the workout keeps its link, for its history). A gym with no machines yet counts.
+    var gymForMachines: Gym? {
+        guard isLive, let gym, gym.isLive, !gym.archived else { return nil }
+        return gym
+    }
+}
+
 /// Ticket 10's persistence boundary for rename, archive, and model-correction
 /// operations. History display remains snapshot-driven; the sole operation
 /// allowed to rewrite historical equipment context is an explicit

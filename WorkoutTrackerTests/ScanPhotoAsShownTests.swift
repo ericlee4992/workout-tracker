@@ -98,3 +98,59 @@ struct ScanPhotoAsShownTests {
         #expect(CapturedLabel(requestID: UUID(), image: photo, shownIn: CGSize(width: 10, height: 80)).image === photo)
     }
 }
+
+/// codex-review-01 #1: the sheet gives up on a slow photo after ten seconds and lets the user tap again; the first one
+/// may still arrive. Tap A, then tap B (another machine, another preview size): only B's own photo answers B.
+@MainActor
+struct ShutterInFlightTests {
+    private let a = UUID(), b = UUID()
+    private let sizeA = CGSize(width: 10, height: 20), sizeB = CGSize(width: 30, height: 40)
+
+    private final class Heard {
+        var photos: [CapturedLabel] = []
+        var failures: [UUID?] = []
+    }
+
+    private func twoTaps() -> (LabelCameraController, Heard) {
+        let controller = LabelCameraController(), heard = Heard()
+        controller.onPhoto = { heard.photos.append($0) }
+        controller.onFailure = { id, _ in heard.failures.append(id) }
+        controller.begin(a, photoID: 1, shownIn: sizeA)
+        controller.begin(b, photoID: 2, shownIn: sizeB)
+        return (controller, heard)
+    }
+
+    @Test func aLatePhotoIsNotTakenForTheNextTap() {
+        let (controller, heard) = twoTaps()
+        controller.finish(photoID: 1, image: UIImage(), failure: nil)
+        #expect(heard.photos.isEmpty && heard.failures.isEmpty)
+        let image = UIImage()
+        controller.finish(photoID: 2, image: image, failure: nil)
+        #expect(heard.photos.map(\.requestID) == [b])
+        #expect(heard.photos.first?.image === image)
+        #expect(heard.photos.first?.shownIn == sizeB)
+        #expect(heard.failures.isEmpty)
+    }
+
+    @Test func aLateFailureDoesNotFailTheNextTap() {
+        let (controller, heard) = twoTaps()
+        controller.finish(photoID: 1, image: nil, failure: "late")
+        #expect(heard.failures.isEmpty)
+        controller.finish(photoID: 2, image: UIImage(), failure: nil)
+        #expect(heard.photos.map(\.requestID) == [b])
+    }
+
+    @Test func aTapIsAnsweredOnce_andItsFailureIsItsOwn() {
+        let (controller, heard) = twoTaps()
+        controller.finish(photoID: 2, image: nil, failure: nil)
+        controller.finish(photoID: 2, image: UIImage(), failure: nil)
+        #expect(heard.failures == [b] && heard.photos.isEmpty)
+    }
+
+    @Test func nothingAnswersAfterTheCameraStops() {
+        let (controller, heard) = twoTaps()
+        controller.stop()
+        controller.finish(photoID: 2, image: UIImage(), failure: nil)
+        #expect(heard.photos.isEmpty && heard.failures.isEmpty)
+    }
+}
