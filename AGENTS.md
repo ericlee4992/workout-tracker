@@ -32,7 +32,8 @@ top says the newest state:** whenever STATE changes, rewrite the "Updated …" l
 HERE bullets to match, then reread the top of the file before saying STATE is updated (a stale header after "STATE
 updated" has happened twice). For a running task, put its process identity and log/result paths in the ticket and link
 it from STATE. Preserve old handoffs in the archive when shortening STATE; keep every unresolved item in STATE or an
-explicitly linked record.
+explicitly linked record. The pre-commit hook warns when STATE passes 120 lines or 12,000 bytes: shorten it in that same
+task (finished work to its ticket, open items to [deferred work](work-record/deferred-work.md)).
 
 Use one session per coherent task. Checkpoint continuously so any turn can be the session's last: after each ticket's
 review clears, before each long build, test run or review, and before ending a session, commit and push, then update

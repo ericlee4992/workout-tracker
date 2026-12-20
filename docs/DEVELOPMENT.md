@@ -4,6 +4,15 @@ Read this for build, test, simulator, device-install, or environment work. Curre
 commit, expiry, and backup facts are in [STATE](STATE.md). Historical incidents and their
 original evidence are preserved in the [archive](archive/README.md).
 
+## Commit hook
+
+`git config core.hooksPath scripts/git-hooks`, once per clone; it covers every worktree. (It was written in October 2026 but
+found switched off on the main Mac on 2026-12-20; check with `git config core.hooksPath`.) On each commit it runs:
+
+- `scripts/check-secrets.sh --staged` — **blocks** the commit when a staged file holds a key (server/README).
+- `scripts/check-state-size.sh` — **warns** when the staged STATE is over 120 lines or 12,000 bytes; the commit goes ahead.
+  Test: `scripts/test-check-state-size.sh`, also in the Server workflow.
+
 ## Verification scope
 
 User-approved 2026-09-20 (T8): choose verification by the changed behavior and its callers.
