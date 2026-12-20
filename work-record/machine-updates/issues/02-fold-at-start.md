@@ -1,8 +1,9 @@
 # 02 — Start folded; finishing one opens the next
 
 Type: feature
-Status: ready-for-agent — the user's go 2026-12-20 ([overnight rules](../overnight.md))
+Status: in review — built 2026-12-20 on `ericlee4992/machine-02-fold-at-start` ([overnight rules](../overnight.md))
 Driver: Orca
+Reviewer session: Codex terminal `term_881d4a0b-cd31-4274-ad51-4dbc03025af4` (all six tickets)
 Implementer: Claude; Reviewer: Codex.
 Spec: [machine updates](../spec.md)
 
@@ -37,3 +38,42 @@ sizes; Codex clear.
 - Add Exercise opens on Machines at a gym (D99): a UI test that adds an exercise there calls `app.showAddExerciseList()` first
   (`LiveWorkoutHelpers`); without a gym it opens on Exercises.
 - `FloodlightLiveUITests` passed on iOS 27.3 before any change, so its captures are a sound baseline for the folds.
+
+## Built (2026-12-20)
+
+Recorded as [D100](../../../docs/DECISIONS.md#december-20--a-workout-opens-on-one-card) (amends D94).
+
+- **`CardFolds.begin`** makes the opening folds once per workout while the app runs; the screen calls it in `onAppear`, and a Done on
+  the Lock Screen after a cold launch makes them itself.
+- **`CardFolds.noteCompleted`** still folds the other finished cards, and now opens the next one. Both callers (the row's check and
+  Done) go through it, after the set is saved.
+- **The scroll** waits on the runtime (`revealEntryID`) until the list is on screen, so a card opened from the Lock Screen or while
+  minimised is scrolled to on return. It moves the list no further than needed: the set just logged stays in view when both fit.
+- **Lock Screen:** last time's values are written by the set rows, and a folded card has none, so the card would have lost its Done at
+  every new exercise. Done now fills the next card's empty drafts by the same rules (`PerformanceHistory.prefillDrafts`).
+
+### Decisions made while building
+
+The first two were put to Fable, as the overnight rules ask for hard product choices.
+
+- **Its turn opens a card the user folded.** "Respected" holds otherwise: nothing the user opened is closed, and a skipped card comes
+  up only after every card below it is done.
+- **An exercise added by hand moves nobody on.** It starts with one set, so logging it is always "its last set done"; moving on would
+  take Add Set away each time. The same goes for a set beyond the plan once the next card is open. Such a workout reopened after the
+  app was closed keeps D94's behaviour: the "Next" tag, one tap.
+- A planned exercise continued in a new card (a machine, preset or dumbbell change after a logged set) still counts as planned.
+- With nothing left to do after a relaunch, the card last logged in opens.
+- A set logged from the Lock Screen in a folded card opens that card.
+
+### Tests whose expectation changed (new behaviour, not a weaker check)
+
+- `FoldCardUITests`: "cards start open" → the card with the next set is open, the others folded; a finished card's last set opens the
+  incline press; two tests open the incline press first. `LivePrefillUITests`, `NoMachineNotesUITests`: open their card first
+  (`openCard`).
+- `CardFoldsTests`: `noteCompleted` returns what it folded and what it opened; the old checks read the folded part.
+  `anUnfinishedCardNeverFoldsItself` makes the screen's opening folds first.
+
+### Screens
+
+[captures/02](../captures/02/): a template start (`start-*`) and the moment after the first exercise's last set (`next-*`), light and
+dark, default and AccessibilityL. The folded card itself is D94's, unchanged.
