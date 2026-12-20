@@ -25,7 +25,8 @@ cannot be reached from a Buzz agent, stop and tell the user, and correct this fi
 
 - The worktree is an **Orca worktree**, created from the home checkout as in
   [tools-orca → Worktrees and handoff](tools-orca.md#worktrees-and-handoff), so the task appears in Orca too and can be
-  continued there. Record its path in the ticket and STATE. Do not use Buzz's "Work in a new worktree" setting for this
+  continued there. Use the plain create command, **without `--agent` or `--prompt`**: the Buzz thread is the one dispatch,
+  and an agent started by Orca would be a second implementer. Record its path in the ticket and STATE. Do not use Buzz's "Work in a new worktree" setting for this
   repository: it would put the worktree outside Orca's layout.
 - **A Buzz session in the home checkout hands off and stops**, as AGENTS.md requires: it creates the worktree, writes
   the brief into the ticket (task, worktree path, branch, `Driver: Buzz`), commits and pushes it on the task branch,
@@ -65,8 +66,7 @@ reverse). Before handing over:
 - Send (`review-round` step 4): mention the reviewer in the thread, for agents, with the one line naming the
   worktree's absolute path, the brief and report paths inside it, the branch and its pushed SHA (the reviewer checks
   them as above). A Buzz reviewer writes the report and then replies in the thread mentioning the implementer.
-- An **Orca reviewer** (the fallback above, or one kept after a switch) cannot see the thread: send to it, read its screen
-  and answer its approval prompts as in [tools-orca](tools-orca.md#codex-reviewer). The implementer posts the round's
+- An **Orca reviewer** (the fallback above, or one kept after a switch) cannot see the thread: send to it and read its screen as in [tools-orca](tools-orca.md#codex-reviewer). The implementer posts the round's
   result or blocker in the thread itself.
 - Wait (`review-round` step 5, unchanged): watch the report with a background until-loop on its last line
   (`^Verdict: (clear|not clear)$`), so a missed reply cannot stall the round; the reply's mention is a hint. A Claude

@@ -71,7 +71,7 @@ Done when: the send is queued and the agent is running.
 
 The verdict line in the report file is the signal; a finish notification is a hint. Watch the file with a background
 until-loop on `^Verdict: (clear|not clear)$`. While Codex builds and tests, run no builds or tests of your own — the
-Mac throttles under two heavy runs. Read and answer any permission request, as the tooling file says.
+Mac throttles under two heavy runs. Watch for a permission request too; the tooling file says who answers it.
 
 Done when: the report's last line is a verdict.
 

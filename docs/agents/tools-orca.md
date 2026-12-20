@@ -14,13 +14,15 @@ matches the installed Orca, and that guide wins where a command here has changed
   "Read and follow <brief> …" --json` (quoted: the paths contain "Health App"). The model comes from `~/.codex/config.toml` (the user's choice); don't pin one.
   `outcome.handle` is the terminal handle.
 - Later rounds: `orca orchestration send --to <handle> --type dispatch --subject '<ticket> round <N>' --body '<the one
-  line from review-round step 4>' --json`. Never type the brief into its terminal.
+  line from review-round step 4>' --json`. Never type the brief into its terminal. Look at its screen after ~30 s: on
+  2026-12-20 Orca's "you have a message" line arrived cut off and Codex ignored it; a second short message got through.
 - Completion: watch the report file's last line (`^Verdict: (clear|not clear)$`), not `orca terminal wait --for
   tui-idle`, which never reported idle at Codex's prompt. The user must not have to relay results.
 - Approvals: while waiting, also read the screen (`orca terminal read --terminal <handle> --screen`) for "Would you like
   to run", "Press enter to confirm", "Allow command", "Do you want to allow". Count a prompt as pending only if it comes
-  after the last "You approved" / "You denied" / "Ran "; de-duplicate on its `Reason:` line. Read the command, then
-  answer one the brief invites with `orca terminal send --terminal <handle> --text "y"`; anything else is the user's.
+  after the last "You approved" / "You denied" / "Ran "; de-duplicate on its `Reason:` line. **The user answers
+  it, not the agent** (Orca's guide reserves permission and trust menus for a person): tell them which tab is waiting and
+  what the command does. With the user's current Codex settings no such prompts appear.
 
 ## Fable release cross-check
 

@@ -25,8 +25,9 @@ is kept byte for byte: [STATE 2026-12-20](archive/STATE-2026-12-20-before-docs-c
   is needed only if a build changes the stored format from `7084bb11…` or rewrites stored rows or preferences on first
   launch. It came from build 20 (`7dc623f3`, `802d4257…`); the user backed up before
   installing 23 (said 2026-12-20; how and where was not). Whether one was taken before build 20 was never said.
-- Newest full phone backup **on this Mac**: `~/WorkoutTracker-Backups/2026-10-13-testflight/` (31 workouts, 411 sets).
-  The later ones the user reported (before builds 17 and 23) have no recorded location.
+- Latest backup of the app's data with a recorded place on this Mac: `~/WorkoutTracker-Backups/2026-10-13-testflight/`
+  (the app's container, 31 workouts, 411 sets). The later ones the user reported (before builds 17 and 23) have no
+  recorded location.
 
 ## Server
 

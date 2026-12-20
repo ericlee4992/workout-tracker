@@ -41,7 +41,6 @@ Covered by tests only, or not at all. Any of them can be tried on build 23.
 | The Lock Screen card going away after a cancelled workout; the cardio-only clock on it; its other controls (+15s, Skip, cardio Pause / Resume) | [beta 21](public-beta/issues/21-live-activity-after-cancel.md), [17](public-beta/issues/17-cardio-pause-clock.md) |
 | Add Gym… from Train; Add Exercise's Exercises / Machines tabs in a workout and in a template; the rest of build 9's checks | [tester feedback 02](tester-feedback/issues/02-add-gym-from-train.md), [beta 22](public-beta/issues/22-one-add-exercise-button.md), [23](public-beta/issues/23-template-machines-tab.md) |
 | Deleting an account: that Apple's "Apps using Apple ID" list drops the app (never separately confirmed) | [beta 03](public-beta/issues/03-server-and-apple-sign-in.md) |
-| Orca's workspace Sleep with a real session |  old STATE |
 | VoiceOver by ear and Reduce Motion anywhere; real GPS on the cardio screens; a restore from a backup on a phone; a non-US region | old STATE |
 
 App Store Connect → App Privacy: confirm sex, age and weight are declared for App Functionality (N14 sends them).
@@ -73,6 +72,7 @@ As last recorded; none has run on iOS 27.3 yet. Rerun alone before treating one 
 - The after-upload hook in its full form: it needs the upload run as its own command (agent-skills 06; build 23 showed
   the weaker form).
 - `server/scripts/feedback.mjs` against the production database since its refactor (tester feedback 03).
+- Orca putting a workspace to sleep with a real session in it.
 - A Gate S wizard was proposed (agent-skills 02) and never built; worth it before the next stored-format change.
 
 ## Parked: exercise media

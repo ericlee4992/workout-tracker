@@ -65,3 +65,16 @@ Known flaky: none seen
 10. The reorder test and scanner 06 retired as history; `llm_reader.py` described correctly.
 
 Also fixed, from its notes: templates' planned rest, and the two user-made snapshot changes beside D51.
+
+### Codex round 2 — not clear (4 P2, 2 P3)
+
+[Report](../codex-review-01b.md) on `c2616112`; round 1's other findings closed. All six accepted and fixed:
+
+1. SPEC's Technical direction now has the same barcode rule as Nutrition (a known code opens offline after sign-in).
+2. The model correction applied to past workouts (D10) is named among the user's own snapshot changes.
+3. Codex's permission prompts go to the user, as Orca's guide requires (tools-orca, tools-buzz, `review-round`).
+4. STATE calls the October copy what it is: the app's container, the latest with a recorded place.
+5. The entry editor's fields are scoped to ordinary entries; photo and description entries are edited by item.
+6. A Buzz task creates its worktree without starting an Orca agent; Orca's workspace Sleep moved to the tooling list.
+
+Also added to tools-orca: what happened when round 2's message notice arrived cut off.
