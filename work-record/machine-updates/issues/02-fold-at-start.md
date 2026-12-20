@@ -31,3 +31,9 @@ failed save.
 
 Unit tests on `CardFolds` for each rule above; UI tests for a template start and for finishing a card; captures at both text
 sizes; Codex clear.
+
+## Notes from ticket 01
+
+- Add Exercise opens on Machines at a gym (D99): a UI test that adds an exercise there calls `app.showAddExerciseList()` first
+  (`LiveWorkoutHelpers`); without a gym it opens on Exercises.
+- `FloodlightLiveUITests` passed on iOS 27.3 before any change, so its captures are a sound baseline for the folds.

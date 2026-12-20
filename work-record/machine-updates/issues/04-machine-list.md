@@ -34,3 +34,10 @@ No history or catalog fetch per row. A typo must not bring in unrelated machines
 
 Unit tests for grouping and search on the seeded brands and exercises; UI tests on each list; captures with a long list; the
 user has seen it; Codex clear.
+
+## Notes from ticket 01
+
+- Add Machine… is `AddMachineRow` (its own section) in `AddByMachineSheet` and `MachinePickerSheet`, and a button under the gym menu in
+  `TemplateMachinesTab`. Search goes with it at the top; `assertAddMachineIsOnTop` (UI test helper) guards that it stays above the list.
+- Machine rows have the identifier `machineOption.<label>` in all three lists now (the Equipment sheet had none).
+- The gym page still has its Add Machine… where it was.

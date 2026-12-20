@@ -51,3 +51,8 @@ the phone; Codex clear.
   model that fits that machine and no other at the gym, and an exercise it has). Anything less goes to the choice list.
 - A small measuring tool and its instructions are ready, so the user's photos can be run as soon as they exist. No made-up accuracy.
 - For the user: the photos, the privacy and consent words, then the deploy.
+
+## Notes from ticket 01
+
+- "The top of the Machines tab": the order there is the Machines | Exercises switch, Add Machine…, then the list.
+- The photo sent is the cut one (D99): measure with photos taken in the app, or cut the same way.

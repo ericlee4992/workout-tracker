@@ -39,7 +39,8 @@ Covered by tests only, or not at all. Any of them can be tried on build 23.
 | The live chart by machine; saving a food from Today's log; picking a day on Today | [live-workout 03](live-workout-fixes/issues/03-chart-from-workout.md), [N15](nutrition/issues/15-save-any-food.md), [N16](nutrition/issues/16-pick-a-day-on-today.md) |
 | The first signed-in Generate Goals; a Korean search (김치찌개) and a Korean barcode | [N14](nutrition/issues/14-ai-goals.md), [N12](nutrition/issues/12-korean-food-database.md) |
 | The Lock Screen card going away after a cancelled workout; the cardio-only clock on it; its other controls (+15s, Skip, cardio Pause / Resume) | [beta 21](public-beta/issues/21-live-activity-after-cancel.md), [17](public-beta/issues/17-cardio-pause-clock.md) |
-| Add Gym… from Train; Add Exercise's Exercises / Machines tabs in a workout and in a template; the rest of build 9's checks | [tester feedback 02](tester-feedback/issues/02-add-gym-from-train.md), [beta 22](public-beta/issues/22-one-add-exercise-button.md), [23](public-beta/issues/23-template-machines-tab.md) |
+| The scanned photo is exactly what Scan Machine's camera showed, sharp enough to read a label, and its buttons are readable over a bright gym (D99; the simulator has no camera) | [machine-updates 01](machine-updates/issues/01-quick-fixes.md) |
+| Add Gym… from Train; Add Exercise's Machines / Exercises tabs in a workout and in a template; the rest of build 9's checks | [tester feedback 02](tester-feedback/issues/02-add-gym-from-train.md), [beta 22](public-beta/issues/22-one-add-exercise-button.md), [23](public-beta/issues/23-template-machines-tab.md) |
 | Deleting an account: that Apple's "Apps using Apple ID" list drops the app (never separately confirmed) | [beta 03](public-beta/issues/03-server-and-apple-sign-in.md) |
 | VoiceOver by ear and Reduce Motion anywhere; real GPS on the cardio screens; a restore from a backup on a phone; a non-US region | old STATE |
 

@@ -57,3 +57,31 @@ Recorded as [D99](../../../docs/DECISIONS.md#december-20--machines-first-and-the
 - `FloodlightLiveUITests.captureListEnd`: "it opens on Exercises" → opens on Machines, Machines first, Add Machine… above the list.
 - `LiveRecentUITests`, `addTemplateExercises`: switch to Exercises first (`showAddExerciseList`).
 - `TemplateMachinesUITests.pickStation`: no tap on Machines needed; it must already be selected.
+
+### Screens
+
+[Lists](../captures/01/) (Add Exercise → Machines, a template's Machines tab, the Equipment sheet) and the scan (camera, identifying,
+error, answers, Added): `lists-*` and `scan-*`, light and dark, default and AccessibilityL. The camera is the drawn stand-in, on purpose a
+white wall: the hardest background for the white buttons, which carry their own dark shade now that nothing dims the picture.
+
+## Evidence
+
+Scope (DEVELOPMENT → Verification scope): the sheet every workout and template adds exercises with, so every UI class that opens Add
+Exercise, the template picker, the Equipment sheet or the scan; the Scan Food tests that use the shared camera and photo views; the Unit plan.
+WT-Floodlight, iOS 27.3, results in `/tmp/machine-updates/runs/`.
+
+- **Before the change** (`d8c691ab`, the first UI run on iOS 27.3): CoreLoop, FloodlightLive, TemplateMachines, FloodlightScan, NewMachine,
+  LiveRecent — 62/62, exit 0, `base-ui.xcresult`.
+- **The new wiring test bites:** with the cut taken out, `testThePhotoIsWhatTheCameraShowed` fails (shape 0.7495 against 0.4926), `mut.xcresult`.
+
+```
+Verified: Unit plan — 1446/1446, exit 0, unit2.xcresult (the final app code)
+Verified: FloodlightScanUITests — 21/21, exit 0, ui6.xcresult (the final app code)
+Verified: FloodlightLive, TemplateMachines, 2 of FloodlightScan — 33/33, exit 0, ui5.xcresult (before a height at AccessibilityL on the scan's photo)
+Verified: 22 further classes or parts of them (CoreLoop, NewMachine, MachineLink, MachineRowOrder, MachineDeletion, ExercisePreset, HistoryTemplate,
+  HistoryEditing, HistoryEditFlows, ProgressChart, DumbbellCounterpart, HeartRate, HeartRateSummary, Cardio, Barbell, WorkoutName, NoMachineNotes,
+  TemplateDetail, FloodlightWorkoutTab, CodexScreenshot, 6 of AskAI, 5 of ScanFood, 8 of RedesignScreenshot) — 140/140 with FloodlightScan,
+  TemplateMachines and LiveRecent, exit 0, ui4.xcresult (before the same height change and one comment)
+Not verified: the cut on a real camera, and the buttons over a real gym — a phone check (the simulator has no camera)
+Known flaky: none seen
+```

@@ -553,11 +553,6 @@ struct ScanPhotoHero: View {
     @Environment(\.look) private var look
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private var fixedHeight: CGFloat? {
-        guard typeSize.isAccessibilitySize else { return nil }
-        return whole ? 380 : 300
-    }
-
     /// The photo's own shape, so nothing of it is cut; nil fills the space (cutting what overflows).
     private var shape: CGFloat? {
         guard whole, let size = image?.size, size.width > 0, size.height > 0 else { return nil }
@@ -590,7 +585,7 @@ struct ScanPhotoHero: View {
         }
         .aspectRatio(shape, contentMode: .fit)
         .frame(maxWidth: .infinity)
-        .frame(height: fixedHeight)
+        .frame(height: typeSize.isAccessibilitySize ? 300 : nil)
         .frame(minHeight: typeSize.isAccessibilitySize ? nil : 260, maxHeight: typeSize.isAccessibilitySize ? nil : .infinity)
     }
 }

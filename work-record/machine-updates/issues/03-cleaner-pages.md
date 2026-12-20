@@ -35,3 +35,10 @@ Rows are at least 44 pt tall (the drawing's are 38). At the large text sizes row
 
 The user has seen the real screens, default and AccessibilityL, light and dark; the D96 unit and UI tests pass, updated for the
 new layout; Codex clear.
+
+## Notes from ticket 01
+
+- The photo reaching the result page is already cut to what the camera showed (tall, about 1:2). `ScanPhotoTile` fills its frame, so a
+  small square shows the photo's middle.
+- The simulator's scan shows a drawn machine (`ScanFixture.scene`) through the same path as the real camera.
+- `ScanPhotoHero(whole: true)` is Scan Machine's; Scan Food uses the same view without it.

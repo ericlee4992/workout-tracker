@@ -77,11 +77,24 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
 
 (ticket — what was decided — why)
 
+- **01 — A gym with no machines yet still opens on Machines.** Add Machine… is the first thing there. Only "no gym" opens on
+  Exercises; for a template that means no gym exists at all.
+- **01 — The picture while the AI looks, and beside an error, is shown whole, in its own tall shape, without brackets.** Filling a
+  wider frame would cut its top and bottom, which is what the user complained about. Scan Food's is unchanged.
+- **01 — The white buttons over the camera got a dark shade of their own**, because nothing dims the picture any more and a white gym
+  wall would hide them.
+- **01 — The gym page keeps its Add Machine… where it is**: the ticket names three lists, and 04 works on that page.
+
 ## Roadblocks
 
 (ticket — what happened — how it was solved, or what is left)
 
+- **01 — No UI test had run on iOS 27.3.** 62 tests of the affected screens were run on the unchanged code first: all passed, so later
+  failures are the change's own.
+
 ## For the user
 
+- **Check on the phone (01):** scan a machine: the picture shown next should be exactly what the camera showed, and the buttons over
+  the camera easy to see in a bright gym. The simulator has no camera, so only a drawn stand-in was tested.
 - Ticket 06's accuracy has not been measured on real machines: the gym photos (two angles of about ten machines) are still needed
   before the automatic match can be trusted.

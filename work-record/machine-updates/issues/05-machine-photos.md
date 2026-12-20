@@ -30,3 +30,9 @@ Migration and export tests; UI tests; captures; Codex clear.
 
 **Tonight** (the user is asleep): the consent text in the app is corrected, since it must be true; the privacy page's words are
 changed in the source but **not deployed**. Both are listed word for word under *For the user* in the overnight log.
+
+## Notes from ticket 01
+
+- The photo to keep is the one `IdentifyEquipmentSheet` holds in `photo`: already cut to what the camera showed
+  (`EquipmentPhoto.asShown`), or whole from the library. It may carry the library's orientation; `EquipmentPhoto.jpeg` draws it upright
+  and drops the metadata.

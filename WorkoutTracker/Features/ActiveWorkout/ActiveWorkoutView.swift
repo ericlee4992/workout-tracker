@@ -394,7 +394,7 @@ struct ActiveWorkoutView: View {
                     Button("OK", role: .cancel) { heartRateCoordinator.cardio.errorMessage = nil }
             } message: { Text(heartRateCoordinator.cardio.errorMessage ?? "") }
             .sheet(isPresented: $showExercisePicker) {
-                // Ticket 22: Exercises | Machines (machine-first, D7) in one sheet.
+                // Ticket 22: Machines | Exercises (machine-first, D7) in one sheet.
                 AddExerciseSheet(workout: workout) { exercise in
                     addEntry(for: exercise)
                 }

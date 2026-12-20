@@ -93,6 +93,8 @@ final class FloodlightLiveUITests: XCTestCase {
 
     func testCaptureListEndLight() { captureListEnd("light", large: false) }
     func testCaptureListEndLightAccessibility() { captureListEnd("light", large: true) }
+    func testCaptureListEndDark() { captureListEnd("dark", large: false) }
+    func testCaptureListEndDarkAccessibility() { captureListEnd("dark", large: true) }
 
     private func captureListEnd(_ appearance: String, large: Bool) {
         launch(["-appearance", appearance]

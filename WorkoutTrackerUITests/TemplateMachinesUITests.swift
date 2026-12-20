@@ -13,9 +13,9 @@ final class TemplateMachinesUITests: XCTestCase {
         app = XCUIApplication()
     }
 
-    private func launch(large: Bool) {
-        tag = large ? "axl" : "default"
-        app.launchArguments = ["-uiTestReset", "-uiTestDesignSample", "-uiTestDesignGyms", "-appearance", "light"]
+    private func launch(large: Bool, appearance: String = "light") {
+        tag = (large ? "axl" : "default") + (appearance == "dark" ? "-dark" : "")
+        app.launchArguments = ["-uiTestReset", "-uiTestDesignSample", "-uiTestDesignGyms", "-appearance", appearance]
             + (large ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"] : [])
         app.launch()
     }
@@ -43,6 +43,25 @@ final class TemplateMachinesUITests: XCTestCase {
 
     func testAPickedStationMachineIsWhereTheTemplateStarts() { pickStation(large: false) }
     func testThePickAtAccessibilitySize() { pickStation(large: true) }
+
+    /// The Machines tab as it opens (D99), in dark; `pickStation` captures it in light.
+    func testCaptureMachinesDark() { captureMachines(large: false) }
+    func testCaptureMachinesDarkAccessibility() { captureMachines(large: true) }
+
+    private func captureMachines(large: Bool) {
+        launch(large: large, appearance: "dark")
+        app.openTrain()
+        let new = app.buttons["New Template…"].firstMatch
+        reach(new)
+        new.tap()
+        let add = app.buttons["addTemplateExercise"]
+        reach(add)
+        add.tap()
+        app.assertAddMachineIsOnTop("templateAddMachine")
+        XCTAssertTrue(app.addExercisePill("Machines").isSelected)
+        Thread.sleep(forTimeInterval: 1)
+        shoot("beta-23-machines")
+    }
 
     /// D99: no gym, no machines to list — Add Exercise opens on Exercises, and Machines still says why it is empty.
     func testWithoutAGymAddExerciseOpensOnExercises() {
