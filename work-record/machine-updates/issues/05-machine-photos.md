@@ -1,11 +1,12 @@
 # 05 — Keep a small photo of each scanned machine
 
 Type: feature
-Status: planned — waits for the user's go
+Status: ready-for-agent — the user's go 2026-12-20 ([overnight rules](../overnight.md))
 Driver: Orca
 Implementer: Claude; Reviewer: Codex.
 Spec: [machine updates](../spec.md)
-**Stored-format change → Gate S** before the phone (build 23, `7084bb11…`) installs the build that carries it.
+**Stored-format change** (from build 23's `7084bb11…`). The user waived the phone backup for it (2026-12-20: "ignore all the backup
+stuff"), so no Gate S.
 
 ## What changes (reopens D34 and D56's "does not retain photos", for machines)
 

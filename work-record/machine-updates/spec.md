@@ -1,6 +1,6 @@
 # Machine updates (after build 23)
 
-Status: **planned, not started** — the user, 2026-12-20: "Dont start building yet". Build only on their go.
+Status: **building** — the user's go 2026-12-20, overnight: tickets 01–06 in order, unattended ([rules and log](overnight.md)).
 Branch with these tickets: `ericlee4992/machine-updates` (worktree `~/orca/workspaces/Health App/machine-updates`).
 
 ## What the user asked for (2026-12-20)
@@ -31,7 +31,7 @@ Branch with these tickets: `ericlee4992/machine-updates` (worktree `~/orca/works
 | [02](issues/02-fold-at-start.md) | Start folded; finishing one opens the next | — | — |
 | [03](issues/03-cleaner-pages.md) | The scan result and Add Machine pages redrawn | — | — |
 | [04](issues/04-machine-list.md) | Machine lists by body part, with search | — | — |
-| [05](issues/05-machine-photos.md) | Keep a small photo of each scanned machine | **changes → Gate S** | — |
+| [05](issues/05-machine-photos.md) | Keep a small photo of each scanned machine | **changes** (backup waived) | — |
 | [06](issues/06-recognise-machine.md) | Scan a machine you already have: it logs | — | **deploy + privacy text** |
 
 Each: screens shown to the user before the logic, built by Claude, reviewed by Codex to clear, merged before the next

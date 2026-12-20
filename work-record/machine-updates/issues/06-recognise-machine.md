@@ -1,7 +1,7 @@
 # 06 — Scan a machine you already have: it logs
 
 Type: feature
-Status: planned — waits for the user's go
+Status: ready-for-agent — the user's go 2026-12-20 ([overnight rules](../overnight.md))
 Driver: Orca
 Implementer: Claude; Reviewer: Codex.
 Spec: [machine updates](../spec.md)
