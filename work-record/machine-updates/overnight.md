@@ -92,6 +92,10 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
   the Lock Screen would have lost its Done button at every new exercise.
 - **02 — Choosing another machine before logging a set empties last time's numbers from the old machine.** An older fault that the folding made
   easier to hit. Sets the user edited are kept.
+- **02 — Tapping a field and leaving it without typing no longer saves it.** Saving it turned last time's number into a "typed" one (which a machine change then
+  kept) and could write a rounded weight back. Typing, even the same number, still saves.
+- **02 — A bar the user picks is remembered while the app runs** (the stored format must not change in this ticket). After the app is closed it is kept only while
+  last time's numbers are still the ones in the set.
 
 ## Roadblocks
 
@@ -102,7 +106,8 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
 - **01 — Codex's first round found three real faults:** a late photo could be taken for the next tap, Scan Food's label photo had become
   a square, and a gym deleted during a workout still took new machines. All fixed with a test each; round 2 clear.
 - **02 — Codex found two faults that could have logged wrong numbers**, both in sets filled from last time: the bar the user picked could be replaced, and
-  one machine's numbers could be logged on another. Both partly older than tonight. Fixed with tests; the review took more than one round.
+  one machine's numbers could be logged on another. Both partly older than tonight. Fixed with tests; the review took five rounds, and rounds 2–5 were about that
+  older prefill and bar behaviour, which the folding brought out (cards' rows are now built later and more often).
 - **02 — Two Lock Screen tests looked broken, and it took a side-by-side run with the old code to see why.** The simulator's Lock Screen sometimes stalls for a
   minute at a time (the old code fails the same way), but one test also failed because the app now scrolls, which is right; that test was updated.
 

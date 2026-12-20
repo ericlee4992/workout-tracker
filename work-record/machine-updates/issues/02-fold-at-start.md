@@ -162,8 +162,8 @@ Known flaky: the two Lock Screen card tests (round 1's note), and that receipt c
 
 ## Evidence, round 3
 
-The Unit plan, and every class that fills, edits or logs set rows, chooses equipment, bars or presets, or folds cards (the other classes of the
-scope passed on round 2's code and do not reach what changed):
+The Unit plan, and the classes most about filling, editing and logging set rows, equipment, bars, presets and folds. (The sentence here first said the other classes
+do not reach what changed; some do — HeartRate, WorkoutName and Cardio log sets — so they were run on the merged code, *Evidence, final*.)
 
 ```
 Verified: Unit plan — 1489/1489, exit 0, t02-unit3.xcresult
@@ -212,6 +212,20 @@ Not verified, known flaky: as in round 3
 Verified: Unit plan — 1494/1494, exit 0, t02-r5-unit.xcresult
 Verified: LivePrefill, Barbell, FoldCard — 19/19, exit 0, t02-ui5.xcresult (the fix is one comparison in CardFolds; round 4's 87/87 covers the rest)
 Not verified, known flaky: as in round 3
+```
+
+## Evidence, final
+
+The rest of the chosen scope, on `5199aee8` (the merged code; with round 4's twelve classes and round 5's three, every class of the scope has passed on
+the final app code):
+
+```
+Verified: FloodlightFinish 8, Cardio 9, FloodlightCardio 9, HeartRate 5, HeartRateSummary 3, WorkoutName 2, LiveRecent 1, FloodlightSystem 5 (all but the two
+  real Lock Screen card tests), TodayUpNext 9, FloodlightWorkoutTab 10, 2 of AskAI — 63/63, exit 0, t02-final-ui.xcresult
+Verified: FloodlightSystem testRealLiveActivityEndsWhenTheWorkoutIsCancelled, the simulator restarted before it — 1/1, exit 0, t02-finalcancel1.xcresult
+Verified: GitHub's Tests run on main — run 50677765206, green
+Not verified: the Lock Screen and the scroll on a real phone; VoiceOver by ear; a real store failure, and the Equipment sheet's alert on screen
+Known flaky: the two real Lock Screen card tests on iOS 27.3, and the receipt capture under parallel load (deferred work)
 ```
 
 ### Codex round 5 — clear
