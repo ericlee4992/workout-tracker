@@ -23,7 +23,7 @@ cut it to 74. Offered "a small automatic check that warns when `STATE.md` goes o
 
 ## Evidence
 ```
-Verified: scripts/test-check-state-size.sh — 21/21, exit 0; four deliberate breaks (no `|| :`, no byte limit, `wc -l`, no
+Verified: scripts/test-check-state-size.sh — 28/28, exit 0; four deliberate breaks (no `|| :`, no byte limit, `wc -l`, no
   pipefail) each make it fail
 Verified: scripts/test-check-secrets.sh — exit 0
 Verified: with the hook on, this branch's own commits print the secret scan's line
@@ -45,3 +45,11 @@ Known flaky: none seen
 6. A last line without a newline was not counted → `awk`.
 7. The secret case accepted any failure → it requires the scanner's own message for that file.
 8. Automatic merges skipped the checks → `pre-merge-commit`, with a real merge in the test.
+
+### Codex round 2 — not clear (1 P1)
+
+[Report](../codex-review-09b.md) on `b041b55c`: all eight round 1 findings closed. New: `scripts/test-check-secrets.sh` went on
+when its own set-up failed (clearing Git's environment, or `mktemp`), and could then change the caller's repository. Fixed:
+every set-up step must succeed and the fixture must be its own repository before anything is written. The size test now runs
+both scripts from inside another repository with each of those failures and requires a stop and an untouched repository;
+the old secret test fails both cases.

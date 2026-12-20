@@ -3,12 +3,15 @@
 # time from pieces, so this file itself never looks like a secret to the scanner.
 set -uo pipefail
 # Git sets GIT_DIR, GIT_INDEX_FILE and others inside a hook; left alone, the commands below would act on that repository.
-unset $(git rev-parse --local-env-vars)
-here="$(cd "$(dirname "$0")" && pwd)"
-tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
-cd "$tmp" && git init -q && git config user.email t@t && git config user.name t
-cp "$here/check-secrets.sh" ./check.sh
-printf 'seed\n' > seed && git add seed && git commit -qm seed
+# Every step of the set-up must succeed, for the same reason: a failed one would leave them in the caller's folder.
+vars=$(git rev-parse --local-env-vars) && unset $vars || { echo "could not clear git's environment"; exit 1; }
+here="$(cd "$(dirname "$0")" && pwd)" || exit 1
+tmp=$(mktemp -d) && [ -n "$tmp" ] && tmp=$(cd "$tmp" && pwd -P) || { echo "no temporary folder"; exit 1; }
+trap 'rm -rf "$tmp"' EXIT
+cd "$tmp" && git init -q && [ "$(git rev-parse --show-toplevel)" = "$tmp" ] \
+  && [ "$(git rev-parse --absolute-git-dir)" = "$tmp/.git" ] || { echo "the fixture is not its own repository"; exit 1; }
+git config user.email t@t && git config user.name t && cp "$here/check-secrets.sh" ./check.sh || exit 1
+printf 'seed\n' > seed && git add seed && git commit -qm seed || exit 1
 sk="sk""-proj-""$(printf 'a%.0s' {1..30})"
 b64="MIGHAgEAMBMGByqGSM49AgEGCCqGSM49""AwEHBG0wawIBAQQg"
 pem="-----BEGIN ""PRIVATE KEY-----"

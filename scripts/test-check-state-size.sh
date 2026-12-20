@@ -4,13 +4,13 @@ set -uo pipefail
 # Git sets GIT_DIR, GIT_INDEX_FILE and others inside a hook; left alone, the commands below would act on that repository.
 vars=$(git rev-parse --local-env-vars) && unset $vars || { echo "could not clear git's environment"; exit 1; }
 here="$(cd "$(dirname "$0")" && pwd)"
-tmp=$(mktemp -d) && tmp=$(cd "$tmp" && pwd -P) || exit 1
+tmp=$(mktemp -d) && [ -n "$tmp" ] && tmp=$(cd "$tmp" && pwd -P) || { echo "no temporary folder"; exit 1; }
 trap 'rm -rf "$tmp"' EXIT
 repo="$tmp/a repo"
-mkdir "$repo" && cd "$repo" && git init -q -b main && git config user.email t@t && git config user.name t || exit 1
+mkdir "$repo" && cd "$repo" && git init -q -b main || exit 1
 [ "$(git rev-parse --show-toplevel)" = "$repo" ] && [ "$(git rev-parse --absolute-git-dir)" = "$repo/.git" ] \
   || { echo "the fixture is not its own repository — stopping"; exit 1; }
-mkdir -p docs scripts/git-hooks sub "$tmp/bin" || exit 1
+git config user.email t@t && git config user.name t && mkdir -p docs scripts/git-hooks sub "$tmp/bin" || exit 1
 cp "$here/check-state-size.sh" "$here/check-secrets.sh" scripts/ && cp "$here"/git-hooks/* scripts/git-hooks/ || exit 1
 git add -A && git commit -qm seed || exit 1
 
@@ -78,15 +78,31 @@ git checkout -q -b side HEAD~1 && lines 160 | stage && git -c core.hooksPath=/de
 git merge-base --is-ancestor base2 side && result "merge fixture diverges" 0
 commits "a merge that commits by itself is checked" git merge --no-ff -X theirs -m merge side
 
-# --- This test, run inside another repository's hook environment, leaves that repository alone.
+# --- This test and the secret scan's, run in another repository or its hook environment, leave that repository alone —
+# also when their own set-up fails, where they must stop.
 if [ -z "${STATE_SIZE_TEST_NESTED:-}" ]; then
-  outer="$tmp/outer"; mkdir "$outer" && cd "$outer" && git init -q && git config user.name outer && git config user.email o@o \
-    && echo a > a && git add a && git commit -qm one && echo b > b && git add b && echo c > c || exit 1
-  look() { git -C "$outer" rev-parse HEAD; git -C "$outer" ls-files -s; git -C "$outer" status --porcelain; cat "$outer/.git/config"; }
+  export STATE_SIZE_TEST_NESTED=1
+  outer="$tmp/outer"; mkdir "$outer" "$tmp/nogit" "$tmp/notmp" && cd "$outer" && git init -q && git config user.name outer \
+    && git config user.email o@o && echo a > a && git add a && git commit -qm one && echo b > b && git add b && echo c > case.txt \
+    || exit 1
+  printf '#!/bin/bash\n[ "$*" = "rev-parse --local-env-vars" ] && exit 128\nexec "%s" "$@"\n' "$real" > "$tmp/nogit/git"
+  printf '#!/bin/bash\nexit 1\n' > "$tmp/notmp/mktemp"
+  chmod +x "$tmp/nogit/git" "$tmp/notmp/mktemp"
+  look() { git rev-parse HEAD; git ls-files -s; git status --porcelain; cat .git/config; tail -n +1 ./*; }
   before=$(look)
-  STATE_SIZE_TEST_NESTED=1 GIT_INDEX_FILE="$outer/.git/index" "$here/test-check-state-size.sh" > /dev/null 2>&1; one=$?
-  STATE_SIZE_TEST_NESTED=1 GIT_DIR="$outer/.git" GIT_WORK_TREE="$outer" "$here/test-check-state-size.sh" > /dev/null 2>&1; two=$?
-  [ $one -eq 0 ] && [ $two -eq 0 ] && [ "$(look)" = "$before" ] && good=1 || good=0
-  result "another repository's environment is left alone (exits $one, $two)" $good
+  untouched() {  # name, "pass" or "stop", command…
+    local name=$1 want=$2 got good=0; shift 2
+    "$@" > /dev/null 2>&1; got=$?
+    if [ "$want" = pass ]; then [ $got -eq 0 ] && good=1; else [ $got -ne 0 ] && good=1; fi
+    [ "$(look)" = "$before" ] || good=0
+    result "$name (exit $got)" $good
+  }
+  for test in test-check-state-size.sh test-check-secrets.sh; do
+    untouched "$test with another index" pass env GIT_INDEX_FILE="$outer/.git/index" "$here/$test"
+    untouched "$test with another repository" pass env GIT_DIR="$outer/.git" GIT_WORK_TREE="$outer" "$here/$test"
+    untouched "$test stops if it cannot clear the environment" stop \
+      env PATH="$tmp/nogit:$PATH" GIT_INDEX_FILE="$outer/.git/index" "$here/$test"
+    untouched "$test stops without a temporary folder" stop env PATH="$tmp/notmp:$PATH" "$here/$test"
+  done
 fi
 [ $fail -eq 0 ] && echo "all passed"; exit $fail
