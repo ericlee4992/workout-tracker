@@ -25,6 +25,9 @@ struct CardFolds: Equatable {
     /// row, and folding removes the rows: a row rebuilt on unfold would prefill last time's values over fields the
     /// user cleared on purpose (a cleared field is nil in the store, like an untouched one).
     private var editedSetIDs: Set<UUID> = []
+    /// Drafts whose bar, or no bar, the user picked, with the equipment it was picked for: a rack's bar says nothing about
+    /// the machine chosen next. The store cannot tell a picked bar from an inherited one (codex-review-02b #1).
+    private var chosenBars: [UUID: String] = [:]
     /// The opening folds were made (D100): once per workout while the app runs, also when there was nothing to fold,
     /// so a minimise and resume never folds a card that was open.
     private var hasBegun = false
@@ -45,6 +48,24 @@ struct CardFolds: Equatable {
     mutating func noteEdited(_ setID: UUID, in workoutID: UUID) {
         adopt(workoutID)
         editedSetIDs.insert(setID)
+    }
+
+    /// The user picked a bar (or none) for the entry's open sets.
+    mutating func noteBarChosen(for entry: ExerciseEntry, in workoutID: UUID) {
+        adopt(workoutID)
+        for set in WorkoutSession.orderedSets(of: entry) where set.completedAt == nil {
+            chosenBars[set.id] = Self.equipmentKey(of: entry)
+        }
+    }
+
+    /// Whether the user picked this draft's bar on the equipment it is on now.
+    func choseBar(_ set: SetRecord, in workoutID: UUID) -> Bool {
+        guard self.workoutID == workoutID, let entry = set.entry, let chosenOn = chosenBars[set.id] else { return false }
+        return chosenOn == Self.equipmentKey(of: entry)
+    }
+
+    private static func equipmentKey(of entry: ExerciseEntry) -> String {
+        entry.machine?.id.uuidString ?? entry.freeWeightTag?.rawValue ?? ""
     }
 
     func isFolded(_ entryID: UUID, in workoutID: UUID) -> Bool {
@@ -82,6 +103,7 @@ struct CardFolds: Equatable {
             foldedEntryIDs = []
             settledEntryIDs = []
             editedSetIDs = []
+            chosenBars = [:]
             hasBegun = false
             revealEntryID = nil
         }

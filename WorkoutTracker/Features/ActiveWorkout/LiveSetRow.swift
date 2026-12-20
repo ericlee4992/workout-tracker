@@ -40,6 +40,8 @@ struct LiveSetRow: View {
     @State private var repsText: String
     @State private var previous: PreviousSetValue?
     @State private var isDirty = false
+    /// What last time's values were last read for (`prefillTaskID`); nil in a new row.
+    @State private var loadedFor: String?
     /// Swipe-to-delete: how far the row is pulled left (≤ 0) and whether it has settled open.
     /// Only an open row's button is tappable, so a half-swipe can never delete anything.
     @State private var swipeOffset: CGFloat = 0
@@ -434,13 +436,20 @@ struct LiveSetRow: View {
     /// One commit path for the weight field, whatever it currently means: `commitPerSide`
     /// computes the total from the row's bar, and falls through to the total without one.
     private func commitWeight() {
-        guard !set.isDeleted else { return }
+        guard !set.isDeleted, Self.endsInCommit(weightText, stored: Self.weightFieldText(for: set), wasEdited: wasEdited)
+        else { return }
         do { try session.commitPerSide(weightText, for: set) }
         catch { assertionFailure("Failed to commit weight: \(error)") }
     }
 
+    /// Whether leaving a field saves it. A field only looked at — tapped, then Done — is not the user's value: saving it
+    /// would make last time's number a typed one, which a change of machine then keeps (codex-review-02b #2). Typing the
+    /// same number again is an edit.
+    static func endsInCommit(_ text: String, stored: String, wasEdited: Bool) -> Bool { wasEdited || text != stored }
+
     private func commitReps() {
-        guard !set.isDeleted else { return }
+        guard !set.isDeleted,
+              Self.endsInCommit(repsText, stored: set.reps.map(String.init) ?? "", wasEdited: wasEdited) else { return }
         do { try session.commitReps(repsText, for: set) }
         catch { assertionFailure("Failed to commit reps: \(error)") }
     }
@@ -524,6 +533,9 @@ struct LiveSetRow: View {
     /// never clobber typing.
     private func loadPreviousAndPrefill() {
         guard !set.isDeleted else { return }
+        // Also when the row only scrolled away and back: the same set, type and equipment as last read.
+        let isRebuilt = loadedFor == nil || loadedFor == prefillTaskID
+        loadedFor = prefillTaskID
         do {
             let history = PerformanceHistory(
                 context: modelContext, finishedEntries: try? finishedHistory?.finishedEntries(in: modelContext))
@@ -533,7 +545,9 @@ struct LiveSetRow: View {
                 return
             }
             previous = candidate
-            guard try history.applyPrefill(candidate, to: set, isDirty: wasEdited) else { return }
+            let keepsBar = set.entry?.workout.map { runtime?.cardFolds.choseBar(set, in: $0.id) ?? false } ?? false
+            guard try history.applyPrefill(candidate, to: set, isDirty: wasEdited, isRebuilt: isRebuilt, keepsBar: keepsBar)
+            else { return }
             // Read the field back off the row: the prefill carries the bar too, so in bar mode
             // the field must show the plates it implies, not last session's total.
             weightText = Self.weightFieldText(for: set)

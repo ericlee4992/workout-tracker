@@ -32,6 +32,8 @@ struct AdoptQuestion {
 
 struct ExerciseEntryCard: View {
     @Environment(\.modelContext) private var modelContext
+    /// The workout's runtime, which remembers the bars the user picked. Optional, as for the set rows.
+    @Environment(WorkoutHeartRateCoordinator.self) private var runtime: WorkoutHeartRateCoordinator?
     var entry: ExerciseEntry
     var showMachinePicker: () -> Void
     var showPerformance: () -> Void
@@ -306,6 +308,7 @@ struct ExerciseEntryCard: View {
             } else {
                 try session.clearBar(for: entry)
             }
+            if let workoutID = entry.workout?.id { runtime?.cardFolds.noteBarChosen(for: entry, in: workoutID) }
         } catch {
             assertionFailure("Failed to choose bar: \(error)")
         }

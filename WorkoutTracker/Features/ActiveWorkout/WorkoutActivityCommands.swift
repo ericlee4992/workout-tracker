@@ -203,7 +203,7 @@ final class WorkoutActivityCommands {
         else { return }
         do {
             try PerformanceHistory(context: context, finishedEntries: SetBadgeMath.finishedEntries(in: context))
-                .prefillDrafts(of: entry, isDirty: isDirty, save: save)
+                .prefillDrafts(of: entry, isDirty: isDirty, keepsBar: { folds.choseBar($0, in: workout.id) }, save: save)
         } catch {
             // The set and its rest are saved, so only the prefill is pending.
             context.rollback()

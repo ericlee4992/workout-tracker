@@ -224,6 +224,65 @@ struct PreviousPerformanceTests {
         #expect(third.weightValue == 60 && third.reps == 10)
     }
 
+    /// codex-review-02b #1: last time's warmup and first set were both 50 × 10, on different bars. Making the untouched set a
+    /// warmup reads the warmup's bar; a row merely built again writes nothing.
+    @Test func equalNumbersWithAnotherBarFollowTheSetType() throws {
+        let rig = try makeRig()
+        let old = try log(rig: rig, gym: rig.gymA, tag: .barbell,
+                          values: [(.warmup, 50, .kg, 10), (.working, 50, .kg, 10)], start: Date(timeIntervalSince1970: 100))
+        for (set, bar) in zip(WorkoutSession.orderedSets(of: old), [15.0, 20.0]) {
+            set.barWeightValue = bar
+            set.barNormalizedKg = bar
+        }
+        try rig.context.save()
+        let workout = try rig.session.startWorkout(at: rig.gymA, on: Date(timeIntervalSince1970: 300))
+        let entry = try rig.session.addEntry(for: rig.exercise, to: workout, freeWeightTag: .barbell)
+        let row = try #require(WorkoutSession.orderedSets(of: entry).first)
+        let working = try #require(try rig.history.prefill(for: row))
+        #expect(try rig.history.applyPrefill(working, to: row, isDirty: false, isRebuilt: true))
+        #expect(row.barWeightValue == 20)
+        try rig.session.setType(.warmup, of: row)
+        let warmup = try #require(try rig.history.prefill(for: row))
+        #expect(try rig.history.applyPrefill(warmup, to: row, isDirty: false))
+        #expect(row.barWeightValue == 15 && row.weightValue == 50 && row.reps == 10)
+    }
+
+    /// codex-review-02b #4: the new machine's save fails. The machine and the drafts are as they were, an edit pending
+    /// elsewhere is still there, and the same choice then works.
+    @Test func aFailedMachineChangePutsEverythingBack() throws {
+        struct SaveFailed: Error {}
+        let rig = try makeRig()
+        try log(rig: rig, gym: rig.gymA, machine: rig.machineA, values: [(.working, 60, .kg, 10)],
+                start: Date(timeIntervalSince1970: 100))
+        let workout = try rig.session.startWorkout(at: rig.gymA, on: Date(timeIntervalSince1970: 300))
+        let entry = try rig.session.addEntry(for: rig.exercise, to: workout, machine: rig.machineA)
+        try rig.history.prefillDrafts(of: entry, isDirty: { _ in false })
+        let row = try #require(WorkoutSession.orderedSets(of: entry).first)
+        row.barWeightValue = 20
+        try rig.context.save()
+        let inherited = row.prefilledAt
+        workout.notes = "pending edit"
+        var failing = rig.session
+        failing.persist = { _ in throw SaveFailed() }
+        #expect(throws: SaveFailed.self) {
+            try failing.chooseEquipment(for: entry, machine: nil, freeWeightTag: .dumbbell)
+        }
+        #expect(entry.machine?.id == rig.machineA.id && entry.freeWeightTag == nil)
+        #expect(row.weightValue == 60 && row.reps == 10 && row.barWeightValue == 20 && row.prefilledAt == inherited)
+        #expect(workout.notes == "pending edit" && rig.context.hasChanges)
+        try rig.session.chooseEquipment(for: entry, machine: nil, freeWeightTag: .dumbbell)
+        #expect(entry.machine == nil && entry.freeWeightTag == .dumbbell && row.weightValue == nil && workout.notes == "pending edit")
+    }
+
+    /// codex-review-02b #2: leaving a field that was only looked at saves nothing; typing the same number again does.
+    @Test func onlyAnEditedFieldIsCommitted() {
+        #expect(!LiveSetRow.endsInCommit("50", stored: "50", wasEdited: false))
+        #expect(!LiveSetRow.endsInCommit("", stored: "", wasEdited: false))
+        #expect(LiveSetRow.endsInCommit("50", stored: "50", wasEdited: true))
+        #expect(LiveSetRow.endsInCommit("", stored: "50", wasEdited: false))
+        #expect(LiveSetRow.endsInCommit("55", stored: "50", wasEdited: false))
+    }
+
     /// codex-review-02 #2 (machine updates): another machine chosen before anything is logged. Machine A's three sets are not
     /// machine B's: B has one set of history, so one row is filled and the others are empty. A typed row is kept.
     @Test func changingTheMachineDropsTheOtherMachinesNumbers() throws {

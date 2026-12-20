@@ -682,6 +682,75 @@ struct CardFoldsTests {
         #expect(last.opened.map(\.id) == [entries[2].id], "the card with the next set")
     }
 
+    /// codex-review-02b #3: sets can be logged out of order, and each draft takes its own target, not the ones left over.
+    @Test func aSplitKeepsEachDraftsOwnTarget() throws {
+        let (rig, entries) = try started([4, 1])
+        entries[0].plannedRepsBySet = [10, 8, nil, 5]
+        let session = WorkoutSession(context: rig.context)
+        func log(_ entry: ExerciseEntry, index: Int) throws {
+            let set = WorkoutSession.orderedSets(of: entry)[index]
+            set.weightValue = 50
+            set.reps = 8
+            set.completedAt = .now
+            entry.snapshotCapturedAt = .now
+            try rig.context.save()
+        }
+        let grips = ["Wide", "Close"].map { ExercisePreset(name: $0, exercise: entries[0].exercise) }
+        grips.forEach(rig.context.insert)
+        try log(entries[0], index: 1)
+        let second = try session.choosePreset(grips[0], for: entries[0])
+        #expect(second.plannedRepsBySet == [10, nil, 5])
+        try log(second, index: 0)
+        let third = try session.choosePreset(grips[1], for: second)
+        #expect(third.plannedRepsBySet == [nil, 5], "a second split, too")
+        #expect(entries[0].plannedRepsBySet == [10, 8, nil, 5] && second.plannedRepsBySet == [10, nil, 5])
+        // A set deleted: the places left count, as on the card.
+        try session.deleteSet(WorkoutSession.orderedSets(of: third)[0])
+        try log(third, index: 0)
+        let left = WorkoutSession.orderedSets(of: third)
+        #expect(left.count == 1 && left.allSatisfy { $0.completedAt != nil })
+        let fourth = try session.choosePreset(grips[0], for: third)
+        #expect(fourth.id != third.id)
+        #expect(fourth.plannedRepsBySet == [])
+    }
+
+    /// codex-review-02b #3: a set beyond the plan stays beyond it when it moves to another grip.
+    @Test func aBonusSetMovedToAnotherGripDoesNotScrollAway() throws {
+        let (rig, entries) = try started([1, 1])
+        var folds = CardFolds()
+        folds.begin(rig.workout)
+        try log(entries[0], at: 0, &folds)
+        folds.revealed(entries[1].id)
+        rig.context.insert(SetRecord(order: 1, entry: entries[0]))
+        let preset = ExercisePreset(name: "Wide", exercise: entries[0].exercise)
+        rig.context.insert(preset)
+        entries[0].snapshotCapturedAt = .now
+        try rig.context.save()
+        let moved = try WorkoutSession(context: rig.context).choosePreset(preset, for: entries[0])
+        #expect(moved.plannedRepsBySet.isEmpty)
+        try log(moved, at: 1, &folds)
+        #expect(folds.revealEntryID == nil, "Add Set stays in reach")
+    }
+
+    /// codex-review-02b #1: a picked bar is remembered for the equipment it was picked on, in its own workout.
+    @Test func aPickedBarIsRememberedForItsEquipment() throws {
+        let (rig, entries) = try started([2, 1])
+        let sets = WorkoutSession.orderedSets(of: entries[0])
+        entries[0].freeWeightTag = .barbell
+        sets[0].completedAt = .now
+        try rig.context.save()
+        var folds = CardFolds()
+        folds.noteBarChosen(for: entries[0], in: rig.workout.id)
+        #expect(folds.choseBar(sets[1], in: rig.workout.id) && !folds.choseBar(sets[0], in: rig.workout.id), "open sets only")
+        #expect(!folds.choseBar(sets[1], in: UUID()))
+        entries[0].freeWeightTag = .smith
+        #expect(!folds.choseBar(sets[1], in: rig.workout.id), "other equipment, other bar")
+        let (next, _) = try started([1])
+        folds.begin(next.workout)
+        entries[0].freeWeightTag = .barbell
+        #expect(!folds.choseBar(sets[1], in: rig.workout.id), "another workout took over")
+    }
+
     @Test func aSwitchToTheDumbbellExerciseKeepsThePlan() throws {
         let (rig, entries) = try started([2, 1])
         let pair = DumbbellCounterparts.pairs[0]

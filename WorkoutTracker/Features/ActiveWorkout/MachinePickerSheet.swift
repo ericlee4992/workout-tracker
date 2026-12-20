@@ -6,6 +6,7 @@ struct MachinePickerSheet: View {
     @Environment(\.dismiss) private var dismiss
     var entry: ExerciseEntry
     @State private var showingAddMachine = false
+    @State private var saveFailed = false
     /// D96: the line under a model-less machine's name is its exercises — one lookup per screen.
     @Query private var namedExercises: [Exercise]
     private var exerciseNames: [UUID: String] {
@@ -98,6 +99,11 @@ struct MachinePickerSheet: View {
             }
             .lookGroupedList()
             .navigationTitle("Equipment")
+            .alert("Couldn't Save", isPresented: $saveFailed) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("The equipment wasn't changed. Try again.")
+            }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -179,9 +185,10 @@ struct MachinePickerSheet: View {
     private func choose(machine: MachineInstance?, tag: EquipmentTag?) {
         do {
             try session.chooseEquipment(for: entry, machine: machine, freeWeightTag: tag)
+            dismiss()
         } catch {
-            assertionFailure("Failed to choose equipment: \(error)")
+            // Nothing changed: the sheet stays, so the choice can be made again.
+            saveFailed = true
         }
-        dismiss()
     }
 }

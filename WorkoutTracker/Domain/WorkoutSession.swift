@@ -367,13 +367,24 @@ struct WorkoutSession {
             return entry // no change
         }
         guard entry.snapshotCapturedAt != nil else {
+            let before = (machine: entry.machine, tag: entry.freeWeightTag,
+                          drafts: Self.orderedSets(of: entry).map { ($0, DraftValues($0)) })
             entry.machine = machine
             entry.freeWeightTag = tag
             clearBars(of: entry)
             // Last time's numbers on the old machine say nothing about this one (D11): its rows, or the Lock Screen's
             // Done, would log them here (machine updates 02, codex-review-02 #2).
             clearUntouchedDrafts(of: entry)
-            try context.save()
+            do {
+                try persist(context)
+            } catch {
+                // Only what this changed is put back, as for a preset; unrelated pending edits survive for a retry
+                // (codex-review-02b #4).
+                entry.machine = before.machine
+                entry.freeWeightTag = before.tag
+                for (set, values) in before.drafts { values.apply(to: set) }
+                throw error
+            }
             return entry
         }
 
@@ -659,15 +670,11 @@ struct WorkoutSession {
         // prefill or within-session carry-forward — describe the context being
         // left, so the row moves and the false comparison does not (D36).
         let drafts = Self.orderedSets(of: entry).filter { $0.completedAt == nil }
-        // The rest of the plan goes with the drafts (D100): logging the last of them finishes the planned exercise. The old
-        // entry keeps the plan it was started from. A set added beyond the plan has no target.
-        if !entry.plannedRepsBySet.isEmpty {
-            let done = Self.orderedSets(of: entry).count - drafts.count
-            newEntry.plannedRepsBySet = drafts.indices.map { index in
-                let slot = done + index
-                return entry.plannedRepsBySet.indices.contains(slot) ? entry.plannedRepsBySet[slot] : nil
-            }
-        }
+        // Each draft takes its own target with it (D100): logging the last of them finishes the planned exercise. By the
+        // set's place in the card, since sets can be logged out of order; a set beyond the plan has none. The old entry
+        // keeps the plan it was started from.
+        newEntry.plannedRepsBySet = zip(Self.orderedSets(of: entry), entry.plannedRepsBySet)
+            .filter { $0.0.completedAt == nil }.map(\.1)
         for (offset, draft) in drafts.enumerated() {
             draft.entry = newEntry
             draft.order = offset

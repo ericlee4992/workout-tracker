@@ -138,21 +138,27 @@ struct PerformanceHistory {
     /// the cross-workout candidate stays a reference label only — today's
     /// numbers outrank last week's, and clobbering them would undo the
     /// carry-forward the moment the row appeared.
+    ///
+    /// `isRebuilt`: the row has only just been made (unfolded, back from minimise, the app opened again), so nothing
+    /// about its set changed. Over the very values it already inherited it then writes nothing, bar included: a bar the
+    /// user picked before the app was closed is known only from the draft. After a change of set type, order or
+    /// equipment the row is not rebuilt, and equal numbers can still come with another bar (codex-review-02b #1).
+    ///
+    /// `keepsBar`: the user picked this draft's bar, or no bar, themselves (`CardFolds.choseBar`).
     @discardableResult
     func applyPrefill(
         _ value: PreviousSetValue,
         to target: SetRecord,
-        isDirty: Bool
+        isDirty: Bool,
+        isRebuilt: Bool = false,
+        keepsBar: Bool = false
     ) throws -> Bool {
         guard canPrefill(target, isDirty: isDirty) else { return false }
-        // A row rebuilt (unfolded, or back from minimise) over values it already inherited changes nothing: the user may
-        // have picked another bar, or none, since, and that choice leaves the total and `prefilledAt` as they were
-        // (codex-review-02 #1).
-        if target.prefilledAt != nil, target.reps == value.reps, target.weightValue == value.weightValue,
+        if isRebuilt, target.prefilledAt != nil, target.reps == value.reps, target.weightValue == value.weightValue,
            target.weightUnit == value.weightUnit {
             return true
         }
-        fill(target, with: value)
+        guard fill(target, with: value, keepsBar: keepsBar) else { return false }
         try context.save()
         return true
     }
@@ -161,39 +167,49 @@ struct PerformanceHistory {
         !isDirty && target.completedAt == nil && !Self.holdsTypedValues(target) && !entryHasOtherCompletedSet(than: target)
     }
 
-    private func fill(_ target: SetRecord, with value: PreviousSetValue) {
+    /// False, changing nothing, when the user's own bar cannot carry last time's total: another unit (D40), or a total
+    /// lighter than the bar — the rule choosing a bar follows too.
+    private func fill(_ target: SetRecord, with value: PreviousSetValue, keepsBar: Bool) -> Bool {
+        if keepsBar, let bar = target.barWeightValue,
+           value.weightUnit != target.weightUnit || (value.weightValue.map { $0 < bar } ?? false) {
+            return false
+        }
         target.reps = value.reps
         target.weightValue = value.weightValue
         target.weightUnit = value.weightUnit
         target.normalizedKg = value.normalizedKg
         // The bar travels with the numbers it explains: without it the row would
         // show last session's *total* in a field the user reads as plates.
-        target.barWeightValue = value.barWeight?.value
-        target.barNormalizedKg = value.barWeight?.normalizedKg
+        if !keepsBar {
+            target.barWeightValue = value.barWeight?.value
+            target.barNormalizedKg = value.barWeight?.normalizedKg
+        }
         // Inherited, not typed: a later change of variation or equipment clears
         // these rather than letting last session's other context be logged as
         // this one (D36).
         target.prefilledAt = .now
+        return true
     }
 
-    /// The drafts of `entry` that still hold nothing at all: no value, no bar the user picked, never edited. What
-    /// `prefillDrafts` may fill — unlike a row, it never replaces a value that is there.
+    /// The drafts of `entry` with no weight and no reps that were never edited. What `prefillDrafts` may fill — unlike a
+    /// row, it never replaces a value that is there.
     static func emptyDrafts(of entry: ExerciseEntry, isDirty: (SetRecord) -> Bool) -> [SetRecord] {
         let sets = WorkoutSession.orderedSets(of: entry).filter(\.isLive)
         // Once a set is logged in the card, today's numbers lead (B1).
         guard sets.allSatisfy({ $0.completedAt == nil }) else { return [] }
-        return sets.filter { $0.reps == nil && $0.weightValue == nil && $0.barWeightValue == nil && !isDirty($0) }
+        return sets.filter { $0.reps == nil && $0.weightValue == nil && !isDirty($0) }
     }
 
     /// Last time's values in the empty drafts of `entry`, as its rows put them there when they appear. For a card whose
     /// rows are not on screen: it opened while the phone was locked, or is still folded (D100). One save for all of
     /// them, so a failed one can be rolled back whole (codex-review-02 #4).
     func prefillDrafts(of entry: ExerciseEntry, isDirty: (SetRecord) -> Bool,
+                       keepsBar: (SetRecord) -> Bool = { _ in false },
                        save: (ModelContext) throws -> Void = { try $0.save() }) throws {
         var changed = false
         for set in Self.emptyDrafts(of: entry, isDirty: isDirty) {
-            guard let candidate = try prefill(for: set), canPrefill(set, isDirty: false) else { continue }
-            fill(set, with: candidate)
+            guard let candidate = try prefill(for: set), canPrefill(set, isDirty: false),
+                  fill(set, with: candidate, keepsBar: keepsBar(set)) else { continue }
             changed = true
         }
         if changed { try save(context) }

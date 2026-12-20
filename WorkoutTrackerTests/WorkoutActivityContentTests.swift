@@ -427,7 +427,7 @@ struct WorkoutActivityContentTests {
         func rebuildRows() throws { // what each set row does as it appears
             for set in WorkoutSession.orderedSets(of: rig.row) {
                 guard let candidate = try history.reference(for: set) else { continue }
-                try history.applyPrefill(candidate, to: set, isDirty: false)
+                try history.applyPrefill(candidate, to: set, isDirty: false, isRebuilt: true)
             }
         }
         try rebuildRows()
@@ -442,6 +442,37 @@ struct WorkoutActivityContentTests {
         #expect(next.setID == draft.id && next.fingerprint == WorkoutActivityContent.logFingerprint(of: draft))
         try rebuildRows() // folded and opened again
         #expect(WorkoutSession.orderedSets(of: rig.row).allSatisfy { $0.barWeightValue == bar }, "nor does a rebuilt row")
+    }
+
+    /// codex-review-02b #1: a bar (or none) picked, then another grip: the numbers are emptied, the pick is not. Done and
+    /// the set row fill last time's numbers round it, and leave the set empty when the bar cannot carry them.
+    @Test(arguments: [(15.0, true), (nil, true), (45.0, false)] as [(Double?, Bool)])
+    func theFillKeepsAPickedBar(bar: Double?, fits: Bool) throws {
+        let (rig, draft) = try rigWithAnEmptyNextCard()
+        for set in rig.row.exercise?.entries?.first(where: { $0.workout?.finishedAt != nil })?.sets ?? [] {
+            set.barWeightValue = 20
+            set.barNormalizedKg = 20
+        }
+        try rig.context.save()
+        let c = commands(rig)
+        try WorkoutSession(context: rig.context).chooseBar(weight: bar, unit: .kg, for: rig.row)
+        c.commands.coordinator.cardFolds.noteBarChosen(for: rig.row, in: rig.workout.id)
+        #expect(c.commands.performLogSet(try shown(rig)))
+        #expect(draft.barWeightValue == bar)
+        #expect(draft.weightValue == (fits ? 40 : nil) && draft.reps == (fits ? 12 : nil))
+        let next = try #require(c.presenter.lastState?.next)
+        #expect(next.isLoggable == fits)
+        if fits { #expect(next.fingerprint == WorkoutActivityContent.logFingerprint(of: draft)) }
+
+        // The row, appearing on the same set: the same rule.
+        let history = PerformanceHistory(context: rig.context)
+        let candidate = try #require(try history.reference(for: draft))
+        let keeps = c.commands.coordinator.cardFolds.choseBar(draft, in: rig.workout.id)
+        #expect(keeps)
+        for isRebuilt in [true, false] {
+            #expect(try history.applyPrefill(candidate, to: draft, isDirty: false, isRebuilt: isRebuilt, keepsBar: keeps) == fits)
+            #expect(draft.barWeightValue == bar && draft.weightValue == (fits ? 40 : nil))
+        }
     }
 
     /// codex-review-02 #2: Done filled the next card from the machine it was on; then the user takes another one, never

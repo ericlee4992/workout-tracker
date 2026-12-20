@@ -44,4 +44,38 @@ final class LivePrefillUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1) // the row's prefill task runs as it appears
         XCTAssertEqual(again.value as? String, "77", "the typed weight must survive the rows being rebuilt")
     }
+
+    /// Machine updates 02, codex-review-02b #2: a field tapped and left without typing is still last time's, so another
+    /// machine empties it. A number typed is kept.
+    func testAFieldOnlyLookedAtIsEmptiedByAnotherMachine() {
+        let skip = app.buttons["Skip"].firstMatch
+        XCTAssertTrue(skip.waitForExistence(timeout: 5))
+        skip.tap()
+        app.openCard("Incline Chest Press")
+        let weights = app.textFields.matching(identifier: "setRow.weight"), reps = app.textFields.matching(identifier: "setRow.reps")
+        let first = weights.element(boundBy: 3), second = weights.element(boundBy: 4)
+        XCTAssertTrue(second.waitForExistence(timeout: 5))
+        XCTAssertEqual(first.value as? String, "55")
+        for field in [first, reps.element(boundBy: 3)] { // looked at, both of them
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+            XCTAssertTrue(app.buttons["keyboardDone"].firstMatch.waitForExistence(timeout: 5))
+            app.buttons["keyboardDone"].firstMatch.tap()
+            XCTAssertTrue(app.buttons["keyboardDone"].firstMatch.waitForNonExistence(timeout: 5))
+        }
+        second.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+        second.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "77")
+        app.buttons["keyboardDone"].firstMatch.tap()
+
+        app.descendants(matching: .any).matching(identifier: "entryEquipment")
+            .matching(NSPredicate(format: "label CONTAINS 'Incline Press'")).firstMatch.tap()
+        let other = app.buttons["machineOption.Chest Press 2"].firstMatch
+        XCTAssertTrue(other.waitForExistence(timeout: 5))
+        other.tap()
+        XCTAssertTrue(other.waitForNonExistence(timeout: 5), "the sheet closes")
+        let emptied = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != '55'"), object: first)
+        XCTAssertEqual(XCTWaiter.wait(for: [emptied], timeout: 5), .completed, "the incline press was never done on it")
+        XCTAssertNotEqual(reps.element(boundBy: 3).value as? String, "10")
+        XCTAssertEqual(second.value as? String, "77", "the typed weight stays")
+        XCTAssertFalse(app.buttons.matching(identifier: "setRow.complete").element(boundBy: 3).isEnabled, "nothing to log")
+    }
 }
