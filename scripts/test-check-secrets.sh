@@ -2,6 +2,8 @@
 # Regression test for scripts/check-secrets.sh (codex-review-03 #6–#8). Every synthetic secret is assembled at run
 # time from pieces, so this file itself never looks like a secret to the scanner.
 set -uo pipefail
+# Git sets GIT_DIR, GIT_INDEX_FILE and others inside a hook; left alone, the commands below would act on that repository.
+unset $(git rev-parse --local-env-vars)
 here="$(cd "$(dirname "$0")" && pwd)"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 cd "$tmp" && git init -q && git config user.email t@t && git config user.name t

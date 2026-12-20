@@ -1,0 +1,3 @@
+#!/bin/bash
+# A merge that commits by itself runs this hook instead of pre-commit: same checks. (A fast-forward makes no commit.)
+exec "$(git rev-parse --show-toplevel)/scripts/git-hooks/pre-commit"

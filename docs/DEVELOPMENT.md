@@ -7,7 +7,8 @@ original evidence are preserved in the [archive](archive/README.md).
 ## Commit hook
 
 `git config core.hooksPath scripts/git-hooks`, once per clone; it covers every worktree. (It was written in October 2026 but
-found switched off on the main Mac on 2026-12-20; check with `git config core.hooksPath`.) On each commit it runs:
+found switched off on the main Mac on 2026-12-20; check with `git config core.hooksPath`.) On each commit, and each merge
+that makes one (a fast-forward does not), it runs:
 
 - `scripts/check-secrets.sh --staged` — **blocks** the commit when a staged file holds a key (server/README).
 - `scripts/check-state-size.sh` — **warns** when the staged STATE is over 120 lines or 12,000 bytes; the commit goes ahead.

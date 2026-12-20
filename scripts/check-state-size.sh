@@ -11,11 +11,15 @@ max_lines=120
 max_bytes=12000
 file=docs/STATE.md
 
-staged=$(git diff --cached --name-only --diff-filter=d -- ":(top)$file") \
-  || { echo "check-state-size: could not read the staged files" >&2; exit 2; }
+unread() { echo "check-state-size: could not read $1 — STATE's size was not checked" >&2; exit 2; }
+# From the top folder with a plain path, so it also works under `git --literal-pathspecs`.
+top=$(git rev-parse --show-toplevel) && cd "$top" || unread "the repository"
+staged=$(git diff --cached --name-only --diff-filter=d -- "$file") || unread "the staged files"
 [ -n "$staged" ] || exit 0
-read -r lines bytes < <(git cat-file blob ":$file" | wc -lc) && [ "${bytes:-0}" -gt 0 ] \
-  || { echo "check-state-size: could not read the staged $file" >&2; exit 2; }
+# Assignments, so pipefail reports a failed read. awk counts a last line that has no newline; wc -l does not.
+lines=$(git cat-file blob ":$file" | LC_ALL=C awk 'END { print NR }') || unread "the staged $file"
+bytes=$(git cat-file blob ":$file" | wc -c) || unread "the staged $file"
+bytes=$((bytes))
 if [ "$lines" -le $max_lines ] && [ "$bytes" -le $max_bytes ]; then exit 0; fi
 cat >&2 <<MESSAGE
 WARNING: $file is $lines lines, $bytes bytes (limits: $max_lines lines, $max_bytes bytes). The commit goes ahead.
