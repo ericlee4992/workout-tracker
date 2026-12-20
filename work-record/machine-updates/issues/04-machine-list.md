@@ -41,3 +41,14 @@ user has seen it; Codex clear.
   `TemplateMachinesTab`. Search goes with it at the top; `assertAddMachineIsOnTop` (UI test helper) guards that it stays above the list.
 - Machine rows have the identifier `machineOption.<label>` in all three lists now (the Equipment sheet had none).
 - The gym page still has its Add Machine… where it was.
+
+## Notes from ticket 03
+
+- Category has short words now — Pin stack, Plates, Cable, Rack, Bodyweight (`EquipmentCategory.shortLabel`); `label` keeps
+  the full names (Selectorized … Bodyweight station). Search by category should find both ("plates" and "plate-loaded").
+- `CategoryButton` and `CategoryButtonsLayout` (in `MachineDraftFields.swift`) are the five buttons picked in place, if a list
+  wants them.
+- `-uiTestTerraStation` scans a cable station with six seeded exercises in four body parts: a ready Cable & multi-use
+  machine for a test (scan it from the gym, then open a list).
+- The user said the fonts on the machine pages were too big; D101 set those pages to 15 pt rows and 13 pt labels (Dynamic
+  Type subheadline and footnote). Rows in these lists may want to match.
