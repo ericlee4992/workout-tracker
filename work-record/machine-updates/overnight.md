@@ -40,6 +40,28 @@ They want a report in the morning: important decisions, roadblocks and how they 
     `/tmp/machine-updates/<NN>.status`: `DONE <merge commit>`, `HANDOFF <commit>` or `BLOCKED <reason>`, and stop. That file is how
     the coordinator knows; write it only when nothing is left running.
 
+12. **GitHub's Tests run:** read a red one. `theTickRunsTheScreensCheckWhileTheScreenOwnsTheWorkout` is a known flake on its slow
+    runner ([deferred work](../deferred-work.md)): rerun once, record it, carry on. Any other failure is yours to explain.
+
+## Coordinator (one session; replaceable)
+
+Resume prompt, in any session on this Mac: "You are the coordinator of the overnight machine updates. Read
+`/Users/ericlee06/orca/workspaces/Health App/machine-updates/work-record/machine-updates/overnight.md` and continue."
+
+1. **Where things stand:** `git log --oneline -5 origin/main`, the tickets' Status lines, `/tmp/machine-updates/*.status`,
+   `/tmp/machine-updates/coordinator.md` (session IDs), and `orca agent list --json`.
+2. **Start a ticket:** remove its old status file, then `orca agent launch --agent claude --worktree "path:<this worktree>" --prompt
+   "<spec.md's prompt + the overnight line>" --json`; record the ID. Check within three minutes that it is running commands.
+3. **Watch:** every few minutes, the status file, the agent's state and the branch's last commit. `done` without a status file means
+   it stopped early: read its last reply (`orca agent read`), and answer with `orca agent send`: decide by the rules and go on.
+   Working but no commit and no change for an hour: look before touching it.
+4. **DONE** → check for yourself: the review file's last line, the test counts in the ticket, `origin/main` holds the commit, the docs
+   in rule 11. Then the next ticket. **HANDOFF** → a fresh session on the same ticket, told to start from the Handoff section.
+   **BLOCKED** → try to clear it; if it needs the user, skip to the next ticket that does not depend on it (06 needs 05).
+5. **Codex:** one terminal in this worktree for all six; its handle goes in `coordinator.md` and the ticket.
+6. **Morning report:** `work-record/machine-updates/report-2026-12-20.md` — what was built, decisions, roadblocks, whether the workflow was
+   kept (checked against Git and the review files, not the sessions' word), what is left for the user.
+
 ## Progress
 
 | Ticket | Session | Result |

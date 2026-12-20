@@ -26,4 +26,7 @@ stuff"), so no Gate S.
 
 ## Done when
 
-Migration and export tests; UI tests; captures; the user's approval of the privacy and consent wording; Codex clear.
+Migration and export tests; UI tests; captures; Codex clear.
+
+**Tonight** (the user is asleep): the consent text in the app is corrected, since it must be true; the privacy page's words are
+changed in the source but **not deployed**. Both are listed word for word under *For the user* in the overnight log.

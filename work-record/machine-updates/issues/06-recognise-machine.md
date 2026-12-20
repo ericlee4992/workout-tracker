@@ -43,3 +43,11 @@ bar; more "not sure" is the acceptable cost. Photos stay out of the repository.
 
 Server tests; unit tests for every outcome; UI tests with fixtures; the measured results in this ticket; the user has tried it on
 the phone; Codex clear.
+
+**Tonight's end state** (the user is asleep, and the gym photos do not exist yet): Status **"built — measure before deploy"**, not done.
+- Everything is built and tested with fixtures, and merged once Codex is clear. The server is **not deployed**, so on a phone every scan
+  behaves as before: the app must handle the current server, which knows nothing of the machine list, without an error.
+- "Sure" is strict: the AI names exactly one machine and says it is certain, **and** the app agrees on its own evidence (a readable brand or
+  model that fits that machine and no other at the gym, and an exercise it has). Anything less goes to the choice list.
+- A small measuring tool and its instructions are ready, so the user's photos can be run as soon as they exist. No made-up accuracy.
+- For the user: the photos, the privacy and consent words, then the deploy.
