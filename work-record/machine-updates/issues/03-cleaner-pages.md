@@ -42,3 +42,11 @@ new layout; Codex clear.
   small square shows the photo's middle.
 - The simulator's scan shows a drawn machine (`ScanFixture.scene`) through the same path as the real camera.
 - `ScanPhotoHero(whole: true)` is Scan Machine's; Scan Food uses the same view without it.
+
+## Notes from ticket 02
+
+- A workout with several exercises opens on one card (D100): a UI test that needs another exercise's rows calls `app.openCard("<name>")` first
+  (`LiveWorkoutHelpers`). The live sample opens on the Seated Chest Press.
+- Choosing equipment before a set is logged empties the sets filled from the old machine's history; an edited set is kept whole.
+- The two real Lock Screen card tests (`FloodlightSystemUITests`) need the simulator restarted first on iOS 27.3 ([deferred work](../../deferred-work.md)).
+- Check which classes a run really contained in its xcresult, not in the command: a selection edited by script once missed a class.

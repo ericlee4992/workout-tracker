@@ -84,6 +84,14 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
 - **01 — The white buttons over the camera got a dark shade of their own**, because nothing dims the picture any more and a white gym
   wall would hide them.
 - **01 — The gym page keeps its Add Machine… where it is**: the ticket names three lists, and 04 works on that page.
+- **02 — When its turn comes, a card opens even if the user folded it** (with Fable). Folding it means "not now": the app gets to a skipped
+  exercise only after everything below it is done, and otherwise a card only peeked at would stay shut.
+- **02 — An exercise added by hand during the workout does not jump to the next one** (with Fable). It starts with one set, so every set would count
+  as its last, and Add Set would scroll away each time.
+- **02 — Done on the Lock Screen fills in last time's weight and reps for the next exercise.** Only an open card did that before, so with folded cards
+  the Lock Screen would have lost its Done button at every new exercise.
+- **02 — Choosing another machine before logging a set empties last time's numbers from the old machine.** An older fault that the folding made
+  easier to hit. Sets the user edited are kept.
 
 ## Roadblocks
 
@@ -93,10 +101,17 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
   failures are the change's own.
 - **01 — Codex's first round found three real faults:** a late photo could be taken for the next tap, Scan Food's label photo had become
   a square, and a gym deleted during a workout still took new machines. All fixed with a test each; round 2 clear.
+- **02 — Codex found two faults that could have logged wrong numbers**, both in sets filled from last time: the bar the user picked could be replaced, and
+  one machine's numbers could be logged on another. Both partly older than tonight. Fixed with tests; the review took more than one round.
+- **02 — Two Lock Screen tests looked broken, and it took a side-by-side run with the old code to see why.** The simulator's Lock Screen sometimes stalls for a
+  minute at a time (the old code fails the same way), but one test also failed because the app now scrolls, which is right; that test was updated.
 
 ## For the user
 
 - **Check on the phone (01):** scan a machine: the picture shown next should be exactly what the camera showed, and the buttons over
   the camera easy to see in a bright gym. The simulator has no camera, so only a drawn stand-in was tested.
+- **Check on the phone (02):** start a template: the first exercise open, the rest folded. Log its last set, in the app and then once from the Lock Screen: the
+  next exercise opens, filled in and in view.
+- **New wording (02):** if choosing equipment cannot be saved: "Couldn't Save — The equipment wasn't changed. Try again."
 - Ticket 06's accuracy has not been measured on real machines: the gym photos (two angles of about ten machines) are still needed
   before the automatic match can be trusted.

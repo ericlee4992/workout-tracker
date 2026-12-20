@@ -130,14 +130,46 @@ Also from its notes: the history is read only when a draft can be filled. With f
 
 ## Evidence, round 2
 
-The whole chosen scope again on the final app code (plus MachineDeletion, since choosing equipment changed):
+The whole chosen scope again, on `3a2ee3c8`'s app code:
 
 ```
 Verified: Unit plan — 1482/1482, exit 0, t02-unit2.xcresult
-Verified: the Workout plan's classes, TodayUpNext, FloodlightWorkoutTab, HistoryTemplate, MachineDeletion, 2 of AskAI — 146/147 in t02-ui2.xcresult
+Verified: the Workout plan's classes, TodayUpNext, FloodlightWorkoutTab, HistoryTemplate, 2 of AskAI — 146/147 in t02-ui2.xcresult
   (exit 65, two workers); the one failure, FloodlightFinishUITests.testCaptureReceiptLightAccessibility, passes with its class run alone: 8/8, exit 0,
   t02-finish.xcresult
 Verified: the two real Lock Screen card tests, the simulator restarted before each — 1/1 and 1/1, exit 0, t02-r2done1, t02-r2cancel1.xcresult
 Not verified: the Lock Screen and the scroll on a real phone; VoiceOver by ear; a real store failure
 Known flaky: the two Lock Screen card tests (round 1's note), and that receipt capture under parallel load; both in deferred work
+```
+
+### Codex round 2 — not clear (2 × P1, 2 × P2, 1 × P3)
+
+[Report](../codex-review-02b.md), on `3a2ee3c8`: round 1's findings 4–8 resolved, 1–3 narrowed to new cases. All five accepted and fixed:
+
+1. **P1, a picked bar and an inherited one were still confused.** The runtime remembers the bars (or none) the user picked, for the
+   equipment they were picked on (`CardFolds.noteBarChosen`); the rows and the Lock Screen's fill keep those and leave a set empty when the
+   bar cannot carry last time's total. A row counts as merely rebuilt only while its set, type and equipment are the ones last read. Tests:
+   `theFillKeepsAPickedBar`, `equalNumbersWithAnotherBarFollowTheSetType`, `aPickedBarIsRememberedForItsEquipment`.
+2. **P1, tapping a field and leaving it made last time's number a typed one**, which a change of machine then kept. A field left unchanged
+   and unedited is no longer saved. Tests: `onlyAnEditedFieldIsCommitted`, `LivePrefillUITests.testAFieldOnlyLookedAtIsEmptiedByAnotherMachine`
+   (fails with the fix switched off). D100 and SPEC now say that an edited set is kept whole.
+3. **P2, the targets left over after a split were the wrong ones** for sets logged out of order, and a bonus set got one. Each draft takes
+   the target of its own place. Tests: `aSplitKeepsEachDraftsOwnTarget`, `aBonusSetMovedToAnotherGripDoesNotScrollAway`.
+4. **P2, a failed equipment change stayed half done in memory.** It is put back, as a preset change is, and the Equipment sheet stays open with
+   "Couldn't Save — The equipment wasn't changed. Try again." (new wording). Test: `aFailedMachineChangePutsEverythingBack`.
+5. **P3, the evidence named a class that had not run** (MachineDeletion): my script's edit had not taken, and I reported the script instead of the result.
+   Corrected above; the classes below are read from the result file.
+
+## Evidence, round 3
+
+The Unit plan, and every class that fills, edits or logs set rows, chooses equipment, bars or presets, or folds cards (the other classes of the
+scope passed on round 2's code and do not reach what changed):
+
+```
+Verified: Unit plan — 1489/1489, exit 0, t02-unit3.xcresult
+Verified: CoreLoop 9, FloodlightLive 27, FoldCard 15, ExercisePreset 4, MachineLink 7, MachineRowOrder 8, NoMachineNotes 7, Barbell 2, HistoryTemplate 3,
+  LivePrefill 2, DumbbellCounterpart 1, MachineDeletion 2 — 87/87, exit 0, t02-ui3.xcresult
+Verified: FloodlightSystem testRealLiveActivityDoneLogsTheSet, the simulator restarted before it — 1/1, exit 0, t02-r3done1.xcresult
+Not verified: the Lock Screen and the scroll on a real phone; VoiceOver by ear; a real store failure, and the Equipment sheet's alert on screen
+Known flaky: as in round 2
 ```
