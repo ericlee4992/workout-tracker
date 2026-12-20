@@ -186,9 +186,7 @@ struct IdentifyEquipmentSheet: View {
 
     private var seededNames: [String] { exercises.filter(\.isSeeded).map(\.name) }
 
-    private var exerciseOptions: [ExerciseNameOption] {
-        exercises.filter { !$0.isDeleted }.map { ExerciseNameOption(id: $0.id, name: $0.name, muscleGroup: $0.muscleGroup) }
-    }
+    private var exerciseOptions: [ExerciseNameOption] { ExerciseNameOption.options(from: exercises) }
 
     /// The AI's answer as the screen's answers, then what New Machine already had for anything the scan left empty.
     private func filledDraft(from answer: EquipmentIdentification) -> MachineDraft {

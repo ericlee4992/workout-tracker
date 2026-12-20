@@ -37,9 +37,7 @@ struct NewMachineForm: View {
     /// command retries the same machine.
     private var saved: Bool { attempt.created != nil }
 
-    private var options: [ExerciseNameOption] {
-        exercises.filter { !$0.isDeleted }.map { ExerciseNameOption(id: $0.id, name: $0.name, muscleGroup: $0.muscleGroup) }
-    }
+    private var options: [ExerciseNameOption] { ExerciseNameOption.options(from: exercises) }
 
     var body: some View {
         NavigationStack {

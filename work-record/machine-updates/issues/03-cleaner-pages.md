@@ -90,8 +90,8 @@ Branch `ericlee4992/machine-03-cleaner-pages` from `origin/main` `0c47d33d`. Cod
 
 ### Screens
 
-[captures/03](../captures/03/): New Machine empty, filled, a new name; the scan of a cable station (two scroll
-positions), one exercise, nothing identified — light and dark, default and AccessibilityL
+[captures/03](../captures/03/): New Machine empty, filled, a new name; the scan of a cable station (at AccessibilityL
+also its end, with Retake; at the default size the whole page fits, so its two shots are the same), one exercise, nothing identified — light and dark, default and AccessibilityL
 (`NewMachineUITests.testCaptureMachinePages*`). Compared side by side with the two drawings; Fable's second opinion:
 every page reads within 2–3 seconds except New Machine with a new name, which was then changed (the line now sits
 left-aligned above its offers, and existing names have no line).
@@ -125,12 +125,13 @@ Fix check: MachineDraftTests + the two new UI tests + the AccessibilityL capture
 
 ## Evidence
 
-Scope (DEVELOPMENT → Verification scope, chosen once): the Unit plan, and every UI test that drives New Machine or the
-scan's result — NewMachine, FloodlightScan, MachineDeletion, ExercisePreset (whole classes), AskAI's 14 scan tests,
+Scope (DEVELOPMENT → Verification scope, chosen once): the Unit plan, and these UI tests of New Machine and the scan's
+result — NewMachine, FloodlightScan, MachineDeletion, ExercisePreset (whole classes), AskAI's 14 scan tests,
 TemplateMachines' station pick (2), FloodlightGyms' editor captures (4) and CoreLoop's gym-settings test; selection in
 `/tmp/machine-updates/runs/t03-ui-selection.txt`, the classes checked in the xcresult. WT-Floodlight, iOS 27.3. Not
 run: the Review plan's screenshot suites (CodexScreenshot, RedesignScreenshot), which type into the same fields the
-scope already types into. First run on `ecfb3cd3`: Unit 1496/1496, UI 62/62, both exit 0 (`t03-unit1`, `t03-ui1`).
+scope already types into, and AskAI's two scans during routine setup (`AskAIUITests` 222–251; Codex ran them on
+`ecfb3cd3`: 2/2, exit 0). First run on `ecfb3cd3`: Unit 1496/1496, UI 62/62, both exit 0 (`t03-unit1`, `t03-ui1`).
 
 ```
 Verified: Unit plan — 1498/1498, exit 0, /tmp/machine-updates/runs/t03-unit2.xcresult (d0d40ebb, the final app code)
@@ -138,3 +139,19 @@ Verified: the UI scope above — 64/64, exit 0, /tmp/machine-updates/runs/t03-ui
 Not verified: VoiceOver's spoken output; rows at the small text sizes measured on screen (the 44 pt floor is read from the code); a real camera and real AI answers (the fixtures stand in)
 Known flaky: none seen
 ```
+
+### Codex round 2 — not clear (2 findings)
+
+[codex-review-03b.md](../codex-review-03b.md), on `3171c8c8`. Round 1's five fixes confirmed (Codex measured the rows at
+44 pt from Extra Small up). Codex ran: build, MachineDraft + MachineRowText 40/40, NewMachineUITests 16/16 — exit 0.
+
+1. **P2 — rows sharing an id *and* a name with different body parts still showed whichever the fetch returned first.**
+   Fix: `ExerciseNameOption.options(from:)` builds both pages' options, one per id and name, keeping the row `ExerciseByID`
+   picks (lowest persistent id) — the row a machine tap adds. Test: `rowsSharingAnIDAndANameShowTheRowATapAdds` (both
+   insertion orders × both fetch orders, with a second "Press" and the shared one picked).
+2. **P3 — the evidence said "every UI test" and "two scroll positions".** Fix: the Evidence names the selection (and
+   AskAI's two routine-setup scans, which Codex ran); Screens says the default-size station page fits whole, so its two
+   shots are alike.
+
+Fix check: MachineDraftTests + MachineRowTextTests + two NewMachine UI tests — 43/43, exit 0, `t03-fix2.xcresult`; Unit
+plan 1499/1499, exit 0, `t03-unit3.xcresult`.

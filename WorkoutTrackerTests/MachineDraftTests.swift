@@ -144,6 +144,32 @@ struct MachineDraftTests {
         #expect(MachineDraft.closeNames(to: .init(name: "Pre"), among: twice).count == 1, "one chip per exercise")
     }
 
+    /// codex-review-03b #1: rows sharing an id AND a name, with different body parts, show the body part of the row a
+    /// machine tap would add (`ExerciseByID`, the lowest persistent id), in either insertion and fetch order — also when
+    /// a second exercise shares the name and the shared one was picked.
+    @Test(arguments: [false, true]) func rowsSharingAnIDAndANameShowTheRowATapAdds(reversed: Bool) throws {
+        let world = try world()
+        let shared = UUID()
+        let pair = [Exercise(id: shared, name: "Press", muscleGroup: "Chest"),
+                    Exercise(id: shared, name: "Press", muscleGroup: "Back")]
+        for exercise in reversed ? pair.reversed() : pair { world.context.insert(exercise) }
+        let other = Exercise(name: "Press", muscleGroup: "Shoulders")
+        world.context.insert(other)
+        try world.context.save()
+        let all = try world.context.fetch(FetchDescriptor<Exercise>())
+        let tapped = try #require(ExerciseByID.resolve(all)[shared])
+        for fetched in [all, all.reversed()] {
+            let options = ExerciseNameOption.options(from: fetched)
+            #expect(options.filter { $0.id == shared }.count == 1, "one option for the shared id and name")
+            let picked = MachineDraft.ExerciseRow(name: "Press", chosenID: shared)
+            #expect(MachineDraft.matchedOption(picked, among: options)?.muscleGroup == tapped.muscleGroup)
+            guard case .several(let ids) = MachineDraft.match(.init(name: "Press"), among: options) else {
+                Issue.record("two exercises are called Press"); continue
+            }
+            #expect(Set(ids) == [shared, other.id])
+        }
+    }
+
     @Test func closeNamesAreOfferedUnderANewName() throws {
         let options = try options(try world())
         #expect(MachineDraft.closeNames(to: .init(name: "chest"), among: options).map(\.name)

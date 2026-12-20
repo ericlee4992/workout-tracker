@@ -72,6 +72,28 @@ struct ExerciseNameOption: Equatable {
     var muscleGroup: String?
 }
 
+extension ExerciseNameOption {
+    /// The options both machine pages compare names against: one per exercise id and name. Rows that share an id
+    /// *and* a name (the schema allows it) are one option — the row `ExerciseByID` picks, the lowest persistent id —
+    /// so its body part is the row a machine tap adds, whatever order the fetch returned (codex-review-03b #1). Rows
+    /// sharing an id under different names stay apart (codex-review-03 #2).
+    static func options(from exercises: [Exercise]) -> [ExerciseNameOption] {
+        struct Key: Hashable { var id: UUID; var name: String }
+        var held: [Key: Exercise] = [:]
+        var order: [Key] = []
+        for exercise in exercises where !exercise.isDeleted {
+            let key = Key(id: exercise.id, name: exercise.name)
+            if let current = held[key] {
+                if exercise.persistentModelID < current.persistentModelID { held[key] = exercise }
+            } else {
+                held[key] = exercise
+                order.append(key)
+            }
+        }
+        return order.compactMap { held[$0] }.map { ExerciseNameOption(id: $0.id, name: $0.name, muscleGroup: $0.muscleGroup) }
+    }
+}
+
 enum MachineDraftMatch: Equatable {
     /// Nothing typed.
     case empty
