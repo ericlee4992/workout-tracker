@@ -57,7 +57,7 @@ wording in [copy 01](copy/issues/01-no-ai-wording.md).
 
 As last recorded; on iOS 27.3 only the classes named in [machine-updates 01](machine-updates/issues/01-quick-fixes.md) have run, with no flake seen. Rerun alone before treating one as a defect.
 
-- **Failed on `main` in October, last word not recorded:** `CoreLoopUITests.testModelPickerFiltersAndSearchesDownToOneModel`, `FloodlightHistoryUITests`
+- **Failed on `main` in October, last word not recorded:** `FloodlightHistoryUITests`
   light/dark captures ("a multi-day series draws", likely date-dependent).
 - **Under parallel load:** `GymsFlowsUITests.testMachinePageEditsApplyAndDeleteCloses`, `AskAIUITests` goal typing,
   `FloodlightAIRoutineUITests.testBackKeepsInputsAndLeavingTheWeekAsksFirst`, `LogFoodFlowUITests` "2 servings",

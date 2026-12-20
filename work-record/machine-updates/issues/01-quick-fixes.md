@@ -110,6 +110,7 @@ Verified: FloodlightScanUITests and the two ScanFood captures — 23/23 in ui7.x
   Resume on the wrong tab; the test was corrected, no app code changed, and it passes: 1/1, exit 0, ui8.xcresult)
 Verified: FloodlightLive, MachineDeletion, MachineRowOrder, MachineLink, CoreLoop, NewMachine, ScanFood, TemplateMachines, LiveRecent — 84/84, exit 0,
   ui9.xcresult
+Verified: FloodlightAIAccess (missed by the first selection: it drives the scan too) and 6 scan tests of AskAI — 12/12, exit 0, ui10.xcresult
 Not verified: the cut, a late photo and the buttons on a real camera — a phone check
 Known flaky: none seen
 ```

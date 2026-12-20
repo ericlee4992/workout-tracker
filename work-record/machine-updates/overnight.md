@@ -66,7 +66,7 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
 
 | Ticket | Session | Result |
 |---|---|---|
-| 01 | `term_e3d083c8…`, 02:59 | **Done:** Codex clear in round 2 (round 1: 3 findings, all fixed), merged; unit 1451/1451, affected UI green; phone check open |
+| 01 | `term_e3d083c8…`, 02:59 | **Done:** Codex clear in round 2, `codex-review-01b.md` (round 1: 3 findings, all fixed), merged; unit 1451/1451, affected UI green; phone check open |
 | 02 | | |
 | 03 | | |
 | 04 | | |
