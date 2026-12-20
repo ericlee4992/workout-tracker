@@ -144,6 +144,10 @@ rerun before diagnosis.
 
 ## Simulator and UI-test pitfalls
 
+- **An Xcode update can remove every simulator runtime** (found 2026-12-20 after Xcode 27.3): `xcrun simctl list
+  runtimes` is empty and each simulator says "unavailable, runtime profile not found". Builds still succeed, so check
+  runtimes before planning a test run. `xcodebuild -downloadPlatform iOS` installs the current one (several GB: ask
+  first); simulators of an older runtime stay unavailable until that runtime is installed again.
 - Match the simulator runtime to the phone OS in STATE when investigating device-only UI bugs.
   `xcodebuild -showsdks` reports SDKs, not installed runtimes; use `xcrun simctl list runtimes`.
   AI ticket 07's blank template row reproduced on iOS 27 but passed on iOS 26.5. The added
@@ -322,7 +326,9 @@ The after-upload check (step 11; agent-skills 06):
 
 ## Provisioning expiry
 
-This project's free-account app and widget have separate seven-day profiles. A rebuild may
+TestFlight builds do not use these profiles: the project has been on a paid team since 2026-10-13, and the phone runs
+TestFlight. What follows is from the free account, whose app and widget had separate seven-day profiles; it still
+explains a development-signed install that stops opening. A rebuild may
 reuse an almost-expired profile; reinstalling an existing binary never extends its expiry.
 The on-phone symptom has been "this app is no longer available" while the app remains listed
 as installed. Remote launch can reveal the signing error.
@@ -454,7 +460,7 @@ TestFlight build **without launching**; if installation demands a delete, stop; 
 - A test green in a full suite can depend on execution order. Run changed test classes in
   isolation as well when shared state or fetch order could affect their result.
 
-## CI, scanner tooling, and time-based behavior
+## CI, tooling, and time-based behavior
 
 - CI (`.github/workflows/tests.yml`) runs the Unit plan on GitHub's `xcode-27` image (a public preview; move to its GA
   label when there is one), selecting the local Xcode (27.2). Local tests are the pre-merge gate. History: `macos-15`
@@ -465,12 +471,9 @@ TestFlight build **without launching**; if installation demands a delete, stop; 
   starts at once and main-actor tests queue on the slower runner, so the per-test allowance is 10 minutes (2 timed
   out 139 healthy tests). If a run is still going at 12 minutes the workflow samples the test host's stacks into the
   `xcodebuild-log` artifact — read that before guessing. First green run: 2026-11-14.
-- Anaconda's old Brotli decoder broke the Anthropic tooling client with
-  `process() takes no keyword arguments`. `llm_reader.py` uses `Accept-Encoding: identity` to
-  bypass it. The tooling key in `Config/anthropic.key` is distinct from the phone's keychain key.
 - Shell details: zsh does not word-split `$VAR`; use arrays for argument lists. Quote heredoc
   delimiters in review prompts so backticks and substitutions are not executed.
-- For agent reviews, follow the active agent tooling file ([Paseo](agents/tools-paseo.md) now; [Buzz](agents/tools-buzz.md)
+- For agent reviews, follow the active agent tooling file ([Orca](agents/tools-orca.md) now; [Buzz](agents/tools-buzz.md)
   for a task driven from Buzz). A report file's
   completion/content is stronger evidence than an idle or finished signal from the agent.
 - Read the archived background-alarm incident before changing timed background behavior.

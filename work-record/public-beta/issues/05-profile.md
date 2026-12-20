@@ -1,10 +1,8 @@
 # 05 — Profile page and training profile
 
 Type: task
-Status: mock **approved by the user 2026-10-03** (and the Ask AI decision); server side implemented; Codex review 05
-**Codex clear (round 3, 2026-10-03)**; merged. The page and editor went live with 03's app half (2026-10-13).
-**Ask AI prefill and the save switch: Codex clear (round 3), merged 2026-10-14; ships in TestFlight build 3.** Was left: Ask AI prefill from the training profile and the "Save to my training profile" switch (on by default) —
-third in the agreed order, after 06 and 10 (STATE); the user noticed the missing prefill on build 2.
+Status: **done 2026-10-14** — page and editor: Codex clear (round 3, 2026-10-03); Ask AI prefill and the "Save to my training
+profile" switch: Codex clear (round 3); both merged and in TestFlight since build 3 (status corrected 2026-12-20).
 Blocked by: — (03 done 2026-10-13)
 Implementer: Claude (the user's order 2026-10-03); Reviewer: Codex.
 Branch: `ericlee4992/beta-05-profile` off `main`.

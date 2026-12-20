@@ -1,7 +1,7 @@
 # 16 — Progress tab: pinned exercise and cardio charts
 
 Type: feature
-Status: in progress — design approved, building (2026-10-17)
+Status: **done 2026-10-17** — Codex clear (round 3), merged; shipped in build 8 (status corrected 2026-12-20)
 Blocked by: —
 Ships with: [14 In-app "What's New"](14-whats-new.md) — the user wants this feature announced there (D62), so 14 is
 built for the same build.

@@ -1,8 +1,8 @@
 # 04 — Google sign-in
 
 Type: task
-Status: ready-for-agent — fourth in the agreed order (STATE). Needs the user's Google Cloud project and iOS OAuth
-client first (~20 min; Claude guides in Chrome, the user signs in and accepts terms).
+Status: **done 2026-10-14** — Codex clear (round 2), merged; Google Cloud set up and the server deployed; in TestFlight since build 4
+(status corrected 2026-12-20).
 Blocked by: — (03 done 2026-10-13)
 Implementer: Codex (default); Reviewer: Claude — or the reverse.
 Branch: `ericlee4992/beta-04-google` off `main`.

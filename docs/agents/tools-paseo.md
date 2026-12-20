@@ -1,7 +1,8 @@
-# Agent tooling: Paseo (active since 2026-11-11)
+# Agent tooling: Paseo (inactive)
 
-Paseo manages the agents, terminals and worktrees. Read the `paseo` skill for tool details. The previous Orca setup
-is kept in [tools-orca](tools-orca.md). A task driven from Buzz (its ticket says `Driver: Buzz`) follows [tools-buzz](tools-buzz.md) instead.
+The project ran on Paseo from 2026-11-11 to 2026-12-20, then moved back to Orca ([tools-orca](tools-orca.md)). This file
+keeps the Paseo setup so it can be switched back: point AGENTS.md's "Agent tooling" line here. Paseo manages the agents,
+terminals and worktrees; read the `paseo` skill for tool details. A task driven from Buzz (its ticket says `Driver: Buzz`) follows [tools-buzz](tools-buzz.md) instead.
 
 ## Codex reviewer
 

@@ -1,8 +1,8 @@
 # 13 — Ask AI Goals: the keyboard traps the step
 
 Type: bug
-Status: blocked (2026-10-17: replacement design failed its one permitted attempt)
-Blocked by: replacement keyboard-layout verification; user explicitly required stopping after one failed attempt
+Status: **done 2026-10-17** — a later design cleared review and shipped in build 6; the user: "the build 6 works well" (status corrected 2026-12-20)
+Blocked by: —
 Implementer: Codex (visible Orca terminal); Reviewer: Claude, to "clear".
 Branch: `ericlee4992/beta-13-goals-keyboard` off `ericlee4992/beta-08-testers` (`f3828c5` = `main` + 08 notes).
 Ships in: build 6. Related: Floodlight ticket 10 (the stepped Ask AI flow); [08](08-external-testers.md).

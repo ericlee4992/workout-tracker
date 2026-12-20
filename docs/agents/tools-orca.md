@@ -1,36 +1,48 @@
-# Agent tooling: Orca (inactive)
+# Agent tooling: Orca (active since 2026-12-20)
 
-The project ran on Orca until 2026-11-11, then moved to Paseo ([tools-paseo](tools-paseo.md)). This file keeps the
-Orca setup so it can be switched back: point AGENTS.md's "Agent tooling" line here and read the version-matched
-`orca-cli` skill. The exact AGENTS.md wording before the switch is in commit `97e63f9`.
+Orca manages the agents, terminals and worktrees (the user, 2026-12-20; also until 2026-11-11, with Paseo in between —
+[tools-paseo](tools-paseo.md), kept in case of a switch back). Read the `orca-cli` skill first: it loads the guide that
+matches the installed Orca, and that guide wins where a command here has changed. A task driven from Buzz (its ticket says
+`Driver: Buzz`) follows [tools-buzz](tools-buzz.md).
 
 ## Codex reviewer
 
-- Run Codex in a visible Orca terminal and keep **one Codex session** for every review round and ticket: check
-  `orca terminal list` and send the next prompt to the idle Codex terminal (`orca terminal send`). Open a new one only
-  when that terminal is gone, stuck in an approval/interrupted state, near its context limit, or in another worktree.
-- Launch: `orca terminal create --worktree active --title "Codex review — <ticket>" --command 'codex "$(cat <prompt-file>)"'`.
-  The model comes from `~/.codex/config.toml`; don't pin one.
-- Follow-up rounds: `orca terminal send --terminal <term_id> --text "…" --enter --wait-submit 20`. Read the screen with
-  `orca terminal read --terminal <term_id> --screen` (the positional form fails).
-- Completion: watch the report file (`work-record/<feature>/codex-review-*.md` exists and is unchanged for ~45 s), not
-  `orca terminal wait --for tui-idle`, which never reports idle at Codex's prompt.
-- Approvals: scan the terminal for "Would you like to run", "Press enter to confirm", "Allow command", "Do you want to
-  allow"; count a prompt as pending only if it comes after the last "You approved" / "You denied" / "Ran ";
-  de-duplicate on its `Reason:` line. Answer with `--text "y"` (or `"p"` for a narrow command you invited).
+- Keep **one Codex session** for every review round and ticket, where the user can see it. Find it first (`orca agent
+  list --json`, `orca terminal list`); start another only when it is gone, stuck in an approval or interrupted state,
+  near its context limit, or in another worktree. Record its ID or terminal handle in the ticket.
+- Launch, in the task's worktree: `orca agent launch --agent codex --worktree path:<worktree> --surface terminal --prompt
+  "Read and follow <brief> …" --json`. The model comes from `~/.codex/config.toml` (the user's choice); don't pin one.
+  `outcome.handle` is the terminal handle.
+- Later rounds: `orca orchestration send --to <handle> --type dispatch --subject '<ticket> round <N>' --body '<the one
+  line from review-round step 4>' --json`. Never type the brief into its terminal.
+- Completion: watch the report file's last line (`^Verdict: (clear|not clear)$`), not `orca terminal wait --for
+  tui-idle`, which never reported idle at Codex's prompt. The user must not have to relay results.
+- Approvals: while waiting, also read the screen (`orca terminal read --terminal <handle> --screen`) for "Would you like
+  to run", "Press enter to confirm", "Allow command", "Do you want to allow". Count a prompt as pending only if it comes
+  after the last "You approved" / "You denied" / "Ran "; de-duplicate on its `Reason:` line. Read the command, then
+  answer one the brief invites with `orca terminal send --terminal <handle> --text "y"`; anything else is the user's.
+
+## Fable release cross-check
+
+After a TestFlight upload (testflight-release step 11), in the release worktree: `orca agent launch --agent claude --model
+claude-fable-5-2 --effort high --worktree path:<worktree> --prompt "<brief>" --json` — one per release, re-used for every
+re-check (`orca agent send <id>` for a chat, `orca orchestration send` for a terminal). Brief, rounds and report:
+[release-cross-check](release-cross-check.md).
 
 ## Test progress tab
 
 One reused Orca terminal titled "Test progress" per worktree: `orca terminal send --terminal <id> --text "bash
 scripts/test-progress.sh <log> <count> \"<title>\"" --enter`. Create it (`orca terminal create --title "Test progress"`)
-only when none exists or it is busy.
+only when none exists or it is busy. Tell the user it is there.
 
 ## Worktrees and handoff
 
-- Each task gets its own Orca worktree under `…/orca/workspaces/Health App/` on a short-lived branch off `main`
-  (`orca-cli`); once the branch is merged and its record written, remove the worktree with `orca worktree rm`, which
-  keeps the branch.
-- A session started in the home checkout and given a task creates the task's worktree with an agent and a brief
-  (`orca worktree create … --agent claude --prompt`, per `orca-cli`'s handoff steps), tells the user which workspace to
-  open, and stops.
+- Each task gets its own worktree off `main`: `orca worktree create --name <task> --no-parent --base-branch origin/main
+  --json`. Orca places it at `~/orca/workspaces/Health App/<task>` on the branch `ericlee4992/<task>`.
+- Once the branch is merged and its record written, remove the worktree with `orca worktree rm --worktree
+  path:<worktree>` and check the branch is still there — never `release-build`, the detached TestFlight archive checkout.
+  Worktrees Paseo made (`~/.paseo/worktrees/…`) are removed with `git worktree remove <path>`.
+- A session in the home checkout given a task adds `--agent claude --prompt "<brief>"` to the create command, tells the
+  user which workspace to open, and stops — unless the user asked that session to do the task itself, in which case it
+  works in the new worktree and the home checkout stays untouched.
 - Decline desktop control (`orca computer …`).

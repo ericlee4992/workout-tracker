@@ -61,10 +61,9 @@ taken 2026-11-08 (Today and Log food added with nutrition, 2026-11-11; Today ret
 - **History.** A journal by day (Today, Yesterday, then each date) under a month summary, a calendar, per-session detail with editing (down to removing one set, exercise or
   cardio activity), records, progress charts per exercise and variation, and export of your
   workouts as JSON (the fullest record, with heart-rate series and routes) or CSV (a table of
-  sets and cardio). The JSON (format v12) also carries the nutrition data — food log, saved
-  foods, My meals, nutrition goals, body weights and Personal details; the CSV stays sets and cardio. *New in build 11
-  (0.2.0):* v13 adds each goal's desired weight and weekly pace. *Since then:* v14 marks goals whose numbers
-  came from the server (`generated`).
+  sets and cardio). The JSON (format 18) also carries the nutrition data — food log, saved
+  foods, My meals, nutrition goals, body weights and Personal details — and the exercises you added to a machine; the CSV
+  stays sets and cardio.
 - **Progress.** A tab of the charts you pin — lifts per machine or weight (best set, volume,
   1RM) and cardio activities (distance, pace or speed, time) — each with its latest value and
   the change since your first session — plus training-wide weekly charts (workouts, training volume, running
@@ -116,12 +115,12 @@ taken 2026-11-08 (Today and Log food added with nutrition, 2026-11-11; Today ret
   used by the heart-rate zones. A goal setup — sex, date of birth, height and weight, workouts a week, lose / maintain
   / gain, the weight you're aiming for and how fast (slow / recommended / fast, within safe weekly rates) — makes the
   plan: daily calories, protein, carbs and fat, every number editable; a change dates a new goal so past days keep
-  theirs. A new install goes from the welcome page straight into it (in build 11, 0.2.0). *Since then:*
+  theirs. A new install goes from the welcome page straight into it.
   Profile → Nutrition goals shows the numbers and one button, **Generate Goals**, which runs the setup again; signed
   in, the plan comes from the server (the answers, with the current weight as entered in Stacked — never one read
   from Apple Health — are sent through it to OpenAI), and signed out or when the server can't answer it is calculated
   on the phone (Mifflin–St Jeor, the pace, a calorie floor). Generated numbers stay until you generate again or
-  Recalculate. The Ask AI section in Profile is gone: the training AI features (Scan Machine and Ask AI for
+  Recalculate. The training AI features (Scan Machine and Ask AI for
   Templates) ask at first use; food scanning and goal generation have no separate prompt.
 - **A safety copy before data changes**. Before an update first opens your data
   in a new stored format, the app copies it on the phone (the newest two copies are kept, inside the iPhone's own
@@ -173,7 +172,7 @@ in this repository.
 
 | Folder | What it holds |
 |---|---|
-| `WorkoutTracker/` | The app: `App/`, `Domain/` (SwiftData models and pure logic), `Features/` (one folder per area: today, train, workout, cardio, gyms, exercises, templates, history, progress, settings, account, onboarding), `Resources/` (the seeded catalog) |
+| `WorkoutTracker/` | The app: `App/`, `Domain/` (SwiftData models and pure logic), `Features/` (one folder per area: today, train and start, the active workout, cardio, gyms, exercises, templates, history, progress, food, nutrition, goal setup, settings, account, onboarding, and the shared design), `Resources/` (the seeded catalog) |
 | `WorkoutTrackerTests/`, `WorkoutTrackerUITests/` | Unit tests (Swift Testing) and end-to-end UI tests (XCTest) |
 | `WorkoutTrackerWidget/` | The Live Activity: the running workout and its rest timer on the Lock Screen |
 | `WorkoutTrackerWatch/` | An Apple Watch companion (workout session, heart rate, phone link) — written, never built or run, not in the beta |
@@ -194,8 +193,8 @@ process with captures at the default and accessibility text sizes; and tests are
 what a change can affect ([verification scope](docs/DEVELOPMENT.md#verification-scope)), with the
 full UI suite for broad changes. The decision log and the work record are the paper trail.
 
-**Status:** TestFlight beta for invited testers (since October 2026); testers have build 0.2.0 (20) as of
-2026-11-30. Builds 21 (presets added during a workout), 22 (a new machine as exercise, model and category; Add and
-Log) and 23 (My Settings removed; a typed one-exercise machine lists its exercise first) are uploaded and not yet in a
-tester group. App Store release later. The
+**Status:** TestFlight beta for invited testers (since October 2026); the newest build is 0.2.0 (23),
+uploaded 2026-12-05 and in use on the developer's phone; outside testers had build 20 when last recorded. Since 20:
+presets added during a workout, a new machine as exercise, model and category with Add and Log, and a typed
+one-exercise machine listing its exercise first. App Store release later. The
 current work is in [`docs/STATE.md`](docs/STATE.md).

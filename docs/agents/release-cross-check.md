@@ -8,15 +8,14 @@ the same rhythm as `review-round`, a different reviewer and a different brief.
 
 ## Starting the agent
 
-- **Paseo** (the default): `create_agent` in the **release worktree's workspace** (the one holding the release branch),
-  provider `claude/claude-fable-5-2`, `settings: { modeId: "auto", thinkingOptionId: "high" }`, title
-  `Fable cross-check <version> (<build>)`, `notifyOnFinish` on, the brief below as `initialPrompt`. Check `list_models
-  claude` if the model is gone. Record its agent ID in the release record.
+- **Orca** (the default): start it in the **release worktree** (the one holding the release branch), model
+  `claude-fable-5-2`, effort high, with the brief below as its prompt — the command is in
+  [tools-orca](tools-orca.md#fable-release-cross-check). Record its agent ID in the release record.
 - **Buzz** (a release driven from Buzz): mention **Mac-fable** in the release's thread with the same brief; it runs in
   `~/.buzz`, so the brief's first line names the worktree.
-- **One Fable agent per release**: every re-check goes to the same agent (`send_agent_prompt`, or a reply in the
+- **One Fable agent per release**: every re-check goes to the same agent (a message to it, or a reply in the
   thread). A new one only when it is gone, stuck, or in another workspace — then give it the earlier rounds.
-- Completion: the finish notification says when to look; the result is the report's last line, read by you. The user
+- Completion: watch the report file; the result is its last line, read by you. The user
   must not have to relay it.
 
 ## Rounds
@@ -26,7 +25,7 @@ the same rhythm as `review-round`, a different reviewer and a different brief.
    report why the claim stands (a finding you reject gets one line of evidence, appended under the round). Commit and
    push the fixes **and the report itself** (Fable writes it; you commit it), fast-forward `main` from the home
    checkout as in step 7, rerun `scripts/release-sync-check.sh <version> <build>`.
-3. **Round N:** `send_agent_prompt` to the same agent: "Round N: re-check after `<commit>`; the fixes: <one line each>.
+3. **Round N:** send the same agent: "Round N: re-check after `<commit>`; the fixes: <one line each>.
    Append a `## Round N` section to the same report, check every earlier finding and anything the fixes touched, and
    end with the Verdict line."
 4. Repeat until the last line is `Verdict: clear`. Then write into the release record's *Build and upload*: "Fable
@@ -59,8 +58,8 @@ Check against the evidence:
 - Commits: every SHA in the record and in STATE's top bullets exists and is what the text says it is. The shipped
   commit = the archive name's commit = the archive checkout's HEAD (~/orca/workspaces/Health App/release-build,
   detached) = an ancestor of origin/main; "main = …" statements match `git rev-parse origin/main`.
-- Branches, tags and worktrees STATE names match `git branch -a`, `git tag`, `git worktree list`; Paseo workspaces
-  and agents it names match `paseo workspace ls` / `paseo ls` (read-only listings). Anything that exists and matters
+- Branches, tags and worktrees STATE names match `git branch -a`, `git tag`, `git worktree list`; Orca worktrees
+  and agents it names match `orca worktree list` / `orca agent list` (read-only listings). Anything that exists and matters
   to a resuming session but is not listed is a finding too.
 - CI: each run ID and conclusion named matches `gh run view <id> --json headSha,status,conclusion`; the newest
   Tests and Server runs on main at or after the shipped commit.

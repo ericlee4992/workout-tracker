@@ -8,6 +8,7 @@ Stable decisions remain in [DECISIONS](../DECISIONS.md), detailed ticket records
 
 | Snapshot | Provenance |
 |---|---|
+| [STATE before the docs consistency pass](STATE-2026-12-20-before-docs-consistency.md) | Byte-for-byte copy at `673abc6d`; TestFlight builds 5–23, the Soft redesign, nutrition, tester feedback, the Orca → Paseo move, and every dated note up to 2026-12-05 |
 | [STATE before TestFlight](STATE-2026-10-13-before-testflight.md) | Byte-for-byte copy at `936b18f`; Floodlight delivery, the Oct 10–11 free re-sign with live-workout fixes 01/02, the Oct 3 public-beta handoff |
 | [STATE before Floodlight merge](STATE-2026-09-29-before-floodlight-merge.md) | Byte-for-byte copy at `957189c`; the per-ticket Floodlight redesign handoff (tickets 02–13, branch map, user decisions), the September 22 installation and the AI/cardio open items |
 | [STATE before September 24 handoff](STATE-2026-09-24-before-session-handoff.md) | Byte-for-byte copy at `40f3f65`; September 22 installation and full prior verification/context |

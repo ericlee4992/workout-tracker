@@ -84,9 +84,9 @@ on a branch in another worktree keeps its STATE there, not in the main checkout.
   - *screens*: AccessibilityL layouts (stack, never truncate what is needed), Reduce Motion, empty states;
     full-history fetches per row or per render;
   - *claims*: README, ticket and doc comments that say more than the code does; a regression test for each fix.
-- **Agent tooling: Paseo** — follow [tools-paseo](docs/agents/tools-paseo.md) for the Codex reviewer, the test
-  progress tab, worktrees and handoff. A task whose ticket says `Driver: Buzz` follows
-  [tools-buzz](docs/agents/tools-buzz.md) instead; its worktree is still a Paseo workspace.
+- **Agent tooling: Orca** (the user, 2026-12-20) — follow [tools-orca](docs/agents/tools-orca.md) for the Codex
+  reviewer, the test progress tab, worktrees and handoff. A task whose ticket says `Driver: Buzz` follows
+  [tools-buzz](docs/agents/tools-buzz.md) instead. [tools-paseo](docs/agents/tools-paseo.md) is kept, inactive.
 - Keep **one Codex session** for every review round and ticket, visible to the user. Start a new one only when it is
   gone, stuck in an approval/error state, near its context limit, or in another worktree.
 - **Checkout layout** (the user, 2026-11-06): the home checkout `…/orca/projects/Health App` stays on a clean `main` —

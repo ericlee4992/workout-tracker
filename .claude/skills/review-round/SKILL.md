@@ -7,7 +7,7 @@ description: Run one round of this project's independent Codex review (T6) — a
 
 One round = one brief, one report, one verdict. The rules live in AGENTS.md (*Workflow and verification*: T6, the
 self-check, "What the reviewer reruns", one Codex session) and the agent mechanics in
-[tools-paseo](../../../docs/agents/tools-paseo.md); this is the order of work for the **author** of the change.
+the active tooling file AGENTS.md names ([tools-orca](../../../docs/agents/tools-orca.md)); this is the order of work for the **author** of the change.
 
 The **reviewer** is whoever T6 names: Codex when Claude implemented (the usual case, and the wording below), Claude when
 the ticket names Codex as implementer — then swap the roles throughout, and the reviewer's agent is the session the
@@ -61,8 +61,8 @@ Done when: the brief names a diff range that matches the pushed tip, and every q
 
 ## 4. Send
 
-Find the reviewer's one agent (tools-paseo: `list_agents`; create one only when it is gone, stuck, near its limit or in
-another workspace, and record a new one's id in STATE). Send one line: "Read and follow `<brief>`. Branch `<branch>` at
+Find the reviewer's one agent (the tooling file says how; create one only when it is gone, stuck, near its limit or in
+another workspace, and record a new one's id in the ticket). Send one line: "Read and follow `<brief>`. Branch `<branch>` at
 `<sha>`. Write `<report>` ending with the exact Verdict line."
 
 Done when: the send is queued and the agent is running.
@@ -71,7 +71,7 @@ Done when: the send is queued and the agent is running.
 
 The verdict line in the report file is the signal; a finish notification is a hint. Watch the file with a background
 until-loop on `^Verdict: (clear|not clear)$`. While Codex builds and tests, run no builds or tests of your own — the
-Mac throttles under two heavy runs. Read and answer any permission request (`respond_to_permission`).
+Mac throttles under two heavy runs. Read and answer any permission request, as the tooling file says.
 
 Done when: the report's last line is a verdict.
 

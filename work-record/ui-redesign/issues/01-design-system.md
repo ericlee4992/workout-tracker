@@ -1,6 +1,6 @@
 # 01 — Design system + root: dark, one warm accent, cards
 
-Status: built 2026-09-10 with ticket 02 on `ui-redesign-01` (1db593c) — screenshots captured; gates running; Codex review pending
+Status: done — merged with ticket 02 in September 2026; its look was replaced by D59, then D67 (status corrected 2026-12-20)
 
 Spec: `work-record/ui-redesign/spec.md` (the approved plan). This ticket adds the tokens and
 components every later screen ticket uses, forces dark at the window, swaps the teal accent for

@@ -1,6 +1,8 @@
 # Nutrition — Phase 2 (food, goals, body weight)
 
-Status: **tickets approved 2026-11-07** — not started (after Phase 1). Built after Phase 1
+Status: **built and shipped** — R in 0.2.0 (10), 2026-11-11; N12–N16 in builds 11–18. The decisions below are as made on
+2026-11-07; where a later one changed them (D78, D79 as amended, D82, D83, D85, D86), [DECISIONS](../../docs/DECISIONS.md) wins.
+Built after Phase 1
 ([soft-redesign](../soft-redesign/spec.md)); both phases ship to testers together (D76).
 Decisions: D69–D76 in [DECISIONS](../../docs/DECISIONS.md#november-7--soft-redesign-and-nutrition).
 Design source: [ui-evolution spec](../ui-evolution/spec.md) Direction B rounds 2–5; the user's reference screens

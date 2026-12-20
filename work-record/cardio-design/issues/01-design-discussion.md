@@ -1,7 +1,7 @@
 # 01 — Cardio design discussion
 
 Type: prototype
-Status: claimed — direction B selected; indoor device policy and feature specification pending
+Status: resolved — direction B, specified in the [cardio spec](../../cardio/spec.md) and built; phone checks stay in [cardio 02](../../cardio/issues/02-device-acceptance.md) (status corrected 2026-12-20)
 
 ## Accepted scope and workflow
 

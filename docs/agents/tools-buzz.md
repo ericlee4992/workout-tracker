@@ -1,4 +1,9 @@
-# Agent tooling: Buzz (per task, alongside Paseo)
+# Agent tooling: Buzz (per task, alongside Orca)
+
+> **Since 2026-12-20 the default tool is Orca, not Paseo** (the user). This file was written and used while Paseo was the
+> default, and no Buzz task has run since. For the next one, read "Paseo workspace" below as an Orca worktree
+> ([tools-orca](tools-orca.md): `orca worktree create`, `orca worktree rm`), a "Paseo reviewer" as an Orca Codex session,
+> and the progress tab as an Orca terminal; then rewrite the Paseo commands here with what worked.
 
 Since 2026-11-29 the user can drive a task from a Buzz conversation instead of Paseo. A task **currently driven from
 Buzz** follows this file; a task driven from Paseo follows [tools-paseo](tools-paseo.md), which stays the default.

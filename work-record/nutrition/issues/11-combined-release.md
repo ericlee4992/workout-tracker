@@ -1,7 +1,7 @@
 # R — The combined release (Phase 1 + Phase 2) to testers
 
 Type: task
-Status: **in progress** (2026-11-11) — the user: "lets work on R now"; branch `ericlee4992/release-r`
+Status: **done** — shipped as 0.2.0 (10), uploaded 2026-11-11; testers have had later builds since (status corrected 2026-12-20). Branch `ericlee4992/release-r`
 Blocked by: S1–S4, N1–N10
 Implementer: Claude; Reviewer: Codex for the release notes, README and privacy changes.
 Spec: [soft-redesign](../../soft-redesign/spec.md), [nutrition](../spec.md). Decisions: D76; D62 (release notes).

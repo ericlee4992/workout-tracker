@@ -1,14 +1,17 @@
 # Deferred work and outstanding device feedback
 
-Audited 2026-09-24; current next action and installed build live in [STATE](../docs/STATE.md).
+Audited 2026-12-20 ([docs-review 01](docs-review/issues/01-docs-match-the-app.md)): the open items of the old, long STATE
+moved here, and rows the app has outgrown were corrected. The current next action and installed build live in
+[STATE](../docs/STATE.md).
 
 These are unresolved or deferred items, not instructions to start them all. Confirm current
 reproduction and scope before implementation; detailed history is in the linked records.
 
 | Area | Remaining work or evidence | Record |
 |---|---|---|
-| AI device trial | Post-update template visibility, scan-in-setup, preserved preferences, actual label/whole-machine recognition and exercise proposals; visual history acceptance. AI routine creation/key funding already works. Check signing expiry in STATE first | [AI acceptance](ai-gym/issues/06-device-acceptance.md), [delivered follow-up](ai-gym/issues/07-template-visibility-and-scanning.md) |
-| Scanner backlog | Older on-device read-quality ticket 04 and brand prior/chip ticket 07 remain deferred for the explicit offline path; D56 AI recognition supersedes the former OCR-first default. Physical framing/sharpness/speed feedback remains open; ROC-IT → Hoist alias and a floor against a single generic word scoring highly. Read prior matcher reviews before changes | [Scanner record](scanner-accuracy/) |
+| AI device trial | Post-update template visibility, scan-in-setup, preserved preferences, actual label/whole-machine recognition and exercise proposals; visual history acceptance. AI routine creation already works (through the server since build 3) | [AI acceptance](ai-gym/issues/06-device-acceptance.md), [delivered follow-up](ai-gym/issues/07-template-visibility-and-scanning.md) |
+| Cardio hardware | Pause and reconnect, accuracy by phone position, background GPS, mixed sessions on a real phone | [Cardio acceptance](cardio/issues/02-device-acceptance.md) |
+| Scanner | The on-device label reader and its matcher were removed (D88), so the old read-quality, brand-prior and alias items are closed. Open: framing, sharpness and speed feedback on Scan Machine from a real gym; ticket 06 is still a draft | [Scanner record](scanner-accuracy/) |
 | Machine picker | Model-less machine did not push an exercise picker in the simulator; confirm on the phone before opening a fix. Get delete/restore feedback at the gym | [Machine deletion](machine-deletion/issues/01-delete-machines.md) |
 | Real-workout UX | Bar plates-per-side vs total, PREVIOUS total vs plate input, missing bar presets, preset-chip reachability; export correctness over real history | [Archived questions](../docs/archive/STATE-2026-09-17-before-codex-setup.md#what-to-do-next-in-priority-order) |
 | Real history / summary | Real hour-long heart-rate graph density/range, variation naming, history edits/deletes, load-type correction, calendar, workout naming, and the moved session’s “Reclassified from …” line; new summary/zone/template flows on the phone | [Milestone 9](milestone-9-history-and-summary/), [finish graph](finish-graph-and-plain-numbers/) |
@@ -20,8 +23,72 @@ reproduction and scope before implementation; detailed history is in the linked 
 | Heart-rate verification | DOB setup toggle lacks UI coverage; revised zone boundaries need current gym feedback; recovery-vs-cap sound distinction and background early-recovery behavior remain unverified. Live AirPods HR, zones, screen-off timed beep, and HR rest timer have been confirmed | [Archived verification](../docs/archive/STATE-2026-09-17-before-codex-setup.md#what-to-do-next-in-priority-order) |
 | Watch experiment | Wear the watch with no companion installed and inspect the source label before investing in it. Pairing, streaming, rest mirroring, and phone-triggered wake remain unverified; revisit D41 only with evidence | [Watch ticket](milestone-7-heart-rate/issues/04-watch-companion.md) |
 | Catalog gaps | Atlantis dealer-only coverage; Titan/Sorinex gaps; Life Fitness Signature Series | [Catalog sources](../docs/catalog-sources/README.md) |
-| App Store / collaborators | Privacy policy, usage-string review, export-compliance/upload setup, paid Developer Program decision. An app icon already shipped. Reopen D5/T6 deliberately if a human collaborator joins; branch protection and review policy then need a decision | [DECISIONS](../docs/DECISIONS.md) |
-| CI | Hosted unit job investigation intentionally deferred by user on 2026-09-04; local suites are the gate | [DEVELOPMENT](../docs/DEVELOPMENT.md#ci-scanner-tooling-and-time-based-behavior) |
+| App Store / collaborators | The paid program, privacy policy, usage strings and uploads are in place since the beta. Left: the App Store launch itself ([ticket 09](public-beta/issues/09-app-store-launch.md)). Reopen D5/T6 deliberately if a human collaborator joins; branch protection and review policy then need a decision | [DECISIONS](../docs/DECISIONS.md) |
+| CI | The hosted unit run works (first green 2026-11-14). Left: move off the `xcode-27` preview label once GitHub ships a GA image with Xcode 27; timing tests can fail on a slow runner (three on 2026-12-05, green on the rerun) | [DEVELOPMENT](../docs/DEVELOPMENT.md#ci-tooling-and-time-based-behavior) |
+
+## Phone checks nobody has reported yet
+
+Covered by tests only, or not at all. Any of them can be tried on build 23.
+
+| Check | From |
+|---|---|
+| A workout with no lag while typing, scrolling and adding exercises (P1 acceptance 1–2) | [P1](performance/issues/01-workout-lag.md) |
+| Completing sets in a workout from a template with rest times, then Finish / Delete Exercise / Cancel: no crash | [tester feedback 05](tester-feedback/issues/05-set-complete-crash.md) |
+| A real signed-in Scan Machine on New Machine (the three answers filled in) | [scan-unknown-machine 01](scan-unknown-machine/issues/01-name-it-on-the-spot.md) |
+| Presets added mid-workout; folding a card; the Lock Screen's Done finishing an exercise | [presets 05](exercise-presets/issues/05-presets-in-the-workout.md), [live-workout 05](live-workout-fixes/issues/05-fold-exercise-card.md), [04](live-workout-fixes/issues/04-log-set-from-lock-screen.md) |
+| The live chart by machine; saving a food from Today's log; picking a day on Today | [live-workout 03](live-workout-fixes/issues/03-chart-from-workout.md), [N15](nutrition/issues/15-save-any-food.md), [N16](nutrition/issues/16-pick-a-day-on-today.md) |
+| The first signed-in Generate Goals; a Korean search (김치찌개) and a Korean barcode | [N14](nutrition/issues/14-ai-goals.md), [N12](nutrition/issues/12-korean-food-database.md) |
+| The Lock Screen card going away after a cancelled workout; the cardio-only clock on it; its heart rate while the workout is minimised | [beta 21](public-beta/issues/21-live-activity-after-cancel.md), [17](public-beta/issues/17-cardio-pause-clock.md), [01b](public-beta/issues/01b-background-mode.md) |
+| VoiceOver by ear and Reduce Motion anywhere; real GPS on the cardio screens; a restore from a backup on a phone; a non-US region | old STATE |
+
+App Store Connect → App Privacy: confirm sex, age and weight are declared for App Functionality (N14 sends them).
+
+## New wording the user has not looked at
+
+Not blocking; each ticket lists its strings and the decisions its author made: N1 (4 strings), N5, N7, N8, N9/N9b, N10,
+N13, N14 ([nutrition tickets](nutrition/issues/)), live-workout 03 (VoiceOver strings), and the camera/photo permission
+wording in [copy 01](copy/issues/01-no-ai-wording.md).
+
+## Tests known to flake or fail
+
+As last recorded, not rerun on 2026-12-20 (no simulator runtime). Rerun alone before treating one as a defect.
+
+- **Failed on `main` in October, last word not recorded:** `AskAIUITests.testEditingGeneratedWeekKeepsRowsAndSavesOnlyOnce`
+  (the reorder drag), `CoreLoopUITests.testModelPickerFiltersAndSearchesDownToOneModel`, `FloodlightHistoryUITests`
+  light/dark captures ("a multi-day series draws", likely date-dependent).
+- **Under parallel load:** `GymsFlowsUITests.testMachinePageEditsApplyAndDeleteCloses`, `AskAIUITests` goal typing,
+  `FloodlightAIRoutineUITests.testBackKeepsInputsAndLeavingTheWeekAsksFirst`, `LogFoodFlowUITests` "2 servings",
+  `FloodlightLiveUITests.testMakingAFreshBestAWarmupTakesTheBandAway`,
+  `ExercisePresetUITests.testChangingPresetClearsPrefilledInputsBeforeTheyCanBeLogged` (once, a tap right after the keyboard).
+- [dev-speed 02](dev-speed/issues/02-ui-test-launch-unfinished-workout.md): a UI-test launch that finds an unfinished workout.
+
+## Follow-ups to propose
+
+- `LiveSetRow` / `MachinePickerSheet` hardening against deleted rows, and a UI fixture with planned rest (tester feedback 05).
+- Scan-unknown-machine 01's failure paths (a failed workout log, a saved-but-unopened machine) and presets 05's "Couldn't
+  Save" alert are proven only by the reviewer's fixtures outside the repo.
+- A UI test for Ask AI's Add Gym…; a pre-seeded UI-test store to save each launch's ~4 s.
+- `ExerciseProgressView`'s metric pills carry `.accessibilityLabel("Metric")`, hiding each option's name from VoiceOver.
+- Training Profile's Weight field sits half under the number pad; a long workout title truncates beside Cancel.
+- A client disconnect can leave an AI slot held for the day and the request unlogged (beta 08).
+- `scripts/sim-ui.sh` taps did nothing in one session (2026-11-20; snapshots worked).
+- A read-only `swiftui-pro` / `swiftdata-pro` check of the existing app, findings into a ticket.
+
+## Notes not yet in the guides
+
+For DEVELOPMENT (or tools-buzz), as one agent-skills ticket:
+
+- **UI tests:** read counts from the xcresult, not a log grep; a sheet over a form with the same accessibility
+  identifiers makes `firstMatch` hit the hidden form (give each screen its own prefix); a plain-style List button whose
+  label has a Spacer needs `.contentShape(Rectangle())`; the live List is lazy (an index means another row after a
+  scroll), a slow swipe over a set row is its swipe-to-delete, and a tap right after the keyboard opens can land on a
+  moved row; type into a prefilled field with a tap at its trailing edge and assert the value.
+- **Dialogs:** an alert set from inside another one's button is lost; queue it until the dismissal.
+- **Runs:** a background wait on a test run must match only the `** TEST … **` line; the unit runner sometimes "hung
+  before establishing connection" until `scripts/prepare-test-simulator.sh` ran again; a throwaway capture UI test beats
+  `scripts/sim-ui.sh` for a flow of ten steps.
+- **Buzz:** the implementer cannot read the reviewer's session scope (the user or dispatcher confirms it); posts can fail
+  for minutes (retry); a release needs its own worktree; re-ping a reviewer that has not started in ~15 minutes.
 
 Other deferred product decisions (including our JSON restore path) remain in
 [DECISIONS — Deferred / open](../docs/DECISIONS.md#deferred--open). The archive also preserves their

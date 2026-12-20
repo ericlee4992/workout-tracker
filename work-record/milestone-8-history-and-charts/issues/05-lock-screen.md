@@ -1,6 +1,6 @@
 # 05 — Workout on the lock screen (Live Activity)
 
-Status: open
+Status: resolved — built (`ae8ac484`) and confirmed on the phone (`8b360ca8`); redrawn since (D59, D67) and given Done (D90) (status corrected 2026-12-20)
 Blocked by: — (independent; sequenced last because it adds a target)
 Covers user ask **5**.
 
