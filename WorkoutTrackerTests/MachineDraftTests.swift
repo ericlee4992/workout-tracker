@@ -106,6 +106,44 @@ struct MachineDraftTests {
                 "a chosen id behind an edited name is ignored")
     }
 
+    /// codex-review-03 #1: pick one of two "Press", clear the field, retype "Press": it asks again; a cosmetic edit keeps
+    /// the pick.
+    @Test func aRetypedSharedNameAsksAgainButACosmeticEditKeepsThePick() {
+        let shoulders = ExerciseNameOption(id: UUID(), name: "Press", muscleGroup: "Shoulders")
+        let chest = ExerciseNameOption(id: UUID(), name: "Press", muscleGroup: "Chest")
+        let options = [shoulders, chest]
+        var draft = MachineDraft()
+        let row = draft.exercises[0].id
+        draft.rename(row: row, to: "Press")
+        draft.exercises[0].chosenID = shoulders.id // the user's pick
+        #expect(MachineDraft.match(draft.exercises[0], among: options) == .existing(shoulders.id))
+        draft.rename(row: row, to: "  press ")
+        #expect(MachineDraft.match(draft.exercises[0], among: options) == .existing(shoulders.id), "case and spacing only")
+        draft.rename(row: row, to: "")
+        draft.rename(row: row, to: "Press")
+        guard case .several(let ids) = MachineDraft.match(draft.exercises[0], among: options) else {
+            Issue.record("the old pick came back"); return
+        }
+        #expect(Set(ids) == [shoulders.id, chest.id])
+        draft.exercises[0].chosenID = chest.id
+        #expect(MachineDraft.match(draft.exercises[0], among: options) == .existing(chest.id))
+    }
+
+    /// codex-review-03 #2: two options sharing an id (a supported store case) show the body part of the row whose name
+    /// was typed, in either order; one id under one name twice is one exercise, not "several".
+    @Test func aSharedIDShowsTheTypedNamesOwnBodyPart() {
+        let id = UUID()
+        let press = ExerciseNameOption(id: id, name: "A Press", muscleGroup: "Chest")
+        let row = ExerciseNameOption(id: id, name: "Z Row", muscleGroup: "Back")
+        for options in [[press, row], [row, press]] {
+            #expect(MachineDraft.matchedOption(.init(name: "z row"), among: options)?.muscleGroup == "Back")
+            #expect(MachineDraft.matchedOption(.init(name: "A Press"), among: options)?.muscleGroup == "Chest")
+        }
+        let twice = [press, ExerciseNameOption(id: id, name: "A Press", muscleGroup: "Chest")]
+        #expect(MachineDraft.match(.init(name: "A Press"), among: twice) == .existing(id))
+        #expect(MachineDraft.closeNames(to: .init(name: "Pre"), among: twice).count == 1, "one chip per exercise")
+    }
+
     @Test func closeNamesAreOfferedUnderANewName() throws {
         let options = try options(try world())
         #expect(MachineDraft.closeNames(to: .init(name: "chest"), among: options).map(\.name)

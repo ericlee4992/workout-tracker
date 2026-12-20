@@ -57,7 +57,7 @@ struct ScanResultStep: View {
                             .padding(.horizontal, 8)
                             .accessibilityIdentifier("scanSaveFailure")
                     }
-                    if typeSize.isAccessibilitySize && !locked { retakeButton.frame(maxWidth: .infinity) }
+                    if typeSize.isAccessibilitySize && canRetake { retakeButton.frame(maxWidth: .infinity) }
                 }
                 .padding(.horizontal, look.space.margin)
                 .padding(.top, 6)
@@ -67,13 +67,16 @@ struct ScanResultStep: View {
                     ScanPrimaryButton(commitTitle, symbol: locked ? "arrow.clockwise" : "plus", enabled: draft.canSave,
                                       action: onCommit)
                         .accessibilityIdentifier("scanUseCandidate")
-                    if !typeSize.isAccessibilitySize && focus.wrappedValue == nil && !locked { retakeButton }
+                    if !typeSize.isAccessibilitySize && canRetake { retakeButton }
                 }
             }
         }
         .onAppear { arrivals += 1 }
         .sensoryFeedback(notIdentified ? .impact(weight: .light) : .success, trigger: arrivals)
     }
+
+    /// Retake throws the answers away: never while one is being typed, nor once they are saved (codex-review-03 #4).
+    private var canRetake: Bool { focus.wrappedValue == nil && !locked }
 
     /// "Retake photo", a quiet line under the main button (the drawing's).
     private var retakeButton: some View {
@@ -98,7 +101,8 @@ struct ScanResultStep: View {
 
     /// Under the title: the category picked and the gym; what to do when there is nothing to show yet.
     private var heroDetail: String {
-        if notIdentified { return "Fill it in, or retake the photo" }
+        // Locked (saved, not handed back) there is nothing left to fill in or retake.
+        if notIdentified { return locked ? (gym?.name ?? "") : "Fill it in, or retake the photo" }
         if draft.trimmedModel.isEmpty { return "Type it in below" }
         return [draft.equipmentType?.label, gym?.name].compactMap { $0 }.joined(separator: " · ")
     }

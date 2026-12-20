@@ -49,6 +49,18 @@ struct MachineDraft: Equatable {
     var canSave: Bool { !trimmedModel.isEmpty && !filledRows.isEmpty && filledRows.count <= exerciseCapacity }
 
     var canAddExercise: Bool { exercises.count < exerciseCapacity }
+
+    /// A row's name typed or edited. A choice among exercises sharing a name lasts only while the name still says it
+    /// (case, accents and spacing aside): cleared and retyped, the name asks again instead of silently bringing the
+    /// old choice back (codex-review-03 #1).
+    mutating func rename(row id: UUID, to name: String) {
+        guard let index = exercises.firstIndex(where: { $0.id == id }) else { return }
+        if ExerciseNames.comparable(name.trimmingCharacters(in: .whitespacesAndNewlines))
+            != ExerciseNames.comparable(exercises[index].name.trimmingCharacters(in: .whitespacesAndNewlines)) {
+            exercises[index].chosenID = nil
+        }
+        exercises[index].name = name
+    }
 }
 
 // MARK: - Exercise names
@@ -78,8 +90,11 @@ extension MachineDraft {
         let name = row.name.trimmingCharacters(in: .whitespacesAndNewlines)
         let key = ExerciseNames.comparable(name)
         guard !key.isEmpty else { return .empty }
+        // One entry per exercise: two options with one id are one exercise (codex-review-03 #2), never "several".
+        var seen = Set<UUID>()
         let exact = exercises.filter { ExerciseNames.comparable($0.name) == key }
             .sorted { ($0.name, $0.id.uuidString) < ($1.name, $1.id.uuidString) }
+            .filter { seen.insert($0.id).inserted }
         switch exact.count {
         case 0: return .new(name)
         case 1: return .existing(exact[0].id)
@@ -89,13 +104,24 @@ extension MachineDraft {
         }
     }
 
+    /// The exercise a row names, as shown on its line: the option with that id AND the row's name, so an id two
+    /// options share never borrows the other's body part (codex-review-03 #2); ties go to the same order `match` uses.
+    static func matchedOption(_ row: ExerciseRow, among exercises: [ExerciseNameOption]) -> ExerciseNameOption? {
+        guard case .existing(let id) = match(row, among: exercises) else { return nil }
+        let key = ExerciseNames.comparable(row.name.trimmingCharacters(in: .whitespacesAndNewlines))
+        return exercises.filter { $0.id == id && ExerciseNames.comparable($0.name) == key }
+            .min { ($0.name, $0.id.uuidString) < ($1.name, $1.id.uuidString) }
+    }
+
     /// Close names to offer under a new name: exercises whose name contains what was typed, A–Z, at most `limit`.
     static func closeNames(to row: ExerciseRow, among exercises: [ExerciseNameOption], limit: Int = 3) -> [ExerciseNameOption] {
         let name = row.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { return [] }
+        var seen = Set<UUID>()
         return exercises
             .filter { $0.name.localizedStandardContains(name) && ExerciseNames.comparable($0.name) != ExerciseNames.comparable(name) }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            .filter { seen.insert($0.id).inserted }
             .prefix(limit).map { $0 }
     }
 

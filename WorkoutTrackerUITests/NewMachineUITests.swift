@@ -131,8 +131,8 @@ final class NewMachineUITests: XCTestCase {
 
     // MARK: Scan from New Machine
 
-    private func scanFromNewMachine(_ flag: String, large: Bool = false, appearance: String = "light") {
-        launch([flag], large: large, appearance: appearance)
+    private func scanFromNewMachine(_ flag: String, also: [String] = [], large: Bool = false, appearance: String = "light") {
+        launch([flag] + also, large: large, appearance: appearance)
         openNewMachine()
         let scan = app.buttons["scanMachineLabel"]
         XCTAssertTrue(scan.waitForExistence(timeout: 5))
@@ -211,6 +211,42 @@ final class NewMachineUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Added to Iron Temple"].waitForExistence(timeout: 8))
     }
 
+    // MARK: Retake never throws answers away (codex-review-03 #4)
+
+    /// At AccessibilityL Retake photo ends the scroll; while a field is being typed in it is not there, and it comes
+    /// back once the keyboard is put away.
+    func testRetakeIsHiddenWhileTypingAtAccessibilitySize() {
+        scanFromNewMachine("-uiTestTerraUncertain", large: true)
+        let retake = app.buttons["scanRescan"]
+        reach(retake)
+        XCTAssertTrue(retake.exists, "the end of the scroll")
+        type("Panatta", into: "scannedModel")
+        for _ in 0..<4 { app.swipeUp() }
+        XCTAssertFalse(retake.exists, "not while the Model is being typed")
+        dismissKeyboard()
+        reach(retake)
+        XCTAssertTrue(retake.exists && retake.isHittable, "back once the keyboard is away")
+    }
+
+    /// Saved but not handed back: the answers are locked, nothing offers a retake, and the hero no longer says to fill
+    /// it in or retake.
+    func testLockedAnswersOfferNoRetake() {
+        scanFromNewMachine("-uiTestTerraUncertain", also: ["-uiTestTerraHandBackFails"])
+        type("Leg Press", into: "scannedExercise.0")
+        dismissKeyboard()
+        type("Panatta", into: "scannedModel")
+        dismissKeyboard()
+        let use = app.buttons["scanUseCandidate"]
+        XCTAssertTrue(app.buttons["scanRescan"].exists, "before the save")
+        use.tap()
+        XCTAssertTrue(any("scanSaveFailure").waitForExistence(timeout: 5), "saved, not handed back")
+        XCTAssertEqual(use.label, "Try Again")
+        XCTAssertFalse(app.buttons["scanRescan"].exists, "no retake once saved")
+        let hero = any("scanResultHero").label
+        XCTAssertTrue(hero.contains("Not identified"), hero)
+        XCTAssertFalse(hero.localizedCaseInsensitiveContains("retake"), hero)
+    }
+
     // MARK: The redrawn pages (machine updates 03, D101), compared with the user's drawing
 
     func testCaptureMachinePagesLightDefault() { captureMachinePages(appearance: "light", large: false) }
@@ -255,8 +291,23 @@ final class NewMachineUITests: XCTestCase {
         XCTAssertEqual(any("scannedExerciseStatus.0").label, "Back")
         XCTAssertTrue(any("scannedCategory.cable").isSelected)
         shoot("t03-scan-station-1-\(suffix)")
-        app.swipeUp()
+        // At six, Add exercise is there but off ("Up to 6"); ✕ frees a place, a new row fills it again.
+        let addRow = any("scannedAnotherExercise")
+        reach(addRow)
+        XCTAssertFalse(addRow.isEnabled, "six is the most")
+        XCTAssertTrue(addRow.label.contains("Up to 6") || addRow.label.contains("up to 6"), addRow.label)
+        // The end of the page: at large text, Retake photo is the last thing in the scroll.
+        if large { reach(app.buttons["scanRescan"]) }
         shoot("t03-scan-station-2-\(suffix)")
+        let remove = any("scannedRemoveExercise.5")
+        reach(remove)
+        remove.tap()
+        XCTAssertFalse(any("scannedExercise.5").exists, "the sixth line is gone")
+        XCTAssertTrue(addRow.isEnabled, "a place is free")
+        addRow.tap()
+        XCTAssertTrue(any("scannedExercise.5").waitForExistence(timeout: 3), "a new empty line")
+        dismissKeyboard()
+        XCTAssertFalse(addRow.isEnabled, "six again")
 
         // One exercise.
         scanFromNewMachine("-uiTestTerraSpecific", large: large, appearance: appearance)

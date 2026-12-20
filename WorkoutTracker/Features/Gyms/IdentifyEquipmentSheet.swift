@@ -229,6 +229,10 @@ struct IdentifyEquipmentSheet: View {
             let machine = try attempt.run(
                 create: { try MachineCreation.create(draft, at: gymID, defaultUnit: unit, in: modelContext.container) },
                 then: { created -> MachineInstance in
+                    // UI tests only: the machine is saved but cannot be handed back, so the locked answers show.
+                    if TerraAccess.fixture, ProcessInfo.processInfo.arguments.contains("-uiTestTerraHandBackFails") {
+                        throw CocoaError(.fileReadUnknown)
+                    }
                     let (machine, exercises) = try MachineCreation.resolve(created, in: modelContext)
                     onAdded?(machine, exercises)
                     return machine

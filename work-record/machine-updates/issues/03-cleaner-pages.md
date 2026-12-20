@@ -95,3 +95,30 @@ positions), one exercise, nothing identified — light and dark, default and Acc
 (`NewMachineUITests.testCaptureMachinePages*`). Compared side by side with the two drawings; Fable's second opinion:
 every page reads within 2–3 seconds except New Machine with a new name, which was then changed (the line now sits
 left-aligned above its offers, and existing names have no line).
+
+## Review
+
+### Codex round 1 — not clear (5 findings)
+
+[codex-review-03.md](../codex-review-03.md), on `ecfb3cd3`. Codex ran: build, MachineDraftTests 25/25, NewMachine +
+FloodlightScan 35/35, AskAI's routine scans 2/2 — all exit 0.
+
+1. **P2 — a pick among exercises sharing a name came back after clearing and retyping it.** Fix: `MachineDraft.rename`
+   drops the pick whenever the name stops saying it (case, accents and spacing aside); both pages type through it.
+   Test: `aRetypedSharedNameAsksAgainButACosmeticEditKeepsThePick`.
+2. **P2 — the body part was looked up by id alone**, so two options sharing an id could show the other's. Fix:
+   `MachineDraft.matchedOption` (id and name, the same order as `match`); the chooser's chips the same way; one id
+   under one name twice is one exercise, and close names are one chip per exercise. Test:
+   `aSharedIDShowsTheTypedNamesOwnBodyPart` (both orders).
+3. **P2 — rows under 44 pt at the small text sizes** (the scaled minimum shrank). Fix: `rowHeight = max(44, scaled)` for
+   every row. Checked by reading: the minimum can no longer go below 44; not measured on screen at the small sizes.
+4. **P2 — Retake was reachable while typing at accessibility sizes, and a locked unidentified hero still said "Fill it
+   in, or retake the photo".** Fix: one `canRetake` (no field focused, not locked) for both places; locked, the hero
+   says only the gym. Tests: `testRetakeIsHiddenWhileTypingAtAccessibilitySize`, `testLockedAnswersOfferNoRetake` (a
+   test-only `-uiTestTerraHandBackFails` makes the hand-back fail after the save).
+5. **P3 — the dark captures showed the earlier design; AccessibilityL never reached Retake.** Fix: the capture test now
+   checks Add exercise at six (off, "Up to 6"; ✕ frees a place, a new line fills it), scrolls to Retake at
+   AccessibilityL, and every capture is replaced from the final run.
+
+Fix check: MachineDraftTests + the two new UI tests + the AccessibilityL capture — 30/30, exit 0,
+`/tmp/machine-updates/runs/t03-fix1.xcresult`.

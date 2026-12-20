@@ -31,7 +31,9 @@ struct MachineDraftFields: View {
     @Environment(\.look) private var look
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ScaledMetric(relativeTo: .subheadline) private var rowHeight: CGFloat = 44
+    @ScaledMetric(relativeTo: .subheadline) private var scaledRowHeight: CGFloat = 44
+    /// At least 44 pt at every text size: the scaled height alone shrinks below it at the small sizes (codex-review-03 #3).
+    private var rowHeight: CGFloat { max(44, scaledRowHeight) }
 
     private var stacks: Bool { typeSize.isAccessibilitySize }
 
@@ -173,8 +175,8 @@ struct MachineDraftFields: View {
     @ViewBuilder private func tag(for row: MachineDraft.ExerciseRow, index: Int) -> some View {
         let text: String? = switch MachineDraft.match(row, among: exercises) {
         case .empty: nil
-        case .existing(let id):
-            exercises.first { $0.id == id }.flatMap { $0.muscleGroup?.isEmpty == false ? $0.muscleGroup : nil }
+        case .existing:
+            MachineDraft.matchedOption(row, among: exercises).flatMap { $0.muscleGroup?.isEmpty == false ? $0.muscleGroup : nil }
         case .several: "Choose one"
         case .new: "New exercise"
         }
@@ -216,7 +218,12 @@ struct MachineDraftFields: View {
         case .empty, .existing:
             EmptyView()
         case .several(let ids):
-            chips(ids.compactMap { id in exercises.first { $0.id == id } }, row: row, showsDetail: true)
+            // Each exercise by its id and this name (an id two options share shows its own row's body part).
+            let key = ExerciseNames.comparable(row.name.trimmingCharacters(in: .whitespacesAndNewlines))
+            chips(ids.compactMap { id in
+                exercises.filter { $0.id == id && ExerciseNames.comparable($0.name) == key }
+                    .min { ($0.name, $0.id.uuidString) < ($1.name, $1.id.uuidString) }
+            }, row: row, showsDetail: true)
                 .padding(.bottom, 8)
         case .new:
             let close = MachineDraft.closeNames(to: row, among: exercises)
@@ -386,10 +393,7 @@ struct MachineDraftFields: View {
 
     private func nameBinding(_ id: UUID) -> Binding<String> {
         Binding(get: { draft.exercises.first { $0.id == id }?.name ?? "" },
-                set: { value in
-                    guard let index = draft.exercises.firstIndex(where: { $0.id == id }) else { return }
-                    draft.exercises[index].name = value
-                })
+                set: { value in draft.rename(row: id, to: value) })
     }
 
     private func pick(_ option: ExerciseNameOption, for rowID: UUID) {
