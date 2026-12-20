@@ -384,7 +384,7 @@ private struct ScanCameraContent: View {
     @ViewBuilder private var topBar: some View {
         if typeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 10) {
-                GlassCapsuleButton("Cancel", action: step.onCancel).accessibilityIdentifier("scanCancel")
+                cancelButton
                 gymChip
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -394,13 +394,22 @@ private struct ScanCameraContent: View {
             ZStack {
                 gymChip.padding(.horizontal, 104)
                 HStack {
-                    GlassCapsuleButton("Cancel", action: step.onCancel).accessibilityIdentifier("scanCancel")
+                    cancelButton
                     Spacer()
                 }
             }
             .padding(.horizontal, look.space.margin)
             .padding(.top, 14)
         }
+    }
+
+    /// Nothing dims the picture (D99), so each white control over it carries its own shade: readable on a white wall.
+    private static let shade = Color.black.opacity(0.55)
+
+    private var cancelButton: some View {
+        GlassCapsuleButton("Cancel", action: step.onCancel)
+            .background(Self.shade, in: Capsule())
+            .accessibilityIdentifier("scanCancel")
     }
 
     @ViewBuilder private var gymChip: some View {
@@ -431,6 +440,7 @@ private struct ScanCameraContent: View {
             Spacer()
             Button(action: shoot) { EmptyView() }
                 .buttonStyle(ScanShutterStyle())
+                .background(Self.shade, in: Circle())
                 .disabled(step.captureID != nil)
                 .accessibilityLabel("Take photo")
                 .accessibilityIdentifier("scanShutter")
@@ -465,7 +475,7 @@ private struct ScanCameraSideButton: View {
                 .font(.system(size: 20, weight: .semibold))
                 .foregroundStyle(lit ? Color.black : look.onSlab)
                 .frame(width: 54, height: 54)
-                .background(lit ? look.onSlab : Color.clear, in: Circle())
+                .background(lit ? look.onSlab : Color.black.opacity(0.55), in: Circle())
                 .glassEffect(.regular.interactive(), in: Circle())
                 .contentTransition(.symbolEffect(.replace))
         }

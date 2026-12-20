@@ -10,12 +10,12 @@ struct ScanFixtureCamera: View {
 
     var body: some View {
         GeometryReader { geo in
-            Image(uiImage: ScanFixture.scene)
-                .resizable()
-                .scaledToFill()
-                .frame(width: geo.size.width, height: geo.size.height)
+            Color.black
+                .overlay { Image(uiImage: ScanFixture.scene).resizable().scaledToFill() }
                 .clipped()
-                .accessibilityIdentifier("scanFixtureCamera")
+                .accessibilityHidden(true)
+                // Its own element, so the frame a test reads is the preview's, not the overflowing picture's.
+                .overlay { Color.clear.accessibilityElement().accessibilityIdentifier("scanFixtureCamera") }
                 .onChange(of: captureRequest) { _, request in
                     guard let request else { return }
                     onPhoto(CapturedLabel(requestID: request, image: ScanFixture.scene, shownIn: geo.size))
@@ -62,8 +62,9 @@ enum ScanFixture {
                 color.setFill()
                 context.fill(CGRect(x: x, y: y, width: width, height: height))
             }
-            fill(UIColor(white: 0.62, alpha: 1), 0, 0, size.width, 1_560)
-            fill(UIColor(white: 0.36, alpha: 1), 0, 1_560, size.width, 456)
+            // A white wall and a pale floor: the hardest background for the white controls.
+            fill(UIColor(white: 0.97, alpha: 1), 0, 0, size.width, 1_560)
+            fill(UIColor(white: 0.85, alpha: 1), 0, 1_560, size.width, 456)
             fill(postColor, 0, 0, postWidth, size.height)
             fill(postColor, size.width - postWidth, 0, postWidth, size.height)
             // The machine: frame, weight stack, seat.
@@ -76,7 +77,7 @@ enum ScanFixture {
             fill(UIColor(white: 0.10, alpha: 1), 480, 820, 130, 420)
             fill(UIColor(white: 0.10, alpha: 1), 480, 1_240, 330, 110)
             // Its name plate.
-            fill(.white, 436, 500, 640, 230)
+            fill(UIColor(white: 0.75, alpha: 1), 436, 500, 640, 230)
             draw("LIFE FITNESS", in: size, y: 530, fontSize: 60)
             draw("Insignia Series Chest Press", in: size, y: 630, fontSize: 42)
         }
