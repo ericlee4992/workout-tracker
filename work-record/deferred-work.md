@@ -63,6 +63,7 @@ As last recorded; on iOS 27.3 only the classes named in [machine-updates 01](mac
   `FloodlightAIRoutineUITests.testBackKeepsInputsAndLeavingTheWeekAsksFirst`, `LogFoodFlowUITests` "2 servings",
   `FloodlightLiveUITests.testMakingAFreshBestAWarmupTakesTheBandAway`,
   `ExercisePresetUITests.testChangingPresetClearsPrefilledInputsBeforeTheyCanBeLogged` (once, a tap right after the keyboard),
+  `FloodlightFinishUITests.testCaptureReceiptLightAccessibility` (once, 2026-12-20: its swipes did not reach the exercises),
   the warm-up launch, and a Log food capture that lands on Today.
 - **The real Lock Screen card on iOS 27.3:** `FloodlightSystemUITests.testRealLiveActivityDoneLogsTheSet` and
   `…EndsWhenTheWorkoutIsCancelled`: XCTest sometimes waits 60 s at a time for the Lock Screen's animations, and the sample's two-minute rest

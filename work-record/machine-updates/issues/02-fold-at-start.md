@@ -61,7 +61,8 @@ The first two were put to Fable, as the overnight rules ask for hard product cho
 - **An exercise added by hand moves nobody on.** It starts with one set, so logging it is always "its last set done"; moving on would
   take Add Set away each time. The same goes for a set beyond the plan once the next card is open. Such a workout reopened after the
   app was closed keeps D94's behaviour: the "Next" tag, one tap.
-- A planned exercise continued in a new card (a machine, preset or dumbbell change after a logged set) still counts as planned.
+- A planned exercise continued in a new card (a machine, preset or dumbbell change after a logged set) still counts as planned: the rest
+  of its targets go with it (`WorkoutSession.split`; the old card keeps its own).
 - With nothing left to do after a relaunch, the card last logged in opens.
 - A set logged from the Lock Screen in a folded card opens that card.
 
@@ -98,4 +99,45 @@ Verified: the UI scope above — 139/149 in t02-ui.xcresult (exit 65, two worker
 Not verified: the Lock Screen and the scroll on a real phone; VoiceOver by ear
 Known flaky: the two FloodlightSystem tests — on iOS 27.3 XCTest sometimes waits 60 s at a time for the Lock Screen's animations, and the sample's
   two-minute rest runs out. Unchanged `main` does the same (5 of 11 runs there failed so: t02-base-sys, t02-sys-base3, t02-ab-base1…3). Recorded in deferred work
+```
+
+### Codex round 1 — not clear (2 × P1, 4 × P2, 2 × P3)
+
+[Report](../codex-review-02.md), on `c0f6e6e3`. All eight accepted and fixed:
+
+1. **P1, Done (or a rebuilt row) put last time's bar back over the one the user picked.** The fill takes only drafts that hold nothing: no
+   value, no bar, never edited. A row rebuilt over values it already inherited changes nothing (older than this ticket, but every fold
+   rebuilds rows). Test: `doneKeepsTheBarChosenOnTheNextCard` (another bar, and none).
+2. **P1, one machine's numbers could be logged on another.** Older than this ticket: choosing other equipment before the first logged set
+   dropped only the bar. It now empties inherited values too, as a preset change does; typed ones stay. Tests:
+   `changingTheMachineDropsTheOtherMachinesNumbers`, `switchingTheMachineAfterTheFillOffersNoDone`.
+3. **P2, "planned" was guessed from the card above.** The split itself now hands the rest of the targets to the new card, in the field
+   templates already use (stored format unchanged). Tests: `aPlannedExerciseAddedAgainByHandMovesNobodyOn`,
+   `aContinuationKeepsItsPlanWhereverItIs` (dragged; source deleted), `aSwitchToTheDumbbellExerciseKeepsThePlan`,
+   `aContinuationBegunAfterThePlanIsDoneHasNone`.
+4. **P2, a fill that failed halfway left the first set filled.** One save for all of them. Test: `aFailedFillOfTheNextCardKeepsTheLoggedSet`,
+   now with two drafts and a read from a second context.
+5. **P2, a failed finish lost the folds and the cleared fields.** The runtime no longer clears them when it ends; another workout replaces
+   them. Test: `endingTheRuntimeKeepsTheFoldsForAFinishThatFails`.
+6. **P2, a first Done with no screen left the open card below the screen.** The opening folds ask for the scroll in both paths. Test:
+   `aSetLoggedBeforeAnyScreenLeavesItsCardToBeScrolledTo`.
+7. **P3, a scroll to a card folded again meanwhile.** Folding it cancels the scroll, and the screen checks again before scrolling. Test:
+   `foldingTheOpenedCardCancelsItsScroll`.
+8. **P3, a lost assertion** in `FoldCardUITests`: the finished card is again checked to be open, after scrolling back to it.
+
+Also from its notes: the history is read only when a draft can be filled. With fixes 1, 2 and 5 switched off, their tests fail
+(`t02-mut.xcresult`).
+
+## Evidence, round 2
+
+The whole chosen scope again on the final app code (plus MachineDeletion, since choosing equipment changed):
+
+```
+Verified: Unit plan — 1482/1482, exit 0, t02-unit2.xcresult
+Verified: the Workout plan's classes, TodayUpNext, FloodlightWorkoutTab, HistoryTemplate, MachineDeletion, 2 of AskAI — 146/147 in t02-ui2.xcresult
+  (exit 65, two workers); the one failure, FloodlightFinishUITests.testCaptureReceiptLightAccessibility, passes with its class run alone: 8/8, exit 0,
+  t02-finish.xcresult
+Verified: the two real Lock Screen card tests, the simulator restarted before each — 1/1 and 1/1, exit 0, t02-r2done1, t02-r2cancel1.xcresult
+Not verified: the Lock Screen and the scroll on a real phone; VoiceOver by ear; a real store failure
+Known flaky: the two Lock Screen card tests (round 1's note), and that receipt capture under parallel load; both in deferred work
 ```
