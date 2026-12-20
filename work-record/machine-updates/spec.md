@@ -36,3 +36,21 @@ Branch with these tickets: `ericlee4992/machine-updates` (worktree `~/orca/works
 
 Each: screens shown to the user before the logic, built by Claude, reviewed by Codex to clear, merged before the next
 (T6). Decisions get their D-number when the ticket is built. Releases are the user's call; 01–04 could ship before 05–06.
+
+## How it runs
+
+- **One Claude session per ticket** (the user, 2026-12-20), all in this worktree, one at a time, in order. One Codex session
+  reviews all six (AGENTS.md); its ID goes in each ticket.
+- **Branches:** `ericlee4992/machine-<NN>-<slug>`. Ticket 01 branches from `ericlee4992/machine-updates`, so these tickets reach
+  `main` with it; each later one branches from `origin/main` after the one before is merged.
+- **A session ends** when its ticket is merged (or blocked): ticket, STATE and spec up to date and pushed, what the next ticket
+  should know written in the next ticket, and the user told in plain words what changed and what to look at.
+- **The next session** is started after that, with `orca agent launch --agent claude --worktree
+  "path:/Users/ericlee06/orca/workspaces/Health App/machine-updates" --prompt "<prompt>"`:
+
+```text
+Build machine updates ticket <NN> (work-record/machine-updates/issues/<file>). You are in its worktree. Read AGENTS.md,
+docs/STATE.md, work-record/machine-updates/spec.md ("How it runs") and the ticket, then check Git. Create the ticket's branch as
+the spec says. Show the user the real screens before finishing the logic, and follow the ticket's "Care" and "Done when". Build
+only this ticket; when it is merged and recorded, stop.
+```
