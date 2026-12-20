@@ -22,7 +22,9 @@ final class LiveRecentUITests: XCTestCase {
         let add = app.buttons["addExercise"].firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 5))
         add.tap()
-        XCTAssertTrue(any("recentOption.Leg Press").waitForExistence(timeout: 5), "Add Exercise leads with the gym's recent")
+        // D99: at a gym the sheet opens on Machines.
+        app.showAddExerciseList()
+        XCTAssertTrue(any("recentOption.Leg Press").waitForExistence(timeout: 5), "the exercise list leads with the gym's recent")
 
         // A search hides the section; clearing it brings the same rows back.
         let search = app.searchFields.firstMatch.exists ? app.searchFields.firstMatch : app.textFields.firstMatch

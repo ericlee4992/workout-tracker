@@ -13,6 +13,36 @@ extension XCUIApplication {
         confirm.tap()
     }
 
+    /// One pill of Add Exercise's Machines | Exercises switch, in a workout or a template. The pills carry the
+    /// switch's identifier: the tab bar also has an "Exercises" button.
+    func addExercisePill(_ title: String) -> XCUIElement {
+        buttons.matching(identifier: "addExerciseMode").matching(NSPredicate(format: "label == %@", title)).firstMatch
+    }
+
+    /// Add Exercise opened at a gym is on Machines (D99): switches to the exercise list.
+    func showAddExerciseList(file: StaticString = #filePath, line: UInt = #line) {
+        let exercises = addExercisePill("Exercises")
+        XCTAssertTrue(exercises.waitForExistence(timeout: 5), "the Machines | Exercises switch", file: file, line: line)
+        if !exercises.isSelected { exercises.tap() }
+    }
+
+    /// Add Exercise's switch reads Machines, then Exercises, left to right.
+    func assertMachinesPillIsFirst(file: StaticString = #filePath, line: UInt = #line) {
+        let machines = addExercisePill("Machines"), exercises = addExercisePill("Exercises")
+        XCTAssertTrue(machines.waitForExistence(timeout: 5) && exercises.exists, "the switch", file: file, line: line)
+        XCTAssertLessThan(machines.frame.maxX, exercises.frame.midX, "Machines is the first tab", file: file, line: line)
+    }
+
+    /// Add Machine… sits above the first machine, both on screen without scrolling.
+    func assertAddMachineIsOnTop(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
+        let add = buttons[id]
+        let first = descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'machineOption.'")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 5), "the machines are listed", file: file, line: line)
+        XCTAssertTrue(add.exists && add.isHittable, "Add Machine… without scrolling", file: file, line: line)
+        XCTAssertLessThanOrEqual(add.frame.maxY, first.frame.minY, "Add Machine… above the list", file: file, line: line)
+    }
+
     /// A tab root's search field: iOS 27 keeps a large-title list's search in the navigation
     /// bar's drawer, hidden until the list is pulled down (it failed on main a0364f2, the
     /// Exercises tab). A sheet's field is already visible, so this is a no-op there.

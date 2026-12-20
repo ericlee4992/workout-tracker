@@ -100,7 +100,7 @@ struct IdentifyEquipmentSheet: View {
                                    onCancel: close, onShutter: shutter, onLibrary: { showingLibrary = true },
                                    onPhoto: { captured in
                                        guard captureID == captured.requestID else { return }
-                                       captureID = nil; work?.cancel(); identify(captured.image)
+                                       captureID = nil; work?.cancel(); identify(EquipmentPhoto.asShown(captured))
                                    },
                                    onFailure: { id, message in
                                        // Camera teardown after a photo must not cancel the AI request or overwrite its result.
@@ -260,7 +260,6 @@ struct IdentifyEquipmentSheet: View {
     }
     private func shutter() {
         shutterTaps += 1
-        if TerraAccess.fixture { identify(ScanFixture.image()); return }
         let id = UUID(); captureID = id
         work = Task {
             try? await Task.sleep(for: .seconds(10))
@@ -330,6 +329,21 @@ struct IdentifyEquipmentSheet: View {
 
 /// Upright pixel rendering deliberately strips the original EXIF/GPS metadata.
 enum EquipmentPhoto {
+    /// The camera's photo cut to what the preview showed at the shutter (D99): the picture sent, and shown from then
+    /// on. The controls drawn over the preview do not count as cut off. Drawn upright, so the cut is in the photo as
+    /// the user saw it, never in the sensor's sideways pixels.
+    static func asShown(_ captured: CapturedLabel) -> UIImage {
+        let image = captured.image
+        guard let shownIn = captured.shownIn else { return image }
+        let region = LabelFramingBox.visibleRegion(viewSize: shownIn, imageSize: image.size)
+        let size = CGSize(width: image.size.width * region.width, height: image.size.height * region.height)
+        guard size.width >= 1, size.height >= 1 else { return image }
+        let format = UIGraphicsImageRendererFormat(); format.scale = image.scale; format.opaque = true
+        return UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            image.draw(at: CGPoint(x: -image.size.width * region.minX, y: -image.size.height * region.minY))
+        }
+    }
+
     static func jpeg(_ image: UIImage) -> Data? {
         guard image.size.width > 0, image.size.height > 0 else { return nil }
         let scale = min(1, 1568 / max(image.size.width, image.size.height))

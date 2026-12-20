@@ -133,8 +133,11 @@ final class CoreLoopUITests: XCTestCase {
         // silently disappearing.
         XCTAssertFalse(app.buttons["addByMachine"].exists, "one Add Exercise button (ticket 22)")
         app.buttons["addExercise"].tap()
+        app.assertMachinesPillIsFirst()
         let machines = app.buttons["Machines"]
         XCTAssertTrue(machines.waitForExistence(timeout: 5), "the Machines tab stays without a gym")
+        // D99: no gym, no machines — it opens on Exercises.
+        XCTAssertTrue(app.addExercisePill("Exercises").isSelected, "without a gym it opens on Exercises")
         machines.tap()
         XCTAssertTrue(
             anyElement("addByMachineUnavailable").waitForExistence(timeout: 5),

@@ -107,18 +107,37 @@ final class FloodlightLiveUITests: XCTestCase {
         let size = large ? "axl" : "default"
         shoot("live-fixes-02-list-end-\(appearance)-\(size)")
         app.buttons["addExercise"].tap()
-        // The switch's pills carry its identifier (the tab bar also has an "Exercises" button).
-        let pills = app.buttons.matching(identifier: "addExerciseMode")
-        let machines = pills.matching(NSPredicate(format: "label == 'Machines'")).firstMatch
-        XCTAssertTrue(machines.waitForExistence(timeout: 5), "Add Exercise opens with the Exercises | Machines switch")
-        XCTAssertTrue(pills.matching(NSPredicate(format: "label == 'Exercises'")).firstMatch.isSelected, "it opens on Exercises")
+        // D99 (amends D65): Machines | Exercises, opening on Machines at a gym, with Add Machine… above the list.
+        app.assertMachinesPillIsFirst()
+        XCTAssertTrue(app.addExercisePill("Machines").isSelected, "at a gym it opens on Machines")
+        app.assertAddMachineIsOnTop("addMachineHere")
         Thread.sleep(forTimeInterval: 1)
-        shoot("beta-22-add-exercises-\(appearance)-\(size)")
-        machines.tap()
-        let machine = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'machineOption.'")).firstMatch
-        XCTAssertTrue(machine.waitForExistence(timeout: 5), "the Machines tab lists Iron Temple's machines")
+        shoot("machine-01-add-machines-\(appearance)-\(size)")
+        app.showAddExerciseList()
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5), "the exercise list")
         Thread.sleep(forTimeInterval: 1)
-        shoot("beta-22-add-machines-\(appearance)-\(size)")
+        shoot("machine-01-add-exercises-\(appearance)-\(size)")
+        app.buttons["Cancel"].firstMatch.tap()
+    }
+
+    /// D99: the Equipment sheet (an exercise card's machine pill) has Add Machine… in the same place.
+    func testCaptureEquipmentSheetLightDefault() { captureEquipment("light", large: false) }
+    func testCaptureEquipmentSheetLightAccessibility() { captureEquipment("light", large: true) }
+    func testCaptureEquipmentSheetDarkDefault() { captureEquipment("dark", large: false) }
+    func testCaptureEquipmentSheetDarkAccessibility() { captureEquipment("dark", large: true) }
+
+    private func captureEquipment(_ appearance: String, large: Bool) {
+        launch(["-appearance", appearance]
+               + (large ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"] : []))
+        let pill = any("entryEquipment")
+        for _ in 0..<6 { guard !(pill.exists && pill.isHittable) else { break }; app.swipeUp() }
+        pill.tap()
+        XCTAssertTrue(app.navigationBars["Equipment"].waitForExistence(timeout: 5))
+        app.assertAddMachineIsOnTop("addMachineHere")
+        Thread.sleep(forTimeInterval: 1)
+        shoot("machine-01-equipment-\(appearance)-\(large ? "axl" : "default")")
+        app.buttons["addMachineHere"].tap()
+        XCTAssertTrue(app.buttons["saveMachine"].waitForExistence(timeout: 5), "New Machine")
     }
 
     // MARK: Codex review 03 regressions

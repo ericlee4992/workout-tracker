@@ -12,8 +12,8 @@ struct AddByMachineSheet: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     var workout: Workout
-    /// The live workout's Exercises | Machines switch (ticket 22): this sheet is its Machines tab.
-    var mode: Binding<Int>? = nil
+    /// The live workout's Machines | Exercises switch (ticket 22): this sheet is its Machines tab.
+    var tab: Binding<AddExerciseTab>? = nil
     @State private var chooser: ExerciseChoice?
     @State private var showingAddMachine = false
     /// D96: the line under a model-less machine's name is its exercises — one lookup per screen.
@@ -49,7 +49,7 @@ struct AddByMachineSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                if let mode { AddExerciseModePicker(selection: mode) }
+                if let tab { AddExerciseTabPicker(tab: tab) }
                 if gym == nil {
                     // Milestone 2 ticket 17's D1, moved here by ticket 22: no gym, no machines — say why.
                     Text("Pick a gym to log by machine")
@@ -62,6 +62,7 @@ struct AddByMachineSheet: View {
                         .accessibilityIdentifier("addByMachineUnavailable")
                 } else {
                 let names = exerciseNames
+                AddMachineRow { showingAddMachine = true }
                 Section {
                     ForEach(MachineRowText.sorted(machines) { names[$0] }) { machine in
                         Button {
@@ -82,12 +83,6 @@ struct AddByMachineSheet: View {
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
                     }
-                    Button("Add Machine…", systemImage: "plus") {
-                        showingAddMachine = true
-                    }
-                    .buttonStyle(.lookSecondary)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
                 } header: {
                     if let gym {
                         // Ticket 22: the same section label as the Exercises tab beside it.
@@ -98,7 +93,7 @@ struct AddByMachineSheet: View {
                 }
             }
             .lookGroupedList()
-            .navigationTitle(mode == nil ? "Add by Machine" : "Add Exercise")
+            .navigationTitle(tab == nil ? "Add by Machine" : "Add Exercise")
             .navigationBarTitleDisplayMode(.inline)
             .deleteMachineConfirmation($deletingMachine) { machine in
                 do { try EquipmentLifecycle(context: modelContext).archive(machine) }

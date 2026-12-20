@@ -54,7 +54,7 @@ struct ScanPhotoTile: View {
 
 // MARK: - Framing corners
 
-/// Four rounded L corners: the framing brackets over the viewfinder and the photo.
+/// Four rounded L corners: Scan Food's framing brackets, over its viewfinder and its photo (Scan Machine has none, D99).
 struct ScanFrameCorners: Shape {
     var length: CGFloat = 30
     var radius: CGFloat = 16
@@ -543,27 +543,43 @@ struct ScanStepBody<Content: View, Bar: View, Trailing: View>: View {
 
 /// The photo at full width with the framing corners; `scanning` adds the live sweep, `failed`
 /// greys it under a stamped "!" disc. `height` nil fills what the column leaves (never under
-/// 260 pt); at accessibility sizes the scroll gives it a fixed height.
+/// 260 pt); at accessibility sizes the scroll gives it a fixed height. `whole` (Scan Machine, D99)
+/// shows the photo uncut and without the corners, as tall as fits: what the camera showed.
 struct ScanPhotoHero: View {
     var image: UIImage?
     var scanning: Bool
     var failed = false
+    var whole = false
     @Environment(\.look) private var look
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    private var fixedHeight: CGFloat? {
+        guard typeSize.isAccessibilitySize else { return nil }
+        return whole ? 380 : 300
+    }
+
+    /// The photo's own shape, so nothing of it is cut; nil fills the space (cutting what overflows).
+    private var shape: CGFloat? {
+        guard whole, let size = image?.size, size.width > 0, size.height > 0 else { return nil }
+        return size.width / size.height
+    }
+
     var body: some View {
         let radius = look.radius.panel
+        let inset: CGFloat = whole ? 0 : 18
         ZStack {
             ScanPhotoTile(image: image, cornerRadius: radius, dimmed: failed)
-            ScanFrameCorners(length: 28, radius: 16)
-                .stroke(failed ? Color.white.opacity(0.45) : Color.white,
-                        style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
-                .padding(18)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
+            if !whole {
+                ScanFrameCorners(length: 28, radius: 16)
+                    .stroke(failed ? Color.white.opacity(0.45) : Color.white,
+                            style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
+                    .padding(inset)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
             if scanning {
                 ScanSweep(color: look.live)
-                    .padding(18)
+                    .padding(inset)
                     .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
             }
             if failed {
@@ -572,8 +588,9 @@ struct ScanPhotoHero: View {
                     .environment(\.look, look.darkCounterpart)
             }
         }
+        .aspectRatio(shape, contentMode: .fit)
         .frame(maxWidth: .infinity)
-        .frame(height: typeSize.isAccessibilitySize ? 300 : nil)
+        .frame(height: fixedHeight)
         .frame(minHeight: typeSize.isAccessibilitySize ? nil : 260, maxHeight: typeSize.isAccessibilitySize ? nil : .infinity)
     }
 }

@@ -857,8 +857,13 @@ struct TemplateExercisePicker: View {
     @State private var query = ""
     @State private var adds = 0
     @State private var local: [UUID: Int] = [:]
-    /// Ticket 23: Exercises | Machines, as in the live workout (ticket 22).
-    @State private var mode = 0
+    /// Ticket 23: Machines | Exercises, as in the live workout (ticket 22). Nil until the user switches: it opens on
+    /// Machines, or on Exercises when there is no gym and so no machines (D99).
+    @State private var chosenTab: AddExerciseTab?
+    @Query private var allGyms: [Gym]
+    private var tab: AddExerciseTab {
+        chosenTab ?? .opening(hasGym: allGyms.contains { !$0.archived })
+    }
     /// The Machines tab's gym and picks live here, not in the tab, so switching tabs keeps them (codex-review-23 #1).
     @State private var machineGymID: UUID?
     @State private var picked: Set<UUID> = []
@@ -867,9 +872,8 @@ struct TemplateExercisePicker: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    SegmentedPills(["Exercises", "Machines"], selection: $mode)
-                        .accessibilityIdentifier("addExerciseMode")
-                    if mode == 0 {
+                    AddExerciseTabPicker(tab: Binding(get: { tab }, set: { chosenTab = $0 }))
+                    if tab == .exercises {
                         LazyVStack(alignment: .leading, spacing: 20) {
                             SearchFieldView(text: $query, prompt: "Search exercises")
                             ForEach(sections, id: \.title) { section in

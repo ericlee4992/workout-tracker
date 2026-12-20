@@ -1,12 +1,10 @@
 import CoreGraphics
 
-/// Scanner accuracy, ticket 03 — where on the preview the plate goes, and how
-/// that box becomes the region Vision reads.
-///
-/// The box is the whole reason the neighbouring machine's plate, the frame
-/// badge and the wall signage stop entering the reading: only text inside it
-/// is recognised. Pure geometry, so the overlay the user sees and the region
-/// the camera reads are computed by the same functions and cannot disagree.
+/// Scanner accuracy, ticket 03 — how a rectangle on the camera's preview maps
+/// into the photo taken through it. Scan Food's label photo is cut to its own
+/// box (`visionRegion`); Scan Machine's photo is cut to the whole preview
+/// (`visibleRegion`, D99), so the picture is what the screen showed. `rect` is
+/// where the shutter focuses; nothing draws it.
 ///
 /// The mapping from the box to the photo deliberately uses NOTHING from
 /// AVFoundation's coordinate conversions. The first cut used
@@ -44,6 +42,18 @@ enum LabelFramingBox {
     /// to the photo; a degenerate input reads the whole photo rather than
     /// nothing.
     static func visionRegion(box: CGRect, viewSize: CGSize, imageSize: CGSize) -> CGRect {
+        let region = photoRegion(box: box, viewSize: viewSize, imageSize: imageSize)
+        return CGRect(x: region.minX, y: 1 - region.maxY, width: region.width, height: region.height)
+    }
+
+    /// The part of the upright photo (normalised, TOP-left origin) that a preview of `viewSize` showed: aspect fill
+    /// overflows one axis, and what overflowed was never on the screen. A degenerate input is the whole photo.
+    static func visibleRegion(viewSize: CGSize, imageSize: CGSize) -> CGRect {
+        photoRegion(box: CGRect(origin: .zero, size: viewSize), viewSize: viewSize, imageSize: imageSize)
+    }
+
+    /// `box` in the upright photo, normalised, top-left origin, clamped to it.
+    private static func photoRegion(box: CGRect, viewSize: CGSize, imageSize: CGSize) -> CGRect {
         let whole = CGRect(x: 0, y: 0, width: 1, height: 1)
         guard viewSize.width > 0, viewSize.height > 0, imageSize.width > 0, imageSize.height > 0 else {
             return whole
@@ -52,7 +62,6 @@ enum LabelFramingBox {
         let scale = max(viewSize.width / imageSize.width, viewSize.height / imageSize.height)
         let shown = CGSize(width: imageSize.width * scale, height: imageSize.height * scale)
         let offset = CGPoint(x: (viewSize.width - shown.width) / 2, y: (viewSize.height - shown.height) / 2)
-        // Box → upright photo, normalised, top-left origin.
         let topLeft = CGRect(
             x: (box.minX - offset.x) / shown.width,
             y: (box.minY - offset.y) / shown.height,
@@ -60,6 +69,6 @@ enum LabelFramingBox {
             height: box.height / shown.height)
         let clamped = topLeft.intersection(whole)
         guard !clamped.isNull, clamped.width > 0, clamped.height > 0 else { return whole }
-        return CGRect(x: clamped.minX, y: 1 - clamped.maxY, width: clamped.width, height: clamped.height)
+        return clamped
     }
 }

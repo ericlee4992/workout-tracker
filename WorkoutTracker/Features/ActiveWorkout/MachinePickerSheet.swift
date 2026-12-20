@@ -23,6 +23,7 @@ struct MachinePickerSheet: View {
             List {
                 if let gym {
                     let names = exerciseNames
+                    AddMachineRow { showingAddMachine = true }
                     Section {
                         ForEach(MachineRowText.sorted(machines) { names[$0] }) { machine in
                             Button {
@@ -31,6 +32,7 @@ struct MachinePickerSheet: View {
                                 machineRow(machine, names: names)
                             }
                             .buttonStyle(.plain)
+                            .accessibilityIdentifier("machineOption.\(machine.label)")
                         }
                         if machines.isEmpty {
                             // UI redesign ticket 09: the illustration; same string.
@@ -38,12 +40,6 @@ struct MachinePickerSheet: View {
                                 .listRowBackground(Color.clear)
                                 .listRowSeparator(.hidden)
                         }
-                        Button("Add Machine…", systemImage: "plus") {
-                            showingAddMachine = true
-                        }
-                        .buttonStyle(.lookSecondary)
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
                     } header: {
                         Text("Machines at \(gym.name)")
                     }

@@ -1,6 +1,6 @@
 import XCTest
 
-// Public beta ticket 23 (the user, 2026-10-23): New Template → Add Exercise has Exercises | Machines. The Machines tab
+// Public beta ticket 23 (the user, 2026-10-23): New Template → Add Exercise has Machines | Exercises. The Machines tab
 // lists the selected gym's machines (Iron Temple in the sample), offers Add Machine… (whose form has Scan
 // equipment…), and a picked machine is remembered for its exercise at that gym when the template is saved (D66) — so
 // the template's detail, which shows what each row starts on, names it.
@@ -44,6 +44,24 @@ final class TemplateMachinesUITests: XCTestCase {
     func testAPickedStationMachineIsWhereTheTemplateStarts() { pickStation(large: false) }
     func testThePickAtAccessibilitySize() { pickStation(large: true) }
 
+    /// D99: no gym, no machines to list — Add Exercise opens on Exercises, and Machines still says why it is empty.
+    func testWithoutAGymAddExerciseOpensOnExercises() {
+        app.launchArguments = ["-uiTestReset"]
+        app.launch()
+        app.openTrain()
+        let new = app.buttons["New Template…"].firstMatch
+        reach(new)
+        new.tap()
+        let add = app.buttons["addTemplateExercise"]
+        reach(add)
+        add.tap()
+        app.assertMachinesPillIsFirst()
+        XCTAssertTrue(app.addExercisePill("Exercises").isSelected, "without a gym it opens on Exercises")
+        XCTAssertTrue(app.textFields["Search exercises"].exists)
+        app.addExercisePill("Machines").tap()
+        XCTAssertTrue(any("templateMachinesNoGym").waitForExistence(timeout: 5))
+    }
+
     /// A second gym (no machines), so the Machines tab's gym menu has somewhere to switch to.
     private func addSecondGym() {
         app.openTrain("Gyms")
@@ -56,9 +74,7 @@ final class TemplateMachinesUITests: XCTestCase {
         XCTAssertTrue(any("gymRow.Second Gym").waitForExistence(timeout: 5))
     }
 
-    private func modePill(_ label: String) -> XCUIElement {
-        app.buttons.matching(identifier: "addExerciseMode").matching(NSPredicate(format: "label == %@", label)).firstMatch
-    }
+    private func modePill(_ label: String) -> XCUIElement { app.addExercisePill(label) }
 
     private func pickStation(large: Bool) {
         launch(large: large)
@@ -76,11 +92,14 @@ final class TemplateMachinesUITests: XCTestCase {
         add.tap()
 
         let machines = modePill("Machines")
-        XCTAssertTrue(machines.waitForExistence(timeout: 5), "the template picker has the Exercises | Machines switch")
-        machines.tap()
+        XCTAssertTrue(machines.waitForExistence(timeout: 5), "the template picker has the Machines | Exercises switch")
+        // D99 (amends D66): Machines first, and open on it, with Add Machine… above the list.
+        app.assertMachinesPillIsFirst()
+        XCTAssertTrue(machines.isSelected, "with a gym it opens on Machines")
         let gym = any("templateMachinesGym")
         XCTAssertTrue(gym.waitForExistence(timeout: 5))
         XCTAssertTrue(gym.label.contains("Iron Temple"), gym.label)
+        app.assertAddMachineIsOnTop("templateAddMachine")
         shoot("beta-23-machines")
 
         // Add Machine… opens the machine form, which has Scan Machine.

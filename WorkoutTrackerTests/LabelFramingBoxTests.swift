@@ -62,4 +62,35 @@ struct LabelFramingBoxTests {
                                              imageSize: CGSize(width: 300, height: 400)) == whole,
                 "a box entirely off the photo")
     }
+
+    // MARK: Scan Machine: the part of the photo the preview showed (D99)
+
+    /// A phone's tall view: full height, the photo's sides cut evenly.
+    @Test func aPortraitViewShowsThePhotosMiddleColumn() {
+        let region = LabelFramingBox.visibleRegion(viewSize: CGSize(width: 400, height: 800),
+                                                   imageSize: CGSize(width: 3_024, height: 4_032))
+        // Shown 600 × 800: 400 of 600 wide, 100 cut on each side.
+        #expect(close(region, CGRect(x: 1.0 / 6, y: 0, width: 2.0 / 3, height: 1)), "\(region)")
+    }
+
+    @Test func aWideViewShowsThePhotosMiddleBand() {
+        let region = LabelFramingBox.visibleRegion(viewSize: CGSize(width: 800, height: 400),
+                                                   imageSize: CGSize(width: 3_024, height: 4_032))
+        // Shown 800 × 1066.7: 400 of 1066.7 high.
+        #expect(close(region, CGRect(x: 0, y: 0.3125, width: 1, height: 0.375)), "\(region)")
+    }
+
+    @Test func aViewTallerThanAnyPhoneStillShowsTheMiddle() {
+        let region = LabelFramingBox.visibleRegion(viewSize: CGSize(width: 100, height: 1_000),
+                                                   imageSize: CGSize(width: 300, height: 400))
+        // Shown 750 × 1000: 100 of 750 wide.
+        #expect(close(region, CGRect(x: 325.0 / 750, y: 0, width: 100.0 / 750, height: 1)), "\(region)")
+    }
+
+    @Test func aViewOfThePhotosOwnShapeShowsAllOfIt_andSoDoesNoView() {
+        let whole = CGRect(x: 0, y: 0, width: 1, height: 1)
+        let photo = CGSize(width: 300, height: 400)
+        #expect(close(LabelFramingBox.visibleRegion(viewSize: CGSize(width: 600, height: 800), imageSize: photo), whole))
+        #expect(LabelFramingBox.visibleRegion(viewSize: .zero, imageSize: photo) == whole)
+    }
 }

@@ -9,6 +9,9 @@ struct CapturedLabel {
     /// mistaken for a newer request's (codex-review-03b).
     let requestID: UUID
     let image: UIImage
+    /// The preview's size at the shutter tap. The preview fills it and cuts what overflows, while `image` is the full
+    /// photo; Scan Machine cuts the photo to match (`EquipmentPhoto.asShown`, D99). Nil: not from a preview.
+    var shownIn: CGSize? = nil
 }
 
 /// Scanner accuracy, ticket 03 — the camera as a viewfinder with a shutter.
@@ -82,7 +85,7 @@ final class LabelCameraController: UIViewController {
     private var previewLayer: AVCaptureVideoPreviewLayer?
     private var device: AVCaptureDevice?
     /// The shutter tap in flight. Main queue.
-    private var pending: UUID?
+    private var pending: (request: UUID, shownIn: CGSize)?
     /// The one-shot focus is observed as a STARTED-then-SETTLED transition:
     /// `isAdjustingFocus` / `isAdjustingExposure` are current state, not a
     /// promise, and read false in the instant before the cycle begins
@@ -176,7 +179,7 @@ final class LabelCameraController: UIViewController {
             return
         }
         let box = LabelFramingBox.rect(in: view.bounds.size)
-        pending = request
+        pending = (request, view.bounds.size)
         let point = previewLayer.captureDevicePointConverted(fromLayerPoint: CGPoint(x: box.midX, y: box.midY))
         let settings = AVCapturePhotoSettings()
         settings.flashMode = .off  // the torch is the only light in a gym
@@ -284,14 +287,14 @@ extension LabelCameraController: AVCapturePhotoCaptureDelegate {
         let failure = error.map { "Could not take the photo: \($0.localizedDescription)" }
             ?? (decoded == nil ? "The photo could not be read." : nil)
         DispatchQueue.main.async {
-            guard let request = self.pending else { return }  // stopped or superseded: nothing to report
+            guard let (request, shownIn) = self.pending else { return }  // stopped or superseded: nothing to report
             self.pending = nil
             if let failure {
                 self.onFailure?(request, failure)
                 return
             }
             guard let image = decoded else { return }
-            self.onPhoto?(CapturedLabel(requestID: request, image: image))
+            self.onPhoto?(CapturedLabel(requestID: request, image: image, shownIn: shownIn))
         }
     }
 }

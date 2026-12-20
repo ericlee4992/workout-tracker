@@ -243,8 +243,8 @@ struct ScanSignInStep: View {
 
 // MARK: - Camera (S01)
 
-/// The viewfinder, always dark. The one bold element is the violet shutter; the framing brackets
-/// are a guide only — the whole photo is sent (D56), unlike Scan Food's label box. The gym chip
+/// The viewfinder, always dark: the camera fills the sheet with nothing framed or dimmed, and the
+/// photo is exactly what it shows (D99), unlike Scan Food's label box. The gym chip
 /// carries the gym's machine count, so the scan's target is visible before Add. Camera
 /// unavailable: the stated reason, and "Choose a photo instead" becomes the filled command.
 struct ScanCameraStep: View {
@@ -274,47 +274,39 @@ private struct ScanCameraContent: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var flash = 0.0
-    @State private var framed = false
     @State private var shutterTaps = 0
 
     private var availability: CaptureAvailability { CaptureAvailability.resolve() }
     private var cameraUsable: Bool { TerraAccess.fixture || availability == .camera }
 
     var body: some View {
-        GeometryReader { geo in
-            let frame = framingRect(in: geo.size)
-            ZStack {
+        ZStack {
+            if cameraUsable {
+                viewfinder
+            } else {
+                cameraOffView
+            }
+            Color.white.opacity(flash).allowsHitTesting(false).ignoresSafeArea()
+            VStack(spacing: 0) {
+                topBar
+                Spacer(minLength: 0)
                 if cameraUsable {
-                    viewfinder(frame: frame, size: geo.size)
-                } else {
-                    cameraOffView
-                }
-                Color.white.opacity(flash).allowsHitTesting(false).ignoresSafeArea()
-                VStack(spacing: 0) {
-                    topBar
-                    Spacer(minLength: 0)
-                    if cameraUsable {
-                        if let notice = step.notice {
-                            glassLine(notice).padding(.bottom, 10)
-                                .accessibilityIdentifier("scanCameraNotice")
-                        }
-                        glassLine("Scan a machine or its label").padding(.bottom, 18)
-                        controls
-                            .padding(.horizontal, 30)
-                            .padding(.bottom, 14)
-                    } else {
-                        cameraOffActions
-                            .padding(.horizontal, look.space.margin)
-                            .padding(.bottom, 10)
+                    if let notice = step.notice {
+                        glassLine(notice).padding(.bottom, 10)
+                            .accessibilityIdentifier("scanCameraNotice")
                     }
+                    glassLine("Scan a machine or its label").padding(.bottom, 18)
+                    controls
+                        .padding(.horizontal, 30)
+                        .padding(.bottom, 14)
+                } else {
+                    cameraOffActions
+                        .padding(.horizontal, look.space.margin)
+                        .padding(.bottom, 10)
                 }
             }
         }
         .background(Color.black.ignoresSafeArea())
-        .onAppear {
-            guard !reduceMotion else { framed = true; return }
-            withAnimation(.spring(response: 0.55, dampingFraction: 0.7).delay(0.15)) { framed = true }
-        }
         .sensoryFeedback(.impact(weight: .medium), trigger: shutterTaps)
         .sensoryFeedback(.selection, trigger: step.torch)
     }
@@ -334,47 +326,15 @@ private struct ScanCameraContent: View {
 
     // MARK: Viewfinder
 
-    @ViewBuilder
-    private func viewfinder(frame: CGRect, size: CGSize) -> some View {
-        ZStack {
-            if TerraAccess.fixture {
-                // The Simulator has no camera: the fixture's rendered plate stands in for it.
-                Image(uiImage: ScanFixture.image())
-                    .resizable()
-                    .scaledToFit()
-                    .padding(.horizontal, 40)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .opacity(0.8)
-                    .accessibilityIdentifier("scanFixtureCamera")
-            } else if step.started {
-                LabelCameraView(captureRequest: step.captureID, onPhoto: step.onPhoto,
-                                onFailure: step.onFailure, torchOn: step.torch)
-                    .ignoresSafeArea(edges: .bottom)
-            }
-            // Dim outside the brackets, then the brackets.
-            Path { p in
-                p.addRect(CGRect(x: 0, y: 0, width: size.width, height: size.height + 120))
-                p.addRoundedRect(in: frame, cornerSize: CGSize(width: 22, height: 22), style: .continuous)
-            }
-            .fill(Color.black.opacity(0.34), style: FillStyle(eoFill: true))
-            .allowsHitTesting(false)
-            .ignoresSafeArea(edges: .bottom)
-            ScanFrameCorners(length: 38, radius: 3)
-                .stroke(look.done, style: StrokeStyle(lineWidth: 5, lineCap: .square, lineJoin: .miter))
-                .frame(width: frame.width, height: frame.height)
-                .position(x: frame.midX, y: frame.midY)
-                .scaleEffect(framed || reduceMotion ? 1 : 1.1,
-                             anchor: UnitPoint(x: frame.midX / max(1, size.width), y: frame.midY / max(1, size.height)))
-                .opacity(framed || reduceMotion ? 1 : 0.35)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
+    /// Edge to edge, so nothing on the screen is outside the photo and nothing in the photo was off the screen.
+    @ViewBuilder private var viewfinder: some View {
+        if TerraAccess.fixture {
+            ScanFixtureCamera(captureRequest: step.captureID, onPhoto: step.onPhoto).ignoresSafeArea()
+        } else if step.started {
+            LabelCameraView(captureRequest: step.captureID, onPhoto: step.onPhoto,
+                            onFailure: step.onFailure, torchOn: step.torch)
+                .ignoresSafeArea()
         }
-    }
-
-    private func framingRect(in size: CGSize) -> CGRect {
-        let width = min(size.width - 64, 380)
-        let height = min(width * 1.22, size.height * 0.5)
-        return CGRect(x: (size.width - width) / 2, y: size.height * 0.43 - height / 2, width: width, height: height)
     }
 
     // MARK: Camera unavailable
@@ -550,7 +510,7 @@ struct ScanIdentifyingStep: View {
             ScanTopBar(title: "Scan Machine", onCancel: onCancel)
             ScanStepBody {
                 ScanInlineTitle(title: "Scan Machine")
-                ScanPhotoHero(image: photo, scanning: true)
+                ScanPhotoHero(image: photo, scanning: true, whole: true)
                 ScanProgressInstrument(title: "Identifying equipment…")
             } bar: {
                 ScanBottomBar {
@@ -585,7 +545,7 @@ struct ScanErrorStep: View {
             ScanTopBar(title: "Scan Machine", onCancel: onCancel)
             ScanStepBody {
                 ScanInlineTitle(title: "Scan Machine")
-                ScanPhotoHero(image: photo, scanning: false, failed: true)
+                ScanPhotoHero(image: photo, scanning: false, failed: true, whole: true)
                 errorCard
             } bar: {
                 ScanBottomBar {

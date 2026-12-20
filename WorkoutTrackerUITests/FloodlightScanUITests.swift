@@ -95,7 +95,7 @@ final class FloodlightScanUITests: XCTestCase {
         reach(any("OpenAI data policies"), bar: allow, name: "floodlight-07-consent-\(suffix)", limit: 2)
         allow.tap()
 
-        // S01: the camera (the fixture's plate stands in), the gym chip with the count.
+        // S01: the camera (the fixture's drawn machine stands in), the gym chip with the count.
         let shutter = app.buttons["scanShutter"]
         XCTAssertTrue(shutter.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Scan a machine or its label"].exists)
@@ -144,6 +144,42 @@ final class FloodlightScanUITests: XCTestCase {
         XCTAssertEqual(machineCount(), before.map { $0 + 1 }, "the gym chip counts the added machine")
         app.buttons["scanCancel"].tap()
         XCTAssertTrue(any("scanMachine").waitForExistence(timeout: 5))
+    }
+
+    // MARK: The photo is what the camera showed (D99)
+
+    /// The fixture's full photo has an orange post down each side that the preview cuts off. The picture shown while
+    /// identifying is the cut photo, whole: the plate is in it, a post is not, and it has the preview's shape.
+    func testThePhotoIsWhatTheCameraShowed() throws {
+        launch(["-uiTestTerra", "-uiTestTerraSlow"], appearance: "light", large: false)
+        openScan()
+        let camera = any("scanFixtureCamera")
+        XCTAssertTrue(camera.waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 1)
+        let preview = camera.frame
+        XCTAssertEqual(try orangeShare(of: app.screenshot()), 0, accuracy: 0.0005, "the posts are off the screen")
+        app.buttons["scanShutter"].tap()
+        let photo = app.images["The photo you took"].firstMatch
+        XCTAssertTrue(photo.waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 0.8)
+        XCTAssertEqual(photo.frame.width / photo.frame.height, preview.width / preview.height, accuracy: 0.02,
+                       "the whole cut photo, in the preview's shape")
+        XCTAssertEqual(try orangeShare(of: app.screenshot()), 0, accuracy: 0.0005, "nothing that was off the screen")
+    }
+
+    /// The share of the screen that is the fixture posts' orange.
+    private func orangeShare(of shot: XCUIScreenshot) throws -> Double {
+        let image = try XCTUnwrap(shot.image.cgImage)
+        let width = image.width / 4, height = image.height / 4
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let context = try XCTUnwrap(CGContext(data: &bytes, width: width, height: height, bitsPerComponent: 8,
+                                              bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let orange = stride(from: 0, to: bytes.count, by: 4).filter {
+            bytes[$0] > 200 && (90...170).contains(bytes[$0 + 1]) && bytes[$0 + 2] < 80
+        }.count
+        return Double(orange) / Double(width * height)
     }
 
     // MARK: The other answers, the error, sign in (public beta 06)
