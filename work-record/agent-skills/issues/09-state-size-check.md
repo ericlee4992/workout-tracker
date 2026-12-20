@@ -1,6 +1,6 @@
 # 09 — A warning when STATE grows too long
 
-Status: in review
+Status: **done 2026-12-20** — Codex (`gpt-6.3-astra`) clear in round 3; merged into `main`
 Type: task (repository tooling; no app or server code)
 Driver: Orca
 Implementer: Claude (Opus 5.5); Reviewer: Codex.
@@ -53,3 +53,8 @@ when its own set-up failed (clearing Git's environment, or `mktemp`), and could 
 every set-up step must succeed and the fixture must be its own repository before anything is written. The size test now runs
 both scripts from inside another repository with each of those failures and requires a stop and an untouched repository;
 the old secret test fails both cases.
+
+### Codex round 3 — clear
+
+[Report](../codex-review-09c.md) on `8749610e`: no open findings. Merged into `main` with `--ff-only`; branch
+`ericlee4992/state-size-check` kept.
