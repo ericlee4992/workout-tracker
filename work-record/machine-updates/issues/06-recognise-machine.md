@@ -140,8 +140,50 @@ Workout (no change to their paths).
   `captures/06/` (workout add block, the card's Scanned line, choices, choices after Not this one, found, the Machines
   tab, the consent — light/dark × Default/AccessibilityL).
 - **Scope run on `537ce677` (the final code before review):** Unit plan **1564/1564**, exit 0
-  (`/tmp/machine-updates/runs/t06-scope-unit.xcresult`); GymsExercises plan **97/98**, exit 65 — the one is
+  (`/tmp/machine-updates/runs/t06-scope-unit-r0.xcresult`); GymsExercises plan **97/98**, exit 65 — the one is
   `FloodlightExercisesUITests/testMachinePageExerciseRowOpensTheExercise` ("Timed out while evaluating UI query"), the
-  known possible hang that fails on build 23's code too (deferred work) (`t06-scope-ui.xcresult`); Workout classes
-  CoreLoop, LiveRecent, MachineRowOrder, MachineLink, FoldCard **40/40**, exit 0 (`t06-scope-ui2.xcresult`). Server
+  known possible hang that fails on build 23's code too (deferred work) (`t06-scope-ui-r0.xcresult`); Workout classes
+  CoreLoop, LiveRecent, MachineRowOrder, MachineLink, FoldCard **40/40**, exit 0 (`t06-scope-ui2-r0.xcresult`). Server
   `npm test`: 364/364 vitest + 21 script tests, exit 0.
+
+### Codex round 1 — not clear (13 findings), [report](../codex-review-06.md)
+
+Fixed in `7280652f`, each with its regression test (`MachineRecognitionTests`, `MachineRecognitionStoreTests`,
+`MachineRecognitionMeasurementScoringTests`, `server/test/scan-match.test.ts`, `MachineRecognitionUITests`):
+
+1. **P1 a stack number broke a tie** → a bare number never identifies (`isIdentifying`); a hyphenated letters-and-digits
+   code also counts whole ("MG-921" → `mg921`). `aStackNumberNeverBreaksATie` (both orders, "900", MG-921 still sure).
+2. **P1 another maker ignored for typed machines** → a catalog maker read by the phone, or a maker the AI read, that is
+   not in the machine's own words stops sure (`contradicts(…, makers:)`, `makers(in:)`). `anotherMakerReadStopsSure`
+   (typed and linked).
+3. **P1 cleaning upgraded to sure** → "certain" stays only with a given, empty alternatives list; any alternative (even an
+   invalid number) or none given → likely, in `Reply.read` and `cleanMatch`.
+   `certainWithAnInvalidOrMissingAlternativeIsNotSure`; server `cleanMatch` test.
+4. **P1 It's new and Try Again skipped the scope** → `MachineRecognition.logNew` (used by `commit`'s `then`, so by Try
+   Again too) checks the scan's workout and gym and the machine as it is (`usableMachine`) and logs its own first
+   exercise; `commit` checks `workoutStillHolds` before anything is saved. `itsNewLogsOnlyWhileTheScopeHolds` (other
+   workout, gym changed, finished, archived, moved, exercise gone).
+5. **P2 a failed read opened an unrelated card** → a failed `exercisesFor` is said ("…’s exercises couldn’t be read"); a
+   card opens only when exactly one live card is that machine with its one exercise (`cardToOpen`); a machine with no list
+   gets the chooser. `onlyAnUnambiguousCardOpens`.
+6. **P2 the note came back / outlived its use** → `ScanMatchNotes.prune` drops for good a note whose entry is gone,
+   frozen or on another machine (run on every change of the entries' machine/freeze), `clear` on a successful finish or
+   cancel; the tap re-checks the note. `aScanNoteNeverComesBack` (A → B → A, frozen, gone, finished).
+7. **P2 a failed Not this one save proceeded** → `WorkoutSession.deleteEntryExactly` saves anything pending first, then
+   saves the delete or rolls back exactly it; the card stays with "Couldn’t Take It Out". `notThisOnesDeleteIsExact`.
+8. **P1 rescore could send again** → rescore is read-only: a missing reply, a changed photo (SHA-256) or another gym is an
+   error, never a request; the scratch store is removed by a `defer`.
+9. **P1 the measurement could erase a wrong match** → each reply is saved with its request (number map), candidates,
+   photo hash and gym, and scored against them; duplicate names need `machineID`; the report counts the machines sent.
+   `aSavedReplyIsScoredByItsOwnNumbering`.
+10. **P2 a run that never matched could pass** → no known or no new photo, no machines sent, or a reply without match
+    fields → "INVALID RUN — not eligible" in the report and the test fails; exercises in the app's order (by name); a new
+    machine scored "new" counts as right.
+11. **P2 duplicate ids** → never sure when two rows share the pick's id; `usableMachine` needs exactly one live row.
+    `twoRowsSharingAnIdAreNeverSure` (both orders).
+12. **P2 retry too broad** → only `.rejected("invalid_input")` (`isShapeRejection`). `onlyAShapeRefusalIsRetriedWithoutTheList`.
+13. **P3 AccessibilityL consent capture** → the fact is scrolled into view above the pinned button and asserted, in the
+    test (now a returning user: photo consent given, `-uiTestPhotoConsentGiven`) and the captures.
+
+Also: `docs/DECISIONS.md`'s extra blank line at the end removed; D104 and SPEC say the round's rules; the workout screen's
+scan modifiers moved to `ScanWiring` (the compiler could no longer type-check `body`).
