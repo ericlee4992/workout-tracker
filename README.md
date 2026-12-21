@@ -198,9 +198,10 @@ what a change can affect ([verification scope](docs/DEVELOPMENT.md#verification-
 full UI suite for broad changes. The decision log and the work record are the paper trail.
 
 **Status:** TestFlight beta for invited testers (since October 2026); the newest build is 0.2.0 (24),
-from 2026-12-21: Add Exercise opens on Machines, every list of a gym's machines is grouped by body part with a
-search, a machine added from a scan keeps a small photo, the scan's result and New Machine pages are redrawn, Scan
-Machine has no permission page, and a workout opens on one card and moves on to the next. The developer's phone
+from 2026-12-21: Add Exercise opens on Machines when there is a gym, the lists of a gym's machines are grouped by
+body part (the gym page keeps a grouping you picked) with a search, a machine added from a scan keeps a small photo,
+the scan's result and New Machine pages are redrawn, Scan Machine has no permission page, and a workout opens on the
+card (or superset) with the next set and moves on as planned exercises finish. The developer's phone
 has build 23; outside testers had build 20 when last recorded. Since 20: presets added during a workout, a new
 machine as exercise, model and category with Add and Log, a typed one-exercise machine listing its exercise first,
 and My Settings removed. App Store release later. The
