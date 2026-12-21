@@ -1,7 +1,7 @@
 # 04 — Machine lists by body part, with search
 
 Type: feature
-Status: ready-for-agent — the user's go 2026-12-20 ([overnight rules](../overnight.md))
+Status: in review — built 2026-12-20 overnight (D102); the user's go 2026-12-20 ([overnight rules](../overnight.md))
 Driver: Orca
 Implementer: Claude; Reviewer: Codex.
 Spec: [machine updates](../spec.md)
@@ -52,3 +52,27 @@ user has seen it; Codex clear.
   machine for a test (scan it from the gym, then open a list).
 - The user said the fonts on the machine pages were too big; D101 set those pages to 15 pt rows and 13 pt labels (Dynamic
   Type subheadline and footnote). Rows in these lists may want to match.
+
+## Built (2026-12-20, overnight; D102)
+
+Branch `ericlee4992/machine-04-machine-list` from `origin/main` `ab009927`. Codex: the one terminal of the run,
+`term_881d4a0b-cd31-4274-ad51-4dbc03025af4`. No drawing covered these lists: they keep the app's current rows; group headers
+are the Exercises tab's (a sheet's `LookSectionLabel` with the body part's colour) and the gym page's own `GymGroupHeader`.
+
+- **`Domain/MachineList.swift`** — one place for all four lists: `MachineGroup` (Chest … Core, Cable & multi-use, Other; Core
+  is a group here, not a sixth `MuscleFamily`, which drives the template icons, week widget and rings), `MachineListEntry` (a
+  machine's group and search words, from the exercises its tap offers — `offeredExerciseIDs` with the every-station links, read
+  through `ExerciseByID`), `MachineList.sections` / `.filter` (the list's own order, D98, inside a group), `MachineSearch` and
+  `MachineList.prefill`. `EquipmentCategory.shortLabel` moved to Domain so search reads it.
+- **The lists:** `AddByMachineSheet` (search text owned by `AddExerciseSheet`), `MachinePickerSheet` ("For <exercise>" on
+  top, then the groups, free weights filtered by the same text), `TemplateMachinesTab` (text owned by `TemplateExercisePicker`)
+  and `GymDetailView` (body part the default when no grouping was stored; per-group numbers are that group's exercises; the
+  search also narrows Exercise and A–Z). Each reads the every-station links with one `@Query`, builds entries once per body.
+- **Shared pieces** (`MachineListPieces.swift`): `MachineSearchRow`/`MachineSearchField` (`machineSearch`),
+  `MachineGroupLabel` (`machineGroup.<title>`; the Equipment sheet's own is `machineGroup.suggested`), `MachineNoMatchText`
+  (`machineNoMatch`), `MachineFormPrefill` (reads the catalog's makers once, on the tap). `MachineEditorSheet`/`NewMachineForm`
+  take `initialModel`.
+- **Fixture:** `-uiTestDesignManyMachines` — fifteen more catalog machines at Iron Temple from six makers (a cable station, a
+  Smith rack, a cable lat pulldown) and "Grip Station" (Other).
+- `CatalogBrowsing.machineSections(_, by: .bodyArea)` (a station under every area) has no caller now; kept, still covered by
+  `CatalogBrowsingTests`.

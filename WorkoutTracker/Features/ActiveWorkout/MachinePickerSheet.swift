@@ -39,9 +39,12 @@ struct MachinePickerSheet: View {
                         exerciseID.map { machine.offeredExerciseIDs(stationWide: stationWide).contains($0) } ?? false
                     }
                     let forIDs = Set(forExercise.map(\.id))
-                    let suggested = MachineList.filter(forExercise, entry: entryFor, query: query)
-                    let sections = MachineList.sections(sorted.filter { !forIDs.contains($0.id) }, entry: entryFor,
-                                                        query: query)
+                    // One search over the whole list (whether a word matches as typed anywhere decides its typo
+                    // forgiveness), then split: the exercise's machines on top, the rest by group.
+                    let shown = MachineList.filter(sorted, entry: entryFor, query: query)
+                    let suggested = shown.filter { forIDs.contains($0.id) }
+                    let sections = MachineList.sections(shown.filter { !forIDs.contains($0.id) }, entry: entryFor,
+                                                        query: "")
                     let foundNothing = suggested.isEmpty && sections.isEmpty
                     if !machines.isEmpty { MachineSearchRow(text: $query) }
                     AddMachineRow {

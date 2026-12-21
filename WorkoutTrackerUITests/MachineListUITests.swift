@@ -1,0 +1,301 @@
+import XCTest
+
+// Machine updates 04 (D102): every list of a gym's machines is grouped Chest, Back, Shoulders, Arms, Legs, Core, then
+// Cable & multi-use (and Other when needed), with a search on top that finds machines by body part, maker, model,
+// exercise or category without the exact name. On the design sample's Iron Temple with a long list
+// (`-uiTestDesignManyMachines`: Hammer Strength, Nautilus, Technogym, Life Fitness, Matrix and Cybex machines).
+final class MachineListUITests: XCTestCase {
+    private var app: XCUIApplication!
+    private var tag = ""
+
+    override func setUp() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+    }
+
+    private func launch(_ extra: [String], large: Bool = false, appearance: String = "light") {
+        tag = "\(appearance)-\(large ? "axl" : "default")"
+        app.launchArguments = ["-uiTestReset", "-uiTestDesignSample", "-uiTestDesignGyms", "-uiTestDesignManyMachines",
+                               "-appearance", appearance] + extra
+            + (large ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"] : [])
+        app.launch()
+    }
+
+    private func shoot(_ name: String) {
+        Thread.sleep(forTimeInterval: 0.8)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "t04-\(name)-\(tag)"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    private func any(_ id: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+
+    private func machine(_ label: String) -> XCUIElement { any("machineOption.\(label)") }
+
+    private var search: XCUIElement { app.textFields["machineSearch"] }
+
+    /// Types `text` into the machine search, replacing what is there, and ends editing so the list is in view.
+    /// Back to the top, only until the search shows: one more swipe at the top would close a sheet.
+    private func toTop() {
+        for _ in 0..<12 where !(search.exists && search.isHittable) { app.swipeDown() }
+    }
+
+    private func find(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
+        toTop()
+        XCTAssertTrue(search.waitForExistence(timeout: 8), "the search is on top", file: file, line: line)
+        let clear = app.buttons["Clear"].firstMatch
+        if clear.exists && clear.isHittable { clear.tap() }
+        search.tap()
+        search.typeText(text + "\n")
+    }
+
+    private func reach(_ element: XCUIElement) {
+        for _ in 0..<12 where !(element.exists && element.isHittable) { app.swipeUp() }
+    }
+
+    /// `ids` exist and read in this order down the list. Scrolls down only (from where the list is): each one is reached
+    /// in turn, and the one before it, when still loaded, is above it. One out of order is scrolled past and not found.
+    private func assertTopToBottom(_ ids: [String], file: StaticString = #filePath, line: UInt = #line) {
+        var previous: XCUIElement?
+        for id in ids {
+            let element = any(id)
+            reach(element)
+            XCTAssertTrue(element.exists, "\(id) is listed, below the one before", file: file, line: line)
+            if let previous, previous.exists {
+                XCTAssertLessThan(previous.frame.minY, element.frame.minY, "\(previous.identifier) above \(id)",
+                                  file: file, line: line)
+            }
+            previous = element
+        }
+    }
+
+    private func openAddExerciseMachines() {
+        let addExercise = app.buttons["addExercise"]
+        // Under a running workout's cards.
+        _ = addExercise.waitForExistence(timeout: 15)
+        reach(addExercise)
+        XCTAssertTrue(addExercise.isHittable)
+        addExercise.tap()
+        let machines = app.addExercisePill("Machines")
+        XCTAssertTrue(machines.waitForExistence(timeout: 5))
+        if !machines.isSelected { machines.tap() }
+    }
+
+    private func openGymPage() {
+        app.openTrain("Gyms")
+        let gym = any("gymRow.Iron Temple")
+        XCTAssertTrue(gym.waitForExistence(timeout: 10))
+        gym.tap()
+        XCTAssertTrue(any("scanMachine").waitForExistence(timeout: 8), "Iron Temple's page")
+    }
+
+    private func openTemplateMachines() {
+        app.openTrain()
+        let new = app.buttons["New Template…"].firstMatch
+        reach(new)
+        new.tap()
+        let add = app.buttons["addTemplateExercise"]
+        reach(add)
+        add.tap()
+        XCTAssertTrue(app.addExercisePill("Machines").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.addExercisePill("Machines").isSelected, "with a gym it opens on Machines")
+    }
+
+    // MARK: Add Exercise → Machines
+
+    func testAddExerciseMachinesAreGroupedAndSearchable() {
+        launch(["-uiTestDesignLiveEmpty"])
+        openAddExerciseMachines()
+        // The search, then Add Machine…, then the groups in the user's order.
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        app.assertAddMachineIsOnTop("addMachineHere")
+        XCTAssertLessThan(search.frame.maxY, app.buttons["addMachineHere"].frame.minY, "search on top")
+        assertTopToBottom(["machineGroup.Chest", "machineGroup.Back", "machineGroup.Shoulders", "machineGroup.Arms",
+                           "machineGroup.Legs", "machineGroup.Core", "machineGroup.Cable & multi-use",
+                           "machineGroup.Other"])
+        // A cable lat pulldown is a back machine; a cable station and a Smith rack are Cable & multi-use.
+        toTop()
+        assertTopToBottom(["machineGroup.Back", "machineOption.MG-921 Pulldown", "machineGroup.Shoulders"])
+        toTop()
+        assertTopToBottom(["machineGroup.Cable & multi-use", "machineOption.Dual Pulley", "machineOption.Smith Rack",
+                           "machineGroup.Other", "machineOption.Grip Station"])
+
+        // A maker: only its machines, under their groups; empty groups hide.
+        find("nautilus")
+        for label in ["Impact Shoulder Press", "Impact Leg Press", "Inspiration Chest Press"] {
+            XCTAssertTrue(machine(label).waitForExistence(timeout: 3), label)
+        }
+        XCTAssertFalse(machine("MTS Chest Press").exists)
+        XCTAssertFalse(any("machineGroup.Back").exists, "an empty group hides")
+        XCTAssertTrue(any("machineGroup.Chest").exists && any("machineGroup.Legs").exists)
+        // A typo in a long word is forgiven…
+        find("hammr")
+        XCTAssertTrue(machine("MTS Chest Press").waitForExistence(timeout: 3))
+        XCTAssertTrue(machine("Hack Squat").exists)
+        XCTAssertFalse(machine("Impact Leg Press").exists)
+        // …a near miss in a short one is not.
+        find("bow")
+        XCTAssertTrue(any("machineNoMatch").waitForExistence(timeout: 3), "row against bow")
+        XCTAssertFalse(machine("Plate-Loaded Row").exists)
+        // A body part, words in any order.
+        find("press chest")
+        XCTAssertTrue(machine("MTS Chest Press").waitForExistence(timeout: 3))
+        XCTAssertFalse(machine("Impact Leg Press").exists)
+
+        // The search survives a switch to Exercises and back.
+        app.addExercisePill("Exercises").tap()
+        XCTAssertTrue(app.addExercisePill("Exercises").isSelected)
+        XCTAssertFalse(search.exists, "the Exercises tab is showing")
+        app.addExercisePill("Machines").tap()
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        XCTAssertEqual(search.value as? String, "press chest", "kept across the tab switch")
+
+        // Nothing found: Add Machine… opens with a maker typed there in Model.
+        find("hoist")
+        XCTAssertTrue(any("machineNoMatch").waitForExistence(timeout: 3))
+        app.buttons["addMachineHere"].tap()
+        let model = app.textFields["machineModel"]
+        XCTAssertTrue(model.waitForExistence(timeout: 5), "New Machine")
+        XCTAssertEqual(model.value as? String, "Hoist")
+    }
+
+    // MARK: The Equipment sheet
+
+    func testEquipmentSheetPutsTheExercisesMachinesFirst() {
+        launch(["-uiTestDesignLive"])
+        let equipment = any("entryEquipment")
+        XCTAssertTrue(equipment.waitForExistence(timeout: 15))
+        equipment.tap()
+        XCTAssertTrue(search.waitForExistence(timeout: 5), "the search is on top")
+        app.assertAddMachineIsOnTop("addMachineHere")
+        // The machines for the card's exercise first, then the rest by body part, each machine once.
+        assertTopToBottom(["machineGroup.suggested", "machineOption.MTS Chest Press", "machineGroup.Back"])
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "machineOption.MTS Chest Press").count, 1)
+        XCTAssertTrue(machine("Inspiration Chest Press").exists)
+        // Searching narrows the machines; free weights stay only when they match.
+        find("nautilus")
+        XCTAssertTrue(machine("Inspiration Chest Press").waitForExistence(timeout: 3))
+        XCTAssertTrue(machine("Impact Leg Press").exists)
+        XCTAssertFalse(machine("MTS Chest Press").exists)
+        XCTAssertFalse(app.staticTexts["Barbell"].exists, "free weights hide while they do not match")
+        find("barbell")
+        XCTAssertTrue(app.staticTexts["Barbell"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.staticTexts["Dumbbell"].exists)
+        XCTAssertTrue(any("machineNoMatch").exists, "no machine is called barbell")
+        // Choosing still works from a searched list: two sets are logged on the press, so the change continues in a new
+        // entry on the chosen machine (D19).
+        find("impact leg")
+        machine("Impact Leg Press").tap()
+        XCTAssertFalse(search.waitForExistence(timeout: 2) && search.isHittable, "the sheet closed")
+        let onIt = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Impact Leg Press'"))
+        XCTAssertTrue(onIt.firstMatch.waitForExistence(timeout: 5), "a card on the chosen machine")
+    }
+
+    // MARK: A template's Machines tab
+
+    func testTemplateMachinesTabGroupsAndKeepsTheSearch() {
+        launch([])
+        openTemplateMachines()
+        app.assertAddMachineIsOnTop("templateAddMachine")
+        XCTAssertLessThan(search.frame.maxY, app.buttons["templateAddMachine"].frame.minY, "search on top")
+        assertTopToBottom(["machineOption.MTS Chest Press", "machineOption.Selection Lat Pulldown",
+                           "machineOption.Impact Shoulder Press", "machineOption.Eagle Arm Curl",
+                           "machineOption.Impact Leg Press", "machineOption.Ab Crunch", "machineOption.Dual Pulley",
+                           "machineOption.Grip Station"])
+        find("technogym")
+        XCTAssertTrue(machine("Selection Lat Pulldown").waitForExistence(timeout: 3))
+        XCTAssertTrue(machine("Dual Pulley").exists)
+        XCTAssertFalse(machine("MTS Chest Press").exists)
+        app.addExercisePill("Exercises").tap()
+        app.addExercisePill("Machines").tap()
+        XCTAssertEqual(search.value as? String, "technogym", "kept across the tab switch")
+        // A pick from the searched list adds it.
+        machine("Selection Lat Pulldown").tap()
+        XCTAssertEqual(machine("Selection Lat Pulldown").value as? String, "Added")
+        // Nothing found: an exercise name goes to New Machine's Exercise.
+        find("belt squat")
+        XCTAssertTrue(any("machineNoMatch").waitForExistence(timeout: 3))
+        app.buttons["templateAddMachine"].tap()
+        let exercise = any("machineExercise.0")
+        XCTAssertTrue(exercise.waitForExistence(timeout: 5))
+        XCTAssertEqual(exercise.value as? String, "belt squat")
+    }
+
+    // MARK: The gym's page
+
+    func testGymPageGroupsByBodyPartByDefault() {
+        launch([])
+        openGymPage()
+        let bodyArea = any("machineGrouping.bodyArea")
+        reach(bodyArea)
+        XCTAssertTrue(bodyArea.isSelected, "body part is the default")
+        assertTopToBottom(["machineRow.MTS Chest Press", "machineRow.Selection Lat Pulldown",
+                           "machineRow.Impact Shoulder Press", "machineRow.Eagle Arm Curl",
+                           "machineRow.Impact Leg Press", "machineRow.Ab Crunch", "machineRow.Dual Pulley",
+                           "machineRow.Grip Station"])
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "machineRow.Dual Pulley").count, 1,
+                       "a station is listed once")
+        find("grip")
+        XCTAssertTrue(any("machineRow.Grip Station").waitForExistence(timeout: 3))
+        XCTAssertFalse(any("machineRow.MTS Chest Press").exists)
+        // The search works in the other groupings too.
+        find("leg press")
+        let exercise = any("machineGrouping.exercise")
+        reach(exercise)
+        exercise.tap()
+        XCTAssertTrue(any("machineRow.Impact Leg Press").waitForExistence(timeout: 3))
+        XCTAssertFalse(any("machineRow.MTS Chest Press").exists)
+        find("zzz")
+        XCTAssertTrue(any("machineNoMatch").waitForExistence(timeout: 3))
+    }
+
+    // MARK: Captures
+
+    func testCaptureListsLightDefault() { captureLists(appearance: "light", large: false) }
+    func testCaptureListsLightAccessibility() { captureLists(appearance: "light", large: true) }
+    func testCaptureListsDarkDefault() { captureLists(appearance: "dark", large: false) }
+    func testCaptureListsDarkAccessibility() { captureLists(appearance: "dark", large: true) }
+
+    private func captureLists(appearance: String, large: Bool) {
+        launch(["-uiTestDesignLive"], large: large, appearance: appearance)
+        openAddExerciseMachines()
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        shoot("add-exercise-1-top")
+        reach(machine("Grip Station"))
+        shoot("add-exercise-2-end")
+        find("hammer")
+        shoot("add-exercise-3-hammer")
+        find("hoist")
+        XCTAssertTrue(any("machineNoMatch").waitForExistence(timeout: 3))
+        shoot("add-exercise-4-nothing")
+        app.buttons["Cancel"].firstMatch.tap()
+
+        let equipment = any("entryEquipment")
+        XCTAssertTrue(equipment.waitForExistence(timeout: 10))
+        equipment.tap()
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        shoot("equipment-1-top")
+        find("cable")
+        shoot("equipment-2-cable")
+
+        launch([], large: large, appearance: appearance)
+        openTemplateMachines()
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        shoot("template-1-top")
+        find("nautilus")
+        shoot("template-2-nautilus")
+
+        launch([], large: large, appearance: appearance)
+        openGymPage()
+        let machinesHeader = any("machineGrouping.bodyArea")
+        reach(machinesHeader)
+        shoot("gym-1-groups")
+        reach(any("machineRow.Grip Station"))
+        shoot("gym-2-end")
+        find("chest")
+        shoot("gym-3-chest")
+    }
+}

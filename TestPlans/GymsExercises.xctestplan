@@ -18,6 +18,7 @@
         "MachineDeletionUITests",
         "FloodlightScanUITests",
         "NewMachineUITests",
+        "MachineListUITests",
         "FloodlightExercisesUITests"
       ],
       "target": {

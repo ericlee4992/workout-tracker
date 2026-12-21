@@ -69,7 +69,7 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
 | 01 | `term_e3d083c8…`, 02:59 | **Done:** Codex clear in round 2, `codex-review-01b.md` (round 1: 3 findings, all fixed), merged; unit 1451/1451, affected UI green; phone check open |
 | 02 | `term_fb95f5bd…`, 07:34 | **Done:** Codex clear in round 5, `codex-review-02e.md` (rounds 1–4: 8, 5, 4 and 1 findings, all fixed with tests), merged; unit 1494/1494, affected UI green; phone check open |
 | 03 | `term_2579a12b…`, 13:27 | **Done:** Codex clear in round 3, `codex-review-03c.md` (rounds 1–2: 5 and 2 findings, all fixed, code ones with tests), merged; unit 1499/1499, the UI scope 64/64; captures in `captures/03` |
-| 04 | | |
+| 04 | `term_b0e7684d…`, 16:25 | building on `ericlee4992/machine-04-machine-list` |
 | 05 | | |
 | 06 | | |
 
@@ -102,6 +102,19 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
   the drawing's filled row has no such line, and it made the row two lines tall). The scan page shows the body part on each line, as drawn.
 - **03 — At six exercises, Add exercise stays dimmed with "Up to 6"** (with Fable): the drawing shows it after six exercises; the limit of six stands.
 - **03 — The other scan steps keep "Take another photo"**; only the result page says "Retake photo", as drawn.
+- **04 — A single-purpose cable machine goes by its exercise** (with Fable): a cable lat pulldown is under Back. Only a cable *station*
+  (D93's: cable-type and lists Cable Crossover) or a machine spanning body parts is Cable & multi-use. The ticket said "a cable-type
+  machine"; the user said "cable and multi-use stations", and 15 seeded pulldowns, rows and pushdowns would have left Back and Arms.
+- **04 — Core is a machine group, not a sixth `MuscleFamily`.** The five families drive the template icons, the week widget and the
+  rings; adding Core there would have changed those screens.
+- **04 — Search matches from the start of a word; typos only in words of five letters or more, and only when the word matches nothing as
+  typed.** Checked on the whole seeded catalog: substrings found "lat" in "Plate-loaded", and one-letter typos on short words mix up
+  back/rack/hack, row/bow/low, dip/hip. Four-letter words forgive two swapped letters ("bakc").
+- **04 — A search that found nothing opens Add Machine… with the text where it belongs** (with Fable): a maker in Model, a body-part or
+  category word nowhere, anything else in Exercise (the Equipment sheet keeps its exercise).
+- **04 — The Equipment sheet's "machines for this exercise" did not exist; built** as "For <exercise>" on top, not repeated below.
+- **04 — The gym page's Body area grouping became the new groups and its default**; a stored Exercise or A–Z choice stays (nothing stored
+  changes). The search keeps its text across a Machines ⇄ Exercises switch, in a workout and in a template.
 
 ## Roadblocks
 

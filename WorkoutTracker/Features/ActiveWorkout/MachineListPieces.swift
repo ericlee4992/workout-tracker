@@ -64,8 +64,10 @@ struct MachineFormPrefill: Identifiable, Equatable {
     /// the catalog's makers once, on the tap — never per row or per keystroke.
     static func make(query: String, foundNothing: Bool, exerciseKnown: Bool, in context: ModelContext) -> MachineFormPrefill {
         guard foundNothing, !MachineSearch.words(query).isEmpty else { return .empty }
-        let makers = ((try? context.fetch(FetchDescriptor<EquipmentModel>(
-            predicate: #Predicate { $0.isSeeded }))) ?? []).map(\.manufacturer)
+        // A catalog that cannot be read fills nothing (rather than taking a maker's name for an exercise).
+        guard let catalog = try? context.fetch(FetchDescriptor<EquipmentModel>(predicate: #Predicate { $0.isSeeded }))
+        else { return .empty }
+        let makers = catalog.map(\.manufacturer)
         switch MachineList.prefill(for: query, manufacturers: makers.sorted(), exerciseKnown: exerciseKnown) {
         case .model(let maker): return MachineFormPrefill(model: maker)
         case .exercise(let name): return MachineFormPrefill(exercise: name)

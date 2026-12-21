@@ -58,6 +58,30 @@ enum DesignSampleFixture {
     /// (Leg Extension) and "Nautilus" (Machine Shoulder Press), one exercise each, and "Hammer Strength" (Lat Pulldown,
     /// Seated Row), a station. With `-uiTestDesignLive` the live Machine Shoulder Press is on Nautilus.
     static let typedMachinesArgument = "-uiTestDesignTypedMachines"
+    /// Machine updates 04 (D102): a long list at the sample gym — fifteen more catalog machines from six makers in every
+    /// group (a cable station, a Smith rack, a cable lat pulldown) and "Grip Station", which has no exercise (Other) —
+    /// for the grouped lists' captures and tests.
+    static let manyMachinesArgument = "-uiTestDesignManyMachines"
+    static let manyMachines: [(label: String, manufacturer: String, model: String)] = [
+        ("MTS Chest Press", "Hammer Strength", "MTS Iso-Lateral Chest Press"),
+        ("Plate-Loaded Row", "Hammer Strength", "Plate-Loaded Seated Row"),
+        ("Hack Squat", "Hammer Strength", "Plate Loaded Hack Squat"),
+        ("Impact Shoulder Press", "Nautilus", "Impact Shoulder Press"),
+        ("Impact Leg Press", "Nautilus", "Impact Seated Leg Press"),
+        ("Inspiration Chest Press", "Nautilus", "Inspiration Chest Press"),
+        ("Selection Lat Pulldown", "Technogym", "Selection 900 Lat Pulldown"),
+        ("Dual Pulley", "Technogym", "Cable Stations Dual Adjustable Pulley"),
+        ("Insignia Biceps Curl", "Life Fitness", "Insignia Series Biceps Curl"),
+        ("Triceps Extension", "Life Fitness", "Insignia Series Triceps Extension"),
+        ("Ab Crunch", "Life Fitness", "Insignia Series Abdominal"),
+        ("Torso Rotation", "Life Fitness", "Insignia Series Torso Rotation"),
+        ("Smith Rack", "Life Fitness", "Axiom Series Smith Rack"),
+        ("MG-921 Pulldown", "Matrix", "MG-921 Lat Pulldown"),
+        ("Eagle Arm Curl", "Cybex", "Eagle NX Arm Curl"),
+    ]
+    static var manyMachinesIsEnabled: Bool {
+        isEnabled && ProcessInfo.processInfo.arguments.contains(manyMachinesArgument)
+    }
     static var typedMachinesIsEnabled: Bool {
         isEnabled && ProcessInfo.processInfo.arguments.contains(typedMachinesArgument)
     }
@@ -294,6 +318,15 @@ enum DesignSampleFixture {
             }
         }
         if gymsIsEnabled { try addGymsExtras(to: gym, machines: machineFor, models: models, now: now, in: context) }
+        if manyMachinesIsEnabled {
+            for spec in manyMachines {
+                let model = models.first { $0.manufacturer == spec.manufacturer && $0.modelName == spec.model }
+                context.insert(MachineInstance(label: spec.label, gym: gym, model: model))
+            }
+            let grip = MachineInstance(label: "Grip Station", gym: gym)
+            grip.equipmentType = .bodyweight
+            context.insert(grip)
+        }
         if exercisesIsEnabled {
             addExercisesExtras(at: gym, machines: machineFor, exercise: exercise, now: now, in: context)
         }
