@@ -261,6 +261,16 @@ final class MachineListUITests: XCTestCase {
 
     private func captureLists(appearance: String, large: Bool) {
         launch(["-uiTestDesignLive"], large: large, appearance: appearance)
+        // The Equipment sheet first: the card it opens from is at the top of the workout.
+        let equipment = any("entryEquipment")
+        XCTAssertTrue(equipment.waitForExistence(timeout: 10))
+        equipment.tap()
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        shoot("equipment-1-top")
+        find("cable")
+        shoot("equipment-2-cable")
+        app.buttons["Done"].firstMatch.tap()
+
         openAddExerciseMachines()
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         shoot("add-exercise-1-top")
@@ -271,15 +281,6 @@ final class MachineListUITests: XCTestCase {
         find("hoist")
         XCTAssertTrue(any("machineNoMatch").waitForExistence(timeout: 3))
         shoot("add-exercise-4-nothing")
-        app.buttons["Cancel"].firstMatch.tap()
-
-        let equipment = any("entryEquipment")
-        XCTAssertTrue(equipment.waitForExistence(timeout: 10))
-        equipment.tap()
-        XCTAssertTrue(search.waitForExistence(timeout: 5))
-        shoot("equipment-1-top")
-        find("cable")
-        shoot("equipment-2-cable")
 
         launch([], large: large, appearance: appearance)
         openTemplateMachines()
