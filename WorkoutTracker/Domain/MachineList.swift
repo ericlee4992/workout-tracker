@@ -182,7 +182,8 @@ enum MachineList {
 /// - A word matches from the **start** of one of the machine's words ("ham" finds Hammer Strength; "lat" does not find
 ///   "Plate-loaded", nor "row" "narrow").
 /// - A plural is forgiven ("rows" finds Row, "presses" Press) — only when the word itself matches nothing in the list,
-///   and never by cutting a word's own "s" ("press", "nautilus", "biceps" stay whole) or down to two letters ("toes").
+///   and only as a **whole** word (or two written together): "legs" never finds Legend Fitness through "leg", nor "plates"
+///   "Platform" through "plat". Never by cutting a word's own "s" ("press", "nautilus") or down to two letters ("toes").
 /// - A small typo is forgiven only in a word of five letters or more that matches nothing in the list as typed, and only
 ///   against a **whole** word: one letter wrong, missing, extra, or two swapped ("nautilis", "hammr", "chets"). Against
 ///   the start of a longer word a typo is just another word ("press" would be "prest", Cybex *Prest*ige), so it never
@@ -214,7 +215,7 @@ struct MachineSearch {
             if Self.exactMatch(token, entry) { return true }
             if exact { return false }
             if Self.singulars(token).contains(where: { singular in
-                entry.words.contains { $0.hasPrefix(singular) } || entry.joined.contains { $0.hasPrefix(singular) }
+                entry.words.contains(singular) || entry.joined.contains(singular)
             }) { return true }
             return entry.words.contains { Self.typoMatch(token, $0) }
         }

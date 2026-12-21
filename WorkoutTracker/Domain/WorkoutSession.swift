@@ -598,7 +598,9 @@ struct WorkoutSession {
               let targetID = DumbbellCounterparts.counterpart(of: sourceID)
         else { return nil }
         let descriptor = FetchDescriptor<Exercise>(predicate: #Predicate { $0.id == targetID })
-        guard let exercise = try context.fetch(descriptor).first else { return nil }
+        // The same row the Equipment sheet names when several share the id (`ExerciseByID`, codex-review-04b #1) — never
+        // whichever the fetch returned first.
+        guard let exercise = ExerciseByID.resolve(try context.fetch(descriptor))[targetID] else { return nil }
         let tag: EquipmentTag? = .dumbbell
         guard entry.snapshotCapturedAt != nil else {
             entry.exercise = exercise

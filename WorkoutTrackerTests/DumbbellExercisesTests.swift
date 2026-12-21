@@ -318,6 +318,28 @@ struct DumbbellExercisesTests {
         #expect(entry.preset == nil, "a preset belongs to its exercise (D37)")
     }
 
+    /// codex-review-04b #1: two rows carrying the counterpart's id (the schema allows it) — the switch takes the row the
+    /// Equipment sheet names (`ExerciseByID`: lowest name, then persistent id), whichever the fetch returns first.
+    @Test(arguments: ["Aardvark Dumbbell Press", "Zebra Dumbbell Press"])
+    @MainActor func aSharedCounterpartIdSwitchesToTheRowTheSheetNames(_ otherName: String) throws {
+        let ctx = try context()
+        try CatalogSeeder.reconcile(try SeedCatalog.bundled(), in: ctx)
+        let session = WorkoutSession(context: ctx, notifications: SilentNotifications())
+        let bench = try exercise(named: "Bench Press", in: ctx)
+        let dbBench = try exercise(named: "Dumbbell Bench Press", in: ctx)
+        ctx.insert(Exercise(id: dbBench.id, name: otherName, loadType: .assisted))
+        try ctx.save()
+        let named = try #require(ExerciseByID.resolve(try ctx.fetch(FetchDescriptor<Exercise>()))[dbBench.id])
+        let workout = try session.startWorkout(at: nil)
+        let entry = try session.addEntry(for: bench, to: workout, freeWeightTag: .barbell)
+
+        let result = try #require(try session.switchToDumbbellCounterpart(of: entry))
+        #expect(result.exercise?.persistentModelID == named.persistentModelID)
+        #expect(result.snapshotExerciseName == named.name)
+        #expect(result.snapshotLoadType == named.loadType)
+        #expect(named.name == min(otherName, "Dumbbell Bench Press"))
+    }
+
     @Test @MainActor func aFrozenEntrySplitsIntoANewEntryForTheCounterpart() throws {
         let ctx = try context()
         try CatalogSeeder.reconcile(try SeedCatalog.bundled(), in: ctx)

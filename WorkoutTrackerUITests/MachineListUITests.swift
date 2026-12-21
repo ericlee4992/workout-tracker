@@ -229,7 +229,8 @@ final class MachineListUITests: XCTestCase {
         let hotel = any("gymRow.Hotel Gym")
         XCTAssertTrue(hotel.waitForExistence(timeout: 10))
         hotel.tap()
-        find("chest")
+        // "chest press" would fill Exercise if it still counted (codex-review-04b #3).
+        find("chest press")
         let row = any("machineRow.Chest Press")
         XCTAssertTrue(row.waitForExistence(timeout: 5), "Hotel Gym's one machine")
         row.swipeLeft()
@@ -246,8 +247,21 @@ final class MachineListUITests: XCTestCase {
         add.tap()
         let exercise = any("machineExercise.0")
         XCTAssertTrue(exercise.waitForExistence(timeout: 5), "New Machine")
-        XCTAssertNotEqual(exercise.value as? String, "chest")
-        XCTAssertNotEqual(app.textFields["machineModel"].value as? String, "chest")
+        XCTAssertNotEqual(exercise.value as? String, "chest press", "a search nobody can see fills nothing")
+        XCTAssertNotEqual(app.textFields["machineModel"].value as? String, "chest press")
+        // A new machine: the search is back, empty, and the new row shows (the old text would hide it).
+        exercise.tap()
+        exercise.typeText("Seated Row")
+        let model = app.textFields["machineModel"]
+        reach(model)
+        model.tap()
+        model.typeText("Hotel Row")
+        let dismiss = app.buttons["dismissMachineKeyboard"]
+        if dismiss.waitForExistence(timeout: 2) { dismiss.tap() }
+        app.buttons["saveMachine"].tap()
+        XCTAssertTrue(any("machineRow.Hotel Row").waitForExistence(timeout: 8), "the new machine is listed")
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        XCTAssertNotEqual(search.value as? String, "chest press", "the search starts empty")
     }
 
     /// codex-review-04 #1: a template's search belongs to the gym it was typed at.

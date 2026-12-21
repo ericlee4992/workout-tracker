@@ -160,6 +160,9 @@ struct MachineListTests {
         #expect(!found("press", in: prestigeRow), "“press” is not “Prestige”")
         #expect(!found("presses", in: prestigeRow))
         #expect(found("prestige", in: prestigeRow) && found("row", in: prestigeRow) && found("rows", in: prestigeRow))
+        // An inferred singular counts only as a whole word (codex-review-04b #2).
+        #expect(!found("legs", in: only("Legend Fitness", "1100 Chest Press")), "“legs” is not Legend Fitness")
+        #expect(!found("plates", in: only("Gym80", "5226 Half Rack Platform")), "“plates” is not Platform")
         let torso = only("Life Fitness", "Insignia Series Torso Rotation")
         #expect(!found("toes", in: torso), "“toes” is not “to…”")
         #expect(found("torso", in: torso) && found("core", in: torso))

@@ -139,3 +139,19 @@ Verified: MachineListTests 14/14 (t04-unit-r1c), including the small-list near m
 Not verified: FloodlightExercisesUITests.testMachinePageExerciseRowOpensTheExercise — fails the same way on main ab009927 (t04-main-exercises; a hang, deferred work); VoiceOver's spoken order of the group headers; the phone
 Known flaky: none seen in this run
 ```
+
+### Codex round 2 — not clear (3 findings)
+
+[codex-review-04b.md](../codex-review-04b.md), on `f9ca8d48`, by a new Codex session, `term_d43be881-4545-4046-95f2-3b641f26c6ab`
+(the first reached its context limit). Round 1's nine fixes confirmed. Codex ran: build, 75 unit tests, 13 UI tests — exit 0.
+
+1. **P2 — the dumbbell button could log another row than the one the sheet named** (two rows sharing the counterpart's id:
+   the sheet resolves through `ExerciseByID`, the tap took the first fetched). `switchToDumbbellCounterpart` resolves the
+   same way. Test: `DumbbellExercisesTests.aSharedCounterpartIdSwitchesToTheRowTheSheetNames` (a lower and a higher name).
+2. **P2 — an inferred singular still matched the start of a word** ("legs" → Legend Fitness, "plates" → Platform). A
+   singular counts only as a whole word or two written together. Test: the two single-machine cases in
+   `inASmallListAFallbackNeverFindsAnUnrelatedMachine`; the catalog's "rows", "presses", "curls" tests still pass.
+3. **P3 — the last-machine test would pass with the old code** ("chest" fills nothing anyway). It now searches "chest
+   press", checks New Machine opens empty, saves another machine and checks the search is empty and the row shows.
+
+Fix check: Unit plan 1514/1514, exit 0 (`t04-unit3`); MachineListUITests + DumbbellCounterpartUITests 12/12, passed (`t04-ui3`).
