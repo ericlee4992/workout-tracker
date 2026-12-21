@@ -156,6 +156,19 @@ Known flaky: none seen in this run
 
 Fix check: Unit plan 1514/1514, exit 0 (`t04-unit3`); MachineListUITests + DumbbellCounterpartUITests 12/12, passed (`t04-ui3`).
 
+**Final evidence, by commit.** Round 2's fixes (`197395b1`) changed `MachineSearch.matches` (inferred singulars) and
+`WorkoutSession.switchToDumbbellCounterpart`. The only UI tests that reach either (`machineSearch`, `logAsCounterpart`) are
+MachineListUITests and DumbbellCounterpartUITests, so those two were rerun on `197395b1`, not the hour-long scope.
+
+```
+Verified: Unit plan — 1514/1514, exit 0, /tmp/machine-updates/runs/t04-unit3.xcresult (197395b1, the final app code)
+Verified: MachineListUITests + DumbbellCounterpartUITests — 12/12, /tmp/machine-updates/runs/t04-ui3.xcresult (197395b1)
+Verified: the whole UI scope — 119/120, /tmp/machine-updates/runs/t04-ui2.xcresult (07baebc8: round 1's fixes, before round 2's two small changes)
+Not verified: the whole UI scope on 197395b1; FloodlightExercisesUITests.testMachinePageExerciseRowOpensTheExercise (fails the same on main ab009927, which already holds tickets 01–03 — not compared with build 23's 6534e3ae); VoiceOver's spoken order of the group headers; the phone
+Known flaky: none seen in the final runs
+```
+
+
 ### Codex round 3 — clear
 
 [codex-review-04c.md](../codex-review-04c.md), on `197395b1`: round 2's three findings resolved, no new ones. Codex ran:

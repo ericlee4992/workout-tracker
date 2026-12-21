@@ -17,7 +17,7 @@ is kept byte for byte: [STATE 2026-12-20](archive/STATE-2026-12-20-before-docs-c
   has the branch, the commit and a Handoff section.
 - **This Mac can test again** (2026-12-20): Xcode 27.3 had removed every simulator runtime; iOS 27.3 is installed and the
   five test simulators were upgraded in place, IDs unchanged. Unit plan with ticket 04: 1514/1514, exit 0
-  (`/tmp/machine-updates/runs/t04-unit3.xcresult`). UI tests run on it too: every class tickets 01–04 touched; one fails on `main` as well (a possible hang, [deferred work](../work-record/deferred-work.md)).
+  (`/tmp/machine-updates/runs/t04-unit3.xcresult`). UI tests run on it too: ticket 04's whole scope on its round-1 fixes (119/120), the two classes round 2 touched on the final code; the one failure also fails on `main` (a possible hang, [deferred work](../work-record/deferred-work.md)).
 - **Waiting on the user (build 23):** when wanted, **Friends** → Builds → + → 23 with the What to Test note in the release
   record (outside testers had build 20 when last recorded, 2026-11-30; builds 21 and 22 were never given to a group).
 

@@ -19,12 +19,12 @@ opens on its first exercise with the rest folded to a name and a set count; fini
 folds or opens with a tap, so a long workout scrolls less.
 
 <!-- Screenshots in docs/readme/: the capture UI tests' Soft look (dark, default text size, built-in sample data),
-taken 2026-11-08 (Today and Log food added with nutrition, 2026-11-11; Today retaken 2026-11-20 for N16; the live workout retaken 2026-12-20, now starting folded) and resized to 603 px wide. Retake them when a shown screen changes visibly (AGENTS.md). -->
+taken 2026-11-08 (Today and Log food added with nutrition, 2026-11-11; Today retaken 2026-11-20 for N16; the live workout retaken 2026-12-20, now starting folded; the gym retaken 2026-12-20, machines by body part with a search) and resized to 603 px wide. Retake them when a shown screen changes visibly (AGENTS.md). -->
 <p>
 <img src="docs/readme/today.png" width="150" alt="Today: the week's rings, calories and protein left, and the workout up next">
 <img src="docs/readme/workout.png" width="150" alt="The Train tab: gym, the template up next, start buttons and other templates">
 <img src="docs/readme/live-workout.png" width="150" alt="Logging sets during a workout, with the rest timer">
-<img src="docs/readme/gyms.png" width="150" alt="A gym and its machines, with Scan Machine">
+<img src="docs/readme/gyms.png" width="150" alt="A gym and its machines by body part, with Scan Machine and a search">
 <img src="docs/readme/cardio.png" width="150" alt="An indoor run in progress">
 <img src="docs/readme/history.png" width="150" alt="History: the month, then each day's workouts">
 <img src="docs/readme/progress.png" width="150" alt="Progress: pinned charts of a lift and a run">

@@ -39,6 +39,9 @@ changed in the source but **not deployed**. Both are listed word for word under 
 
 ## Notes from ticket 04
 
+- **Codex reviewer now:** `term_d43be881-4545-4046-95f2-3b641f26c6ab` (a new session from 04 round 2; the first one,
+  `term_881d4a0b…`, passed 70% of its context — do not reuse it).
+
 - Machine rows are drawn in four places, each its own view: `AddByMachineSheet.machineRow`, `MachinePickerSheet.machineRow`,
   `TemplateMachinesTab.row` and `GymDetailView.machineRow` (D102 grouped and searchable all four through `Domain/MachineList.swift`;
   a thumbnail goes in those rows, the grouping does not change).

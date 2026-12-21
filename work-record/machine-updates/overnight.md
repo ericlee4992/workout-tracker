@@ -58,7 +58,8 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
 4. **DONE** → check for yourself: the review file's last line, the test counts in the ticket, `origin/main` holds the commit, the docs
    in rule 11. Then the next ticket. **HANDOFF** → a fresh session on the same ticket, told to start from the Handoff section.
    **BLOCKED** → try to clear it; if it needs the user, skip to the next ticket that does not depend on it (06 needs 05).
-5. **Codex:** one terminal in this worktree for all six; its handle goes in `coordinator.md` and the ticket.
+5. **Codex:** one terminal in this worktree for all six; its handle goes in `coordinator.md` and the ticket. Since 04 round 2
+   (the first passed 70% of its context): **`term_d43be881-4545-4046-95f2-3b641f26c6ab`**.
 6. **Morning report:** `work-record/machine-updates/report-2026-12-20.md` — what was built, decisions, roadblocks, whether the workflow was
    kept (checked against Git and the review files, not the sessions' word), what is left for the user.
 
@@ -113,6 +114,8 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
 - **04 — A search that found nothing opens Add Machine… with the text where it belongs** (with Fable): a maker in Model, a body-part or
   category word nowhere, anything else in Exercise (the Equipment sheet keeps its exercise).
 - **04 — The Equipment sheet's "machines for this exercise" did not exist; built** as "For <exercise>" on top, not repeated below.
+- **04 — On the gym page, Cable & multi-use and Other rows show their last use, not a best** (Codex round 1): a best there would be
+  one of several exercises', unnamed. A body part's rows show that body part's best.
 - **04 — The gym page's Body area grouping became the new groups and its default**; a stored Exercise or A–Z choice stays (nothing stored
   changes). The search keeps its text across a Machines ⇄ Exercises switch, in a workout and in a template.
 
@@ -138,7 +141,13 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
   variable); the xcresult had 0 tests. Rerun through a bash script; counts read from the xcresult every time since.
 - **04 — 11 older tests assumed the flat A–Z list** (rows on screen without scrolling, or a scroll-up loop that closed the sheet once the
   row was further down). Fixed in the tests; one more, `testMachinePageExerciseRowOpensTheExercise`, **fails on `main` too** — the
-  app stops going idle after opening an exercise from a machine page. Recorded in deferred work as a possible real hang.
+  app stops going idle after opening an exercise from a machine page. Recorded in deferred work as a possible real hang (not
+  checked against build 23's code).
+- **04 — Codex took three rounds** (9, then 3 findings, then clear): a search whose field had gone could still filter or fill New
+  Machine; plurals and typos let unrelated machines into a short list ("press" → Cybex Prestige, "legs" → Legend Fitness); a maker
+  typed as one word went to Exercise; the search hid the dumbbell swap and the "equipment locks" note; unnamed bests on stations;
+  repeated work per keystroke; the dumbbell button could take another row than the sheet named. All fixed with tests. The first
+  Codex passed 70% of its context in round 1; round 2 and 3 went to a new one (`term_d43be881…`).
 
 ## For the user
 
@@ -148,7 +157,7 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
   next exercise opens, filled in and in view.
 - **New wording (02):** if choosing equipment cannot be saved: "Couldn't Save — The equipment wasn't changed. Try again."
 - **Look at (04):** every machine list grouped by body part with a search on top — Add Exercise → Machines, the Equipment sheet,
-  a template's Machines tab, the gym page. Captures in `work-record/machine-updates/captures/04/`. Try "chest", "nautilus", "hammer".
+  a template's Machines tab, the gym page (where stations and "Other" rows now show only their last use, no best). Captures in `work-record/machine-updates/captures/04/`. Try "chest", "nautilus", "hammer".
 - **New wording (04):** "Search machines"; "No machines match “…”"; "For <exercise>" atop the Equipment sheet; groups "Cable &
   multi-use" and "Other".
 - **Possible hang (found by 04, also on `main`):** opening an exercise from a machine page (Gyms → gym → machine → an exercise)
