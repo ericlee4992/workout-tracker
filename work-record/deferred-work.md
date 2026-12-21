@@ -53,7 +53,7 @@ App Store Connect → App Privacy: confirm sex, age and weight are declared for 
 ## New wording the user has not looked at
 
 Not blocking; each ticket lists its strings and the decisions its author made: N1 (4 strings), N5, N7, N8, N9/N9b, N10,
-N13, N14 ([nutrition tickets](nutrition/issues/)), live-workout 03 (VoiceOver strings), [machine-updates 03](machine-updates/issues/03-cleaner-pages.md) (the redrawn pages' words; the overnight log lists them), and the camera/photo permission
+N13, N14 ([nutrition tickets](nutrition/issues/)), live-workout 03 (VoiceOver strings), [machine-updates 03](machine-updates/issues/03-cleaner-pages.md) (the redrawn pages' words; the overnight log lists them), [machine-updates 04](machine-updates/issues/04-machine-list.md) (the machine lists' search and group words), and the camera/photo permission
 wording in [copy 01](copy/issues/01-no-ai-wording.md).
 
 ## Tests known to flake or fail

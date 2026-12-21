@@ -69,7 +69,7 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
 | 01 | `term_e3d083c8…`, 02:59 | **Done:** Codex clear in round 2, `codex-review-01b.md` (round 1: 3 findings, all fixed), merged; unit 1451/1451, affected UI green; phone check open |
 | 02 | `term_fb95f5bd…`, 07:34 | **Done:** Codex clear in round 5, `codex-review-02e.md` (rounds 1–4: 8, 5, 4 and 1 findings, all fixed with tests), merged; unit 1494/1494, affected UI green; phone check open |
 | 03 | `term_2579a12b…`, 13:27 | **Done:** Codex clear in round 3, `codex-review-03c.md` (rounds 1–2: 5 and 2 findings, all fixed, code ones with tests), merged; unit 1499/1499, the UI scope 64/64; captures in `captures/03` |
-| 04 | `term_b0e7684d…`, 16:25 | building on `ericlee4992/machine-04-machine-list` |
+| 04 | `term_b0e7684d…`, 16:25 | **Done:** Codex clear in round 3, `codex-review-04c.md` (rounds 1–2: 9 and 3 findings, all fixed, code ones with tests; round 2 by a new Codex, `term_d43be881…`, the first past 70%), merged; unit 1514/1514, UI scope 119/120 (the one fails on `main` too) |
 | 05 | | |
 | 06 | | |
 
@@ -147,6 +147,12 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
 - **Check on the phone (02):** start a template: the first exercise open, the rest folded. Log its last set, in the app and then once from the Lock Screen: the
   next exercise opens, filled in and in view.
 - **New wording (02):** if choosing equipment cannot be saved: "Couldn't Save — The equipment wasn't changed. Try again."
+- **Look at (04):** every machine list grouped by body part with a search on top — Add Exercise → Machines, the Equipment sheet,
+  a template's Machines tab, the gym page. Captures in `work-record/machine-updates/captures/04/`. Try "chest", "nautilus", "hammer".
+- **New wording (04):** "Search machines"; "No machines match “…”"; "For <exercise>" atop the Equipment sheet; groups "Cable &
+  multi-use" and "Other".
+- **Possible hang (found by 04, also on `main`):** opening an exercise from a machine page (Gyms → gym → machine → an exercise)
+  stopped the app answering in the simulator. Worth trying on the phone; recorded in deferred work.
 - **Look at (03):** scan a cable station and add a machine by hand: the two pages should read like the drawing you picked — short rows, the body part on
   each exercise line, the category as five buttons. Captures in `work-record/machine-updates/captures/03/`.
 - **New wording (03):** "Retake photo"; "Or type it in"; "Model not read" / "Type it in below" (a scan that saw the exercise but no maker); "Up to 6" beside a

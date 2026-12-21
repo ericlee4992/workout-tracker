@@ -1,7 +1,7 @@
 # 04 — Machine lists by body part, with search
 
 Type: feature
-Status: in review — built 2026-12-20 overnight (D102); the user's go 2026-12-20 ([overnight rules](../overnight.md))
+Status: done — merged to `main` 2026-12-20 overnight (D102), Codex clear in round 3; the user's go 2026-12-20 ([overnight rules](../overnight.md))
 Driver: Orca
 Implementer: Claude; Reviewer: Codex.
 Spec: [machine updates](../spec.md)
@@ -155,3 +155,18 @@ Known flaky: none seen in this run
    press", checks New Machine opens empty, saves another machine and checks the search is empty and the row shows.
 
 Fix check: Unit plan 1514/1514, exit 0 (`t04-unit3`); MachineListUITests + DumbbellCounterpartUITests 12/12, passed (`t04-ui3`).
+
+### Codex round 3 — clear
+
+[codex-review-04c.md](../codex-review-04c.md), on `197395b1`: round 2's three findings resolved, no new ones. Codex ran:
+build, MachineListTests + DumbbellExercisesTests 34/34, the deletion test + DumbbellCounterpartUITests 2/2 — exit 0. It noted
+an "Invalid frame dimension" runtime warning in New Machine and scan flows that predates this diff (also in `t04-ui2`); not
+isolated.
+
+## Left for the user
+
+- Look at the lists ([captures](../captures/04/)): grouped Chest … Core, Cable & multi-use, Other; search on top. New wording:
+  "Search machines", "No machines match “…”", "For <exercise>" (the Equipment sheet), "Cable & multi-use", "Other".
+- On the phone: type "chest", "nautilus", "hammer" in Add Exercise → Machines at your gym.
+- Not done here, said so: rows keep their current text size (D101's smaller rows were for New Machine and the scan page);
+  VoiceOver's spoken order of the headers was not listened to.
