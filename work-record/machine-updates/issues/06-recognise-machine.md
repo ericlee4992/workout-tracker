@@ -249,3 +249,6 @@ deployed.
   fixture's drawn plate in the simulator); spoken VoiceOver.
 - **Known flaky / failing:** `FloodlightExercisesUITests/testMachinePageExerciseRowOpensTheExercise` fails on build 23's
   code too (deferred work, possible hang); not this ticket's.
+- **Merged:** `main` fast-forwarded to `738cba29` (then this record's docs follow-up). GitHub on `738cba29`: **Tests**
+  run 50818294891 success (the Unit plan, `PhotoTextTests`' Vision read included) and **Server** run 50818294861 success.
+  No workflow deploys the server.
