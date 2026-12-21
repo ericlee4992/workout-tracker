@@ -63,8 +63,11 @@ and `TemplateMachinesUITests`. Use **WT-Redesign-2** (`EB4328A1-87BD-4850-A3B2-A
 /tmp/wt-04-codex`; leave WT-Floodlight and WT-iPhone27 alone. Run `scripts/prepare-test-simulator.sh EB4328A1-87BD-4850-A3B2-A6E604701F1C` first.
 
 Author's evidence to inspect (exit codes, counts, failures): `/tmp/machine-updates/runs/t04-unit1.xcresult` (Unit plan) and
-`/tmp/machine-updates/runs/t04-ui1.xcresult` (the UI scope listed in `/tmp/machine-updates/runs/t04-ui-selection.txt`), and the
-ticket's Evidence block.
+`/tmp/machine-updates/runs/t04-ui1.xcresult` (the UI scope listed in `/tmp/machine-updates/runs/t04-ui-selection.txt`: 105/116),
+`t04-ui-fix1.xcresult` (the 11 failures after test-only fixes: 12/14), `t04-ui-fix2.xcresult` and `t04-main-exercises.xcresult`
+(one failure reproduced on `main`), and the ticket's Evidence block. Judge whether the test changes in MachineRowOrder,
+TemplateMachines and MachineLink keep what each test checked (no assertion weakened), and whether the main-only hang is really
+unrelated.
 
 ## Rules
 
