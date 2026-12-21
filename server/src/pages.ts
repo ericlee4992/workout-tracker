@@ -12,7 +12,10 @@
 // the app; the suggestion line now names only earlier versions (the server still answers them). The date is the
 // placeholder until the user approves the deploy. The user approved the wording and the deploy on 2026-11-15
 // ("deploy and build testflight build").
-export const POLICY_EFFECTIVE_DATE = "November 15, 2026";
+// Release 0.2.0 (24), 2026-12-21: machine updates 05's words (a scanned machine keeps a small photo on the phone, D103)
+// and scan-no-consent 01's (the scan asks no permission; only the routine planner's switch does, D105). The user
+// approved the words and this date, the deploy day ("Publish, Dec 21"), and the deploy before the upload.
+export const POLICY_EFFECTIVE_DATE = "December 21, 2026";
 export const DEVELOPER_NAME = "Eunchan Lee";
 export const SUPPORT_EMAIL = "ericlee4992@gmail.com";
 

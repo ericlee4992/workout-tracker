@@ -197,8 +197,11 @@ process with captures at the default and accessibility text sizes; and tests are
 what a change can affect ([verification scope](docs/DEVELOPMENT.md#verification-scope)), with the
 full UI suite for broad changes. The decision log and the work record are the paper trail.
 
-**Status:** TestFlight beta for invited testers (since October 2026); the newest build is 0.2.0 (23),
-uploaded 2026-12-05 and in use on the developer's phone; outside testers had build 20 when last recorded. Since 20:
-presets added during a workout, a new machine as exercise, model and category with Add and Log, and a typed
-one-exercise machine listing its exercise first. App Store release later. The
+**Status:** TestFlight beta for invited testers (since October 2026); the newest build is 0.2.0 (24),
+from 2026-12-21: Add Exercise opens on Machines, every list of a gym's machines is grouped by body part with a
+search, a machine added from a scan keeps a small photo, the scan's result and New Machine pages are redrawn, Scan
+Machine has no permission page, and a workout opens on one card and moves on to the next. The developer's phone
+has build 23; outside testers had build 20 when last recorded. Since 20: presets added during a workout, a new
+machine as exercise, model and category with Add and Log, a typed one-exercise machine listing its exercise first,
+and My Settings removed. App Store release later. The
 current work is in [`docs/STATE.md`](docs/STATE.md).
