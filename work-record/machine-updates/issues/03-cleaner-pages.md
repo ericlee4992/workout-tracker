@@ -75,6 +75,8 @@ Branch `ericlee4992/machine-03-cleaner-pages` from `origin/main` `0c47d33d`. Cod
   the body part ("Chest"); "Check what it read" → the Model, category and gym in the title; New Machine's existing name
   → no "New exercise" line (and it is logged under the existing exercise's own name). The "In your workout: …" check
   went with the line; the logged card still checks the machine's name.
+- **README** was read and needs no change: its text (a new machine is what you do on it, who makes it and its category)
+  still holds, and none of its screenshots shows these two pages.
 
 ### Decisions (overnight, with Fable)
 
