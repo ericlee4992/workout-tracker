@@ -31,7 +31,7 @@ machine the user has now. Saved photos are the tie-breaker, shown to the user.
 - "Sure" needs the AI's answer **and** the app's own check: the machine is at this gym, not deleted, and its exercises fit what
   was seen. Two machines that fit equally are never "sure".
 - **Not this one** takes the exercise back out, and offers the other choices. Once a set is logged on it, D19 applies.
-- The gym list is new data leaving the phone: privacy page and consent wording, approved by the user, before the deploy. Older
+- The gym list is new data leaving the phone: privacy page ~~and consent wording~~ (consent removed by D105, 2026-12-21), approved by the user, before the deploy. Older
   app versions keep working (an extra, optional field). No photo but the one just taken is sent.
 - The answer is tied to the workout and gym it was asked in: finished, changed or cancelled meanwhile → nothing is logged.
 - Signed out or offline: the Machines list and its search, with a line saying why.
@@ -53,7 +53,7 @@ the phone; Codex clear.
 - "Sure" is strict: the AI names exactly one machine and says it is certain, **and** the app agrees on its own evidence (a readable brand or
   model that fits that machine and no other at the gym, and an exercise it has). Anything less goes to the choice list.
 - A small measuring tool and its instructions are ready, so the user's photos can be run as soon as they exist. No made-up accuracy.
-- For the user: the photos, the privacy and consent words, then the deploy.
+- For the user: the photos, the privacy ~~and consent~~ words (consent removed by D105, 2026-12-21), then the deploy.
 
 ## Notes from ticket 01
 

@@ -101,7 +101,8 @@ time; deleting your account removes it.</li>
 <p>Stacked’s AI features — identifying a machine from a photo, building a week of
 templates, estimating the food in a meal photo or a description, reading a food’s nutrition label, and making your
 daily nutrition goals — run through my server on my OpenAI account. Only building a week of templates asks your
-permission first; it remembers your answer (reinstalling the app asks again). Identifying a machine has no separate
+permission first: its “Allow sending routine details to OpenAI” switch stays as you set it, and you can turn it off
+there at any time. Identifying a machine has no separate
 prompt: the photo is sent when you take it or choose it, and you can always add a machine by typing it in instead.
 Scanning or describing food has no separate prompt either: a food photo, label or description is sent only when you
 take the photo, choose it, or tap Estimate, and you can always log food by hand instead. Nor does making nutrition
@@ -220,9 +221,9 @@ logging workouts and food by hand works without one. To delete your account and 
 from my server: on Profile, tap your name or email at the top, then Delete Account…. The privacy policy explains what can
 remain for a while (backups, a pending Sign in with Apple revocation) and how to have feedback you sent while signed
 out deleted.</li>
-<li>To stop sending data to OpenAI, add machines by typing them in rather than scanning them, decline the template
-builder’s permission prompt (or reinstall the app to be asked again), log food by hand rather than scanning or
-describing it, and set your nutrition goals while signed out (they are then calculated on your iPhone).</li>
+<li>To stop sending data to OpenAI, add machines by typing them in rather than scanning them, leave Ask AI for
+Templates’ “Allow sending routine details to OpenAI” switch off (or turn it off), log food by hand rather than
+scanning or describing it, and set your nutrition goals while signed out (they are then calculated on your iPhone).</li>
 </ul>
 <p>Details: the <a href="/privacy">privacy policy</a>.</p>
 `;

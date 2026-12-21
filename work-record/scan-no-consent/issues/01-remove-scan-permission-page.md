@@ -3,7 +3,7 @@
 Type: feature
 Status: ready-for-agent
 Driver: Orca
-Implementer: Claude; Reviewer: Codex (T6, the `review-round` skill).
+Implementer: Claude; Reviewer: Codex (T6, the `review-round` skill). Codex reviewer: `term_252e8915-f2d3-42fb-9e5b-600593fbc401` (new: the 06 one was in a removed worktree).
 Branch: `ericlee4992/scan-no-consent`, worktree `~/orca/workspaces/Health App/scan-no-consent` (made off `main` `8296886e`).
 
 ## The user's decision (2026-12-21)
@@ -77,7 +77,7 @@ Status: **implemented, in review.** Base `8296886e` (`main`); code `b4c20583`, d
   only for the routine planner's switch (`AIRoutineSheet`, the one caller). `WorkoutTrackerApp` no longer clears or sets
   the two keys (UI-test reset, the Settings fixture), and `-uiTestPhotoConsentGiven` is gone. The comments in
   `ScanPieces` and `MachineRecognition` are updated. No SwiftData change.
-- **UI tests.** Each changed test now asserts the camera (or sign-in) comes first and that `allowAIPhotos` is absent, in
+- **UI tests.** Each changed test (two captures excepted, see Evidence) now asserts the camera (or sign-in) comes first and that `allowAIPhotos` is absent, in
   the same launch setups where the page used to show (`-uiTestTerraNeedsConsent`, which turns the fixture's bypass off;
   the old tests asserted the page there):
   - `AskAIUITests`: `testPhotoConsent{Default,Accessibility}` → `testScanOpensTheCameraWithNoPermissionPage{Default,Accessibility}`.
@@ -100,7 +100,7 @@ Status: **implemented, in review.** Base `8296886e` (`main`); code `b4c20583`, d
     has no separate prompt: the photo is sent when you take it or choose it, and you can always add a machine by typing
     it in instead."
   - The "Your data" bullet now says: "To stop sending data to OpenAI, add machines by typing them in rather than
-    scanning them, decline the template builder's permission prompt …".
+    scanning them, leave Ask AI for Templates' “Allow sending routine details to OpenAI” switch off (or turn it off) …" — no reinstall advice (codex-review-01 #1).
   - D104's machine-list sentence is kept as the 06 draft, not in `pages.ts`, because recognition is off and the page
     must match what ships (D104).
 - **Docs.**
@@ -121,7 +121,7 @@ and `npm test`, since `pages.ts` changed.
 
 ## Evidence
 
-All runs used the code at `b4c20583` on WT-Floodlight, with derived data in `/tmp/wt-scan-no-consent`.
+The app and UI test runs used `b4c20583` on WT-Floodlight, with derived data in `/tmp/wt-scan-no-consent`. The server run used `ca852e6e`'s `pages.ts`.
 
 - `xcodebuild build-for-testing`: `** TEST BUILD SUCCEEDED **`, exit 0.
 - Server: `npm run typecheck && npm test`, exit 0. Vitest ran 11 files and 365 tests; the node script tests passed
@@ -132,10 +132,16 @@ All runs used the code at `b4c20583` on WT-Floodlight, with derived data in `/tm
     (`camera-from-machines-tab-*`), from a gym's page (`camera-from-gym-page-*`) and from New Machine on a fresh install
     (`camera-from-new-machine-fresh-install-*`).
   - Signed out, the sign-in step comes first (`signed-out-signin-*`).
-  - Dark-theme versions are in the xcresult.
-- The new tests are set up exactly as the removed tests were when they asserted that the page appeared:
-  `-uiTestTerraNeedsConsent` with no stored consent. Without that setup, the old code would have shown the page and
-  the camera checks would have failed. This was reasoned from the old tests, not run against the old code.
+  - Dark-theme versions exist in the xcresult for the workout, Machines-tab, gym-page and sign-in screens. New
+    Machine's has only the default theme.
+- The new and changed tests run **with** `-uiTestTerraNeedsConsent`, which turns off the fixture's consent bypass. In
+  that setup the old code showed the page and blocked the shutter: the removed tests asserted exactly that. So the
+  camera checks would fail on `8296886e`. This comes from reading the old code; the new tests were not run against it.
+  - The two `AskAIUITests` fresh-install tests set both old keys to `NO` through the argument domain. That simulates
+    the old default value; the keys are not physically absent.
+  - `testAWorkoutScanOpensTheCameraWithNoPermissionPage` covers the returning user: photo `YES`, list `NO`.
+  - The `camera-from-machines-tab-*` capture and the signed-out AI-access capture run with the bypass on. They show
+    the screen but prove nothing about the page; the workout test checks that button with the bypass off.
 
 ```
 Verified: Unit plan — 1578/1578, exit 0, /tmp/scan-no-consent/unit.xcresult
@@ -144,3 +150,23 @@ Verified: server typecheck + npm test — 365/365 + 21/21, exit 0, /tmp/scan-no-
 Not verified: the phone (no build with this change yet); the deployed privacy page (not deployed, the user's call); FloodlightAIRoutineUITests (does not open the scan; routine consent code unchanged)
 Known flaky: none seen
 ```
+
+### Codex round 1 — not clear (four documentation findings, no code)
+
+Report: [codex-review-01](../codex-review-01.md). Codex's own runs: Unit 1578/1578, the five UI classes 79/79 and the
+server 365 + 21, all exit 0.
+
+1. **P2** `pages.ts` told people to reinstall to reset the routine permission, which would delete their data. Both
+   paragraphs now point to the "Allow sending routine details to OpenAI" switch in Ask AI for Templates (left off, or
+   turned off).
+2. **P3** D105 and SPEC said the machine list goes with every scan. Both now say only matching scans send it (a
+   workout's Scan Machine, Add Exercise → Machines, a gym's page, Ask AI's step), and New Machine's scan never does.
+3. **P3** The 06 ticket's lines 34 and 56 still required consent wording. They are struck through and marked removed
+   by D105.
+4. **P3** The evidence had the bypass condition backwards. The Evidence now says the tests run **with**
+   `-uiTestTerraNeedsConsent`. It also separates the NO/NO simulation, the returning-user YES/NO case and the two
+   bypassed captures, limits the dark-theme claim, and dates the server run to `ca852e6e`.
+
+Fix verification: the changes are docs and `pages.ts` text only. Server `npm run typecheck && npm test` passed, exit 0,
+Vitest 365/365 and node 21/21 (`/tmp/scan-no-consent/server-b.log`). No app code changed, so the round-1 app runs
+stand.
