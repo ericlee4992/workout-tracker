@@ -86,21 +86,56 @@ NoMachineNotes, MachineLink, FloodlightGyms, GymsFlows, NewMachine, and the test
 the lists' identifiers, through helpers): 116 tests, listed in `/tmp/machine-updates/runs/t04-ui-selection.txt`. WT-Floodlight,
 iOS 27.3, two workers. Not run: the Review plan's screenshot suites (CodexScreenshot, RedesignScreenshot).
 
-- **First full run** (`t04-ui1`, app code `d10aef19`, which is the final app code): 105/116. All 11 failures were tests
-  written for the flat A–Z list or helpers that close a sheet. Fixed in the tests only: MachineRowOrder (5: the Equipment
+- **First full run** (`t04-ui1`, app code `d10aef19`): 105/116. The 11 failures were tests written for the flat A–Z list
+  or helpers that close a sheet; nine were fixed in the tests here: MachineRowOrder (5: the Equipment
   sheet now puts "Machine Shoulder Press / Nautilus" on top under "For …", and Add Exercise reads Back before Legs);
   TemplateMachines' station pick (its loop swiped down until Pec Deck showed, which closed the sheet once Pec Deck sat
   under Cable & multi-use); MachineLink's AccessibilityL capture (Cable Station is near the end now: smaller drags, more of
   them); two MachineList tests (a tap on the search under the gym page's bar did not focus it). Rerun `t04-ui-fix1`: 12/14.
-- **The two left:** `FloodlightScanUITests.testEditingTheScannedModelSavesItAsTypedWithoutTheLink` passed alone
-  (`t04-ui-fix2`; failed only under two workers). `FloodlightExercisesUITests.testMachinePageExerciseRowOpensTheExercise`
+- **The two left:** `FloodlightScanUITests.testEditingTheScannedModelSavesItAsTypedWithoutTheLink` passed once alone
+  (`t04-ui-fix2`, which as a whole failed 1/2) — not a flake, as first written here: it opens Add at the end of the gym
+  page and only scrolled down, while its new machine now sits under Chest near the top (Codex round 1 #8; fixed in the test). `FloodlightExercisesUITests.testMachinePageExerciseRowOpensTheExercise`
   **fails the same way on `main` `ab009927`** (`t04-main-exercises`): the app stops going idle after opening an exercise
   from a machine page — recorded in [deferred work](../../deferred-work.md), not caused by this ticket.
 
+(Superseded by the evidence after Codex round 1, below.)
+
+### Codex round 1 — not clear (9 findings)
+
+[codex-review-04.md](../codex-review-04.md), on `72c16d75`. Codex ran: build, 137 unit tests, MachineList UI with captures +
+TemplateMachines 13/13 — exit 0; the scan test alone 0/1. Each finding, its fix and its test (fixes in `07baebc8`):
+
+1. **P2 — a hidden search still filtered and prefilled** (a template switched to a gym with no machines; the last machine
+   deleted while searching). The text is cleared when its field goes away (every list) and when a template switches gym; a
+   prefill needs a visible "No machines match". Tests: `testATemplatesSearchBelongsToItsGym`,
+   `testDeletingTheLastMachineWhileSearchingClearsTheSearch`.
+2. **P2 — plurals and typos let in unrelated machines in a small list** ("press" → Cybex *Prest*ige, "toes" → "to…"). A
+   plural never cuts a word's own s (-ss, -us, -is) nor below three letters; a typo is measured against **whole** words only
+   (the start of a longer word with one letter changed is another word). Test: `inASmallListAFallbackNeverFindsAnUnrelatedMachine`
+   (the Prestige Row alone, Torso Rotation alone, and the whole catalog without its "press" machines).
+3. **P2 — "hammerstrength" searched but filled Exercise.** Makers are recognised written together, as search reads them;
+   the Equipment sheet uses the prefill's exercise when the card has none. Test: `theTypedTextGoesWhereItBelongs` (four makers).
+4. **P2 — search hid "Log as Dumbbell Bench Press instead".** The dumbbell slot matches its counterpart's name too, read from
+   the exercises already loaded (no fetch in the row any more). Test: `testSearchKeepsTheDumbbellCounterpart`.
+5. **P2 — the D19 lock note went with the free weights.** It is its own section now. Test: the Equipment-sheet test checks it
+   after a search that hides every free weight.
+6. **P2 — unnamed bests under Cable & multi-use and Other.** Those rows show their last use only; a body part's rows keep that
+   body part's best. Test: `testGymPageGroupsByBodyPartByDefault` (Cable Station: no best, its clock; Chest Press 2: a best).
+7. **P2 — repeated work while typing.** The gym page resolves the exercises once per evaluation, works out each group's
+   exercises once (not per row), and keeps its visits with the history-derived `use` (not per keystroke); the Equipment sheet
+   builds each entry once for the search and the groups. Left as before, and cheap: `historySignature` (one string per finished
+   workout, what the page has always compared to rebuild its history).
+8. **P2 — the scan test and the claims.** The test goes back to the top before looking down; the Evidence above is corrected.
+9. **P3 — the AccessibilityL "groups" capture showed the end.** It reaches the search (the grouping is a menu at that size).
+
+Round 1's fixes, the same scope again in full on the fixed code (`07baebc8`; test-only and doc commits since), plus the three new
+UI tests and DumbbellCounterpartUITests (its row changed): 120 tests, `/tmp/machine-updates/runs/t04-ui-selection-final.txt`.
+Captures in `captures/04` replaced from this run.
+
 ```
-Verified: Unit plan — 1512/1512, exit 0, /tmp/machine-updates/runs/t04-unit1.xcresult (d0b703f4; app code unchanged since)
-Verified: UI scope — 105/116 on /tmp/machine-updates/runs/t04-ui1.xcresult (exit 65); the 11 failures fixed in test code and rerun: 12/14 on t04-ui-fix1.xcresult, the scan test 1/1 alone on t04-ui-fix2.xcresult
-Verified: MachineListTests 13/13 (the seeded catalog's makers, exercises and near misses); MachineListUITests 8/8 (in t04-ui1 and t04-ui-fix1); captures/04 from t04-ui-d and t04-ui-e (light/dark × default/AccessibilityL)
-Not verified: FloodlightExercisesUITests.testMachinePageExerciseRowOpensTheExercise — fails on main too (a hang, deferred work); VoiceOver's spoken order of the group headers; the phone
-Known flaky: FloodlightScanUITests.testEditingTheScannedModelSavesItAsTypedWithoutTheLink under two workers (passed alone)
+Verified: Unit plan — 1513/1513, exit 0, /tmp/machine-updates/runs/t04-unit2.xcresult (07baebc8)
+Verified: UI scope — 119/120, /tmp/machine-updates/runs/t04-ui2.xcresult (07baebc8, exit 65 for the one below); MachineListUITests 11/11, DumbbellCounterpartUITests and the scan test passed
+Verified: MachineListTests 14/14 (t04-unit-r1c), including the small-list near misses
+Not verified: FloodlightExercisesUITests.testMachinePageExerciseRowOpensTheExercise — fails the same way on main ab009927 (t04-main-exercises; a hang, deferred work); VoiceOver's spoken order of the group headers; the phone
+Known flaky: none seen in this run
 ```
