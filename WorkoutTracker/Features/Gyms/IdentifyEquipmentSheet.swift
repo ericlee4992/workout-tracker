@@ -411,8 +411,11 @@ struct IdentifyEquipmentSheet: View {
         let id = UUID(); requestID = id
         let jpeg = EquipmentPhoto.jpeg(image)
         // D104: the gym's machines, numbered for this request only, and where it was asked. A store that cannot be read
-        // sends none (the scan is then as before) — never an empty list read as "no machines here".
-        let candidates = recognising ? ((try? MachineRecognition.candidates(at: gym, in: modelContext)) ?? []) : []
+        // sends none, and the answer then goes to the choices (empty: All machines, It's new) — never read as "no
+        // machines here", which would offer the machine as new.
+        let listed = recognising ? Result { try MachineRecognition.candidates(at: gym, in: modelContext) } : .success([])
+        let candidates = (try? listed.get()) ?? []
+        let listUnreadable = (try? listed.get()) == nil
         let request = MachineRecognition.Request.make(from: candidates)
         scanRequest = request
         scope = MachineRecognition.Scope(gymID: gym.id, workoutID: matching.workout?.id)
@@ -481,7 +484,7 @@ struct IdentifyEquipmentSheet: View {
                 draft = filledDraft(from: answer); self.answer = answer
                 saveFailure = nil; busy = false
                 readWords = PhotoText.words(read)
-                if recognising { decide(answer) }
+                if listUnreadable { choiceIDs = [] } else if recognising { decide(answer) }
             } catch {
                 guard !Task.isCancelled, requestID == id, session.isCurrent() else { return }
                 // Refused session: signed out, so the sheet shows its sign-in step (the client's 401 does the same).
@@ -577,7 +580,9 @@ struct IdentifyEquipmentSheet: View {
         if offered.count == 1 {
             log(offered[0], on: machine.id, sure: sure)
         } else {
-            // A station (or a machine with no list of its own): its exercises, as a tap does (D7).
+            // A station (or a machine with no list of its own): its exercises, as a tap does (D7). Under it, the
+            // choices — Back from the list is "not yet", never the new-machine page.
+            if choiceIDs == nil { choiceIDs = [machine.id] }
             station = StationPick(choice: .init(machine: machine, linked: offered.isEmpty ? nil : offered), sure: sure)
         }
     }

@@ -98,3 +98,9 @@ struct ScanLaunch: Identifiable {
     let id = UUID()
     var resume: ScanMatchNote?
 }
+
+/// One opening of a workout's Add Exercise; `notice` is the line above its machines when a scan sent the user there.
+struct AddExerciseLaunch: Identifiable {
+    let id = UUID()
+    var notice: String?
+}

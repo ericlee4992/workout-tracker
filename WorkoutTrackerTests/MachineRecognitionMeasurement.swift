@@ -81,8 +81,10 @@ struct MachineRecognitionMeasurement {
             } else {
                 let image = try #require(UIImage(contentsOfFile: folder.appending(path: photo.file).path), "\(photo.file) reads")
                 let jpeg = try #require(EquipmentPhoto.jpeg(image))
-                let client = AIServerClient(baseURL: try #require(URL(string: try #require(config.server))),
-                                            token: try #require(config.token), onUnauthorized: { _ in })
+                let server = try #require(config.server, "measure.json names the server")
+                let baseURL = try #require(URL(string: server))
+                let token = try #require(config.token, "measure.json has the session token")
+                let client = AIServerClient(baseURL: baseURL, token: token, onUnauthorized: { _ in })
                 let body = AIServerClient.scanBody(
                     exercises: exercises.map { (id: $0.id, name: $0.name, loadType: $0.loadType.rawValue) },
                     jpeg: jpeg, machines: request.json)

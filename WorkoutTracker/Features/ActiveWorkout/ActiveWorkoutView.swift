@@ -22,13 +22,12 @@ struct ActiveWorkoutView: View {
     @State private var restExpiryCount = 0
     @State private var machinePickerEntry: ExerciseEntry?
     @State private var performanceEntry: ExerciseEntry?
-    @State private var showExercisePicker = false
+    /// Add Exercise is open, with the line above its machines when a scan sent the user there (D104).
+    @State private var addingExercise: AddExerciseLaunch?
     /// Machine updates 06 (D104): Scan Machine is open (with the scan to resume after Not this one on a card).
     @State private var scanning: ScanLaunch?
-    /// The line above Add Exercise → Machines when a scan could not help; set before that sheet opens.
-    @State private var machinesNotice: String?
-    /// A scan asked for the machine list: opened once the scan's sheet is gone ("" = no line).
-    @State private var pendingMachineList: String?
+    /// A scan asked for the machine list: opened once the scan's sheet is gone (with its line, if any).
+    @State private var pendingMachineList: AddExerciseLaunch?
     @State private var showCardioPicker = false
     @State private var cardioFocus = false
     @State private var confirmingCancel = false
@@ -213,8 +212,7 @@ struct ActiveWorkoutView: View {
                     isResting: restEnd != nil, cardioFocus: cardioFocus,
                     addExercise: {
                         cardioFocus = false
-                        machinesNotice = nil
-                        showExercisePicker = true
+                        addingExercise = AddExerciseLaunch()
                     },
                     scanMachine: workout.gymForMachines != nil && MachineRecognition.isEnabled ? {
                         cardioFocus = false
@@ -410,25 +408,25 @@ struct ActiveWorkoutView: View {
                 set: { if !$0 { heartRateCoordinator.cardio.errorMessage = nil } })) {
                     Button("OK", role: .cancel) { heartRateCoordinator.cardio.errorMessage = nil }
             } message: { Text(heartRateCoordinator.cardio.errorMessage ?? "") }
-            .sheet(isPresented: $showExercisePicker, onDismiss: { machinesNotice = nil }) {
-                // Ticket 22: Machines | Exercises (machine-first, D7) in one sheet.
-                AddExerciseSheet(workout: workout, notice: machinesNotice, onScanLogged: noteScan,
+            .sheet(item: $addingExercise) { launch in
+                // Ticket 22: Machines | Exercises (machine-first, D7) in one sheet. D104: the line travels with the
+                // opening, so it is the one this opening was for.
+                AddExerciseSheet(workout: workout, notice: launch.notice, onScanLogged: noteScan,
                                  onRevealEntry: revealCard) { exercise in
                     addEntry(for: exercise)
                 }
             }
             .sheet(item: $scanning, onDismiss: {
                 // D104: the scan could not help — the machine list, with its line.
-                if let line = pendingMachineList {
+                if let launch = pendingMachineList {
                     pendingMachineList = nil
-                    machinesNotice = line.isEmpty ? nil : line
-                    showExercisePicker = true
+                    addingExercise = launch
                 }
             }) { launch in
                 if let gym = workout.gymForMachines {
                     IdentifyEquipmentSheet(addingTo: gym, defaultUnit: gym.defaultUnit, matching: .log(workout),
                                            resume: launch.resume, onLogged: noteScan, onRevealEntry: revealCard,
-                                           onPickFromList: { pendingMachineList = $0 ?? "" })
+                                           onPickFromList: { pendingMachineList = AddExerciseLaunch(notice: $0) })
                 }
             }
             .sheet(isPresented: $showMaxHeartRateSheet) {

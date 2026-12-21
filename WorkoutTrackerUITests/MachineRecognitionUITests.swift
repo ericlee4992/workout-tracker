@@ -178,7 +178,8 @@ final class MachineRecognitionUITests: XCTestCase {
         XCTAssertTrue(shutter.waitForExistence(timeout: 10))
         shutter.tap()
         XCTAssertTrue(any("entryTitle.Seated Chest Press").waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["scanMachineHere"].exists, "Add Exercise closed too")
+        expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: app.buttons["scanMachineHere"])
+        waitForExpectations(timeout: 8)  // Add Exercise closed too
         XCTAssertTrue(app.buttons["scanNotThisOne"].exists)
     }
 
