@@ -1,7 +1,7 @@
 # 01 — Scan Machine opens without the "Allow and continue" page
 
 Type: feature
-Status: **review clear — merging** (Codex round 2 clear, 2026-12-21)
+Status: **done** — Codex round 2 clear, merged into `main` 2026-12-21 (not in a build; privacy words not deployed)
 Driver: Orca
 Implementer: Claude; Reviewer: Codex (T6, the `review-round` skill). Codex reviewer: `term_252e8915-f2d3-42fb-9e5b-600593fbc401` (new: the 06 one was in a removed worktree).
 Branch: `ericlee4992/scan-no-consent`, worktree `~/orca/workspaces/Health App/scan-no-consent` (made off `main` `8296886e`).
@@ -67,7 +67,7 @@ They chose **option 1**: "for the removing allow and continue page can we do opt
 
 ## Progress
 
-Status: **implemented, in review.** Base `8296886e` (`main`); code `b4c20583`, docs on top.
+Status: **review clear (round 2), merged into `main`.** Base `8296886e` (`main`); code `b4c20583`, docs on top.
 
 - **Code.** `ScanConsentStep` (with its `ScanFactRow` and `ScanFlowConnector`, used nowhere else) is gone from
   `Scan/ScanSteps.swift`. In `IdentifyEquipmentSheet`: the `.consent` step, `needsConsent`, both `@AppStorage` flags, the
