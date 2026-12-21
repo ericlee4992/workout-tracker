@@ -18,6 +18,8 @@ struct MachineEditorSheet: View {
     var machine: MachineInstance?
     /// New machine only: the exercise to start with (an entry's own).
     var initialExercise: String? = nil
+    /// New machine only: the Model to start with — a maker typed in a machine search that found nothing (D102).
+    var initialModel: String? = nil
     /// New machine only: the command ("Add and Log" in a workout's Add Exercise).
     var addTitle = "Add"
     /// New machine only: the saved machine and its exercises, as the form closes (a workout logs the first and reports
@@ -36,7 +38,7 @@ struct MachineEditorSheet: View {
         if let machine {
             editForm(machine)
         } else {
-            NewMachineForm(gym: gym, initialExercise: initialExercise, commitTitle: addTitle, onAdded: onAdded)
+            NewMachineForm(gym: gym, initialExercise: initialExercise, initialModel: initialModel, commitTitle: addTitle, onAdded: onAdded)
         }
     }
 

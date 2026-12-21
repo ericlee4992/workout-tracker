@@ -124,6 +124,18 @@ enum EquipmentCategory: String, CaseIterable, Identifiable, Codable {
         case .bodyweight: "Bodyweight station"
         }
     }
+
+    /// The category button's word (D101): the full `label` stays for VoiceOver and on the machine's own page. Machine
+    /// search reads both (D102: "plates" and "plate-loaded" find the same machines).
+    var shortLabel: String {
+        switch self {
+        case .selectorized: "Pin stack"
+        case .plateLoaded: "Plates"
+        case .cable: "Cable"
+        case .rackOrSmith: "Rack"
+        case .bodyweight: "Bodyweight"
+        }
+    }
 }
 
 /// Editing-field formatting (weight text fields): integer weights drop the

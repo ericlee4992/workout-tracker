@@ -14,13 +14,15 @@ struct AddByMachineSheet: View {
     var workout: Workout
     /// The live workout's Machines | Exercises switch (ticket 22): this sheet is its Machines tab.
     var tab: Binding<AddExerciseTab>? = nil
+    /// D102: the search over the machines. Owned by Add Exercise, so a switch to Exercises and back keeps it.
+    @Binding var query: String
     @State private var chooser: ExerciseChoice?
-    @State private var showingAddMachine = false
+    /// Add Machine… is open; after a search that found nothing it carries the typed text (D102).
+    @State private var addingMachine: MachineFormPrefill?
     /// D96: the line under a model-less machine's name is its exercises — one lookup per screen.
     @Query private var namedExercises: [Exercise]
-    private var exerciseNames: [UUID: String] {
-        ExerciseByID.names(namedExercises)
-    }
+    /// D93: the exercises every cable station offers — a machine's group and search words include them (D102).
+    @Query(filter: #Predicate<MachineExerciseLink> { $0.everyCableStation }) private var stationLinks: [MachineExerciseLink]
     /// D96: New Machine's "Add and Log" logged the new machine's exercise — closing the form closes this sheet too.
     @State private var loggedFromNewMachine = false
     /// The new machine was saved but its exercise could not be added to the workout: said once the form has closed
@@ -61,35 +63,52 @@ struct AddByMachineSheet: View {
                         .listRowSeparator(.hidden)
                         .accessibilityIdentifier("addByMachineUnavailable")
                 } else {
-                let names = exerciseNames
-                AddMachineRow { showingAddMachine = true }
-                Section {
-                    ForEach(MachineRowText.sorted(machines) { names[$0] }) { machine in
-                        Button {
-                            select(machine: machine)
-                        } label: {
-                            machineRow(machine, names: names)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("machineOption.\(machine.label)")
-                        .machineDeleteActions(machine) { deletingMachine = $0 }
-                        .contextMenu {
-                            DeleteMachineMenuItem(machine: machine) { deletingMachine = $0 }
-                        }
-                    }
-                    if machines.isEmpty {
+                // D102: by body part, searchable. One lookup of the exercises per screen, never per row.
+                let byID = ExerciseByID.resolve(namedExercises)
+                let names = byID.mapValues(\.name)
+                let stationWide = MachineExerciseLinking.activeIDs(stationLinks)
+                let sections = MachineList.sections(MachineRowText.sorted(machines) { names[$0] }, entry: {
+                    MachineListEntry($0, exercisesByID: byID, stationWide: stationWide)
+                }, query: query)
+                if !machines.isEmpty { MachineSearchRow(text: $query) }
+                AddMachineRow {
+                    addingMachine = MachineFormPrefill.make(query: query, foundNothing: sections.isEmpty,
+                                                            exerciseKnown: false, in: modelContext)
+                }
+                if machines.isEmpty {
+                    Section {
                         // UI redesign ticket 09: the illustration; same string.
                         EmptyStateView(symbol: "dumbbell", title: "No machines yet")
                             .listRowBackground(Color.clear)
                             .listRowSeparator(.hidden)
                     }
-                } header: {
-                    if let gym {
-                        // Ticket 22: the same section label as the Exercises tab beside it.
-                        LookSectionLabel(title: "Machines at \(gym.name)", symbol: LookIcon.machine)
+                } else if sections.isEmpty {
+                    Section {
+                        MachineNoMatchText(query: query)
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
                     }
                 }
-                .lookListRows()
+                ForEach(sections) { section in
+                    Section {
+                        ForEach(section.items) { machine in
+                            Button {
+                                select(machine: machine)
+                            } label: {
+                                machineRow(machine, names: names)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("machineOption.\(machine.label)")
+                            .machineDeleteActions(machine) { deletingMachine = $0 }
+                            .contextMenu {
+                                DeleteMachineMenuItem(machine: machine) { deletingMachine = $0 }
+                            }
+                        }
+                    } header: {
+                        MachineGroupLabel(group: section.group)
+                    }
+                    .lookListRows()
+                }
                 }
             }
             .lookGroupedList()
@@ -109,13 +128,14 @@ struct AddByMachineSheet: View {
                     add(exercise: exercise, machine: choice.machine)
                 }
             }
-            .sheet(isPresented: $showingAddMachine, onDismiss: {
+            .sheet(item: $addingMachine, onDismiss: {
                 if loggedFromNewMachine { dismiss() }
                 else if let pendingLogFailure { logFailure = pendingLogFailure; self.pendingLogFailure = nil }
-            }) {
+            }) { prefill in
                 if let gym {
                     // D96: the new machine's first exercise is logged on it in the same step (the user: "Save and log it").
-                    MachineEditorSheet(gym: gym, addTitle: "Add and Log", onAdded: { machine, exercises in
+                    MachineEditorSheet(gym: gym, initialExercise: prefill.exercise, initialModel: prefill.model,
+                                       addTitle: "Add and Log", onAdded: { machine, exercises in
                         guard let first = exercises.first else { return }
                         do {
                             try session.addEntry(machine: machine, exercise: first, to: workout)

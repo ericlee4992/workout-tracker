@@ -20,6 +20,8 @@ struct NewMachineForm: View {
     var gym: Gym
     /// The exercise to start with (an entry's own, when the machine is added from its equipment).
     var initialExercise: String?
+    /// The Model to start with: a maker typed in a machine search that found nothing (D102).
+    var initialModel: String? = nil
     var commitTitle: String
     var onAdded: ((MachineInstance, [Exercise]) -> Void)?
     @Query(sort: \Exercise.name) private var exercises: [Exercise]
@@ -111,6 +113,7 @@ struct NewMachineForm: View {
         guard !loaded else { return }
         loaded = true
         if let initialExercise { draft.exercises = [MachineDraft.ExerciseRow(name: initialExercise)] }
+        if let initialModel { draft.model = initialModel }
     }
 
     private func add() {

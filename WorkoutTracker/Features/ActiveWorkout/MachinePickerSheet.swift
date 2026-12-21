@@ -5,13 +5,15 @@ struct MachinePickerSheet: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     var entry: ExerciseEntry
-    @State private var showingAddMachine = false
+    /// Add Machine… is open; after a search that found nothing it carries a maker typed there (D102).
+    @State private var addingMachine: MachineFormPrefill?
     @State private var saveFailed = false
+    /// D102: the search over the machines (and the free weights).
+    @State private var query = ""
     /// D96: the line under a model-less machine's name is its exercises — one lookup per screen.
     @Query private var namedExercises: [Exercise]
-    private var exerciseNames: [UUID: String] {
-        ExerciseByID.names(namedExercises)
-    }
+    /// D93: the exercises every cable station offers — a machine's group, search words and "For <exercise>" include them.
+    @Query(filter: #Predicate<MachineExerciseLink> { $0.everyCableStation }) private var stationLinks: [MachineExerciseLink]
 
     private var session: WorkoutSession { WorkoutSession(context: modelContext) }
 
@@ -22,33 +24,69 @@ struct MachinePickerSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                if let gym {
-                    let names = exerciseNames
-                    AddMachineRow { showingAddMachine = true }
-                    Section {
-                        ForEach(MachineRowText.sorted(machines) { names[$0] }) { machine in
-                            Button {
-                                select(machine: machine)
-                            } label: {
-                                machineRow(machine, names: names)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("machineOption.\(machine.label)")
-                        }
-                        if machines.isEmpty {
+                if gym != nil {
+                    // D102: the machines for this exercise on top, then the rest by body part; searchable. One lookup
+                    // of the exercises per screen, never per row.
+                    let byID = ExerciseByID.resolve(namedExercises)
+                    let names = byID.mapValues(\.name)
+                    let stationWide = MachineExerciseLinking.activeIDs(stationLinks)
+                    let entryFor: (MachineInstance) -> MachineListEntry = {
+                        MachineListEntry($0, exercisesByID: byID, stationWide: stationWide)
+                    }
+                    let sorted = MachineRowText.sorted(machines) { names[$0] }
+                    let exerciseID = entry.isDeleted ? nil : entry.exercise?.id
+                    let forExercise = sorted.filter { machine in
+                        exerciseID.map { machine.offeredExerciseIDs(stationWide: stationWide).contains($0) } ?? false
+                    }
+                    let forIDs = Set(forExercise.map(\.id))
+                    let suggested = MachineList.filter(forExercise, entry: entryFor, query: query)
+                    let sections = MachineList.sections(sorted.filter { !forIDs.contains($0.id) }, entry: entryFor,
+                                                        query: query)
+                    let foundNothing = suggested.isEmpty && sections.isEmpty
+                    if !machines.isEmpty { MachineSearchRow(text: $query) }
+                    AddMachineRow {
+                        addingMachine = MachineFormPrefill.make(query: query, foundNothing: foundNothing,
+                                                                exerciseKnown: entry.exercise != nil, in: modelContext)
+                    }
+                    if machines.isEmpty {
+                        Section {
                             // UI redesign ticket 09: the illustration; same string.
                             EmptyStateView(symbol: "dumbbell", title: "No machines yet")
                                 .listRowBackground(Color.clear)
                                 .listRowSeparator(.hidden)
                         }
-                    } header: {
-                        Text("Machines at \(gym.name)")
+                    } else if foundNothing {
+                        Section {
+                            MachineNoMatchText(query: query)
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
+                        }
                     }
-                    .lookListRows()
+                    if !suggested.isEmpty, let exercise = entry.exercise {
+                        Section {
+                            ForEach(suggested) { machineButton($0, names: names) }
+                        } header: {
+                            LookSectionLabel(title: "For \(exercise.name)", symbol: LookIcon.machine)
+                                .accessibilityIdentifier("machineGroup.suggested")
+                        }
+                        .lookListRows()
+                    }
+                    ForEach(sections) { section in
+                        Section {
+                            ForEach(section.items) { machineButton($0, names: names) }
+                        } header: {
+                            MachineGroupLabel(group: section.group)
+                        }
+                        .lookListRows()
+                    }
                 }
 
+                let freeWeights = [EquipmentTag.barbell, .dumbbell, .cable, .smith, .bodyweight].filter {
+                    MachineSearch.plainMatch(query: query, text: $0.label)
+                }
+                if !freeWeights.isEmpty {
                 Section {
-                    ForEach([EquipmentTag.barbell, .dumbbell, .cable, .smith, .bodyweight]) { tag in
+                    ForEach(freeWeights) { tag in
                         if tag == .dumbbell, let pair = counterpartPair {
                             // Milestone 9, ticket 04 / D51: this movement has a
                             // dumbbell exercise of its own. Offering the tag
@@ -96,6 +134,7 @@ struct MachinePickerSheet: View {
                     }
                 }
                 .lookListRows()
+                }
             }
             .lookGroupedList()
             .navigationTitle("Equipment")
@@ -110,13 +149,24 @@ struct MachinePickerSheet: View {
                     Button("Done") { dismiss() }
                 }
             }
-            .sheet(isPresented: $showingAddMachine) {
+            .sheet(item: $addingMachine) { prefill in
                 if let gym {
-                    // D96: a machine added from an entry's equipment starts with the entry's exercise.
-                    MachineEditorSheet(gym: gym, initialExercise: entry.exercise?.name)
+                    // D96: a machine added from an entry's equipment starts with the entry's exercise; D102: a maker
+                    // typed in a search that found nothing fills its Model.
+                    MachineEditorSheet(gym: gym, initialExercise: entry.exercise?.name, initialModel: prefill.model)
                 }
             }
         }
+    }
+
+    private func machineButton(_ machine: MachineInstance, names: [UUID: String]) -> some View {
+        Button {
+            select(machine: machine)
+        } label: {
+            machineRow(machine, names: names)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("machineOption.\(machine.label)")
     }
 
     private func machineRow(_ machine: MachineInstance, names: [UUID: String]) -> some View {

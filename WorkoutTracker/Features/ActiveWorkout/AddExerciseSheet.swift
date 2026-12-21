@@ -25,6 +25,8 @@ struct AddExerciseSheet: View {
     var workout: Workout
     var onSelect: (Exercise) -> Void
     @State private var tab: AddExerciseTab
+    /// The Machines tab's search (D102): kept here so switching tabs does not lose it.
+    @State private var machineQuery = ""
 
     init(workout: Workout, onSelect: @escaping (Exercise) -> Void) {
         self.workout = workout
@@ -35,7 +37,7 @@ struct AddExerciseSheet: View {
     var body: some View {
         switch tab {
         case .machines:
-            AddByMachineSheet(workout: workout, tab: $tab)
+            AddByMachineSheet(workout: workout, tab: $tab, query: $machineQuery)
         case .exercises:
             ExercisePickerSheet(gym: workout.isDeleted ? nil : workout.gym, tab: $tab, onSelect: onSelect)
         }

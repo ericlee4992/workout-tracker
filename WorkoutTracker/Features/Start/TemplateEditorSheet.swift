@@ -867,6 +867,7 @@ struct TemplateExercisePicker: View {
     /// The Machines tab's gym and picks live here, not in the tab, so switching tabs keeps them (codex-review-23 #1).
     @State private var machineGymID: UUID?
     @State private var picked: Set<UUID> = []
+    @State private var machineQuery = ""
 
     var body: some View {
         NavigationStack {
@@ -885,7 +886,7 @@ struct TemplateExercisePicker: View {
                     } else {
                         // Not lazy: the tab's navigation destination (a station's exercises) must not sit in a
                         // lazy container, where SwiftUI ignores it.
-                        TemplateMachinesTab(gymID: $machineGymID, picked: $picked) { exerciseID, machine in
+                        TemplateMachinesTab(gymID: $machineGymID, picked: $picked, query: $machineQuery) { exerciseID, machine in
                             adds += 1
                             local[exerciseID, default: 0] += 1
                             onAddMachine(exerciseID, machine)

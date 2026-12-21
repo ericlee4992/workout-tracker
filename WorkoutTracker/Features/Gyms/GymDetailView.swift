@@ -28,7 +28,10 @@ struct GymDetailView: View {
     @Query(filter: #Predicate<MachineExerciseLink> { $0.everyCableStation }) private var stationLinks: [MachineExerciseLink]
     @Query private var allPreferences: [AppPreferences]
     @Query(filter: #Predicate<Workout> { $0.finishedAt != nil }) private var finished: [Workout]
-    @State private var showingAddMachine = false
+    /// Add Machine… is open; after a search that found nothing it carries the typed text (D102).
+    @State private var addingMachine: MachineFormPrefill?
+    /// D102: the search over the gym's machines.
+    @State private var query = ""
     @State private var showingScanner = false
     /// "Choose a catalog model" inside the scan: the form opens once the scan sheet is gone.
     @State private var manualAfterScan = false
@@ -53,24 +56,36 @@ struct GymDetailView: View {
             if gym.activeMachines.isEmpty {
                 EmptyStateView(symbol: LookIcon.machine, title: "No machines yet")
                     .historyPageRow(top: 0, bottom: 0)
+            } else {
+                // D102: the same search as every machine list.
+                MachineSearchField(text: $query)
+                    .historyPageRow(top: 0, bottom: 4)
             }
             // Ticket 21: a 30-machine gym is only scannable grouped, and a 3-machine gym does not
             // want headers at all — hence A–Z as a first-class mode, remembered between visits.
             let names = exerciseNameMap
-            ForEach(machineSections) { section in
+            let sections = machineSections
+            if !gym.activeMachines.isEmpty, sections.isEmpty {
+                MachineNoMatchText(query: query)
+                    .historyPageRow(top: 12, bottom: 0)
+            }
+            ForEach(sections) { section in
                 if let title = section.title {
-                    GymGroupHeader(title: title, family: family(of: title),
-                                   showsSwatch: machineGrouping == .bodyArea, count: section.rows.count)
+                    GymGroupHeader(title: title, family: section.group?.family,
+                                   showsSwatch: machineGrouping == .bodyArea, count: section.machines.count)
                         .historyPageRow(top: 18, bottom: 10)
                 }
-                let rows = section.rows.compactMap { machinesByID[$0.id] }
+                let rows = section.machines
                 ForEach(Array(rows.enumerated()), id: \.element.id) { index, machine in
                     machineRow(machine, exercises: exerciseIDs(of: section), names: names)
                         .historyPanelRow(first: index == 0, last: index == rows.count - 1,
                                          separatorInset: typeSize.isAccessibilitySize ? 16 : 66)
                 }
             }
-            MakeRow(title: "Add Machine…") { showingAddMachine = true }
+            MakeRow(title: "Add Machine…") {
+                addingMachine = MachineFormPrefill.make(query: query, foundNothing: sections.isEmpty,
+                                                        exerciseKnown: false, in: modelContext)
+            }
                 .accessibilityIdentifier("addMachine")
                 .historyPageRow(top: 22, bottom: 0)
             // Deleted = archived (D10): one tap from coming back.
@@ -116,11 +131,11 @@ struct GymDetailView: View {
             DeletedMachinesView(gym: gym)
         }
         .deleteMachineConfirmation($deletingMachine) { archive($0) }
-        .sheet(isPresented: $showingAddMachine) {
-            MachineEditorSheet(gym: gym)
+        .sheet(item: $addingMachine) { prefill in
+            MachineEditorSheet(gym: gym, initialExercise: prefill.exercise, initialModel: prefill.model)
         }
         .sheet(isPresented: $showingScanner, onDismiss: {
-            if manualAfterScan { manualAfterScan = false; showingAddMachine = true }
+            if manualAfterScan { manualAfterScan = false; addingMachine = .empty }
         }) {
             // Ticket 07 (user decision 1): the scan adds the machine itself.
             IdentifyEquipmentSheet(addingTo: gym, onManual: { manualAfterScan = true })
@@ -284,43 +299,61 @@ struct GymDetailView: View {
 
     // MARK: Data
 
-    /// The gym's machines, grouped the way this user last asked for. Pure display state (D23).
-    private var machineSections: [CatalogSection<MachineBrowseRow>] {
+    /// One group of the page's list: a body part's (D102), an exercise's, or the A–Z list (no title).
+    private struct MachineSection: Identifiable {
+        var title: String?
+        /// The body-part group under Body area; nil under Exercise and A–Z.
+        var group: MachineGroup?
+        var machines: [MachineInstance]
+        var id: String { title ?? "" }
+    }
+
+    /// The gym's machines, grouped the way this user last asked for and narrowed by the search. Pure display state
+    /// (D23).
+    private var machineSections: [MachineSection] {
         // The same row for an id as the machine rows and a tap use (D98, codex-review-02b #2), so a machine is grouped
-        // under the exercise and body area its tap adds.
+        // under the exercise and body part its tap adds.
         let exercisesByID = resolvedExercises
         let stationWide = MachineExerciseLinking.activeIDs(stationLinks)
         // D98: in the order the rows read (a one-exercise machine with no model under its exercise's name).
         let names = exerciseNameMap
-        let rows = MachineRowText.sorted(gym.activeMachines) { names[$0] }
-            .map { MachineBrowseRow($0, exercisesByID: exercisesByID, stationWide: stationWide) }
-        return CatalogBrowsing.machineSections(rows, by: machineGrouping)
+        let sorted = MachineRowText.sorted(gym.activeMachines) { names[$0] }
+        let entry: (MachineInstance) -> MachineListEntry = {
+            MachineListEntry($0, exercisesByID: exercisesByID, stationWide: stationWide)
+        }
+        if machineGrouping == .bodyArea {
+            // D102: one group per machine — Chest … Core, Cable & multi-use, Other — as in every machine list.
+            return MachineList.sections(sorted, entry: entry, query: query).map {
+                MachineSection(title: $0.group.title, group: $0.group, machines: $0.items)
+            }
+        }
+        let shown = MachineList.filter(sorted, entry: entry, query: query)
+        let byID = Dictionary(shown.map { ($0.id, $0) }) { first, _ in first }
+        let rows = shown.map { MachineBrowseRow($0, exercisesByID: exercisesByID, stationWide: stationWide) }
+        return CatalogBrowsing.machineSections(rows, by: machineGrouping).map { section in
+            MachineSection(title: section.title, group: nil, machines: section.rows.compactMap { byID[$0.id] })
+        }
     }
 
-    private var machinesByID: [UUID: MachineInstance] {
-        Dictionary(gym.activeMachines.map { ($0.id, $0) }) { first, _ in first }
-    }
-
-    /// The exercises a section is about, whose numbers its rows show: one exercise under Exercise
-    /// grouping, the body area's exercises under Body area (a station serving several areas is
-    /// listed under each, D23 display rule). nil (A–Z, Uncategorized): the machine's own best.
-    private func exerciseIDs(of section: CatalogSection<MachineBrowseRow>) -> Set<UUID>? {
+    /// The exercises a section is about, whose numbers its rows show: one exercise under Exercise grouping, a body
+    /// part's exercises under Body area (Chest's chest exercises; Arms' biceps, triceps and forearms). nil (A–Z,
+    /// Uncategorized, Cable & multi-use, Other): the machine's own best.
+    private func exerciseIDs(of section: MachineSection) -> Set<UUID>? {
         guard let title = section.title else { return nil }
         let matching: [Exercise]
         switch machineGrouping {
         case .exercise: matching = resolvedExercises.values.filter { $0.name == title }
-        case .bodyArea: matching = resolvedExercises.values.filter { $0.muscleGroup == title }
+        case .bodyArea:
+            guard let group = section.group, group != .cableMultiUse, group != .other else { return nil }
+            matching = resolvedExercises.values.filter { MachineGroup.of(muscleGroup: $0.muscleGroup) == group }
         case .alphabetical: return nil
         }
         return matching.isEmpty ? nil : Set(matching.map(\.id))
     }
 
-    private func family(of bodyArea: String) -> MuscleFamily? {
-        machineGrouping == .bodyArea ? MuscleFamily(muscleGroup: bodyArea) : nil
-    }
-
+    /// Body area unless the user picked another (D102: body part is the default; a stored choice stays).
     private var machineGrouping: MachineGrouping {
-        AppPreferences.canonical(of: allPreferences)?.machineBrowseGrouping ?? .alphabetical
+        AppPreferences.canonical(of: allPreferences)?.machineBrowseGrouping ?? .bodyArea
     }
 
     private var groupingBinding: Binding<MachineGrouping> {

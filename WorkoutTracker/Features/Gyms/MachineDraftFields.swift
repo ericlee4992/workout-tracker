@@ -417,19 +417,6 @@ struct MachineDraftFields: View {
 
 // MARK: - Category buttons
 
-extension EquipmentCategory {
-    /// The category button's word (D101): the full `label` stays for VoiceOver and on the machine's own page.
-    var shortLabel: String {
-        switch self {
-        case .selectorized: "Pin stack"
-        case .plateLoaded: "Plates"
-        case .cable: "Cable"
-        case .rackOrSmith: "Rack"
-        case .bodyweight: "Bodyweight"
-        }
-    }
-}
-
 /// One category: its glyph over its short word, picked in place (black when picked). VoiceOver reads the full name.
 struct CategoryButton: View {
     var category: EquipmentCategory

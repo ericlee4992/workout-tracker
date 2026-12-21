@@ -10,6 +10,8 @@ struct TemplateMachinesTab: View {
     /// Owned by the picker so a tab switch keeps them (codex-review-23 #1).
     @Binding var gymID: UUID?
     @Binding var picked: Set<UUID>
+    /// D102: the search over the machines; owned by the picker too, so a tab switch keeps it.
+    @Binding var query: String
     var onPick: (UUID, MachineInstance) -> Void
     @Environment(\.modelContext) private var modelContext
     @Environment(\.look) private var look
@@ -17,11 +19,11 @@ struct TemplateMachinesTab: View {
     @Query private var allPreferences: [AppPreferences]
     /// D96: the line under a model-less machine's name is its exercises — one lookup per screen.
     @Query private var namedExercises: [Exercise]
-    private var exerciseNames: [UUID: String] {
-        ExerciseByID.names(namedExercises)
-    }
+    /// D93: the exercises every cable station offers — a machine's group and search words include them (D102).
+    @Query(filter: #Predicate<MachineExerciseLink> { $0.everyCableStation }) private var stationLinks: [MachineExerciseLink]
     @State private var chooser: AddByMachineSheet.ExerciseChoice?
-    @State private var addingMachine = false
+    /// Add Machine… is open; after a search that found nothing it carries the typed text (D102).
+    @State private var addingMachine: MachineFormPrefill?
 
     private var gyms: [Gym] { allGyms.filter { !$0.archived } }
     private var gym: Gym? { gyms.first { $0.id == gymID } }
@@ -38,16 +40,30 @@ struct TemplateMachinesTab: View {
                     .accessibilityIdentifier("templateMachinesNoGym")
             } else if let gym {
                 gymMenu(gym)
-                Button("Add Machine…", systemImage: "plus") { addingMachine = true }
+                // D102: by body part, searchable. One lookup of the exercises per screen, never per row.
+                let machines = gym.activeMachines
+                let byID = ExerciseByID.resolve(namedExercises)
+                let names = byID.mapValues(\.name)
+                let stationWide = MachineExerciseLinking.activeIDs(stationLinks)
+                let sections = MachineList.sections(MachineRowText.sorted(machines) { names[$0] }, entry: {
+                    MachineListEntry($0, exercisesByID: byID, stationWide: stationWide)
+                }, query: query)
+                if !machines.isEmpty { MachineSearchField(text: $query) }
+                Button("Add Machine…", systemImage: "plus") {
+                    addingMachine = MachineFormPrefill.make(query: query, foundNothing: sections.isEmpty,
+                                                            exerciseKnown: false, in: modelContext)
+                }
                     .buttonStyle(.lookSecondary)
                     .accessibilityIdentifier("templateAddMachine")
-                let machines = gym.activeMachines
                 if machines.isEmpty {
                     EmptyStateView(symbol: "dumbbell", title: "No machines yet")
+                } else if sections.isEmpty {
+                    MachineNoMatchText(query: query)
                 } else {
-                    LookList(header: "Machines at \(gym.name)") {
-                        let names = exerciseNames
-                        ForEach(MachineRowText.sorted(machines) { names[$0] }) { machine in row(machine, names: names) }
+                    ForEach(sections) { section in
+                        LookList(header: section.group.title) {
+                            ForEach(section.items) { machine in row(machine, names: names) }
+                        }
                     }
                 }
             }
@@ -59,8 +75,8 @@ struct TemplateMachinesTab: View {
                 chooser = nil
             }
         }
-        .sheet(isPresented: $addingMachine) {
-            if let gym { MachineEditorSheet(gym: gym) }
+        .sheet(item: $addingMachine) { prefill in
+            if let gym { MachineEditorSheet(gym: gym, initialExercise: prefill.exercise, initialModel: prefill.model) }
         }
     }
 
