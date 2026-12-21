@@ -78,6 +78,14 @@ struct ExerciseEntryCard: View {
     var nextSetID: UUID?
     var isResting: Bool = false
     var badges: [UUID: SetBadge] = [:]
+    /// Machine updates 06 (D104): a scan logged this card by itself — "Scanned · <machine>" and Not this one, until its
+    /// first set completes (the screen passes nil from then on).
+    var scanned: ScannedLine? = nil
+
+    struct ScannedLine {
+        var machineName: String
+        var notThisOne: () -> Void
+    }
 
     @Environment(\.look) private var look
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -157,6 +165,29 @@ struct ExerciseEntryCard: View {
         }
     }
 
+    /// D104: how this card came to be — and the way back if the scan was wrong.
+    @ViewBuilder private func scannedRow(_ scanned: ScannedLine) -> some View {
+        let label = Label("Scanned · \(scanned.machineName)", systemImage: "camera.viewfinder")
+            .font(look.font.footnote)
+            .foregroundStyle(look.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+        let button = Button(action: scanned.notThisOne) {
+            Text("Not this one")
+                .font(.system(.footnote, weight: .semibold))
+                .foregroundStyle(look.textPrimary)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Takes this exercise back out and shows the other machines")
+        .accessibilityIdentifier("scanNotThisOne")
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 0) { label; button }
+        } else {
+            HStack(spacing: 8) { label; Spacer(minLength: 8); button }
+        }
+    }
+
     private var card: some View {
         VStack(alignment: .leading, spacing: 10) {
             titleRow
@@ -165,6 +196,7 @@ struct ExerciseEntryCard: View {
                     .font(look.font.subhead).foregroundStyle(look.textSecondary)
             }
             machineRow
+            if let scanned { scannedRow(scanned) }
             barRow
 
             if loadType == .assisted {

@@ -92,3 +92,9 @@ enum MachineAddLogError: LocalizedError {
     case notLogged
     var errorDescription: String? { "The machine was saved but couldn’t be added to the workout. Try again." }
 }
+
+/// One opening of Scan Machine from a workout; `resume` after Not this one on a card.
+struct ScanLaunch: Identifiable {
+    let id = UUID()
+    var resume: ScanMatchNote?
+}

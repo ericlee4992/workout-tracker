@@ -17,6 +17,15 @@ struct AddByMachineSheet: View {
     var tab: Binding<AddExerciseTab>? = nil
     /// D102: the search over the machines. Owned by Add Exercise, so a switch to Exercises and back keeps it.
     @Binding var query: String
+    /// Machine updates 06 (D104): why the list is shown instead of a scan, from the workout's Scan Machine or this
+    /// tab's own (a scan here that could not help sets `scanNotice`).
+    var notice: String? = nil
+    var onScanLogged: ((ExerciseEntry, ScanMatchNote?) -> Void)? = nil
+    var onRevealEntry: ((ExerciseEntry) -> Void)? = nil
+    @State private var scanning = false
+    @State private var scanNotice: String?
+    /// The scan logged or found its machine: this sheet closes once the scan's is gone.
+    @State private var closeAfterScan = false
     @State private var chooser: ExerciseChoice?
     /// Add Machine… is open; after a search that found nothing it carries the typed text (D102).
     @State private var addingMachine: MachineFormPrefill?
@@ -64,6 +73,15 @@ struct AddByMachineSheet: View {
                         .listRowSeparator(.hidden)
                         .accessibilityIdentifier("addByMachineUnavailable")
                 } else {
+                if let line = scanNotice ?? notice {
+                    Text(line)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .accessibilityIdentifier("machinesNotice")
+                }
                 // D102: by body part, searchable. One lookup of the exercises per screen, never per row.
                 let byID = ExerciseByID.resolve(namedExercises)
                 let names = byID.mapValues(\.name)
@@ -72,7 +90,7 @@ struct AddByMachineSheet: View {
                     MachineListEntry($0, exercisesByID: byID, stationWide: stationWide)
                 }, query: query)
                 if !machines.isEmpty { MachineSearchRow(text: $query) }
-                AddMachineRow {
+                AddMachineRow(onScan: tab != nil && MachineRecognition.isEnabled ? { scanning = true } : nil) {
                     // Only a search the user can see fills New Machine (codex-review-04 #1).
                     addingMachine = MachineFormPrefill.make(query: query, foundNothing: !machines.isEmpty && sections.isEmpty,
                                                             exerciseKnown: false, in: modelContext)
@@ -148,6 +166,20 @@ struct AddByMachineSheet: View {
                             pendingLogFailure = "“\(machine.label)” was saved, but \(first.name) couldn’t be added to the workout. Tap the machine to add it."
                         }
                     })
+                }
+            }
+            .sheet(isPresented: $scanning, onDismiss: { if closeAfterScan { dismiss() } }) {
+                if let gym {
+                    IdentifyEquipmentSheet(addingTo: gym, defaultUnit: gym.defaultUnit, matching: .log(workout),
+                                           onLogged: { entry, note in
+                                               onScanLogged?(entry, note)
+                                               closeAfterScan = true
+                                           },
+                                           onRevealEntry: { entry in
+                                               onRevealEntry?(entry)
+                                               closeAfterScan = true
+                                           },
+                                           onPickFromList: { line in scanNotice = line })
                 }
             }
             .alert("Couldn’t Add to the Workout", isPresented: Binding(get: { logFailure != nil },

@@ -40,6 +40,8 @@ struct GymDetailView: View {
     @State private var modelManufacturer = ""
     @State private var modelName = ""
     @State private var openMachineID: UUID?
+    /// D104: the machine a scan found, opened once the scan's sheet is gone.
+    @State private var openAfterScan: UUID?
     @State private var showingDeleted = false
     @State private var titleInBar = false
     /// Each machine's use, rebuilt from history when it changes (not per frame).
@@ -141,9 +143,12 @@ struct GymDetailView: View {
         }
         .sheet(isPresented: $showingScanner, onDismiss: {
             if manualAfterScan { manualAfterScan = false; addingMachine = .empty }
+            if let id = openAfterScan { openAfterScan = nil; openMachineID = id }
         }) {
-            // Ticket 07 (user decision 1): the scan adds the machine itself.
-            IdentifyEquipmentSheet(addingTo: gym, onManual: { manualAfterScan = true })
+            // Ticket 07 (user decision 1): the scan adds the machine itself. Machine updates 06 (D104): a machine the gym
+            // already has is shown, and Open Machine opens its page instead of adding it twice.
+            IdentifyEquipmentSheet(addingTo: gym, onManual: { manualAfterScan = true }, matching: .find,
+                                   onOpenMachine: { openAfterScan = $0.id })
         }
         .sheet(isPresented: $editingGym) {
             GymEditorSheet(gym: gym)

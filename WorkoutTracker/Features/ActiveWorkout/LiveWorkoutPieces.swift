@@ -594,25 +594,51 @@ struct LiveAddBlock: View {
     var isResting: Bool
     var cardioFocus: Bool
     var addExercise: () -> Void
+    /// Machine updates 06 (D104): Scan Machine beside Add Exercise — nil when the workout has no gym (nothing to find a
+    /// machine in or add one to) or recognition is off.
+    var scanMachine: (() -> Void)? = nil
     var addCardio: () -> Void
     @Environment(\.look) private var look
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(spacing: 10) {
-            Group {
-                if isResting || cardioFocus {
-                    Button(action: addExercise) { peerLabel("Add Exercise", symbol: "plus") }
-                        .buttonStyle(.lookSecondary)
+            if let scanMachine {
+                // One row, Add Exercise the wider; stacked at accessibility sizes.
+                if typeSize.isAccessibilitySize {
+                    addExerciseButton
+                    scanButton(scanMachine)
                 } else {
-                    PrimaryButton("Add Exercise", symbol: "plus", action: addExercise)
+                    HStack(spacing: 10) {
+                        addExerciseButton.layoutPriority(1)
+                        scanButton(scanMachine)
+                    }
                 }
+            } else {
+                addExerciseButton
             }
-            .accessibilityIdentifier("addExercise")
             Button(action: addCardio) { peerLabel("Add Cardio", symbol: "figure.run") }
                 .buttonStyle(.lookSecondary)
                 .accessibilityIdentifier("addCardio")
         }
+    }
+
+    private var addExerciseButton: some View {
+        Group {
+            if isResting || cardioFocus {
+                Button(action: addExercise) { peerLabel("Add Exercise", symbol: "plus") }
+                    .buttonStyle(.lookSecondary)
+            } else {
+                PrimaryButton("Add Exercise", symbol: "plus", action: addExercise)
+            }
+        }
+        .accessibilityIdentifier("addExercise")
+    }
+
+    private func scanButton(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) { peerLabel("Scan Machine", symbol: "camera.viewfinder") }
+            .buttonStyle(.lookSecondary)
+            .accessibilityIdentifier("scanMachineInWorkout")
     }
 
     private func peerLabel(_ title: String, symbol: String) -> some View {

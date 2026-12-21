@@ -134,7 +134,8 @@ struct AIRoutineSheet: View {
         }) { gym in
             // Floodlight ticket 07 (user decision 1): the scan adds the machine itself;
             // "Choose a catalog model" opens the machine form once the scan has closed.
-            IdentifyEquipmentSheet(addingTo: gym, onManual: { manualGymPending = gym })
+            // Machine updates 06 (D104): a machine the gym already has is said, not added twice.
+            IdentifyEquipmentSheet(addingTo: gym, onManual: { manualGymPending = gym }, matching: .find)
         }
         .sheet(item: $manualGym) { gym in MachineEditorSheet(gym: gym) }
     }

@@ -23,6 +23,12 @@ struct ActiveWorkoutView: View {
     @State private var machinePickerEntry: ExerciseEntry?
     @State private var performanceEntry: ExerciseEntry?
     @State private var showExercisePicker = false
+    /// Machine updates 06 (D104): Scan Machine is open (with the scan to resume after Not this one on a card).
+    @State private var scanning: ScanLaunch?
+    /// The line above Add Exercise → Machines when a scan could not help; set before that sheet opens.
+    @State private var machinesNotice: String?
+    /// A scan asked for the machine list: opened once the scan's sheet is gone ("" = no line).
+    @State private var pendingMachineList: String?
     @State private var showCardioPicker = false
     @State private var cardioFocus = false
     @State private var confirmingCancel = false
@@ -184,7 +190,10 @@ struct ActiveWorkoutView: View {
                             setFolded: { setFolded($0, entry) },
                             nextSetID: nextID,
                             isResting: restEnd != nil,
-                            badges: badges
+                            badges: badges,
+                            scanned: heartRateCoordinator.scanNotes.note(for: entry).map { note in
+                                .init(machineName: note.machineName) { notThisOne(entry, note) }
+                            }
                         )
                         .liveRow(top: 6, bottom: 6)
                     }
@@ -204,8 +213,13 @@ struct ActiveWorkoutView: View {
                     isResting: restEnd != nil, cardioFocus: cardioFocus,
                     addExercise: {
                         cardioFocus = false
+                        machinesNotice = nil
                         showExercisePicker = true
                     },
+                    scanMachine: workout.gymForMachines != nil && MachineRecognition.isEnabled ? {
+                        cardioFocus = false
+                        scanning = ScanLaunch()
+                    } : nil,
                     addCardio: { showCardioPicker = true })
                 // The list now ends here (Discard moved to the toolbar): the end spacing it had.
                 .liveRow(top: entries.isEmpty ? 10 : 18, bottom: 28)
@@ -396,10 +410,25 @@ struct ActiveWorkoutView: View {
                 set: { if !$0 { heartRateCoordinator.cardio.errorMessage = nil } })) {
                     Button("OK", role: .cancel) { heartRateCoordinator.cardio.errorMessage = nil }
             } message: { Text(heartRateCoordinator.cardio.errorMessage ?? "") }
-            .sheet(isPresented: $showExercisePicker) {
+            .sheet(isPresented: $showExercisePicker, onDismiss: { machinesNotice = nil }) {
                 // Ticket 22: Machines | Exercises (machine-first, D7) in one sheet.
-                AddExerciseSheet(workout: workout) { exercise in
+                AddExerciseSheet(workout: workout, notice: machinesNotice, onScanLogged: noteScan,
+                                 onRevealEntry: revealCard) { exercise in
                     addEntry(for: exercise)
+                }
+            }
+            .sheet(item: $scanning, onDismiss: {
+                // D104: the scan could not help — the machine list, with its line.
+                if let line = pendingMachineList {
+                    pendingMachineList = nil
+                    machinesNotice = line.isEmpty ? nil : line
+                    showExercisePicker = true
+                }
+            }) { launch in
+                if let gym = workout.gymForMachines {
+                    IdentifyEquipmentSheet(addingTo: gym, defaultUnit: gym.defaultUnit, matching: .log(workout),
+                                           resume: launch.resume, onLogged: noteScan, onRevealEntry: revealCard,
+                                           onPickFromList: { pendingMachineList = $0 ?? "" })
                 }
             }
             .sheet(isPresented: $showMaxHeartRateSheet) {
@@ -936,6 +965,34 @@ struct ActiveWorkoutView: View {
     private func reopenActivity() {
         guard workout.isLive, workout.finishedAt == nil else { return }
         workoutActivity.reopen(workoutID: workout.id)
+    }
+
+    // MARK: Scan Machine (machine updates 06, D104)
+
+    /// A scan logged `entry`: the card's line when it logged by itself.
+    private func noteScan(_ entry: ExerciseEntry, _ note: ScanMatchNote?) {
+        if let note { heartRateCoordinator.scanNotes.add(note) }
+    }
+
+    /// The scanned machine is already on this card: it opens, and the screen goes to it.
+    private func revealCard(_ entry: ExerciseEntry) {
+        guard workout.isLive, entry.isLive else { return }
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
+            heartRateCoordinator.cardFolds.reveal(entry, in: workout.id)
+        }
+        let name = entry.exercise?.name ?? entry.snapshotExerciseName
+        AccessibilityNotification.Announcement("\(name) is already in this workout").post()
+    }
+
+    /// Not this one: exactly this entry comes out (never frozen: D19 — the line is gone once a set completed), then the
+    /// scan's other choices, from what it already answered.
+    private func notThisOne(_ entry: ExerciseEntry, _ note: ScanMatchNote) {
+        guard entry.isLive, entry.id == note.entryID, entry.snapshotCapturedAt == nil else { return }
+        // As the card's Delete Exercise: a failed save leaves the deletion pending in the context (the card is gone
+        // either way), and the next save writes it.
+        do { try session.deleteEntry(entry) } catch { assertionFailure("Failed to take the scanned entry out: \(error)") }
+        heartRateCoordinator.scanNotes.remove(entryID: note.entryID)
+        scanning = ScanLaunch(resume: note)
     }
 
     private func addEntry(for exercise: Exercise) {
