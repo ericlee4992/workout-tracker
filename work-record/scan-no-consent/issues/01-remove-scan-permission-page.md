@@ -64,3 +64,57 @@ They chose **option 1**: "for the removing allow and continue page can we do opt
 - Then tell the user in plain language, and that the worktree can be removed from the home checkout.
 
 ## Comments
+
+## Progress
+
+Status: **implemented, in review.** Base `8296886e` (`main`); code `b4c20583`, docs on top.
+
+- **Code.** `ScanConsentStep` (with its `ScanFactRow` and `ScanFlowConnector`, used nowhere else) is gone from
+  `Scan/ScanSteps.swift`. In `IdentifyEquipmentSheet`: the `.consent` step, `needsConsent`, both `@AppStorage` flags, the
+  `identify` guard and the `onChange(of: consent)` are gone, and `onAppear` always calls `start()`. The first step is now
+  sign-in (signed out) or the camera. `TerraAccess` drops `photoConsentKey` and `machineListConsentKey`; a comment there
+  says old installs keep the two keys, unread and harmless. `bypassesConsent` and `-uiTestTerraNeedsConsent` stay, but
+  only for the routine planner's switch (`AIRoutineSheet`, the one caller). `WorkoutTrackerApp` no longer clears or sets
+  the two keys (UI-test reset, the Settings fixture), and `-uiTestPhotoConsentGiven` is gone. The comments in
+  `ScanPieces` and `MachineRecognition` are updated. No SwiftData change.
+- **UI tests.** Each changed test now asserts the camera (or sign-in) comes first and that `allowAIPhotos` is absent, in
+  the same launch setups where the page used to show (`-uiTestTerraNeedsConsent`, which turns the fixture's bypass off;
+  the old tests asserted the page there):
+  - `AskAIUITests`: `testPhotoConsent{Default,Accessibility}` → `testScanOpensTheCameraWithNoPermissionPage{Default,Accessibility}`.
+    This is the fresh-install test: New Machine's scan, with both old keys read as `NO` through the argument domain.
+    `testRoutineScannerConsentAndFailureKeepPreferences` → `testRoutineScannerOpensTheCameraAndFailureKeepsPreferences`,
+    where the routine's own consent switch is still off.
+  - `MachineRecognitionUITests`: `testTheConsentNamesTheMachineList` → `testAWorkoutScanOpensTheCameraWithNoPermissionPage`.
+    It uses recognition on, `photoConsent YES` and `machineListConsent NO` (the returning user D104 asked again), and
+    covers both workout entry points: beside Add Exercise, and Add Exercise → Machines. Its captures now show the camera
+    from the workout and from the Machines tab.
+  - `MachinePhotoUITests`: `testTheConsentSaysACopyStaysOnThePhone` → `testTheGymPageScanOpensTheCamera`. The capture
+    "8-consent" is now "8-camera".
+  - `FloodlightScanUITests`: the capture flow opens on the camera. The signed-out block no longer taps through an
+    optional page.
+  - `FloodlightAIAccessUITests`: "ai06-scan-consent" is now "ai06-scan-camera".
+  - `FloodlightAIRoutineUITests` does not touch the scan, so it is unchanged.
+- **Public words.** `server/src/pages.ts` (**not deployed**; 05's machine-photo wording is untouched, and so is
+  `POLICY_EFFECTIVE_DATE`):
+  - The AI paragraph now says: "Only building a week of templates asks your permission first … Identifying a machine
+    has no separate prompt: the photo is sent when you take it or choose it, and you can always add a machine by typing
+    it in instead."
+  - The "Your data" bullet now says: "To stop sending data to OpenAI, add machines by typing them in rather than
+    scanning them, decline the template builder's permission prompt …".
+  - D104's machine-list sentence is kept as the 06 draft, not in `pages.ts`, because recognition is off and the page
+    must match what ships (D104).
+- **Docs.**
+  - D105 is added. D56, D59 (Scan), D60, D103 and D104 are each marked amended.
+  - SPEC lines 9, 47–48, 63, 66 and 159 are updated, and README's two consent sentences.
+  - The 06 ticket, measure-06 and the overnight log drop the consent half of "approve the words".
+  - Deferred work gets the 5.1.2(i) fallback (option 2), the pending deploy with D105's words, and marks 05's one-time
+    line for old consenters as moot.
+
+### Verification scope (DEVELOPMENT → Verification scope)
+
+A behaviour change in one flow (the scan sheet's first step) plus deleted UI. The scope is `xcodebuild
+build-for-testing`, the Unit plan, and the five UI classes that touch the scan: `FloodlightScanUITests`,
+`MachineRecognitionUITests`, `FloodlightAIAccessUITests`, `MachinePhotoUITests` and `AskAIUITests` (79 tests, 2
+workers). `FloodlightAIRoutineUITests` is left out: it never opens the scan, and the routine-consent code it uses
+(`bypassesConsent`, `AIRoutineSheet`) is unchanged. `AskAIUITests` covers that switch too. The server gets typecheck
+and `npm test`, since `pages.ts` changed.

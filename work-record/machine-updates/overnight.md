@@ -236,13 +236,13 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
 - **Scan a machine you have (06) — built, merged, OFF; nothing was measured.** Before it is turned on: (1) **your photos** —
   two angles of about ten machines you have and a few you don't, run with `work-record/machine-updates/measure-06.md`
   (the tool is ready; it needs a copy of the app's data and a local server); the bar is zero wrong automatic logs;
-  (2) **approve the words** below; (3) set `POLICY_EFFECTIVE_DATE`, **deploy the server** (it already accepts the list;
+  (2) **approve the words** below (the consent wording is moot: D105, 2026-12-21, removed the scan's permission page; the privacy page's draft stays); (3) set `POLICY_EFFECTIVE_DATE`, **deploy the server** (it already accepts the list;
   the app before 06 is unaffected); (4) set `MachineRecognition.isOn = true` in a build, add a line to README, then check
   on the phone: scan a machine you have during a workout (it logs, the card says "Scanned · …" with Not this one), one
   you don't (the new-machine page), and one from a gym's page (Already at …).
 - **New wording (06), in the app but shown only when on:** "Scan Machine" beside Add Exercise and beside Add Machine…;
-  consent "Send equipment photos and this gym’s machines to OpenAI?", the fact "Your machines at this gym: names, models,
-  categories and exercises", "Allow and continue"; the card's "Scanned · <machine>" / "Not this one"; "Which machine is
+  ~~consent "Send equipment photos and this gym’s machines to OpenAI?", the fact "Your machines at this gym: names, models,
+  categories and exercises", "Allow and continue"~~ (removed 2026-12-21, D105); the card's "Scanned · <machine>" / "Not this one"; "Which machine is
   this?" / "Pick it, or add it as new." (or "Find it at <gym>, or add it as new."), "All machines at <gym>", "It’s new";
   "Already at <gym>" / "This machine is in your list." / "Open Machine"; "Pick from Machines"; "Sign in to scan machines.
   Pick yours below.", "Couldn’t reach the server, so nothing was scanned. Pick the machine below.", "You’ve used today’s

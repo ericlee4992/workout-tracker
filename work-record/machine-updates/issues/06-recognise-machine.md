@@ -4,7 +4,7 @@ Type: feature
 Status: **built — measure before deploy** (merged into `main`, recognition OFF: `MachineRecognition.isOn = false`; server
 not deployed; no accuracy measured). Branch `ericlee4992/machine-06-recognise-machine` (from `origin/main` `8d336f53`), the
 user's go 2026-12-20 ([overnight rules](../overnight.md)). Left for the user: [measuring](../measure-06.md) with their gym
-photos, the consent and privacy words, the deploy, then turning it on (overnight log → *For the user*). Codex reviewer: `term_d43be881-4545-4046-95f2-3b641f26c6ab`.
+photos, the privacy words (the consent page was removed 2026-12-21, D105, [scan-no-consent 01](../../scan-no-consent/issues/01-remove-scan-permission-page.md)), the deploy, then turning it on (overnight log → *For the user*). Codex reviewer: `term_d43be881-4545-4046-95f2-3b641f26c6ab`.
 Driver: Orca
 Implementer: Claude; Reviewer: Codex.
 Spec: [machine updates](../spec.md)
@@ -112,7 +112,7 @@ the phone; Codex clear.
   machine still hold (`MachineRecognition.usableMachine`).
 - **Signed out:** the sign-in step, with "Pick from Machines". Offline or today's limit: the Machines list with a line
   saying why. Other failures: the error step with "Pick from Machines".
-- **Consent:** a second key, `openai.machineListConsent.v1`, so people who agreed before see the new fact once; drafted
+- **Consent (removed 2026-12-21 by D105, [scan-no-consent 01](../../scan-no-consent/issues/01-remove-scan-permission-page.md): no page asks first; the privacy draft stays):** a second key, `openai.machineListConsent.v1`, so people who agreed before see the new fact once; drafted
   words under *For the user*. A matched machine never takes the scan's photo (05's open question).
 
 ## Evidence (in progress)

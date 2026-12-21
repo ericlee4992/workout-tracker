@@ -55,7 +55,7 @@ App Store Connect → App Privacy: confirm sex, age and weight are declared for 
 ## New wording the user has not looked at
 
 Not blocking; each ticket lists its strings and the decisions its author made: N1 (4 strings), N5, N7, N8, N9/N9b, N10,
-N13, N14 ([nutrition tickets](nutrition/issues/)), live-workout 03 (VoiceOver strings), [machine-updates 03](machine-updates/issues/03-cleaner-pages.md) (the redrawn pages' words; the overnight log lists them), [machine-updates 04](machine-updates/issues/04-machine-list.md) (the machine lists' search and group words), [machine-updates 05](machine-updates/issues/05-machine-photos.md) (the consent fact, the Photo row and its alerts, the new camera and library prompts; and two questions: may a machine without a photo add one, and a one-time line for testers who agreed to the old consent), [machine-updates 06](machine-updates/issues/06-recognise-machine.md) (every recognition string, shown only once it is on — the overnight log lists them, and drafts the privacy page's words), and the camera/photo permission
+N13, N14 ([nutrition tickets](nutrition/issues/)), live-workout 03 (VoiceOver strings), [machine-updates 03](machine-updates/issues/03-cleaner-pages.md) (the redrawn pages' words; the overnight log lists them), [machine-updates 04](machine-updates/issues/04-machine-list.md) (the machine lists' search and group words), [machine-updates 05](machine-updates/issues/05-machine-photos.md) (the consent fact, the Photo row and its alerts, the new camera and library prompts; and two questions: may a machine without a photo add one, and a one-time line for testers who agreed to the old consent — moot since D105 removed that page), [machine-updates 06](machine-updates/issues/06-recognise-machine.md) (every recognition string, shown only once it is on — the overnight log lists them, and drafts the privacy page's words), and the camera/photo permission
 wording in [copy 01](copy/issues/01-no-ai-wording.md).
 
 ## Tests known to flake or fail
@@ -95,8 +95,8 @@ As last recorded; on iOS 27.3 only the classes named in [machine-updates 01](mac
 ## Release and server tooling not yet seen working
 
 - **Machine recognition (D104) is built and OFF.** To turn it on: measure with the user's gym photos
-  ([measure-06](machine-updates/measure-06.md); the tool has run only on synthetic inputs), approve the consent and privacy
-  words (overnight log → *For the user*), set `POLICY_EFFECTIVE_DATE` and deploy the server, set
+  ([measure-06](machine-updates/measure-06.md); the tool has run only on synthetic inputs), approve the privacy
+  words (overnight log → *For the user*; D105 removed the consent page), set `POLICY_EFFECTIVE_DATE` and deploy the server, set
   `MachineRecognition.isOn = true`, add a line to README, then the phone check above. Consider then putting the
   `-machineRecognition` launch flag behind `WorkoutTrackerStore.fixtureIsEnabled` like the other fixture flags (a
   TestFlight user cannot pass launch arguments, so it is not a hole today).
@@ -108,8 +108,14 @@ As last recorded; on iOS 27.3 only the classes named in [machine-updates 01](mac
 - Orca putting a workspace to sleep with a real session in it.
 - A Gate S wizard was proposed (agent-skills 02) and never built; worth it before the next stored-format change (machine
   updates 05 is one: `main` now carries it).
-- The privacy page source is ahead of the deployed page (machine updates 05, machine photos): approve the words, set
-  `POLICY_EFFECTIVE_DATE`, deploy (the overnight log has the words).
+- The privacy page source is ahead of the deployed page — machine updates 05 (machine photos) and
+  [scan-no-consent 01](scan-no-consent/issues/01-remove-scan-permission-page.md) (D105: a scan sends its photo with no
+  permission page; only the template builder asks first): approve the words, set `POLICY_EFFECTIVE_DATE`, deploy (the
+  overnight log and scan-no-consent 01 have the words). Deploy before a build with D105 reaches testers, so the page
+  stops saying the scan asks first.
+- **If Apple's review flags Guideline 5.1.2(i) (D105)** — sharing personal data with a third-party AI without asking
+  first — on a Beta App Review or the App Store review: the fallback is the user's option 2, one line of small text on
+  the Scan Machine camera page saying the photo goes to OpenAI (scan-no-consent 01).
 
 ## Parked: exercise media
 

@@ -63,5 +63,5 @@ AI's own text) and keeps every raw reply in `replies/`. To try another rule with
 
 - **Wrong > 0 for the strict rule:** do not turn it on; look at each wrong row (what was read, which machines share
   words) and tighten the rule, then rescore.
-- **Wrong = 0:** record the counts in the ticket (not the photos), approve the consent and privacy words (overnight log,
-  *For the user*), set `POLICY_EFFECTIVE_DATE`, deploy the server, then set `MachineRecognition.isOn = true` in a build.
+- **Wrong = 0:** record the counts in the ticket (not the photos), approve the privacy words (overnight log,
+  *For the user*; the consent page is gone, D105), set `POLICY_EFFECTIVE_DATE`, deploy the server, then set `MachineRecognition.isOn = true` in a build.

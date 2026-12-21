@@ -75,7 +75,7 @@ taken 2026-11-08 (Today and Log food added with nutrition, 2026-11-11; Today ret
   Add Chart lists the exercises you've logged by body area.
 - **Optional account and AI.** Sign in with Apple or Google to identify a machine from a
   photo (Scan Machine) or have Ask AI build a week of templates from your training profile;
-  signed out, pick the machine's model from the catalog yourself. Each training AI feature asks first; every AI feature has a daily limit.
+  signed out, pick the machine's model from the catalog yourself. A scan's photo goes to OpenAI when you take or choose it; Ask AI asks first; every AI feature has a daily limit.
 - **Food logging**. On Today each day's ring fills toward that day's calorie goal
   in protein · carbs · fat colours; the fuel card shows what's left (or over), what you ate and burned — burned never
   changes the goal — and protein to go; without goals it offers to set them. Today's log lists the food by meal; tap an
@@ -124,8 +124,8 @@ taken 2026-11-08 (Today and Log food added with nutrition, 2026-11-11; Today ret
   in, the plan comes from the server (the answers, with the current weight as entered in Stacked — never one read
   from Apple Health — are sent through it to OpenAI), and signed out or when the server can't answer it is calculated
   on the phone (Mifflin–St Jeor, the pace, a calorie floor). Generated numbers stay until you generate again or
-  Recalculate. The training AI features (Scan Machine and Ask AI for
-  Templates) ask at first use; food scanning and goal generation have no separate prompt.
+  Recalculate. Ask AI for Templates asks at first use; Scan Machine,
+  food scanning and goal generation have no separate prompt.
 - **A safety copy before data changes**. Before an update first opens your data
   in a new stored format, the app copies it on the phone (the newest two copies are kept, inside the iPhone's own
   backup); Profile → Export & backup → Safety copy restores one, at the next launch.

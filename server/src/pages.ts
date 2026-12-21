@@ -100,12 +100,13 @@ time; deleting your account removes it.</li>
 <h2>AI features (optional, signed in)</h2>
 <p>Stacked’s AI features — identifying a machine from a photo, building a week of
 templates, estimating the food in a meal photo or a description, reading a food’s nutrition label, and making your
-daily nutrition goals — run through my server on my OpenAI account. The training features ask your permission the
-first time and remember your answer (reinstalling the app asks again). Scanning or describing food has no separate
-prompt: a food photo, label or description is sent only when you take the photo, choose it, or tap Estimate, and you
-can always log food by hand instead. Making nutrition goals has no separate prompt either: your goal-setup answers are
-sent when you reach the plan in the goal setup while signed in; signed out, or if my server cannot answer, your goals
-are calculated on your iPhone instead.</p>
+daily nutrition goals — run through my server on my OpenAI account. Only building a week of templates asks your
+permission first; it remembers your answer (reinstalling the app asks again). Identifying a machine has no separate
+prompt: the photo is sent when you take it or choose it, and you can always add a machine by typing it in instead.
+Scanning or describing food has no separate prompt either: a food photo, label or description is sent only when you
+take the photo, choose it, or tap Estimate, and you can always log food by hand instead. Nor does making nutrition
+goals: your goal-setup answers are sent when you reach the plan in the goal setup while signed in; signed out, or if
+my server cannot answer, your goals are calculated on your iPhone instead.</p>
 <ul>
 <li><strong>What is sent:</strong> for machine identification, the photo (re-encoded on your iPhone without its
 location or camera details) and the app’s list of exercises; for exercise suggestions for a new machine (earlier
@@ -219,9 +220,9 @@ logging workouts and food by hand works without one. To delete your account and 
 from my server: on Profile, tap your name or email at the top, then Delete Account…. The privacy policy explains what can
 remain for a while (backups, a pending Sign in with Apple revocation) and how to have feedback you sent while signed
 out deleted.</li>
-<li>To stop sending data to OpenAI, decline the AI features’ permission prompts (or reinstall the app to be asked
-again), log food by hand rather than scanning or describing it, and set your nutrition goals while signed out (they
-are then calculated on your iPhone).</li>
+<li>To stop sending data to OpenAI, add machines by typing them in rather than scanning them, decline the template
+builder’s permission prompt (or reinstall the app to be asked again), log food by hand rather than scanning or
+describing it, and set your nutrition goals while signed out (they are then calculated on your iPhone).</li>
 </ul>
 <p>Details: the <a href="/privacy">privacy policy</a>.</p>
 `;
