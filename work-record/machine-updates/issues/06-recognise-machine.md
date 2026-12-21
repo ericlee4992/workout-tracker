@@ -70,5 +70,5 @@ the phone; Codex clear.
   was not seen by the page's machine).
 - UI-test stand-ins: `-uiTestDesignMachinePhotos` (drawn photos on Iron Temple's Chest Press 2 and Lat Pulldown) and
   `-uiTestMachinePhotoPick`; both need `-uiTestReset`.
-- **Codex reviewer:** `term_d43be881-4545-4046-95f2-3b641f26c6ab` (still under 20% of its context after 05's round 1 brief was
-  sent — check before use).
+- **Codex reviewer:** `term_d43be881-4545-4046-95f2-3b641f26c6ab` (about 30% of its context used after 05's two rounds —
+  check before use).

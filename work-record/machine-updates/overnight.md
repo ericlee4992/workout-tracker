@@ -71,7 +71,7 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
 | 02 | `term_fb95f5bd…`, 07:34 | **Done:** Codex clear in round 5, `codex-review-02e.md` (rounds 1–4: 8, 5, 4 and 1 findings, all fixed with tests), merged; unit 1494/1494, affected UI green; phone check open |
 | 03 | `term_2579a12b…`, 13:27 | **Done:** Codex clear in round 3, `codex-review-03c.md` (rounds 1–2: 5 and 2 findings, all fixed, code ones with tests), merged; unit 1499/1499, the UI scope 64/64; captures in `captures/03` |
 | 04 | `term_b0e7684d…`, 16:25 | **Done:** Codex clear in round 3, `codex-review-04c.md` (rounds 1–2: 9 and 3 findings, all fixed, code ones with tests; round 2 by a new Codex, `term_d43be881…`, the first past 70%), merged; unit 1514/1514, UI scope 119/120 (the one fails on `main` too) |
-| 05 | `term_1915c2b8…`, 21:57 | In review: built (D103), unit and UI scope run; Codex round 1 next |
+| 05 | `term_1915c2b8…`, 21:57 | **Done:** Codex clear in round 2, `codex-review-05b.md` (round 1: 7 findings — two P1: the permission prompts still said photos aren't kept, a removed photo's bytes could stay in an unlinked row — all fixed with tests), merged; unit 1533/1533, UI scope 127/130 (2 captures fixed and rerun, 1 known from build 23) |
 | 06 | | |
 
 ## Decisions
@@ -157,6 +157,12 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
   repeated work per keystroke; the dumbbell button could take another row than the sheet named. All fixed with tests. The first
   Codex passed 70% of its context in round 1; round 2 and 3 went to a new one (`term_d43be881…`).- **05 — The first fixture run read the wrong file.** With `-uiTestReset` the app writes `Caches/UITestStore/UITestStore.store`,
   not `default.store`, so the first copy was an old store; found because the counts were wrong (no live workout).
+- **05 — Codex's round 1 found two P1s:** the system camera/library prompts still said "the app does not save it" (already
+  untrue for meals), and a failed second save — or the app stopping between the two — could leave a removed photo's bytes
+  in a row nothing could reach. Fixed: new prompt words; the bytes are cleared in the first save, and a launch sweep deletes
+  an emptied row left behind. Round 2 clear.
+- **05 — The UI scope took about an hour on two workers** (130 tests); Codex was sent round 1 during it, told to review
+  first and run nothing until the run's done file existed, which kept the two heavy runs apart.
 - **05 — A photo replaced in a separate context did not show on the open machine page** (a unit test caught it). Replace and
   remove now work in the page's own context, in two saves, so a failure undoes exactly without `rollback()`.
 

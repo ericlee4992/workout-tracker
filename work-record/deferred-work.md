@@ -44,6 +44,7 @@ Covered by tests only, or not at all. Any of them can be tried on build 23, unle
 | **Not in build 23:** the scanned photo is exactly what Scan Machine's camera showed, sharp enough to read a label, and its buttons are readable over a bright gym (D99; the simulator has no camera) | [machine-updates 01](machine-updates/issues/01-quick-fixes.md) |
 | **Not in build 23:** a template starts on one open card; logging an exercise's last set, in the app and from the Lock Screen, opens the next one, filled in and in view (D100) | [machine-updates 02](machine-updates/issues/02-fold-at-start.md) |
 | **Not in build 23:** the scan's result and New Machine read like the drawing within 2–3 seconds on the phone — short rows, the body part on each exercise line, the five category buttons — at the phone's own text size; VoiceOver reads the full category names (D101) | [machine-updates 03](machine-updates/issues/03-cleaner-pages.md) |
+| **Not in build 23 — and it changes the stored format (`7084bb11…` → `3ce4f926…`):** scan a machine and add it; its photo shows in every machine list and on its page, where Choose Photo / Take Photo (the real camera, not tested) / Remove Photo… work; the camera and library permission prompts read the new words (D103) | [machine-updates 05](machine-updates/issues/05-machine-photos.md) |
 | Add Gym… from Train; Add Exercise's Machines / Exercises tabs in a workout and in a template; the rest of build 9's checks | [tester feedback 02](tester-feedback/issues/02-add-gym-from-train.md), [beta 22](public-beta/issues/22-one-add-exercise-button.md), [23](public-beta/issues/23-template-machines-tab.md) |
 | Deleting an account: that Apple's "Apps using Apple ID" list drops the app (never separately confirmed) | [beta 03](public-beta/issues/03-server-and-apple-sign-in.md) |
 | VoiceOver by ear and Reduce Motion anywhere; real GPS on the cardio screens; a restore from a backup on a phone; a non-US region | old STATE |
@@ -53,7 +54,7 @@ App Store Connect → App Privacy: confirm sex, age and weight are declared for 
 ## New wording the user has not looked at
 
 Not blocking; each ticket lists its strings and the decisions its author made: N1 (4 strings), N5, N7, N8, N9/N9b, N10,
-N13, N14 ([nutrition tickets](nutrition/issues/)), live-workout 03 (VoiceOver strings), [machine-updates 03](machine-updates/issues/03-cleaner-pages.md) (the redrawn pages' words; the overnight log lists them), [machine-updates 04](machine-updates/issues/04-machine-list.md) (the machine lists' search and group words), and the camera/photo permission
+N13, N14 ([nutrition tickets](nutrition/issues/)), live-workout 03 (VoiceOver strings), [machine-updates 03](machine-updates/issues/03-cleaner-pages.md) (the redrawn pages' words; the overnight log lists them), [machine-updates 04](machine-updates/issues/04-machine-list.md) (the machine lists' search and group words), [machine-updates 05](machine-updates/issues/05-machine-photos.md) (the consent fact, the Photo row and its alerts, the new camera and library prompts; and two questions: may a machine without a photo add one, and a one-time line for testers who agreed to the old consent), and the camera/photo permission
 wording in [copy 01](copy/issues/01-no-ai-wording.md).
 
 ## Tests known to flake or fail
@@ -97,7 +98,10 @@ As last recorded; on iOS 27.3 only the classes named in [machine-updates 01](mac
   the weaker form).
 - `server/scripts/feedback.mjs` against the production database since its refactor (tester feedback 03).
 - Orca putting a workspace to sleep with a real session in it.
-- A Gate S wizard was proposed (agent-skills 02) and never built; worth it before the next stored-format change.
+- A Gate S wizard was proposed (agent-skills 02) and never built; worth it before the next stored-format change (machine
+  updates 05 is one: `main` now carries it).
+- The privacy page source is ahead of the deployed page (machine updates 05, machine photos): approve the words, set
+  `POLICY_EFFECTIVE_DATE`, deploy (the overnight log has the words).
 
 ## Parked: exercise media
 
@@ -116,6 +120,8 @@ benchmark; whether private motion capture may be used as motion data; and how re
 - `ExerciseProgressView`'s metric pills carry `.accessibilityLabel("Metric")`, hiding each option's name from VoiceOver.
 - Training Profile's Weight field sits half under the number pad; a long workout title truncates beside Cancel.
 - A client disconnect can leave an AI slot held for the day and the request unlogged (beta 08).
+- "Invalid frame dimension (negative or non-finite)" runtime warning in `MachinePhotoUITests.testAScannedMachineKeepsItsPhotoUntilItIsRemoved`
+  and ticket 04's last-machine deletion test (both pass; source not isolated; codex-review-05b).
 - `scripts/sim-ui.sh` taps did nothing in one session (2026-11-20; snapshots worked).
 - A read-only `swiftui-pro` / `swiftdata-pro` check of the existing app, findings into a ticket.
 

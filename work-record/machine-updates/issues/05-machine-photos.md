@@ -1,7 +1,7 @@
 # 05 — Keep a small photo of each scanned machine
 
 Type: feature
-Status: **in progress** — branch `ericlee4992/machine-05-machine-photos` (from `origin/main` `2e2478e1`); the user's go 2026-12-20 ([overnight rules](../overnight.md))
+Status: **done** — Codex clear in round 2 ([report](../codex-review-05b.md)); merged into `main` by fast-forward (branch `ericlee4992/machine-05-machine-photos`); the user's go 2026-12-20 ([overnight rules](../overnight.md)). The privacy page's new words are in the source, **not deployed**.
 Driver: Orca
 Implementer: Claude; Reviewer: Codex.
 Spec: [machine updates](../spec.md)
@@ -152,3 +152,26 @@ Verification of the round 1 fixes: the affected unit suites (`MachinePhoto*Tests
 `MachinePhotoUITests` (all 8, captures retaken into `captures/05/`) and `MachineRowOrderUITests` AccessibilityL captures
 (light, dark) with the warm-up 11/11, exit 0 (`t05-ui-fix1.xcresult`); server tests locally 341/341 + 21 node tests, exit 0
 (`/tmp/machine-updates/runs/t05-server.log`).
+
+### Codex round 2 — clear
+
+[Report](../codex-review-05b.md): all seven round 1 findings resolved, no new ones. Codex ran: build, 58/58 unit, 10/10 UI
+(`MachinePhotoUITests`, the two AccessibilityL row captures), exit 0, and repeated its on-disk failure probes (no row keeps a
+removed photo's bytes; the sweep removes one empty orphan and never a row with bytes). It noted an "Invalid frame dimension"
+runtime warning in one passing test (also seen in ticket 04; deferred work).
+
+### Final evidence
+
+```
+Verified: Unit plan — 1533/1533, exit 0, /tmp/machine-updates/runs/t05-unit.xcresult (round 1 code; the fixes' suites
+  58/58, exit 0, t05-fix1.xcresult); UI scope (GymsExercises plan + TemplateMachines, MachineLink, MachineRowOrder,
+  NoMachineNotes, DumbbellCounterpart, CoreLoop, ExercisePreset, LivePrefill, Barbell) — 127/130, exit 65,
+  t05-ui-scope.xcresult, the 3 failures accounted for: 2 AccessibilityL captures fixed and rerun with every test the fixes
+  touched (MachinePhotoUITests 8 + both captures + warm-up 11/11, exit 0, t05-ui-fix1.xcresult), 1 known (below);
+  server 341/341 + 21, exit 0 (t05-server.log); Codex's own runs in both reports.
+Not verified: the real camera and photo library (Take Photo / Choose Photo use a drawn stand-in in UI tests); the phone;
+  spoken VoiceOver; the deployed privacy page (not deployed); SQLite free pages or WAL contents after a removal (the claim
+  is row level).
+Known flaky: FloodlightExercisesUITests/testMachinePageExerciseRowOpensTheExercise — "Timed out while evaluating UI query",
+  fails on build 23's code too (deferred work); not rerun after the fixes, which do not touch the exercise page.
+```

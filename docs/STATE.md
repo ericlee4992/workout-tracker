@@ -1,23 +1,25 @@
 # Current project state
 
-Updated **2026-12-20: six machine updates being built overnight, one ticket at a time: 01–04 are merged, 05 is next; the phone
-has 0.2.0 (23) installed; agent work is back on Orca; the docs were brought in line with
+Updated **2026-12-21: six machine updates being built overnight, one ticket at a time: 01–05 are merged (05 changes the
+stored format and the privacy page's source, not deployed), 06 is next; the phone has 0.2.0 (23) installed; agent work is back on Orca; the docs were brought in line with
 the app ([docs-review 01](../work-record/docs-review/issues/01-docs-match-the-app.md)).** The state before this rewrite
 is kept byte for byte: [STATE 2026-12-20](archive/STATE-2026-12-20-before-docs-consistency.md). Verify Git on resume.
 
-## RESUME HERE (2026-12-20)
+## RESUME HERE (2026-12-21)
 
 - **Shipped: [0.2.0 (23)](../work-record/release/0.2.0-build-23.md)** — uploaded 2026-12-05 from `main` `6534e3ae`
   (My Settings removed, D97; one-exercise machines read exercise first, D98). **Installed on the user's phone** (the
-  user, 2026-12-20). App code on `main` since then: machine updates 01–04. Next build number: **24**.
+  user, 2026-12-20). App code on `main` since then: machine updates 01–05. Next build number: **24**. **`main` changes the
+  stored format** (05: `7084bb11…` → `3ce4f926…`).
 - **In progress: [machine updates](../work-record/machine-updates/spec.md)** — the user's six requests of 2026-12-20, tickets 01–06 in
   order, one session each, built overnight on the user's go. **Merged, in no build yet: [01](../work-record/machine-updates/issues/01-quick-fixes.md)** (D99: Machines tab first, Add Machine… on top, the scanned
-  photo is what the camera showed) **, [02](../work-record/machine-updates/issues/02-fold-at-start.md)** (D100: a workout opens on one card, finishing one opens the next) **, [03](../work-record/machine-updates/issues/03-cleaner-pages.md)** (D101: the scan's result and New Machine redrawn — plain rows, smaller text, the category as five buttons) **and [04](../work-record/machine-updates/issues/04-machine-list.md)** (D102: every machine list by body part, with search); **next: [05](../work-record/machine-updates/issues/05-machine-photos.md)**. **Rules, progress, decisions and roadblocks:**
+  photo is what the camera showed) **, [02](../work-record/machine-updates/issues/02-fold-at-start.md)** (D100: a workout opens on one card, finishing one opens the next) **, [03](../work-record/machine-updates/issues/03-cleaner-pages.md)** (D101: the scan's result and New Machine redrawn — plain rows, smaller text, the category as five buttons) **, [04](../work-record/machine-updates/issues/04-machine-list.md)** (D102: every machine list by body part, with search) **and [05](../work-record/machine-updates/issues/05-machine-photos.md)** (D103: a scanned machine keeps a small photo on the phone — a stored-format change; the privacy page's new words are in `server/src/pages.ts`, not deployed); **next: [06](../work-record/machine-updates/issues/06-recognise-machine.md)**. **Rules, progress, decisions and roadblocks:**
   [overnight log](../work-record/machine-updates/overnight.md). Worktree `~/orca/workspaces/Health App/machine-updates`; the ticket being built
   has the branch, the commit and a Handoff section.
 - **This Mac can test again** (2026-12-20): Xcode 27.3 had removed every simulator runtime; iOS 27.3 is installed and the
-  five test simulators were upgraded in place, IDs unchanged. Unit plan with ticket 04: 1514/1514, exit 0
-  (`/tmp/machine-updates/runs/t04-unit3.xcresult`). UI tests run on it too: ticket 04's whole scope on its round-1 fixes (119/120), the two classes round 2 touched on the final code; the one failure also fails on `main` (a possible hang, [deferred work](../work-record/deferred-work.md)).
+  five test simulators were upgraded in place, IDs unchanged. Unit plan with ticket 05: 1533/1533, exit 0
+  (`/tmp/machine-updates/runs/t05-unit.xcresult`); its UI scope 127/130 (two captures fixed and rerun). One UI test,
+  `testMachinePageExerciseRowOpensTheExercise`, fails on build 23's code too (a possible hang, [deferred work](../work-record/deferred-work.md)).
 - **Waiting on the user (build 23):** when wanted, **Friends** → Builds → + → 23 with the What to Test note in the release
   record (outside testers had build 20 when last recorded, 2026-11-30; builds 21 and 22 were never given to a group).
 
@@ -25,9 +27,10 @@ is kept byte for byte: [STATE 2026-12-20](archive/STATE-2026-12-20-before-docs-c
 
 - iPhone 15 Pro Max, iOS 27.2.1 (2026-12-03), UDID `00008130-001E10C01E62001C`, bundle `com.ericlee4992.workouttracker`.
 - **Installed: TestFlight 0.2.0 (23)**, commit `6534e3ae`, stored format `7084bb11…`
-  (`StoreFormatGuardTests.approvedFingerprint`). **This is the baseline for the next release's Gate S question:** Gate S
+  (`StoreFormatGuardTests.build23Fingerprint`; `approvedFingerprint` is now 05's `3ce4f926…`). **This is the baseline for the next release's Gate S question:** Gate S
   is needed only if a build changes the stored format from `7084bb11…` or rewrites stored rows or preferences on first
-  launch. It came from build 20 (`7dc623f3`, `802d4257…`); the user backed up before
+  launch — **the next build does** (machine updates 05: `3ce4f926…`, additive, and a launch sweep that deletes only emptied
+  machine-photo rows; the user waived the backup for the overnight build work, not for installing). It came from build 20 (`7dc623f3`, `802d4257…`); the user backed up before
   installing 23 (said 2026-12-20; how and where was not). Whether one was taken before build 20 was never said.
 - Latest backup of the app's data with a recorded place on this Mac: `~/WorkoutTracker-Backups/2026-10-13-testflight/`
   (the app's container, 31 workouts, 411 sets). The later ones the user reported (before builds 17 and 23) have no
@@ -35,8 +38,9 @@ is kept byte for byte: [STATE 2026-12-20](archive/STATE-2026-12-20-before-docs-c
 
 ## Server
 
-- https://stacked-server.stacked-server.workers.dev, version `48018d36` (2026-12-04, from `e6baf839`, the newest commit
-  under `server/src`); migrations to 0009; privacy page effective November 15, 2026 (checked live 2026-12-20).
+- https://stacked-server.stacked-server.workers.dev, version `48018d36` (2026-12-04, from `e6baf839`); **`server/src` is ahead
+  of it:** machine updates 05 changed the privacy page's words (machine photos), not deployed — the user approves them, sets
+  `POLICY_EFFECTIVE_DATE` and deploys; migrations to 0009; privacy page effective November 15, 2026 (checked live 2026-12-20).
 - **Database exports on this Mac: none.** The five past their 30 days were deleted 2026-12-20 on the user's go (D61):
   `2026-10-15-rehearsal`, `2026-10-15-pre-08-deploy`, `2026-10-17-pre-15-migration`, `2026-11-11-release-r`,
   `2026-11-12-n14-ai-goals`. They were 8–36 days late. A new export gets its delete-by date **in this section**, and a

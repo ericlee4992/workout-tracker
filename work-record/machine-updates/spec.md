@@ -31,7 +31,7 @@ Branch with these tickets: `ericlee4992/machine-updates` (worktree `~/orca/works
 | [02](issues/02-fold-at-start.md) ✓ merged | Start folded; finishing one opens the next | — | — |
 | [03](issues/03-cleaner-pages.md) ✓ merged | The scan result and Add Machine pages redrawn | — | — |
 | [04](issues/04-machine-list.md) ✓ merged | Machine lists by body part, with search | — | — |
-| [05](issues/05-machine-photos.md) | Keep a small photo of each scanned machine | **changes** (backup waived) | — |
+| [05](issues/05-machine-photos.md) ✓ merged | Keep a small photo of each scanned machine | **changes** (backup waived) | privacy text (not deployed) |
 | [06](issues/06-recognise-machine.md) | Scan a machine you already have: it logs | — | **deploy + privacy text** |
 
 Each: screens shown to the user before the logic, built by Claude, reviewed by Codex to clear, merged before the next
