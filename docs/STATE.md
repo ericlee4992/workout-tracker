@@ -17,8 +17,8 @@ is kept byte for byte: [STATE 2026-12-20](archive/STATE-2026-12-20-before-docs-c
   [overnight log](../work-record/machine-updates/overnight.md). Worktree `~/orca/workspaces/Health App/machine-updates`; the ticket being built
   has the branch, the commit and a Handoff section.
 - **This Mac can test again** (2026-12-20): Xcode 27.3 had removed every simulator runtime; iOS 27.3 is installed and the
-  five test simulators were upgraded in place, IDs unchanged. Unit plan with ticket 05: 1533/1533, exit 0
-  (`/tmp/machine-updates/runs/t05-unit.xcresult`); its UI scope 127/130 (two captures fixed and rerun). One UI test,
+  five test simulators were upgraded in place, IDs unchanged. Unit plan with ticket 05's final code: 1536/1536, exit 0
+  (`/tmp/machine-updates/runs/t05-unit2.xcresult`); its UI scope 129/130 (`t05-ui-scope2.xcresult`). One UI test,
   `testMachinePageExerciseRowOpensTheExercise`, fails on build 23's code too (a possible hang, [deferred work](../work-record/deferred-work.md)).
 - **Waiting on the user (build 23):** when wanted, **Friends** → Builds → + → 23 with the What to Test note in the release
   record (outside testers had build 20 when last recorded, 2026-11-30; builds 21 and 22 were never given to a group).

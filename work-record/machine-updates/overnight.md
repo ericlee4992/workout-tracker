@@ -71,7 +71,7 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
 | 02 | `term_fb95f5bd…`, 07:34 | **Done:** Codex clear in round 5, `codex-review-02e.md` (rounds 1–4: 8, 5, 4 and 1 findings, all fixed with tests), merged; unit 1494/1494, affected UI green; phone check open |
 | 03 | `term_2579a12b…`, 13:27 | **Done:** Codex clear in round 3, `codex-review-03c.md` (rounds 1–2: 5 and 2 findings, all fixed, code ones with tests), merged; unit 1499/1499, the UI scope 64/64; captures in `captures/03` |
 | 04 | `term_b0e7684d…`, 16:25 | **Done:** Codex clear in round 3, `codex-review-04c.md` (rounds 1–2: 9 and 3 findings, all fixed, code ones with tests; round 2 by a new Codex, `term_d43be881…`, the first past 70%), merged; unit 1514/1514, UI scope 119/120 (the one fails on `main` too) |
-| 05 | `term_1915c2b8…`, 21:57 | **Done:** Codex clear in round 2, `codex-review-05b.md` (round 1: 7 findings — two P1: the permission prompts still said photos aren't kept, a removed photo's bytes could stay in an unlinked row — all fixed with tests), merged; unit 1533/1533, UI scope 127/130 (2 captures fixed and rerun, 1 known from build 23) |
+| 05 | `term_1915c2b8…`, 21:57 | **Done:** Codex clear in round 2, `codex-review-05b.md` (round 1: 7 findings — two P1: the permission prompts still said photos aren't kept, a removed photo's bytes could stay in an unlinked row — all fixed with tests), merged; on the final code unit 1536/1536, UI scope 129/130 (the 1 known from build 23) |
 | 06 | | |
 
 ## Decisions
@@ -149,8 +149,9 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
   variable); the xcresult had 0 tests. Rerun through a bash script; counts read from the xcresult every time since.
 - **04 — 11 older tests assumed the flat A–Z list** (rows on screen without scrolling, or a scroll-up loop that closed the sheet once the
   row was further down). Fixed in the tests; one more, `testMachinePageExerciseRowOpensTheExercise`, **fails on `main` too** — the
-  app stops going idle after opening an exercise from a machine page. Recorded in deferred work as a possible real hang (not
-  checked against build 23's code).
+  app stops going idle after opening an exercise from a machine page. Recorded in deferred work as a possible real hang. **The
+  coordinator then ran it on build 23's code (`6534e3ae`, `/tmp/b23-exercises.xcresult`): it fails there too**, so it predates
+  tonight and the phone's installed build has the same code (recorded by 05).
 - **04 — Codex took three rounds** (9, then 3 findings, then clear): a search whose field had gone could still filter or fill New
   Machine; plurals and typos let unrelated machines into a short list ("press" → Cybex Prestige, "legs" → Legend Fitness); a maker
   typed as one word went to Exercise; the search hid the dumbbell swap and the "equipment locks" note; unnamed bests on stations;
@@ -177,8 +178,9 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
   a template's Machines tab, the gym page (where stations and "Other" rows now show only their last use, no best). Captures in `work-record/machine-updates/captures/04/`. Try "chest", "nautilus", "hammer".
 - **New wording (04):** "Search machines"; "No machines match “…”"; "For <exercise>" atop the Equipment sheet; groups "Cable &
   multi-use" and "Other".
-- **Possible hang (found by 04, also on `main`):** opening an exercise from a machine page (Gyms → gym → machine → an exercise)
-  stopped the app answering in the simulator. Worth trying on the phone; recorded in deferred work.
+- **Possible hang (found by 04; also on `main` and on build 23's own code, `6534e3ae`):** opening an exercise from a machine page
+  (Gyms → gym → machine → an exercise) stopped the app answering in the simulator. Build 23 — on your phone — has the same code,
+  so it is worth trying there; recorded in deferred work.
 - **Look at (03):** scan a cable station and add a machine by hand: the two pages should read like the drawing you picked — short rows, the body part on
   each exercise line, the category as five buttons. Captures in `work-record/machine-updates/captures/03/`.
 - **New wording (03):** "Retake photo"; "Or type it in"; "Model not read" / "Type it in below" (a scan that saw the exercise but no maker); "Up to 6" beside a
@@ -203,6 +205,8 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
   it shows whatever was in frame, which may include other people. You can replace or remove it on the machine’s page.
   Deleting a machine keeps its photo with it, so the machine can be restored as it was, until you remove the photo. Other
   photos are not kept. …"; the export item says "meal and machine photos themselves are not included".
+- **Note for the privacy words (05):** a deleted machine keeps its photo (so Restore brings it back), and there is no way to remove
+  that photo without restoring the machine first (Gyms → gym → Deleted Machines → Restore, then Remove Photo…).
 - **To decide (05):** may a machine without a photo (typed in, or added before) add one from the camera or library on its
   page? And Fable's idea for testers who agreed to the old consent: a one-time line on their next scan result, "A small copy
   of this photo is kept on this iPhone with the machine. Remove it on the machine’s page." — not built.

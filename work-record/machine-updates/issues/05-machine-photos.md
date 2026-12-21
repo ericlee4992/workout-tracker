@@ -119,6 +119,20 @@ code too ([deferred work](../../deferred-work.md)).
     its own (as the test's Add Exercise half already did); Default keeps the side-by-side check. Rerun pending.
 - Server tests: not run locally (no `node_modules` in this worktree); the Server workflow runs them on push.
 
+### DEVELOPMENT's migration steps, checked
+
+- A store in the installed build's format (0.2.0 (23), `7084bb11…`), written by that build's own code, opened by the new model
+  with every row compared: `MachinePhotoMigrationTests`; `LegacyStoreMigrationTests` and the older fixtures' suites run in the
+  Unit plan.
+- N1's safety copy sees the change before the first open (`theSafetyCopySeesTheChangeBeforeTheOpen`) and carries the photo
+  (`SafetyCopyTests.aMachinePhotoComesBackWholeFromACopy`; `noAttributeIsStoredOutsideTheDatabaseFile`).
+- `StoreFormatGuardTests`: `build23Fingerprint` pinned, `approvedFingerprint` = `3ce4f926…` with the user's approval quoted;
+  no stored enum or JSON payload changed. Export v19.
+- **Code that touches the store on first launch (the guard cannot see it), reviewed by hand:** `MachinePhotos.sweepEmptyOrphans`
+  in `WorkoutTrackerApp.prepare` deletes only `MachinePhoto` rows with no machine and no bytes. A build-23 store has no such
+  table, so on the first launch of this build it deletes nothing; no other row or preference is rewritten.
+- Gate S and the phone backup: waived by the user for tonight (rule 5); installing is the user's step.
+
 ### Codex round 1 — not clear (7 findings)
 
 [Report](../codex-review-05.md) (Codex ran: build, 126/126 unit, 19/19 UI, exit 0; inspected the author's bundles).
@@ -160,18 +174,20 @@ Verification of the round 1 fixes: the affected unit suites (`MachinePhoto*Tests
 removed photo's bytes; the sweep removes one empty orphan and never a row with bytes). It noted an "Invalid frame dimension"
 runtime warning in one passing test (also seen in ticket 04; deferred work).
 
-### Final evidence
+### Final evidence (the scope run in full once more on the final code, `83282930`)
 
 ```
-Verified: Unit plan — 1533/1533, exit 0, /tmp/machine-updates/runs/t05-unit.xcresult (round 1 code; the fixes' suites
-  58/58, exit 0, t05-fix1.xcresult); UI scope (GymsExercises plan + TemplateMachines, MachineLink, MachineRowOrder,
-  NoMachineNotes, DumbbellCounterpart, CoreLoop, ExercisePreset, LivePrefill, Barbell) — 127/130, exit 65,
-  t05-ui-scope.xcresult, the 3 failures accounted for: 2 AccessibilityL captures fixed and rerun with every test the fixes
-  touched (MachinePhotoUITests 8 + both captures + warm-up 11/11, exit 0, t05-ui-fix1.xcresult), 1 known (below);
-  server 341/341 + 21, exit 0 (t05-server.log); Codex's own runs in both reports.
+Verified: Unit plan — 1536/1536, exit 0, /tmp/machine-updates/runs/t05-unit2.xcresult; UI scope (GymsExercises plan +
+  TemplateMachines, MachineLink, MachineRowOrder, NoMachineNotes, DumbbellCounterpart, CoreLoop, ExercisePreset,
+  LivePrefill, Barbell, with the warm-up, 2 workers) — 129/130, exit 65, /tmp/machine-updates/runs/t05-ui-scope2.xcresult,
+  the one failure the known one below; server 341/341 + 21 node tests, exit 0 (t05-server.log); Codex's own runs in both
+  reports. Captures: captures/05/ (lists with photos, the machine page, its menu and alert, the consent) and
+  captures/05/lists/ (the Equipment sheet, a template's Machines tab and Deleted Machines from this run, no photos there).
+  Earlier: round 1 code — Unit 1533/1533 (t05-unit.xcresult), UI scope 127/130 (t05-ui-scope.xcresult); fixes 58/58 and
+  11/11 (t05-fix1, t05-ui-fix1).
 Not verified: the real camera and photo library (Take Photo / Choose Photo use a drawn stand-in in UI tests); the phone;
   spoken VoiceOver; the deployed privacy page (not deployed); SQLite free pages or WAL contents after a removal (the claim
   is row level).
 Known flaky: FloodlightExercisesUITests/testMachinePageExerciseRowOpensTheExercise — "Timed out while evaluating UI query",
-  fails on build 23's code too (deferred work); not rerun after the fixes, which do not touch the exercise page.
+  fails on build 23's code too (deferred work).
 ```
