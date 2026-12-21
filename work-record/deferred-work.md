@@ -34,6 +34,7 @@ Covered by tests only, or not at all. Any of them can be tried on build 23, unle
 
 | Check | From |
 |---|---|
+| **Machine recognition (D104), once turned on:** scan a machine you have in a workout (logged, "Scanned · …" with Not this one), one you don't (the new-machine page), and from a gym's page (Already at …) — only after the measuring, the words and the deploy below | [machine-updates 06](machine-updates/issues/06-recognise-machine.md) |
 | A workout with no lag while typing, scrolling and adding exercises (P1 acceptance 1–2) | [P1](performance/issues/01-workout-lag.md) |
 | Completing sets in a workout from a template with rest times, then Finish / Delete Exercise / Cancel: no crash | [tester feedback 05](tester-feedback/issues/05-set-complete-crash.md) |
 | A real signed-in Scan Machine on New Machine (the three answers filled in) | [scan-unknown-machine 01](scan-unknown-machine/issues/01-name-it-on-the-spot.md) |
@@ -54,7 +55,7 @@ App Store Connect → App Privacy: confirm sex, age and weight are declared for 
 ## New wording the user has not looked at
 
 Not blocking; each ticket lists its strings and the decisions its author made: N1 (4 strings), N5, N7, N8, N9/N9b, N10,
-N13, N14 ([nutrition tickets](nutrition/issues/)), live-workout 03 (VoiceOver strings), [machine-updates 03](machine-updates/issues/03-cleaner-pages.md) (the redrawn pages' words; the overnight log lists them), [machine-updates 04](machine-updates/issues/04-machine-list.md) (the machine lists' search and group words), [machine-updates 05](machine-updates/issues/05-machine-photos.md) (the consent fact, the Photo row and its alerts, the new camera and library prompts; and two questions: may a machine without a photo add one, and a one-time line for testers who agreed to the old consent), and the camera/photo permission
+N13, N14 ([nutrition tickets](nutrition/issues/)), live-workout 03 (VoiceOver strings), [machine-updates 03](machine-updates/issues/03-cleaner-pages.md) (the redrawn pages' words; the overnight log lists them), [machine-updates 04](machine-updates/issues/04-machine-list.md) (the machine lists' search and group words), [machine-updates 05](machine-updates/issues/05-machine-photos.md) (the consent fact, the Photo row and its alerts, the new camera and library prompts; and two questions: may a machine without a photo add one, and a one-time line for testers who agreed to the old consent), [machine-updates 06](machine-updates/issues/06-recognise-machine.md) (every recognition string, shown only once it is on — the overnight log lists them, and drafts the privacy page's words), and the camera/photo permission
 wording in [copy 01](copy/issues/01-no-ai-wording.md).
 
 ## Tests known to flake or fail
@@ -92,6 +93,13 @@ As last recorded; on iOS 27.3 only the classes named in [machine-updates 01](mac
 - [dev-speed 02](dev-speed/issues/02-ui-test-launch-unfinished-workout.md): a UI-test launch that finds an unfinished workout.
 
 ## Release and server tooling not yet seen working
+
+- **Machine recognition (D104) is built and OFF.** To turn it on: measure with the user's gym photos
+  ([measure-06](machine-updates/measure-06.md); the tool has run only on synthetic inputs), approve the consent and privacy
+  words (overnight log → *For the user*), set `POLICY_EFFECTIVE_DATE` and deploy the server, set
+  `MachineRecognition.isOn = true`, add a line to README, then the phone check above. Consider then putting the
+  `-machineRecognition` launch flag behind `WorkoutTrackerStore.fixtureIsEnabled` like the other fixture flags (a
+  TestFlight user cannot pass launch arguments, so it is not a hole today).
 
 - The first real upload with the App Store Connect API key (agent-skills 08): build 24's.
 - The after-upload hook in its full form: it needs the upload run as its own command (agent-skills 06; build 23 showed

@@ -248,12 +248,16 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
   Pick yours below.", "Couldn’t reach the server, so nothing was scanned. Pick the machine below.", "You’ve used today’s
   scans. Pick the machine below.", "The scan didn’t work. Pick the machine below."; "That machine isn’t at <gym> any
   more, or the workout changed. Nothing was logged."; "The machine was saved, but the workout changed meanwhile, so it
-  wasn’t logged."
+  wasn’t logged."; added in the review rounds: "Couldn’t Take It Out" / "The exercise is still in the workout. Try
+  again."; "<machine>’s exercises couldn’t be read. Try again."; "The workout changed meanwhile. Nothing was saved.";
+  "The machine was saved, but its exercise is gone, so it wasn’t logged."; "The machine was saved but couldn’t be added
+  to the workout. Try again."
 - **Privacy page (06), drafted — not in `pages.ts`; add with the turn-on:** in *What is sent*, replace "for machine
   identification, the photo (re-encoded on your iPhone without its location or camera details) and the app’s list of
   exercises;" with "for machine identification, the photo (re-encoded on your iPhone without its location or camera
-  details), the app’s list of exercises and, so that a machine you already have can be recognised, the machines you
-  added at that gym — each one’s name, model, category and exercises as you typed them; not the gym’s name, the
-  machines’ photos or your history on them;".
+  details), the app’s list of exercises and, so that a machine you already have can be recognised, the machines at that
+  gym — each one’s name, model, category and exercises, whether you typed them or they came from the app’s catalog; not
+  the gym’s name, the machines’ photos or your history on them;". To know when approving: names you typed (a machine's,
+  or your own exercises') go to OpenAI as you wrote them.
 - **Stored format (05):** the next build changes it (`7084bb11…` → `3ce4f926…`); the app's safety copy runs first. You waived
   the phone backup for tonight; Gate S is yours to decide before installing.
