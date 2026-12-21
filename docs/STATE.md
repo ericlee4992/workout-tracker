@@ -1,6 +1,6 @@
 # Current project state
 
-Updated **2026-12-20: six machine updates being built overnight, one ticket at a time: 01, 02 and 03 are merged, 04 is next; the phone
+Updated **2026-12-20: six machine updates being built overnight, one ticket at a time: 01, 02 and 03 are merged, 04 is in review; the phone
 has 0.2.0 (23) installed; agent work is back on Orca; the docs were brought in line with
 the app ([docs-review 01](../work-record/docs-review/issues/01-docs-match-the-app.md)).** The state before this rewrite
 is kept byte for byte: [STATE 2026-12-20](archive/STATE-2026-12-20-before-docs-consistency.md). Verify Git on resume.
@@ -12,7 +12,7 @@ is kept byte for byte: [STATE 2026-12-20](archive/STATE-2026-12-20-before-docs-c
   user, 2026-12-20). App code on `main` since then: machine updates 01, 02 and 03. Next build number: **24**.
 - **In progress: [machine updates](../work-record/machine-updates/spec.md)** — the user's six requests of 2026-12-20, tickets 01–06 in
   order, one session each, built overnight on the user's go. **Merged, in no build yet: [01](../work-record/machine-updates/issues/01-quick-fixes.md)** (D99: Machines tab first, Add Machine… on top, the scanned
-  photo is what the camera showed) **, [02](../work-record/machine-updates/issues/02-fold-at-start.md)** (D100: a workout opens on one card, finishing one opens the next) **and [03](../work-record/machine-updates/issues/03-cleaner-pages.md)** (D101: the scan's result and New Machine redrawn — plain rows, smaller text, the category as five buttons); **next: [04](../work-record/machine-updates/issues/04-machine-list.md)**. **Rules, progress, decisions and roadblocks:**
+  photo is what the camera showed) **, [02](../work-record/machine-updates/issues/02-fold-at-start.md)** (D100: a workout opens on one card, finishing one opens the next) **and [03](../work-record/machine-updates/issues/03-cleaner-pages.md)** (D101: the scan's result and New Machine redrawn — plain rows, smaller text, the category as five buttons); **in review: [04](../work-record/machine-updates/issues/04-machine-list.md)** (D102: machine lists by body part, with search; branch `ericlee4992/machine-04-machine-list`). **Rules, progress, decisions and roadblocks:**
   [overnight log](../work-record/machine-updates/overnight.md). Worktree `~/orca/workspaces/Health App/machine-updates`; the ticket being built
   has the branch, the commit and a Handoff section.
 - **This Mac can test again** (2026-12-20): Xcode 27.3 had removed every simulator runtime; iOS 27.3 is installed and the

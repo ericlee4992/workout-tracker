@@ -36,3 +36,14 @@ changed in the source but **not deployed**. Both are listed word for word under 
 - The photo to keep is the one `IdentifyEquipmentSheet` holds in `photo`: already cut to what the camera showed
   (`EquipmentPhoto.asShown`), or whole from the library. It may carry the library's orientation; `EquipmentPhoto.jpeg` draws it upright
   and drops the metadata.
+
+## Notes from ticket 04
+
+- Machine rows are drawn in four places, each its own view: `AddByMachineSheet.machineRow`, `MachinePickerSheet.machineRow`,
+  `TemplateMachinesTab.row` and `GymDetailView.machineRow` (D102 grouped and searchable all four through `Domain/MachineList.swift`;
+  a thumbnail goes in those rows, the grouping does not change).
+- `-uiTestDesignManyMachines` puts 16 more machines at Iron Temple (a long list; "Grip Station" has no exercise). `MachineListUITests`
+  has helpers that scroll sheets without closing them (`toTop` stops as soon as the search shows: one more swipe down at the top
+  dismisses the sheet) and an order check that scrolls down only.
+- Rows with the gym's machines are found by `machineOption.<label>` (sheets, template) and `machineRow.<label>` (gym page); a
+  group header is `machineGroup.<title>` in the sheets.

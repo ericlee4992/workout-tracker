@@ -44,6 +44,8 @@ taken 2026-11-08 (Today and Log food added with nutrition, 2026-11-11; Today ret
   scanned machine whose model is in the seeded catalog (1,877 equipment models from 23 manufacturers) is linked to it.
   A machine can take an exercise its model doesn't list: type the name in New Exercise there ("Use “Face Pull” at
   Cable Station") or use Add Exercise… on its page. Added at a cable station, every cable station offers it.
+  Every list of a gym's machines is grouped Chest, Back, Shoulders, Arms, Legs, Core, then Cable & multi-use, and
+  searchable: type "chest", "nautilus" or "hammer" (a small typo is fine) to find the machines without their exact name.
 - **Fast logging.** Set rows arrive prefilled from your last session on that machine;
   confirming an untouched row is one tap. Add Exercise opens on the gym's machines (a
   machine fills in its exercise), with every exercise by name one tab away. Weights keep the unit you entered, kg or lb, and
