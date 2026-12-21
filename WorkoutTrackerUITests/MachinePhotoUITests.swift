@@ -95,19 +95,30 @@ final class MachinePhotoUITests: XCTestCase {
         XCTAssertTrue(photoRow.waitForNonExistence(timeout: 5), "removed: the page shows its symbol and no Photo row")
     }
 
-    /// Choose Photo replaces the photo (a drawn stand-in for the library), and the row stays.
+    /// Choose Photo replaces the photo (a drawn stand-in for the library): the row then shows another photo row
+    /// (its fixture-only marker changes, codex-review-05 #4), still after the page is closed and opened again.
     func testChoosePhotoReplacesIt() {
         launch([MachinePhotoArgs.design, MachinePhotoArgs.pick])
         openIronTemple()
         openMachine("Chest Press 2")
         reach(photoRow)
         XCTAssertTrue(photoRow.exists)
+        let before = photoRow.value as? String ?? ""
+        XCTAssertFalse(before.isEmpty, "the stand-in marks which photo the row shows")
         photoRow.tap()
         let choose = app.buttons["Choose Photo"]
         XCTAssertTrue(choose.waitForExistence(timeout: 5))
         choose.tap()
         XCTAssertFalse(app.alerts["Couldn’t Save"].waitForExistence(timeout: 2), "the photo was replaced")
-        XCTAssertTrue(photoRow.exists)
+        let changed = NSPredicate(format: "value != %@ AND value != ''", before)
+        expectation(for: changed, evaluatedWith: photoRow)
+        waitForExpectations(timeout: 5)
+        let after = photoRow.value as? String ?? ""
+
+        app.navigationBars.buttons.firstMatch.tap()
+        openMachine("Chest Press 2")
+        reach(photoRow)
+        XCTAssertEqual(photoRow.value as? String, after, "the new photo is the one kept")
     }
 
     /// A machine typed in (or added before) shows its category's symbol: no Photo row to replace or remove.
@@ -121,15 +132,30 @@ final class MachinePhotoUITests: XCTestCase {
         XCTAssertFalse(photoRow.exists)
     }
 
+    private var keptFact: XCUIElement {
+        app.staticTexts["A small copy stays on this iPhone if you add the machine. Stacked’s server keeps none."]
+    }
+
+    /// Scrolls the consent until the kept-copy fact is wholly above the pinned Allow button (codex-review-05 #5: at
+    /// AccessibilityL it sat under the bar).
+    private func revealKeptFact(file: StaticString = #filePath, line: UInt = #line) {
+        let allow = app.buttons["allowAIPhotos"]
+        XCTAssertTrue(allow.waitForExistence(timeout: 8), file: file, line: line)
+        for _ in 0..<10 where !(keptFact.exists && keptFact.frame.maxY < allow.frame.minY - 8) {
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        XCTAssertTrue(keptFact.exists, file: file, line: line)
+        XCTAssertLessThan(keptFact.frame.maxY, allow.frame.minY - 8, "the fact is above the pinned button",
+                          file: file, line: line)
+    }
+
     /// The consent before the first scan says what now happens to the photo.
     func testTheConsentSaysACopyStaysOnThePhone() {
         launch(["-uiTestTerra", "-uiTestTerraNeedsConsent"])
         openIronTemple()
         any("scanMachine").tap()
-        XCTAssertTrue(app.buttons["allowAIPhotos"].waitForExistence(timeout: 8))
-        let fact = app.staticTexts["A small copy stays on this iPhone if you add the machine. Stacked’s server keeps none."]
-        reach(fact)
-        XCTAssertTrue(fact.exists)
+        revealKeptFact()
         XCTAssertFalse(app.staticTexts["Photo not saved by the app or Stacked’s server"].exists)
     }
 
@@ -175,8 +201,7 @@ final class MachinePhotoUITests: XCTestCase {
         launch(["-uiTestTerra", "-uiTestTerraNeedsConsent"], appearance: appearance, large: large)
         openIronTemple()
         any("scanMachine").tap()
-        XCTAssertTrue(app.buttons["allowAIPhotos"].waitForExistence(timeout: 8))
-        reach(app.staticTexts["A small copy stays on this iPhone if you add the machine. Stacked’s server keeps none."])
+        revealKeptFact()
         shoot("8-consent")
     }
 }

@@ -73,4 +73,14 @@ struct BackgroundModesTests {
         let value = infoPlist["NSCameraUsageDescription"] as? String ?? ""
         #expect(!value.isEmpty, "the scanner crashes on presentation without this")
     }
+
+    /// Machine updates 05 (D103, codex-review-05): the camera and library prompts say what is kept — a logged meal's photo
+    /// (D82) and an added machine's (D103) stay on the phone — never "the app does not save it".
+    @Test func thePhotoPromptsSayWhatIsKept() {
+        for key in ["NSCameraUsageDescription", "NSPhotoLibraryUsageDescription"] {
+            let value = infoPlist[key] as? String ?? ""
+            #expect(value.contains("keeps its photo on this iPhone"), "\(key): \(value)")
+            #expect(!value.contains("does not save"), "\(key) must not say photos are not kept: \(value)")
+        }
+    }
 }

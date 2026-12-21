@@ -104,7 +104,7 @@ code too ([deferred work](../../deferred-work.md)).
 
 ### Evidence (round 1 code, `cfd3d05d`; counts from the xcresults)
 
-- New unit suites with the guard, safety copy and notes-removal migration: 61/61, exit 0
+- New unit suites with the guard, safety copy and notes-removal migration: 60/60, exit 0 (61 at the device level, which counts a parameterised test twice; codex-review-05 #7)
   (`/tmp/machine-updates/runs/t05-guard.xcresult`).
 - **Unit plan: 1533/1533, exit 0** (`/tmp/machine-updates/runs/t05-unit.xcresult`).
 - `MachinePhotoUITests` functional: 5/5 with the warm-up, exit 0 (`t05-ui1.xcresult`); captures 4/4, exit 0
@@ -118,3 +118,37 @@ code too ([deferred work](../../deferred-work.md)).
     "Leg Extension / Hammer" (Legs) no longer fit one screen. Test changed: at AccessibilityL each is revealed and shot on
     its own (as the test's Add Exercise half already did); Default keeps the side-by-side check. Rerun pending.
 - Server tests: not run locally (no `node_modules` in this worktree); the Server workflow runs them on push.
+
+### Codex round 1 — not clear (7 findings)
+
+[Report](../codex-review-05.md) (Codex ran: build, 126/126 unit, 19/19 UI, exit 0; inspected the author's bundles).
+
+1. **P1 — the camera and library permission prompts said "the app does not save it".** Both keys, both configurations, now:
+   "Photograph equipment, a meal or a food label. With your permission, AI features send the photo through Stacked’s server
+   to OpenAI. A machine you add or a meal you log keeps its photo on this iPhone." (library: "Choose a photo of equipment, a
+   meal or a food label. …"). `LabelCameraView`'s D34 comment now speaks for the view only. Test:
+   `BackgroundModesTests.thePhotoPromptsSayWhatIsKept` (the built Info.plist).
+2. **P1 — a failed second save, or a stop between the two saves, left an unlinked row with the old photo's bytes.**
+   `MachinePhotos` now clears the old row's bytes in the first save (with the link change; both restored if it fails), and a
+   launch sweep (`sweepEmptyOrphans`, in `WorkoutTrackerApp.prepare`; only rows with no machine and no bytes, fetched by an
+   unlinked-only predicate) deletes an emptied row left behind. Tests:
+   `aFailedDeletionLeavesNoBytesAndTheSweepFinishesIt` (on-disk store, second save fails, the context is dropped unsaved,
+   reopened fresh: no row holds the bytes; the sweep removes the empty one — for replace and for remove),
+   `theSweepNeverTouchesAPhotoWithBytes`.
+3. **P2 — a photo that failed to encode added the machine without it.** `EquipmentPhoto.keptData(for:encode:)` throws
+   `MachineCreationError.photoUnreadable` ("The photo couldn’t be kept. Try again, or retake it.") inside the create closure, so
+   nothing is saved and Add can be retried (a machine already saved skips it). Test: `aPhotoThatCannotBeKeptStopsTheAddUntilItCan`.
+4. **P3 — the replace UI test passed for a no-op.** The Photo row reports a fixture-only marker of the photo row it shows
+   (`MachinePhotoFixture.marker`, empty outside UI tests); `testChoosePhotoReplacesIt` waits for it to change and checks it
+   again after closing and reopening the page.
+5. **P3 — the AccessibilityL consent captures did not show the new line.** `revealKeptFact` scrolls until the fact is wholly
+   above the pinned Allow button and asserts it; the consent test and capture use it. Captures retaken.
+6. **P2 — the AccessibilityL Equipment captures failed.** Changed in `7b1fffe6` (each row shown and shot on its own at
+   AccessibilityL); rerun below.
+7. **P3 — evidence overcounted the guard run.** 60/60 (the device-level 61 counts a parameterised test twice).
+
+Verification of the round 1 fixes: the affected unit suites (`MachinePhoto*Tests`, `BackgroundModesTests`,
+`MachineDraftTests`, `StoreFormatGuardTests`) 58/58, exit 0 (`/tmp/machine-updates/runs/t05-fix1.xcresult`); UI
+`MachinePhotoUITests` (all 8, captures retaken into `captures/05/`) and `MachineRowOrderUITests` AccessibilityL captures
+(light, dark) with the warm-up 11/11, exit 0 (`t05-ui-fix1.xcresult`); server tests locally 341/341 + 21 node tests, exit 0
+(`/tmp/machine-updates/runs/t05-server.log`).

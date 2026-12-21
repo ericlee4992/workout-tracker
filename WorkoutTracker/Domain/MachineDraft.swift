@@ -208,12 +208,16 @@ enum MachineCreationError: Error, LocalizedError, Equatable {
     case incomplete
     case chooseExercise(String)
     case missing
+    /// D103 (codex-review-05 #3): the scan's photo could not be made into the copy kept with the machine. Nothing is
+    /// saved, so Add can be tried again — never a scanned machine silently without its photo.
+    case photoUnreadable
 
     var errorDescription: String? {
         switch self {
         case .incomplete: "Name the exercise and the model."
         case .chooseExercise(let name): "Choose which “\(name)” you mean."
         case .missing: "The new machine could not be found."
+        case .photoUnreadable: "The photo couldn’t be kept. Try again, or retake it."
         }
     }
 }

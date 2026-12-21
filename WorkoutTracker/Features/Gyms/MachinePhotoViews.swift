@@ -18,6 +18,15 @@ extension EquipmentPhoto {
     static func keepable(_ image: UIImage) -> Data? {
         render(image, longSide: keptLongSide, quality: 0.72)
     }
+
+    /// The scan's photo as kept with a new machine: nil only when there is no photo; a photo that cannot be encoded is
+    /// an error (`MachineCreationError.photoUnreadable`), so Add saves nothing and can be retried rather than adding a
+    /// scanned machine without its photo (codex-review-05 #3).
+    static func keptData(for image: UIImage?, encode: (UIImage) -> Data? = keepable) throws -> Data? {
+        guard let image else { return nil }
+        guard let data = encode(image) else { throw MachineCreationError.photoUnreadable }
+        return data
+    }
 }
 
 /// Decoded thumbnails, by the photo row's id and pixel size: a list re-rendered on every search keystroke decodes
@@ -94,6 +103,13 @@ enum MachinePhotoFixture {
 
     static var pickIsEnabled: Bool { WorkoutTrackerStore.fixtureIsEnabled(pickArgument) }
     static var designIsEnabled: Bool { WorkoutTrackerStore.fixtureIsEnabled(designArgument) }
+
+    /// UI tests only (either stand-in on): the machine page's Photo row reports which photo row it shows, so a test
+    /// sees Choose Photo really replace it (codex-review-05 #4). Empty otherwise.
+    static func marker(for photo: MachinePhoto?) -> String {
+        guard pickIsEnabled || designIsEnabled, let photo else { return "" }
+        return String(photo.id.uuidString.prefix(8))
+    }
 
     /// The design sample's machines that get a photo: two at the gym, with different drawings.
     static let designMachines = ["Chest Press 2", "Lat Pulldown"]

@@ -229,7 +229,7 @@ struct IdentifyEquipmentSheet: View {
         do {
             let machine = try attempt.run(
                 create: { try MachineCreation.create(draft, at: gymID, defaultUnit: unit,
-                                                  photo: shown.flatMap(EquipmentPhoto.keepable),
+                                                  photo: try EquipmentPhoto.keptData(for: shown),
                                                   in: modelContext.container) },
                 then: { created -> MachineInstance in
                     // UI tests only: the machine is saved but cannot be handed back, so the locked answers show.

@@ -376,6 +376,7 @@ struct MachineDetailView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Photo")
+        .accessibilityValue(MachinePhotoFixture.marker(for: machine.photo))
         .accessibilityHint("Replace or remove the machine’s photo")
         .accessibilityIdentifier("machineDetail.photo")
     }

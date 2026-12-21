@@ -42,8 +42,9 @@ struct ShutterInFlight {
 /// half-read plates and kept resetting while the camera moved; the user
 /// called it slow and asked to capture first. Now nothing is read until the
 /// shutter: one still at the camera's photo resolution, focused on the
-/// framing box at the tap. No photo is written anywhere (D34) — it exists in
-/// memory until the caller sends or crops it.
+/// framing box at the tap. This view writes no photo anywhere (D34) — it exists
+/// in memory until the caller sends or crops it; a caller may keep a copy (a
+/// machine added from Scan Machine, D103; a logged meal, D82).
 struct LabelCameraView: UIViewControllerRepresentable {
     /// Identifies the shutter tap the sheet wants honoured; nil = none. A
     /// fresh coordinator adopts the CURRENT value, so recreating the camera

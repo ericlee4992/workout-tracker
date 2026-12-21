@@ -53,6 +53,10 @@ struct WorkoutTrackerApp: App {
         } catch {
             assertionFailure("Catalog seeding failed: \(error)")
         }
+        // Machine updates 05 (D103): a machine photo emptied by Replace or Remove whose deletion never got saved (a
+        // failed save, the app stopped between the two saves) — no bytes, no machine — goes now. Never a row with bytes.
+        do { try MachinePhotos(context: modelContainer.mainContext).sweepEmptyOrphans() }
+        catch { assertionFailure("Machine photo sweep failed: \(error)") }
         if TerraAccess.fixture, ProcessInfo.processInfo.arguments.contains("-uiTestTerraAmbiguous") {
             let duplicate = EquipmentModel(manufacturer: "Life Fitness", modelName: "Insignia Series Chest Press", exerciseIDs: [])
             modelContainer.mainContext.insert(duplicate)

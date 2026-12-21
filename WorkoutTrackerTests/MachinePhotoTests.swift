@@ -218,25 +218,64 @@ struct MachinePhotoLifeTests {
         #expect(photos.first?.machine?.id == machine.id)
     }
 
-    /// Only the second save (the old row's deletion) fails: the machine already shows its new photo or its symbol,
-    /// and the old row's deletion is written by the context's next save — no photo is left behind.
-    @Test func aFailedDeletionIsWrittenByTheNextSave() throws {
+    /// Only the second save (the emptied row's deletion) fails, and the app stops before any other save
+    /// (codex-review-05 #2): on an on-disk store reopened fresh, no row holds the old bytes; the empty, unlinked row left
+    /// behind goes with the next launch's sweep.
+    @Test func aFailedDeletionLeavesNoBytesAndTheSweepFinishesIt() throws {
         for removing in [false, true] {
-            let container = try memoryContainer()
-            let machine = try scanned(in: container)
-            let main = container.mainContext
-            var saves = 0
-            let secondFails = MachinePhotos(context: main, save: { context in
-                saves += 1
-                if saves == 2 { throw SaveFailed() }
-                try context.save()
-            })
-            if removing { try secondFails.remove(from: machine) } else { try secondFails.replace(on: machine, with: other) }
-            #expect(machine.photo?.data == (removing ? nil : other))
-            try main.save()
-            let photos = try ModelContext(container).fetch(FetchDescriptor<MachinePhoto>())
-            #expect(photos.map(\.data) == (removing ? [] : [other]), removing ? "remove" : "replace")
+            let directory = FileManager.default.temporaryDirectory.appending(path: "photo-\(UUID().uuidString)")
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: directory) }
+            let url = directory.appending(path: "default.store")
+            let secret = Data((0..<40_000).map { _ in UInt8.random(in: 0...255) })
+            let fresh = Data((0..<1_000).map { _ in UInt8.random(in: 0...255) })
+            do {
+                let container = try WorkoutTrackerStore.makeContainer(url: url)
+                let gym = Gym(name: "Iron Temple")
+                let setup = ModelContext(container)
+                setup.insert(gym)
+                try setup.save()
+                let created = try MachineCreation.create(draft(), at: gym.id, photo: secret, in: container)
+                // The screen's context, never saved again after the failure.
+                let screen = ModelContext(container)
+                screen.autosaveEnabled = false
+                let machine = try #require(try screen.fetch(FetchDescriptor<MachineInstance>()).first { $0.id == created.machineID })
+                var saves = 0
+                let secondFails = MachinePhotos(context: screen, save: { context in
+                    saves += 1
+                    if saves == 2 { throw SaveFailed() }
+                    try context.save()
+                })
+                if removing { try secondFails.remove(from: machine) } else { try secondFails.replace(on: machine, with: fresh) }
+                #expect(machine.photo?.data == (removing ? nil : fresh))
+            }
+            let reopened = try WorkoutTrackerStore.makeContainer(url: url)
+            let context = ModelContext(reopened)
+            let rows = try context.fetch(FetchDescriptor<MachinePhoto>())
+            #expect(!rows.contains { $0.data == secret }, "no row keeps the old picture (\(removing ? "remove" : "replace"))")
+            #expect(rows.filter { $0.machine == nil }.allSatisfy { $0.data == nil }, "what is left unlinked is empty")
+            #expect(try MachinePhotos(context: context).sweepEmptyOrphans() == 1)
+            let after = try ModelContext(reopened).fetch(FetchDescriptor<MachinePhoto>())
+            #expect(after.map(\.data) == (removing ? [] : [fresh]))
         }
+    }
+
+    /// The sweep deletes only rows with no machine AND no bytes: a photo with bytes is never deleted by it.
+    @Test func theSweepNeverTouchesAPhotoWithBytes() throws {
+        let container = try memoryContainer()
+        let machine = try scanned(in: container)
+        let context = container.mainContext
+        let unlinkedWithBytes = MachinePhoto(data: other)
+        let empty = MachinePhoto(data: Data())
+        empty.data = nil
+        context.insert(unlinkedWithBytes)
+        context.insert(empty)
+        try context.save()
+        #expect(try MachinePhotos(context: context).sweepEmptyOrphans() == 1)
+        let left = try ModelContext(container).fetch(FetchDescriptor<MachinePhoto>())
+        #expect(Set(left.compactMap(\.data)) == [bytes, other])
+        #expect(machine.photo?.data == bytes)
+        #expect(try MachinePhotos(context: context).sweepEmptyOrphans() == 0, "nothing more to do")
     }
 
     /// D10: Delete Machine archives it, and Restore brings it back exactly as it was — its photo too.
@@ -317,6 +356,40 @@ struct MachinePhotoKeptCopyTests {
         #expect(props[kCGImagePropertyPixelWidth] as? Int == 300)
         #expect(props[kCGImagePropertyPixelHeight] as? Int == 600)
         #expect((props[kCGImagePropertyOrientation] as? Int ?? 1) == 1)
+    }
+
+    /// codex-review-05 #3: a scan's photo that cannot be encoded stops the Add — no machine, exercise or photo — and a
+    /// retry that can encode it adds one machine with its photo.
+    @MainActor @Test func aPhotoThatCannotBeKeptStopsTheAddUntilItCan() throws {
+        #expect(try EquipmentPhoto.keptData(for: nil) == nil, "no photo: nothing to keep")
+        let schema = WorkoutTrackerStore.schema
+        let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)])
+        let gym = Gym(name: "Iron Temple")
+        container.mainContext.insert(gym)
+        try container.mainContext.save()
+        var draft = MachineDraft()
+        draft.exercises = [MachineDraft.ExerciseRow(name: "Brand New Press")]
+        draft.model = "Fixture Brand"
+        let image = MachinePhotoFixture.drawn(variant: 1)
+        var attempt = MachineAddAttempt()
+        func add(encode: @escaping (UIImage) -> Data?) throws -> UUID {
+            try attempt.run(create: {
+                try MachineCreation.create(draft, at: gym.id, photo: try EquipmentPhoto.keptData(for: image, encode: encode),
+                                           in: container)
+            }, then: { $0.machineID })
+        }
+        #expect(throws: MachineCreationError.photoUnreadable) { _ = try add(encode: { _ in nil }) }
+        let context = ModelContext(container)
+        #expect(try context.fetchCount(FetchDescriptor<MachineInstance>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<MachinePhoto>()) == 0)
+        #expect(try context.fetch(FetchDescriptor<Exercise>()).allSatisfy { $0.name != "Brand New Press" })
+        #expect(MachineCreation.failureText(MachineCreationError.photoUnreadable, saved: false)
+                == "The photo couldn’t be kept. Try again, or retake it.")
+
+        let id = try add(encode: EquipmentPhoto.keepable)
+        let machines = try ModelContext(container).fetch(FetchDescriptor<MachineInstance>())
+        #expect(machines.map(\.id) == [id])
+        #expect(machines.first?.photo?.data?.isEmpty == false)
     }
 
     @Test func aThumbnailIsDecodedSmall() throws {

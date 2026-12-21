@@ -182,7 +182,10 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
 - **Look at (05):** scan a machine and add it: its photo shows in the lists (Add Exercise → Machines, the Equipment sheet, a
   template's Machines tab, the gym page) and on its page, where Photo → Choose Photo / Take Photo / Remove Photo… change it.
   Captures in `work-record/machine-updates/captures/05/`. Machines added before keep their symbol.
-- **New wording (05), in the app now:** the consent's fact "A small copy stays on this iPhone if you add the machine. Stacked’s
+- **New wording (05), in the app now:** the camera prompt "Photograph equipment, a meal or a food label. With your
+  permission, AI features send the photo through Stacked’s server to OpenAI. A machine you add or a meal you log keeps its
+  photo on this iPhone." and the photo-library prompt "Choose a photo of equipment, a meal or a food label. …" (both said
+  "the app does not save it", untrue for meals since D82); "The photo couldn’t be kept. Try again, or retake it."; the consent's fact "A small copy stays on this iPhone if you add the machine. Stacked’s
   server keeps none." (was "Photo not saved by the app or Stacked’s server"); the machine page's "Photo" row; menu "Take
   Photo", "Choose Photo", "Remove Photo…"; "Remove photo of <machine>?" / "The machine goes back to its category symbol. The
   photo can’t be restored." / "Remove Photo"; failures "Couldn’t Save" / "The photo wasn’t changed. Try again." / "The photo
