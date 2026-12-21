@@ -220,3 +220,8 @@ Fixed in `594b8d3b`, each with its regression test:
 
 Unit (affected suites incl. WorkoutSession, CardFolds): 104/104, exit 0 (`t06-r2-unit.xcresult`). The scope runs again
 on `594b8d3b`.
+
+**Scope run on `594b8d3b` (round 2's fixes):** Unit plan **1578/1578**, exit 0
+(`/tmp/machine-updates/runs/t06-scope-unit.xcresult`); GymsExercises **97/98**, exit 65 — only the known
+`testMachinePageExerciseRowOpensTheExercise` (`t06-scope-ui.xcresult`; `MachineRecognitionUITests` 13/13 in it,
+including the new Add and Log test); Workout classes **40/40**, exit 0 (`t06-scope-ui2.xcresult`).
