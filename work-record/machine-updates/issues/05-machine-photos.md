@@ -101,3 +101,20 @@ changed sheet and template rows: TemplateMachinesUITests, MachineLinkUITests, Ma
 NoMachineNotesUITests, DumbbellCounterpartUITests, CoreLoopUITests, ExercisePresetUITests, LivePrefillUITests,
 BarbellUITests. Known before: `FloodlightExercisesUITests/testMachinePageExerciseRowOpensTheExercise` fails on build 23's
 code too ([deferred work](../../deferred-work.md)).
+
+### Evidence (round 1 code, `cfd3d05d`; counts from the xcresults)
+
+- New unit suites with the guard, safety copy and notes-removal migration: 61/61, exit 0
+  (`/tmp/machine-updates/runs/t05-guard.xcresult`).
+- **Unit plan: 1533/1533, exit 0** (`/tmp/machine-updates/runs/t05-unit.xcresult`).
+- `MachinePhotoUITests` functional: 5/5 with the warm-up, exit 0 (`t05-ui1.xcresult`); captures 4/4, exit 0
+  (`t05-cap1.xcresult`), saved to `captures/05/` (32 PNGs).
+- **UI scope** (the classes above, 2 workers): 127/130, exit 65 (`/tmp/machine-updates/runs/t05-ui-scope.xcresult`). The
+  three failures:
+  - `FloodlightExercisesUITests/testMachinePageExerciseRowOpensTheExercise` — "Timed out while evaluating UI query", the
+    known failure that build 23's code has too (deferred work).
+  - `MachineRowOrderUITests/testCaptureLightAccessibility`, `…DarkAccessibility` — "Leg Extension / Hammer is in view with
+    it": at AccessibilityL each sheet row now has its picture (60 pt there), names wrap more, and the station (Back) and
+    "Leg Extension / Hammer" (Legs) no longer fit one screen. Test changed: at AccessibilityL each is revealed and shot on
+    its own (as the test's Add Exercise half already did); Default keeps the side-by-side check. Rerun pending.
+- Server tests: not run locally (no `node_modules` in this worktree); the Server workflow runs them on push.

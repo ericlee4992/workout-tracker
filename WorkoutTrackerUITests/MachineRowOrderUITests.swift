@@ -188,6 +188,18 @@ final class MachineRowOrderUITests: XCTestCase {
         // "Machine Shoulder Press / Nautilus", on top under "For Machine Shoulder Press" (D102).
         XCTAssertNotNil(revealInSheet("Nautilus"), "the Nautilus row in the Equipment sheet")
         shoot("sum02-equipment-nautilus-\(tag)")
+        if large {
+            // At AccessibilityL the two rows — in different groups (Back and Legs, D102), and taller since each row has
+            // its picture (D103) — no longer fit one screen: each is shown and shot on its own, top to bottom, as the
+            // Add Exercise half below does.
+            XCTAssertNotNil(revealInSheet("Hammer Strength"), "the station in the Equipment sheet")
+            shoot("sum02-equipment-station-\(tag)")
+            XCTAssertNotNil(revealInSheet("Hammer"), "Leg Extension / Hammer in the Equipment sheet")
+            shoot("sum02-equipment-more-\(tag)")
+            app.buttons["Done"].firstMatch.tap()
+            addExerciseCaptures(tag)
+            return
+        }
         // The sheet's own rows, side by side (codex-review-02 #6): the station "Hammer Strength" at the top, then down
         // to "Leg Extension / Hammer" and the catalog Leg Extension.
         XCTAssertNotNil(revealInSheet("Hammer"), "Leg Extension / Hammer in the Equipment sheet")
@@ -204,7 +216,10 @@ final class MachineRowOrderUITests: XCTestCase {
         XCTAssertNotNil(sheetText("Hammer"), "Leg Extension / Hammer is in view with it")
         shoot("sum02-equipment-more-\(tag)")
         app.buttons["Done"].firstMatch.tap()
+        addExerciseCaptures(tag)
+    }
 
+    private func addExerciseCaptures(_ tag: String) {
         let add = app.buttons["addExercise"]
         scroll(to: add)
         add.tap()
