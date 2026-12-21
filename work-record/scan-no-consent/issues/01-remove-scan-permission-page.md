@@ -180,3 +180,9 @@ checks:
 - Server typecheck and tests passed: 365/365 + 21/21, exit 0.
 - It confirmed the routine switch persists (`@AppStorage`) and turns both ways in `AIEquipmentStep`.
 - It reread the author's Unit (1578/1578) and UI (79/79) xcresults.
+
+### Merge
+
+`main` was fast-forwarded to `436c7c1c` (`git merge --ff-only`, from the home checkout) and pushed; the remote `main`
+is at `436c7c1c`. GitHub ran on `436c7c1c`: Tests success (run 50872581892), Server success (run 50872581823).
+Nothing was deployed and nothing is in a build.
