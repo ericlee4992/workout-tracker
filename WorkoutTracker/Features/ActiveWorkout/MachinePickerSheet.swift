@@ -23,17 +23,20 @@ struct MachinePickerSheet: View {
 
     var body: some View {
         NavigationStack {
+            // One lookup of the exercises per screen, never per row: the machines' lines and groups, and the dumbbell
+            // counterpart's row (D51).
+            let byID = ExerciseByID.resolve(namedExercises)
             List {
                 if gym != nil {
-                    // D102: the machines for this exercise on top, then the rest by body part; searchable. One lookup
-                    // of the exercises per screen, never per row.
-                    let byID = ExerciseByID.resolve(namedExercises)
+                    // D102: the machines for this exercise on top, then the rest by body part; searchable.
                     let names = byID.mapValues(\.name)
                     let stationWide = MachineExerciseLinking.activeIDs(stationLinks)
-                    let entryFor: (MachineInstance) -> MachineListEntry = {
-                        MachineListEntry($0, exercisesByID: byID, stationWide: stationWide)
-                    }
                     let sorted = MachineRowText.sorted(machines) { names[$0] }
+                    // Each machine's entry built once, for the search and the groups both.
+                    let entries = Dictionary(sorted.map {
+                        ($0.id, MachineListEntry($0, exercisesByID: byID, stationWide: stationWide))
+                    }) { first, _ in first }
+                    let entryFor: (MachineInstance) -> MachineListEntry = { entries[$0.id]! }
                     let exerciseID = entry.isDeleted ? nil : entry.exercise?.id
                     let forExercise = sorted.filter { machine in
                         exerciseID.map { machine.offeredExerciseIDs(stationWide: stationWide).contains($0) } ?? false
@@ -45,7 +48,8 @@ struct MachinePickerSheet: View {
                     let suggested = shown.filter { forIDs.contains($0.id) }
                     let sections = MachineList.sections(shown.filter { !forIDs.contains($0.id) }, entry: entryFor,
                                                         query: "")
-                    let foundNothing = suggested.isEmpty && sections.isEmpty
+                    // Only a search the user can see narrows anything or fills New Machine (codex-review-04 #1).
+                    let foundNothing = !machines.isEmpty && suggested.isEmpty && sections.isEmpty
                     if !machines.isEmpty { MachineSearchRow(text: $query) }
                     AddMachineRow {
                         addingMachine = MachineFormPrefill.make(query: query, foundNothing: foundNothing,
@@ -84,13 +88,17 @@ struct MachinePickerSheet: View {
                     }
                 }
 
-                let freeWeights = [EquipmentTag.barbell, .dumbbell, .cable, .smith, .bodyweight].filter {
-                    MachineSearch.plainMatch(query: query, text: $0.label)
+                // While searching, a free weight stays when it matches — the dumbbell slot by the counterpart exercise it
+                // offers too ("bench" keeps "Log as Dumbbell Bench Press instead", codex-review-04 #4).
+                let counterpart = counterpartPair.map { pair in (pair: pair, row: byID[pair.target]) }
+                let freeWeights = [EquipmentTag.barbell, .dumbbell, .cable, .smith, .bodyweight].filter { tag in
+                    let name = tag == .dumbbell ? counterpart.map { $0.row?.name ?? $0.pair.targetName } : nil
+                    return MachineSearch.plainMatch(query: query, text: [tag.label, name ?? ""].joined(separator: " "))
                 }
                 if !freeWeights.isEmpty {
                 Section {
                     ForEach(freeWeights) { tag in
-                        if tag == .dumbbell, let pair = counterpartPair {
+                        if tag == .dumbbell, let pair = counterpart?.pair {
                             // Milestone 9, ticket 04 / D51: this movement has a
                             // dumbbell exercise of its own. Offering the tag
                             // here is how the split re-grows, so offer the
@@ -98,7 +106,7 @@ struct MachinePickerSheet: View {
                             // tag, even if the row is momentarily missing
                             // (codex-review 04): the row is disabled and named
                             // from the mapping until the seeder heals the store.
-                            let row = counterpartRow
+                            let row = counterpart?.row
                             Button {
                                 switchToCounterpart()
                             } label: {
@@ -130,16 +138,22 @@ struct MachinePickerSheet: View {
                     }
                 } header: {
                     Text("Free weights")
-                } footer: {
-                    // D19, stated where it bites (codex-review 06).
-                    if entry.snapshotCapturedAt != nil {
-                        Text("A completed set locks equipment; a change continues in a new entry.")
-                    }
                 }
                 .lookListRows()
                 }
+                // D19, stated where it bites (codex-review 06) — its own section, so a search that hides the free weights
+                // keeps it (codex-review-04 #5).
+                if entry.snapshotCapturedAt != nil {
+                    Section {
+                    } footer: {
+                        Text("A completed set locks equipment; a change continues in a new entry.")
+                            .accessibilityIdentifier("equipmentLockNote")
+                    }
+                }
             }
             .lookGroupedList()
+            // A search whose field is gone (the last machine deleted, the gym gone) narrows nothing (codex-review-04 #1).
+            .onChange(of: gym != nil && !machines.isEmpty) { _, shown in if !shown { query = "" } }
             .navigationTitle("Equipment")
             .alert("Couldn't Save", isPresented: $saveFailed) {
                 Button("OK", role: .cancel) {}
@@ -156,7 +170,8 @@ struct MachinePickerSheet: View {
                 if let gym {
                     // D96: a machine added from an entry's equipment starts with the entry's exercise; D102: a maker
                     // typed in a search that found nothing fills its Model.
-                    MachineEditorSheet(gym: gym, initialExercise: entry.exercise?.name, initialModel: prefill.model)
+                    MachineEditorSheet(gym: gym, initialExercise: entry.exercise?.name ?? prefill.exercise,
+                                       initialModel: prefill.model)
                 }
             }
         }
@@ -208,13 +223,6 @@ struct MachinePickerSheet: View {
         return DumbbellCounterparts.pair(forSource: sourceID)
     }
 
-    /// The counterpart's row in the store — nil only for a partial store the
-    /// next launch's seeder heals.
-    private var counterpartRow: Exercise? {
-        guard let targetID = counterpartPair?.target else { return nil }
-        let descriptor = FetchDescriptor<Exercise>(predicate: #Predicate { $0.id == targetID })
-        return (try? modelContext.fetch(descriptor))?.first
-    }
 
     private func switchToCounterpart() {
         do {

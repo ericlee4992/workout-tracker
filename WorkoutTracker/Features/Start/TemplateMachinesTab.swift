@@ -50,7 +50,8 @@ struct TemplateMachinesTab: View {
                 }, query: query)
                 if !machines.isEmpty { MachineSearchField(text: $query) }
                 Button("Add Machine…", systemImage: "plus") {
-                    addingMachine = MachineFormPrefill.make(query: query, foundNothing: sections.isEmpty,
+                    // Only a search the user can see fills New Machine (codex-review-04 #1).
+                    addingMachine = MachineFormPrefill.make(query: query, foundNothing: !machines.isEmpty && sections.isEmpty,
                                                             exerciseKnown: false, in: modelContext)
                 }
                     .buttonStyle(.lookSecondary)
@@ -69,6 +70,10 @@ struct TemplateMachinesTab: View {
             }
         }
         .onAppear(perform: chooseInitialGym)
+        // The search belongs to the gym it was typed at: another gym, or a gym left with no machines (its field gone),
+        // starts empty (codex-review-04 #1). A Machines ⇄ Exercises switch keeps it.
+        .onChange(of: gymID) { _, _ in query = "" }
+        .onChange(of: gym?.activeMachines.isEmpty ?? true) { _, empty in if empty { query = "" } }
         .navigationDestination(item: $chooser) { choice in
             MachineExerciseList(choice: choice) { exercise in
                 pick(exercise.id, choice.machine)

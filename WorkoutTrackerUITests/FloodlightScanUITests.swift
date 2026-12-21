@@ -514,7 +514,10 @@ final class FloodlightScanUITests: XCTestCase {
         use.tap()
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.buttons["saveMachine"])
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 5), .completed, "the scan closed New Machine too")
+        // D102: the machine (its exercise is Seated Chest Press) is under Chest, near the top; the page may be anywhere,
+        // so back to the top first, then down (codex-review-04 #8).
         let row = any("machineRow.Insignia Series Shoulder Press")
+        for _ in 0..<10 { guard !row.exists else { break }; app.swipeDown() }
         for _ in 0..<10 { guard !row.exists else { break }; app.swipeUp() }
         XCTAssertTrue(row.waitForExistence(timeout: 5), "the machine is saved under the typed model")
         XCTAssertTrue(row.staticTexts["Seated Chest Press"].exists, "no catalog model: the row names its exercise")

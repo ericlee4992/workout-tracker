@@ -72,7 +72,8 @@ struct AddByMachineSheet: View {
                 }, query: query)
                 if !machines.isEmpty { MachineSearchRow(text: $query) }
                 AddMachineRow {
-                    addingMachine = MachineFormPrefill.make(query: query, foundNothing: sections.isEmpty,
+                    // Only a search the user can see fills New Machine (codex-review-04 #1).
+                    addingMachine = MachineFormPrefill.make(query: query, foundNothing: !machines.isEmpty && sections.isEmpty,
                                                             exerciseKnown: false, in: modelContext)
                 }
                 if machines.isEmpty {
@@ -112,6 +113,8 @@ struct AddByMachineSheet: View {
                 }
             }
             .lookGroupedList()
+            // A search whose field is gone (the last machine deleted, the gym gone) narrows nothing (codex-review-04 #1).
+            .onChange(of: gym != nil && !machines.isEmpty) { _, shown in if !shown { query = "" } }
             .navigationTitle(tab == nil ? "Add by Machine" : "Add Exercise")
             .navigationBarTitleDisplayMode(.inline)
             .deleteMachineConfirmation($deletingMachine) { machine in

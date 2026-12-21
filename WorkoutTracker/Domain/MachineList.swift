@@ -161,9 +161,11 @@ enum MachineList {
         if tokens.allSatisfy({ token in vocabulary.contains { MachineSearch.prefixMatch(token, $0) } }) { return .none }
         // "hammer", "hammer strength", "nautilis": every word a maker's word (typos forgiven as in search), and one maker
         // only — "fitness" or "pr" names several, so it fills nothing.
+        // Written together as search reads it too ("hammerstrength", "lifefitness", "bodysolid").
         let makers = CatalogBrowsing.uniqueValues(manufacturers).filter { maker in
-            let makerWords = MachineSearch.words(maker)
-            return !makerWords.isEmpty && tokens.allSatisfy { token in
+            let split = MachineSearch.words(maker)
+            let makerWords = split + zip(split, split.dropFirst()).map { $0 + $1 }
+            return !split.isEmpty && tokens.allSatisfy { token in
                 makerWords.contains { MachineSearch.prefixMatch(token, $0) || MachineSearch.typoMatch(token, $0) }
             }
         }
@@ -179,12 +181,13 @@ enum MachineList {
 /// - Every typed word must match, in any order.
 /// - A word matches from the **start** of one of the machine's words ("ham" finds Hammer Strength; "lat" does not find
 ///   "Plate-loaded", nor "row" "narrow").
-/// - A plural is forgiven ("rows" finds Row) — only when the word itself matches nothing in the list, so "press" never
-///   becomes "pres" and finds "Prestige".
-/// - A small typo is forgiven only in a word of five letters or more that matches nothing in the list as typed: one
-///   letter wrong, missing, extra, or two swapped ("nautilis", "hammr", "chets"). A four-letter word forgives only two
-///   letters swapped ("bakc"); three letters or fewer must be exact, so "row" never finds "bow" or "low", nor "dip" "hip",
-///   nor "back" "rack" or "hack".
+/// - A plural is forgiven ("rows" finds Row, "presses" Press) — only when the word itself matches nothing in the list,
+///   and never by cutting a word's own "s" ("press", "nautilus", "biceps" stay whole) or down to two letters ("toes").
+/// - A small typo is forgiven only in a word of five letters or more that matches nothing in the list as typed, and only
+///   against a **whole** word: one letter wrong, missing, extra, or two swapped ("nautilis", "hammr", "chets"). Against
+///   the start of a longer word a typo is just another word ("press" would be "prest", Cybex *Prest*ige), so it never
+///   counts. A four-letter word forgives only two letters swapped ("bakc"); three letters or fewer must be exact, so "row"
+///   never finds "bow" or "low", nor "dip" "hip", nor "back" "rack" or "hack".
 struct MachineSearch {
     let tokens: [String]
     /// Per token: whether some machine in the list matches it as typed (then no plural or typo forgiveness for it).
@@ -230,29 +233,24 @@ struct MachineSearch {
         entry.words.contains { $0.hasPrefix(token) } || entry.joined.contains { $0.hasPrefix(token) }
     }
 
-    /// "rows" → "row", "presses" → "press" (and "presse"); words under four letters have none.
+    /// "rows" → "row", "presses" → "press"; never a word's own "s" ("press", "nautilus", "abs") and never shorter than three
+    /// letters ("toes" → "toe", not "to").
     static func singulars(_ token: String) -> [String] {
-        guard token.count >= 4, token.hasSuffix("s") else { return [] }
+        guard token.count >= 4, token.hasSuffix("s"),
+              !token.hasSuffix("ss"), !token.hasSuffix("us"), !token.hasSuffix("is") else { return [] }
         var result = [String(token.dropLast())]
-        if token.hasSuffix("es") { result.append(String(token.dropLast(2))) }
-        return result
+        if token.hasSuffix("es"), token.count - 2 >= 3 { result.append(String(token.dropLast(2))) }
+        return result.filter { $0.count >= 3 }
     }
 
-    /// One edit (a letter wrong, missing, extra, or two neighbours swapped) between the token and the start of the word
-    /// of about its length; five letters or more. Four letters: only two neighbours swapped. Shorter: never.
+    /// One edit (a letter wrong, missing, extra, or two neighbours swapped) between the token and a whole word; five
+    /// letters or more. Four letters: only two neighbours swapped. Shorter: never.
     static func typoMatch(_ token: String, _ word: String) -> Bool {
         let t = Array(token)
         let w = Array(word)
-        if t.count >= 5 {
-            for length in [t.count - 1, t.count, t.count + 1] where length >= 4 && w.count >= length {
-                if distance(t, Array(w.prefix(length))) <= 1 { return true }
-            }
-            return false
-        }
-        if t.count == 4, w.count >= 4 {
-            let start = Array(w.prefix(4))
-            return t != start && t.sorted() == start.sorted() && distance(t, start) == 1
-        }
+        guard abs(t.count - w.count) <= 1 else { return false }
+        if t.count >= 5 { return distance(t, w) <= 1 }
+        if t.count == 4, w.count == 4 { return t != w && t.sorted() == w.sorted() && distance(t, w) == 1 }
         return false
     }
 

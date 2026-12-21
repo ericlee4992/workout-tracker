@@ -114,8 +114,10 @@ struct MachineListTests {
         #expect(hits("hammr") == models(by: "Hammer Strength"), "not Glute-Ham machines")
         #expect(hits("hamer strength") == models(by: "Hammer Strength"))
         #expect(hits("chets") == hits("chest"))
-        #expect(hits("shouldr") == hits("shoulder"))
-        #expect(hits("bakc") == hits("back"), "four letters: two swapped")
+        #expect(!hits("shouldr").isEmpty && hits("shouldr").isSubset(of: hits("shoulder")))
+        // Four letters: two swapped, against the whole word ("back"; "backrest" only starts with it).
+        #expect(hits("bakc") == Set(Self.seeded.entries.filter { $0.words.contains("back") }.map(\.id)))
+        #expect(hits("bakc").isSubset(of: hits("back")))
         #expect(hits("technogim") == models(by: "Technogym"))
         #expect(hits("panata") == models(by: "Panatta"))
     }
@@ -142,6 +144,39 @@ struct MachineListTests {
         // Unrelated words find nothing.
         #expect(hits("treadmill").isEmpty)
         #expect(hits("zzz").isEmpty)
+    }
+
+    /// codex-review-04 #2: a real gym's short list, where the word as typed matches nothing — the fallbacks must not let in
+    /// a machine that only *starts* like it.
+    @Test func inASmallListAFallbackNeverFindsAnUnrelatedMachine() {
+        func only(_ maker: String, _ model: String) -> [MachineListEntry] {
+            let id = Self.seeded.models.values.first { $0.manufacturer == maker && $0.modelName == model }!.id
+            return Self.seeded.entries.filter { $0.id == id }
+        }
+        func found(_ query: String, in entries: [MachineListEntry]) -> Bool {
+            !MachineList.filter(entries, entry: { $0 }, query: query).isEmpty
+        }
+        let prestigeRow = only("Cybex", "Prestige Strength VRS Row")
+        #expect(!found("press", in: prestigeRow), "“press” is not “Prestige”")
+        #expect(!found("presses", in: prestigeRow))
+        #expect(found("prestige", in: prestigeRow) && found("row", in: prestigeRow) && found("rows", in: prestigeRow))
+        let torso = only("Life Fitness", "Insignia Series Torso Rotation")
+        #expect(!found("toes", in: torso), "“toes” is not “to…”")
+        #expect(found("torso", in: torso) && found("core", in: torso))
+        // Across the catalog: with every machine that has a word starting "press" taken out, "press" finds none of the rest.
+        let noPress = Self.seeded.entries.filter { !$0.words.contains { $0.hasPrefix("press") } && !$0.joined.contains { $0.hasPrefix("press") } }
+        #expect(MachineList.filter(noPress, entry: { $0 }, query: "press").isEmpty)
+        #expect(MachineList.filter(noPress, entry: { $0 }, query: "presses").isEmpty)
+        // A plural never cuts a word's own s.
+        #expect(MachineSearch.singulars("press").isEmpty)
+        #expect(MachineSearch.singulars("nautilus").isEmpty)
+        #expect(MachineSearch.singulars("toes") == ["toe"])
+        #expect(MachineSearch.singulars("rows") == ["row"])
+        // A typo is measured against whole words only.
+        #expect(!MachineSearch.typoMatch("press", "prestige"))
+        #expect(MachineSearch.typoMatch("hammr", "hammer"))
+        #expect(MachineSearch.typoMatch("bakc", "back"))
+        #expect(!MachineSearch.typoMatch("back", "rack"))
     }
 
     @Test func categoriesFindByBothNames() {
@@ -240,6 +275,12 @@ struct MachineListTests {
         #expect(prefill("hammer") == .model("Hammer Strength"))
         #expect(prefill("hammer strength") == .model("Hammer Strength"))
         #expect(prefill("legend") == .model("Legend Fitness"))
+        // Written together, as search reads them too (codex-review-04 #3).
+        #expect(prefill("hammerstrength") == .model("Hammer Strength"))
+        #expect(prefill("lifefitness") == .model("Life Fitness"))
+        #expect(prefill("bodysolid") == .model("Body-Solid"))
+        #expect(prefill("startrac") == .model("Star Trac"))
+        #expect(hits("hammerstrength") == models(by: "Hammer Strength"))
         #expect(prefill("hammer", known: true) == .model("Hammer Strength"), "the Equipment sheet still takes a maker")
         #expect(prefill("chest") == .none, "a body part is not a machine's name")
         #expect(prefill("leg") == .none, "not Legend Fitness")

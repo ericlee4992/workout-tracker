@@ -190,10 +190,103 @@ final class MachineListUITests: XCTestCase {
         // Choosing still works from a searched list: two sets are logged on the press, so the change continues in a new
         // entry on the chosen machine (D19).
         find("impact leg")
+        // The lock note stays while the search hides every free weight (codex-review-04 #5).
+        XCTAssertTrue(any("equipmentLockNote").exists, "a completed set locks equipment: said before the tap")
+        XCTAssertFalse(app.staticTexts["Barbell"].exists)
         machine("Impact Leg Press").tap()
         XCTAssertFalse(search.waitForExistence(timeout: 2) && search.isHittable, "the sheet closed")
         let onIt = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Impact Leg Press'"))
         XCTAssertTrue(onIt.firstMatch.waitForExistence(timeout: 5), "a card on the chosen machine")
+    }
+
+    /// codex-review-04 #4: the dumbbell slot is the movement's own dumbbell exercise (D51); a search for it keeps it.
+    func testSearchKeepsTheDumbbellCounterpart() {
+        launch(["-uiTestDesignLive", "-uiTestDesignBarBest"])
+        app.openCard("Bench Press")
+        let equipment = app.descendants(matching: .any).matching(identifier: "entryEquipment")
+            .matching(NSPredicate(format: "label CONTAINS 'Barbell'")).firstMatch
+        reach(equipment)
+        XCTAssertTrue(equipment.exists, "the bench press card's equipment")
+        equipment.tap()
+        let counterpart = app.buttons["logAsCounterpart"]
+        reach(counterpart)
+        XCTAssertTrue(counterpart.exists && counterpart.label.contains("Dumbbell Bench Press"), counterpart.label)
+        for text in ["bench", "dumbbell bench", "dumbbell"] {
+            find(text)
+            reach(counterpart)
+            XCTAssertTrue(counterpart.exists, "“\(text)” keeps Log as Dumbbell Bench Press")
+        }
+        find("nautilus")
+        XCTAssertTrue(machine("Impact Leg Press").waitForExistence(timeout: 3))
+        XCTAssertFalse(counterpart.exists, "a search for something else hides it")
+    }
+
+    /// codex-review-04 #1: a search whose list is gone (the last machine deleted) fills nothing and narrows nothing.
+    func testDeletingTheLastMachineWhileSearchingClearsTheSearch() {
+        app.launchArguments = ["-uiTestReset", "-uiTestDesignSample", "-uiTestDesignGyms", "-uiTestDesignMachines"]
+        app.launch()
+        app.openTrain("Gyms")
+        let hotel = any("gymRow.Hotel Gym")
+        XCTAssertTrue(hotel.waitForExistence(timeout: 10))
+        hotel.tap()
+        find("chest")
+        let row = any("machineRow.Chest Press")
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "Hotel Gym's one machine")
+        row.swipeLeft()
+        let delete = app.buttons["deleteMachine.Chest Press"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 5))
+        delete.tap()
+        XCTAssertTrue(app.buttons["Delete Machine"].waitForExistence(timeout: 5))
+        app.buttons["Delete Machine"].tap()
+        XCTAssertTrue(any("addMachine").waitForExistence(timeout: 5))
+        XCTAssertFalse(search.exists, "no machines, no search")
+        XCTAssertFalse(any("machineNoMatch").exists)
+        let add = any("addMachine")
+        reach(add)
+        add.tap()
+        let exercise = any("machineExercise.0")
+        XCTAssertTrue(exercise.waitForExistence(timeout: 5), "New Machine")
+        XCTAssertNotEqual(exercise.value as? String, "chest")
+        XCTAssertNotEqual(app.textFields["machineModel"].value as? String, "chest")
+    }
+
+    /// codex-review-04 #1: a template's search belongs to the gym it was typed at.
+    func testATemplatesSearchBelongsToItsGym() {
+        launch([])
+        app.openTrain("Gyms")
+        app.buttons["addGym"].tap()
+        let name = app.textFields["gymName"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText("Second Gym")
+        app.buttons["saveGym"].tap()
+        XCTAssertTrue(any("gymRow.Second Gym").waitForExistence(timeout: 5))
+        openTemplateMachines()
+        find("belt squat")
+        XCTAssertTrue(any("machineNoMatch").waitForExistence(timeout: 3))
+        // To the gym with no machines: no search there, and Add Machine… opens empty.
+        func pickGym(_ gym: String) {
+            let menu = any("templateMachinesGym")
+            for _ in 0..<6 where !(menu.exists && menu.isHittable) { app.swipeDown() }
+            menu.tap()
+            let option = app.buttons[gym].firstMatch
+            XCTAssertTrue(option.waitForExistence(timeout: 5), gym)
+            option.tap()
+            XCTAssertTrue(any("templateMachinesGym").label.contains(gym))
+        }
+        pickGym("Second Gym")
+        XCTAssertFalse(search.exists, "no machines, no search")
+        XCTAssertFalse(any("machineNoMatch").exists)
+        app.buttons["templateAddMachine"].tap()
+        let exercise = any("machineExercise.0")
+        XCTAssertTrue(exercise.waitForExistence(timeout: 5), "New Machine")
+        XCTAssertNotEqual(exercise.value as? String, "belt squat", "the other gym's text fills nothing")
+        app.buttons["Cancel"].firstMatch.tap()
+        // Back at Iron Temple: the search starts empty, the whole list shows.
+        pickGym("Iron Temple")
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        XCTAssertNotEqual(search.value as? String, "belt squat")
+        XCTAssertTrue(machine("MTS Chest Press").waitForExistence(timeout: 5))
     }
 
     // MARK: A template's Machines tab
@@ -240,6 +333,20 @@ final class MachineListUITests: XCTestCase {
                            "machineRow.Grip Station"])
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "machineRow.Dual Pulley").count, 1,
                        "a station is listed once")
+        // Under Cable & multi-use a best would be one of several exercises', unnamed: only the last use shows
+        // (codex-review-04 #6). The Cable Station has history (Triceps Pushdown); Chest Press 2 under Chest keeps its best.
+        let station = any("machineRow.Cable Station")
+        reach(station)
+        XCTAssertTrue(station.exists)
+        let bestPredicate = NSPredicate(format: "label BEGINSWITH 'Best'")
+        XCTAssertEqual(station.descendants(matching: .any).matching(bestPredicate).count, 0, "no unnamed best")
+        // The last-used clock (its symbol's spoken name, as in the row's hierarchy).
+        XCTAssertGreaterThan(station.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == 'Clock With A Circular Arrow'")).count, 0, "its last use stays")
+        find("chest")
+        let press = any("machineRow.Chest Press 2")
+        XCTAssertTrue(press.waitForExistence(timeout: 3))
+        XCTAssertGreaterThan(press.descendants(matching: .any).matching(bestPredicate).count, 0, "a chest machine's best")
         find("grip")
         XCTAssertTrue(any("machineRow.Grip Station").waitForExistence(timeout: 3))
         XCTAssertFalse(any("machineRow.MTS Chest Press").exists)
@@ -293,8 +400,9 @@ final class MachineListUITests: XCTestCase {
 
         launch([], large: large, appearance: appearance)
         openGymPage()
-        let machinesHeader = any("machineGrouping.bodyArea")
-        reach(machinesHeader)
+        // The top of the groups: the search under the grouping (at AccessibilityL the grouping is a menu, codex-review-04 #9).
+        reach(search)
+        XCTAssertTrue(search.isHittable)
         shoot("gym-1-groups")
         reach(any("machineRow.Grip Station"))
         shoot("gym-2-end")
