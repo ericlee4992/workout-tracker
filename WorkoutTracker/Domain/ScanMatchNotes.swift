@@ -51,6 +51,14 @@ struct ScanMatchNotes: Equatable {
         }
     }
 
+    /// Another workout took over the runtime (a finish from elsewhere, "Finish It & Start New"): every other workout's
+    /// notes — and the scan photos they hold — go (codex-review-06b #6).
+    mutating func keepOnly(workoutID: UUID) {
+        guard self.workoutID != workoutID else { return }
+        self.workoutID = nil
+        notes = [:]
+    }
+
     /// The workout finished or was cancelled: its notes (and the scan's photo they hold) go.
     mutating func clear(workoutID: UUID) {
         guard self.workoutID == workoutID else { return }

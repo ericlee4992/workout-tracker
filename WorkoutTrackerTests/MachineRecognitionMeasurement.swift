@@ -39,6 +39,19 @@ struct MachineRecognitionMeasurement {
         var candidates: [MachineRecognition.Candidate]
         var photoSHA256: String
         var gym: String
+        /// The gym's id and the words the rule used then: a rescore scores exactly what was decided, whatever the store
+        /// holds now (codex-review-06b #4).
+        var gymID: UUID
+        var genericWords: Set<String>
+        var makers: [Set<String>]
+    }
+
+    /// One scored photo, for the report.
+    struct Scored {
+        var file: String
+        /// Nil: a machine the gym does not have.
+        var expected: UUID?
+        var saved: Saved
     }
 
     enum Rule: String, CaseIterable {
@@ -90,9 +103,7 @@ struct MachineRecognitionMeasurement {
         if !config.photos.contains(where: { $0.machine != nil || $0.machineID != nil }) { problems.append("no photo of a machine the gym has") }
         if !config.photos.contains(where: { $0.machine == nil && $0.machineID == nil }) { problems.append("no photo of a machine it does not have") }
 
-        var rows: [String] = []
-        var tally: [Rule: (right: Int, wrong: Int, unsure: Int)] = [:]
-        var inChoices = 0, notSureCount = 0, sentCount = 0
+        var scored: [Scored] = []
         for photo in config.photos {
             let photoURL = folder.appending(path: photo.file)
             let photoData = try Data(contentsOf: photoURL)
@@ -106,7 +117,9 @@ struct MachineRecognitionMeasurement {
                 }
                 saved = try JSONDecoder().decode(Saved.self, from: data)
                 guard saved.photoSHA256 == hash else { throw MeasureError(description: "rescore: \(photo.file) changed since its reply") }
-                guard saved.gym == config.gym else { throw MeasureError(description: "rescore: \(photo.file) was asked at \(saved.gym)") }
+                guard saved.gym == config.gym, saved.gymID == gym.id else {
+                    throw MeasureError(description: "rescore: \(photo.file) was asked at another gym (\(saved.gym))")
+                }
             } else {
                 guard let image = UIImage(data: photoData), let jpeg = EquipmentPhoto.jpeg(image) else {
                     throw MeasureError(description: "\(photo.file) is not an image")
@@ -121,13 +134,11 @@ struct MachineRecognitionMeasurement {
                 let data = try await client.complete(.scanMachine, json: body)
                 let answer = try JSONDecoder().decode(EquipmentIdentification.self, from: data).validated(allowed: allowed)
                 saved = Saved(answer: answer, lines: await PhotoText.lines(in: jpeg), fromCamera: true,
-                              request: liveRequest, candidates: live, photoSHA256: hash, gym: config.gym)
+                              request: liveRequest, candidates: live, photoSHA256: hash, gym: config.gym,
+                              gymID: gym.id, genericWords: generic, makers: makers)
                 let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
                 try encoder.encode(saved).write(to: savedURL)
             }
-            sentCount = max(sentCount, saved.request.machines.count)
-            if saved.request.machines.isEmpty { problems.append("\(photo.file): no machines were sent") }
-            if saved.answer.machineNumber == nil { problems.append("\(photo.file): the reply has no match fields (the server before 06?)") }
             // The expected machine, in the candidates the reply was scored against.
             let expected: UUID?
             if let id = photo.machineID {
@@ -142,45 +153,68 @@ struct MachineRecognitionMeasurement {
             } else {
                 expected = nil
             }
-            var cells: [String] = []
-            for rule in Rule.allCases {
-                let outcome = Self.outcome(rule, saved: saved, generic: generic, makers: makers)
-                var t = tally[rule] ?? (0, 0, 0)
-                let name = { (id: UUID) in saved.candidates.first { $0.machineID == id }?.name ?? "?" }
-                switch outcome {
-                case .sure(let id) where id == expected: t.right += 1; cells.append("right")
-                case .sure(let id): t.wrong += 1; cells.append("**WRONG** (\(name(id)))")
-                case .choices(let ids):
-                    t.unsure += 1
-                    cells.append("unsure (choices: \(ids.map(name).joined(separator: ", ")))")
-                    if rule == .strict { notSureCount += 1; if let expected, ids.contains(expected) { inChoices += 1 } }
-                case .new:
-                    if expected == nil { t.right += 1; cells.append("new (right)") } else { t.unsure += 1; cells.append("unsure (new)") }
-                    if rule == .strict, expected != nil { notSureCount += 1 }
-                }
-                tally[rule] = t
-            }
-            rows.append("| \(photo.file) | \(photo.machine ?? "— new —") | \(cells.joined(separator: " | ")) | \(saved.lines.joined(separator: " / ")) |")
+            scored.append(Scored(file: photo.file, expected: expected, saved: saved))
         }
-        var report = ["# Machine recognition measurement (D104)", ""]
-        if !problems.isEmpty {
-            report += ["**INVALID RUN — not eligible for turning recognition on:**", ""] + problems.map { "- \($0)" } + [""]
-        }
-        report += ["Gym: \(config.gym), \(sentCount) machines sent; \(config.photos.count) photos. Generated by `MachineRecognitionMeasurement`.", "",
-                   "| Rule | Right | **Wrong** (sure, incorrect) | Unsure (choices, or new for a machine it has) |", "|---|---|---|---|"]
-        for rule in Rule.allCases {
-            let t = tally[rule] ?? (0, 0, 0)
-            report.append("| \(rule.rawValue) | \(t.right) | \(t.wrong) | \(t.unsure) |")
-        }
-        report += ["", "Strict, not sure on a machine it has: the right one was among the choices \(inChoices) of \(notSureCount) times.", "",
-                   "| Photo | Expected | " + Rule.allCases.map(\.rawValue).joined(separator: " | ") + " | The phone read |",
-                   "|---|---|" + Rule.allCases.map { _ in "---|" }.joined() + "---|"] + rows
-        try report.joined(separator: "\n").write(to: folder.appending(path: "report.md"), atomically: true, encoding: .utf8)
+        let (report, invalid) = Self.report(gym: config.gym, scored: scored, problems: problems)
+        problems = invalid
+        try report.write(to: folder.appending(path: "report.md"), atomically: true, encoding: .utf8)
         #expect(problems.isEmpty, "INVALID RUN: \(problems.joined(separator: "; "))")
     }
 
-    /// One saved reply scored by `rule`, against the request and candidates it was asked with.
-    static func outcome(_ rule: Rule, saved: Saved, generic: Set<String>, makers: [Set<String>]) -> MachineRecognition.Outcome {
+    /// The report, and every reason the run is not eligible (the given ones plus those its replies show). Only photos of a
+    /// machine the gym has count in "the right one was among the choices" (codex-review-06b #7).
+    static func report(gym: String, scored: [Scored], problems given: [String]) -> (String, [String]) {
+        var problems = given
+        var rows: [String] = []
+        var tally: [Rule: (right: Int, wrong: Int, unsure: Int)] = [:]
+        var inChoices = 0, knownNotSure = 0, sent = 0
+        for item in scored {
+            let saved = item.saved
+            sent = max(sent, saved.request.machines.count)
+            if saved.request.machines.isEmpty { problems.append("\(item.file): no machines were sent") }
+            if saved.answer.machineNumber == nil { problems.append("\(item.file): the reply has no match fields (the server before 06?)") }
+            let name = { (id: UUID) in saved.candidates.first { $0.machineID == id }?.name ?? "?" }
+            let label = { (id: UUID) in "\(name(id)) (\(id.uuidString.prefix(8)))" }
+            var cells: [String] = []
+            for rule in Rule.allCases {
+                var t = tally[rule] ?? (0, 0, 0)
+                switch outcome(rule, saved: saved) {
+                case .sure(let id) where id == item.expected: t.right += 1; cells.append("right")
+                case .sure(let id): t.wrong += 1; cells.append("**WRONG** (\(label(id)))")
+                case .choices(let ids):
+                    t.unsure += 1
+                    cells.append("unsure (choices: \(ids.map(label).joined(separator: ", ")))")
+                    if rule == .strict, let expected = item.expected {
+                        knownNotSure += 1
+                        if ids.contains(expected) { inChoices += 1 }
+                    }
+                case .new:
+                    if item.expected == nil { t.right += 1; cells.append("new (right)") } else { t.unsure += 1; cells.append("unsure (new)") }
+                    if rule == .strict, item.expected != nil { knownNotSure += 1 }
+                }
+                tally[rule] = t
+            }
+            rows.append("| \(item.file) | \(item.expected.map(label) ?? "— new —") | \(cells.joined(separator: " | ")) | \(saved.lines.joined(separator: " / ")) |")
+        }
+        var lines = ["# Machine recognition measurement (D104)", ""]
+        if !problems.isEmpty {
+            lines += ["**INVALID RUN — not eligible for turning recognition on:**", ""] + problems.map { "- \($0)" } + [""]
+        }
+        lines += ["Gym: \(gym), \(sent) machines sent; \(scored.count) photos. Generated by `MachineRecognitionMeasurement`.", "",
+                  "| Rule | Right | **Wrong** (sure, incorrect) | Unsure (choices, or new for a machine it has) |", "|---|---|---|---|"]
+        for rule in Rule.allCases {
+            let t = tally[rule] ?? (0, 0, 0)
+            lines.append("| \(rule.rawValue) | \(t.right) | \(t.wrong) | \(t.unsure) |")
+        }
+        lines += ["", "Strict, not sure on a machine the gym has: the right one was among the choices \(inChoices) of \(knownNotSure) times.", "",
+                  "| Photo | Expected | " + Rule.allCases.map(\.rawValue).joined(separator: " | ") + " | The phone read |",
+                  "|---|---|" + Rule.allCases.map { _ in "---|" }.joined() + "---|"] + rows
+        return (lines.joined(separator: "\n"), problems)
+    }
+
+    /// One saved reply scored by `rule`, against the request, candidates and words it was asked with.
+    static func outcome(_ rule: Rule, saved: Saved) -> MachineRecognition.Outcome {
+        let generic = saved.genericWords, makers = saved.makers
         switch rule {
         case .strict:
             return MachineRecognition.decide(saved.answer, request: saved.request, current: saved.candidates,
@@ -200,24 +234,54 @@ struct MachineRecognitionMeasurement {
     }
 }
 
-/// The measurement scores a reply against the request it answered, never against today's numbering (codex-review-06 #9).
+/// The measurement scores a reply against the request, candidates and words it was asked with, never today's
+/// (codex-review-06 #9, 06b #4), and its report counts what it says (06b #7).
 @MainActor
 struct MachineRecognitionMeasurementScoringTests {
-    @Test func aSavedReplyIsScoredByItsOwnNumbering() throws {
-        let nitro = MachineRecognition.Candidate(machineID: UUID(), name: "Nautilus Nitro", exerciseIDs: [UUID()])
-        let axiom = MachineRecognition.Candidate(machineID: UUID(), name: "Life Fitness Axiom", exerciseIDs: [UUID()])
-        let request = MachineRecognition.Request.make(from: [nitro, axiom])
+    typealias M = MachineRecognitionMeasurement
+    let seated = UUID()
+
+    func saved(_ number: Int, read: [String], candidates: [MachineRecognition.Candidate], generic: Set<String> = [],
+               fields: Bool = true) -> M.Saved {
+        let request = MachineRecognition.Request.make(from: candidates)
         let answer = EquipmentIdentification(identity: "generic", label: "x", manufacturer: "", modelName: "", visibleText: "",
-                                             exerciseIDs: nitro.exerciseIDs, machineNumber: 1, matchCertainty: "certain",
-                                             alternativeNumbers: [])
-        let saved = MachineRecognitionMeasurement.Saved(answer: answer, lines: ["NAUTILUS NITRO"], fromCamera: true,
-                                                        request: request, candidates: [nitro, axiom],
-                                                        photoSHA256: "x", gym: "G")
-        let data = try JSONEncoder().encode(saved)
-        let back = try JSONDecoder().decode(MachineRecognitionMeasurement.Saved.self, from: data)
-        #expect(back.request.machineIDs == request.machineIDs)
+                                             exerciseIDs: [seated], machineNumber: fields ? number : nil,
+                                             matchCertainty: fields ? "certain" : nil, alternativeNumbers: fields ? [] : nil)
+        return M.Saved(answer: answer, lines: read, fromCamera: true, request: request, candidates: candidates,
+                       photoSHA256: "x", gym: "G", gymID: UUID(), genericWords: generic, makers: [])
+    }
+
+    @Test func aSavedReplyIsScoredByItsOwnNumberingAndWords() throws {
+        let nitro = MachineRecognition.Candidate(machineID: UUID(), name: "Nautilus Nitro", exerciseIDs: [seated])
+        let axiom = MachineRecognition.Candidate(machineID: UUID(), name: "Life Fitness Axiom", exerciseIDs: [seated])
+        let original = saved(1, read: ["NAUTILUS NITRO"], candidates: [nitro, axiom])
+        let back = try JSONDecoder().decode(M.Saved.self, from: JSONEncoder().encode(original))
+        #expect(back.request.machineIDs == original.request.machineIDs)
         // Number 1 is Nitro in this request, whatever order the gym lists machines in today.
-        #expect(MachineRecognitionMeasurement.outcome(.aiOnly, saved: back, generic: [], makers: []) == .sure(nitro.machineID))
+        #expect(M.outcome(.aiOnly, saved: back) == .sure(nitro.machineID))
+        // Strict uses the words saved with it: a custom exercise added since ("Nautilus Nitro Press") changes nothing.
+        #expect(M.outcome(.strict, saved: back) == .sure(nitro.machineID))
+        var widened = back
+        widened.genericWords = MachineRecognition.genericWords(exerciseNames: ["Nautilus Nitro Press"])
+        #expect(M.outcome(.strict, saved: widened) != .sure(nitro.machineID), "only if the saved words themselves differ")
+    }
+
+    @Test func theReportCountsKnownChoicesAndNamesTheExpectedMachine() {
+        let nitro = MachineRecognition.Candidate(machineID: UUID(), name: "Nautilus Nitro", exerciseIDs: [seated])
+        let twin = MachineRecognition.Candidate(machineID: UUID(), name: "Nautilus Nitro", exerciseIDs: [seated])
+        // Known, not sure (two fit), the right one among the choices; and a new machine offered choices.
+        let known = M.Scored(file: "a.jpg", expected: nitro.machineID,
+                             saved: saved(1, read: ["NAUTILUS NITRO"], candidates: [nitro, twin]))
+        let new = M.Scored(file: "b.jpg", expected: nil, saved: saved(1, read: ["NAUTILUS NITRO"], candidates: [nitro, twin]))
+        let (report, problems) = M.report(gym: "G", scored: [known, new], problems: [])
+        #expect(problems.isEmpty)
+        #expect(report.contains("among the choices 1 of 1 times"), "only the known photo counts")
+        #expect(report.contains("| a.jpg | Nautilus Nitro (\(nitro.machineID.uuidString.prefix(8))) |"), "expected by name and id")
+        #expect(report.contains("| b.jpg | — new — |"))
+        // A reply without match fields makes the run invalid.
+        let old = M.Scored(file: "c.jpg", expected: nil, saved: saved(1, read: [], candidates: [nitro], fields: false))
+        let (invalid, why) = M.report(gym: "G", scored: [known, old], problems: [])
+        #expect(!why.isEmpty && invalid.contains("INVALID RUN"))
     }
 }
 

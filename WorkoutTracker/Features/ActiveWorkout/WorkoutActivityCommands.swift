@@ -171,6 +171,8 @@ final class WorkoutActivityCommands {
             self.coordinator.lastRestResult = nil
             // D94, D100: the other finished cards fold and the next one opens, here as under the set row's check.
             self.coordinator.cardFolds.noteCompleted(set)
+            // D104: a set logged from the Lock Screen freezes its card (D19): its scan note goes for good.
+            if let entryID = set.entry?.id { self.coordinator.scanNotes.remove(entryID: entryID) }
             var restTimer = rest
             restTimer.persist = self.save
             do {

@@ -63,6 +63,9 @@ enum MachineRecognition {
     struct Request: Equatable, Codable {
         var machines: [SentMachine]
         var machineIDs: [Int: UUID]
+        /// Ids two or more machines shared when it was sent: never sure and never a choice, whatever happens to either
+        /// row meanwhile (codex-review-06b #3). They are not sent.
+        var ambiguousIDs: Set<UUID> = []
 
         static let empty = Request(machines: [], machineIDs: [:])
 
@@ -71,7 +74,9 @@ enum MachineRecognition {
         static func make(from candidates: [Candidate]) -> Request {
             var machines: [SentMachine] = []
             var ids: [Int: UUID] = [:]
-            for candidate in candidates {
+            let counts = Dictionary(candidates.map { ($0.machineID, 1) }, uniquingKeysWith: +)
+            let ambiguous = Set(counts.filter { $0.value > 1 }.keys)
+            for candidate in candidates where !ambiguous.contains(candidate.machineID) {
                 guard machines.count < MachineRecognition.maxMachines else { break }
                 let name = cleaned(candidate.name, max: maxNameLength)
                 guard !name.isEmpty else { continue }
@@ -83,7 +88,7 @@ enum MachineRecognition {
                                             exercises: Array(exercises.prefix(maxExercisesPerMachine))))
                 ids[number] = candidate.machineID
             }
-            return Request(machines: machines, machineIDs: ids)
+            return Request(machines: machines, machineIDs: ids, ambiguousIDs: ambiguous)
         }
 
         /// The JSON the server takes (`machines` in the scan body).
@@ -154,8 +159,10 @@ enum MachineRecognition {
         }
         let fitting = current.filter { fits($0, read: read, genericWords: genericWords) }.map(\.machineID)
 
-        // Two rows sharing one id are never one machine (codex-review-06 #11).
-        let unique = current.filter { c in current.filter { $0.machineID == c.machineID }.count == 1 }.map(\.machineID)
+        // Two rows sharing one id — now, or when it was sent — are never one machine (codex-review-06 #11, 06b #3).
+        let ambiguous = request.ambiguousIDs.union(
+            current.filter { c in current.filter { $0.machineID == c.machineID }.count > 1 }.map(\.machineID))
+        let unique = current.map(\.machineID).filter { !ambiguous.contains($0) }
         if fromCamera, reply.certainty == .certain, reply.alternatives.isEmpty, answer.identity != "uncertain",
            let pick = live(reply.machineNumber), unique.contains(pick), let machine = byID[pick],
            fitting.contains(pick), isOnlyFit(machine, fitting: fitting, current: current, genericWords: genericWords),
@@ -167,7 +174,7 @@ enum MachineRecognition {
         }
         var choices: [UUID] = []
         for id in [live(reply.machineNumber)] + reply.alternatives.map(live) + fitting.map(Optional.some) {
-            guard let id, !choices.contains(id) else { continue }
+            guard let id, !choices.contains(id), !ambiguous.contains(id) else { continue }
             choices.append(id)
         }
         // Text alone (the AI named nothing) offers at most the machines it fits; nothing at all is a new machine.
@@ -217,20 +224,36 @@ enum MachineRecognition {
         let elsewhere = others.filter { $0.machineID != machine.machineID }
             .reduce(into: Set<String>()) { $0.formUnion(identifyingWords($1, genericWords: genericWords)) }
         if !read.subtracting(own).isDisjoint(with: elsewhere) { return true }
+        // Makers are compared on their own words, never thinned by exercise names: a custom exercise called "Matrix
+        // Chest Press" must not hide the maker Matrix (codex-review-06b #2). The machine's words here are all of its
+        // name's, maker's and model's.
+        let all = words(candidate: machine)
         // A maker the AI read that is not this machine's — linked or typed (its maker is then in its name). The AI's
         // fields only ever stop a match, never make one (codex-review-06 #2).
-        let readMaker = words(answer.manufacturer).filter { isIdentifying($0, genericWords: genericWords) }
-        if !readMaker.isEmpty, !readMaker.isSubset(of: own) { return true }
+        let readMaker = makerIdentity(answer.manufacturer)
+        if !readMaker.isEmpty, !readMaker.isSubset(of: all) { return true }
         // A known maker the phone read in the photo that this machine's own words do not include.
-        for maker in makers where !maker.isEmpty && maker.isSubset(of: read) && !maker.isSubset(of: own) {
+        for maker in makers where !maker.isEmpty && maker.isSubset(of: read) && !maker.isSubset(of: all) {
             return true
         }
         return false
     }
 
-    /// The catalog's makers as identifying words ("Hammer Strength" → hammer), one set per maker.
-    static func makerWords(_ manufacturers: [String], genericWords: Set<String>) -> [Set<String>] {
-        Set(manufacturers).map { words($0).filter { isIdentifying($0, genericWords: genericWords) } }.filter { !$0.isEmpty }
+    /// Every word of a machine's name, catalog maker and model.
+    static func words(candidate: Candidate) -> Set<String> {
+        words(candidate.name).union(words(candidate.maker)).union(words(candidate.model))
+    }
+
+    /// A maker's own words, minus the taglines many share ("Fitness", "Strength") and numbers.
+    static func makerIdentity(_ maker: String) -> Set<String> {
+        let taglines: Set<String> = ["fitness", "strength", "systems", "sports", "sport", "equipment", "inc", "co", "ltd",
+                                     "the", "and", "of", "by", "usa", "international", "gym", "commercial"]
+        return words(maker).filter { !taglines.contains($0) && !$0.allSatisfy(\.isNumber) && $0.count >= 2 }
+    }
+
+    /// The catalog's makers, one word set each ("Hammer Strength" → hammer).
+    static func makerWords(_ manufacturers: [String], genericWords: Set<String> = []) -> [Set<String>] {
+        Set(manufacturers).map(makerIdentity).filter { !$0.isEmpty }
     }
 
     /// Words that never tell one machine from another: every exercise name's words (a movement is not an identity,

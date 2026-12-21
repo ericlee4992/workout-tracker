@@ -57,7 +57,9 @@ enum ScanMatchFixture {
         return printed.isEmpty ? [machine.name] : printed
     }
 
-    static func reply(request: MachineRecognition.Request, candidates: [MachineRecognition.Candidate]) -> Data? {
+    /// `fallbackExercise`: what the AI proposes when no machine is named (the new-machine page then has an exercise).
+    static func reply(request: MachineRecognition.Request, candidates: [MachineRecognition.Candidate],
+                      fallbackExercise: UUID? = nil) -> Data? {
         let none = arguments.contains("-uiTestTerraMatchNone")
         let bare = arguments.contains("-uiTestTerraNoMatchFields")
         guard none || bare || target != nil else { return nil }
@@ -65,7 +67,8 @@ enum ScanMatchFixture {
         let number = machine.flatMap { m in request.machineIDs.first { $0.value == m.machineID }?.key } ?? 0
         var json: [String: Any] = [
             "identity": "generic", "label": "Machine", "manufacturer": "", "modelName": "", "visibleText": "",
-            "exerciseIDs": machine.map { Array($0.exerciseIDs.prefix(1)).map(\.uuidString) } ?? [],
+            "exerciseIDs": machine.map { Array($0.exerciseIDs.prefix(1)).map(\.uuidString) }
+                ?? fallbackExercise.map { [$0.uuidString] } ?? [],
             "equipmentType": machine?.category.isEmpty == false ? machine!.category : "unknown"]
         if !bare {
             let likely = value(after: "-uiTestTerraMatchLikely") != nil

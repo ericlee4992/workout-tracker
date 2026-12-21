@@ -223,6 +223,46 @@ struct MachineRecognitionTests {
         }
     }
 
+    /// 06b #2: a custom exercise named after a maker never hides that maker.
+    @Test func aMakerInAnExerciseNameStillStopsSure() {
+        let withCustom = R.genericWords(exerciseNames: ["Seated Chest Press", "Matrix Chest Press", "Life Fitness Row",
+                                                        "Hammer Strength Curl"])
+        let makers = R.makerWords(["Nautilus", "Matrix", "Life Fitness", "Hammer Strength"])
+        let typed = [R.Candidate(machineID: a, name: "Nautilus Nitro", exerciseIDs: [seated])]
+        let linked = [R.Candidate(machineID: a, name: "Nitro", maker: "Nautilus", model: "Nitro Chest Press", exerciseIDs: [seated])]
+        for current in [typed, linked] {
+            let request = R.Request.make(from: current)
+            for other in ["MATRIX VERSA", "LIFE FITNESS", "HAMMER STRENGTH"] {
+                // Read by the phone.
+                #expect(R.decide(answer(1, "certain", exercises: [seated]), request: request, current: current,
+                                 readWords: R.words("NAUTILUS NITRO \(other)"), fromCamera: true, genericWords: withCustom,
+                                 makers: makers) == .choices([a]), "\(other) read")
+            }
+            // Read by the AI only.
+            #expect(R.decide(answer(1, "certain", exercises: [seated], maker: "Matrix"), request: request, current: current,
+                             readWords: R.words("NAUTILUS NITRO"), fromCamera: true, genericWords: withCustom,
+                             makers: makers) == .choices([a]))
+        }
+    }
+
+    /// 06b #3: an id two machines shared when the scan was sent stays ambiguous after either row goes.
+    @Test func anIdSharedWhenSentStaysAmbiguous() {
+        let nautilus = R.Candidate(machineID: a, name: "Nautilus Nitro", exerciseIDs: [seated])
+        let life = R.Candidate(machineID: a, name: "Life Fitness Insignia", exerciseIDs: [seated])
+        let other = R.Candidate(machineID: c, name: "Technogym Selection", exerciseIDs: [seated])
+        for (sent, survivor) in [([nautilus, life, other], life), ([life, nautilus, other], nautilus)] {
+            let request = R.Request.make(from: sent)
+            #expect(request.ambiguousIDs == [a] && request.machines.count == 1, "the shared id is not sent")
+            for number in [0, 1, 2] {
+                let outcome = R.decide(answer(number, "certain", exercises: [seated]), request: request,
+                                       current: [survivor, other], readWords: R.words(survivor.name.uppercased()),
+                                       fromCamera: true, genericWords: generic)
+                #expect(outcome != .sure(a))
+                if case .choices(let ids) = outcome { #expect(!ids.contains(a), "never a choice either") }
+            }
+        }
+    }
+
     /// #12: only the server's shape refusal is asked again without the list.
     @Test func onlyAShapeRefusalIsRetriedWithoutTheList() {
         #expect(R.isShapeRejection(.rejected("invalid_input")))
@@ -356,6 +396,21 @@ struct MachineRecognitionStoreTests {
         #expect(!MachineRecognition.workoutStillHolds(scope, workout: workout, gym: gym))
     }
 
+    /// 06b #1, #5: a machine just saved in another context (as `MachineCreation` does) is logged at once — never "the
+    /// workout changed" — on its own first exercise, the row a tap would use for that id.
+    @Test func itsNewLogsAMachineSavedInAnotherContext() throws {
+        let (context, gym, workout, _, press) = try running()
+        _ = gym.activeMachines  // the screen has already loaded the gym's machines
+        var draft = MachineDraft()
+        draft.model = "Fresh Press"
+        draft.exercises = [.init(name: "Seated Chest Press")]
+        let created = try MachineCreation.create(draft, at: gym.id, in: context.container)
+        let scope = MachineRecognition.Scope(gymID: gym.id, workoutID: workout.id)
+        let (machine, entry) = try MachineRecognition.logNew(created, scope: scope, workout: workout, gym: gym, in: context)
+        #expect(machine.id == created.machineID && machine.label == "Fresh Press")
+        #expect(entry.machine?.id == created.machineID && entry.exercise?.id == press.id)
+    }
+
     /// #5: a card opens only when exactly one live card is that machine with that exercise.
     @Test func onlyAnUnambiguousCardOpens() throws {
         let (context, _, workout, machine, press) = try running()
@@ -430,6 +485,13 @@ struct MachineRecognitionStoreTests {
         #expect(notes.note(for: entry) == nil)
         notes.add(note)
         notes.clear(workoutID: workout.id)
+        #expect(notes.note(for: entry) == nil)
+        // 06b #6: another workout taking over the runtime drops them (photo and all); the same one keeps them.
+        notes.add(note)
+        notes.keepOnly(workoutID: workout.id)
+        #expect(notes.note(for: entry) == note)
+        notes.keepOnly(workoutID: UUID())
+        notes.keepOnly(workoutID: workout.id)
         #expect(notes.note(for: entry) == nil)
     }
 

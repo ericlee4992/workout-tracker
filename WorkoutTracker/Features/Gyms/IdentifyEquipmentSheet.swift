@@ -443,7 +443,8 @@ struct IdentifyEquipmentSheet: View {
                 let answer: EquipmentIdentification
                 // The phone's own reading of the photo (D104), while the AI is asked.
                 async let lines = Self.readText(recognising: recognising, fixture: fixtureRead, jpeg: jpeg)
-                if TerraAccess.fixture, recognising, let json = ScanMatchFixture.reply(request: request, candidates: candidates) {
+                if TerraAccess.fixture, recognising, let json = ScanMatchFixture.reply(request: request, candidates: candidates,
+                                                                                         fallbackExercise: fixtureID) {
                     // D104's fixture answers as the server does — raw JSON through decode, validation and the decision.
                     try await TerraAccess.fixtureDelay()
                     answer = try JSONDecoder().decode(EquipmentIdentification.self, from: json)

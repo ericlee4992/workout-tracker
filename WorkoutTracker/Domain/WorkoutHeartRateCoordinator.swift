@@ -162,6 +162,8 @@ final class WorkoutHeartRateCoordinator {
         // that workout with no heart-rate summary at all (codex-review 05,
         // critical). Capturing here is the safety net; StartWorkoutView also
         // calls `end` explicitly before starting the replacement.
+        // D104: another workout's scan notes (and their photos) go with it (codex-review-06b #6).
+        scanNotes.keepOnly(workoutID: workout.id)
         if let previous = currentWorkout, previous.id == workoutID {
             end(previous)
         } else if let existing = monitor {

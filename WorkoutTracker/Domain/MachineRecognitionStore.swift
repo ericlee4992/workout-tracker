@@ -64,11 +64,19 @@ extension MachineRecognition {
     @discardableResult
     static func logNew(_ created: MachineCreation.Created, scope: Scope, workout: Workout, gym: Gym,
                        in context: ModelContext) throws -> (MachineInstance, ExerciseEntry) {
-        guard scope.workoutID == workout.id, gym.id == scope.gymID,
-              let machine = usableMachine(created.machineID, scope: scope, workout: workout, gym: gym)
+        guard scope.workoutID == workout.id, gym.id == scope.gymID, workout.isLive, workout.finishedAt == nil,
+              workout.gymForMachines?.id == scope.gymID else { throw ScanLogError.workoutChanged }
+        // Fetched by its id in this context: it was saved in another one, so the gym's loaded list may not have it yet
+        // (codex-review-06b #1). Exactly one live row, not deleted, at the scan's gym.
+        let machineID = created.machineID
+        let rows = try context.fetch(FetchDescriptor<MachineInstance>(predicate: #Predicate { $0.id == machineID }))
+            .filter { $0.isLive }
+        guard rows.count == 1, let machine = rows.first, !machine.archived, machine.gym?.id == scope.gymID
         else { throw ScanLogError.workoutChanged }
+        // The row a tap would use for that id (codex-review-06b #5), never the fetch's first.
         guard let firstID = created.exerciseIDs.first,
-              let first = try context.fetch(FetchDescriptor<Exercise>(predicate: #Predicate { $0.id == firstID })).first
+              let first = ExerciseByID.resolve(try context.fetch(FetchDescriptor<Exercise>(
+                predicate: #Predicate { $0.id == firstID })))[firstID]
         else { throw ScanLogError.exerciseGone }
         do {
             return (machine, try WorkoutSession(context: context).addEntry(machine: machine, exercise: first, to: workout))

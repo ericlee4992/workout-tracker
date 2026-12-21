@@ -133,13 +133,24 @@ final class MachineRecognitionUITests: XCTestCase {
         XCTAssertEqual(cardCount("Seated Chest Press"), 0)
     }
 
-    /// The server as deployed (no match fields): today's result page, nothing logged.
-    func testTheServerAsDeployedGivesTheNewMachinePage() {
+    /// The server as deployed (no match fields): today's result page; Add and Log saves the machine and logs it in
+    /// this workout (codex-review-06b #1: it must not say the workout changed).
+    func testTheServerAsDeployedGivesTheNewMachinePageAndAddAndLogLogsIt() {
         launch(["-uiTestDesignLiveEmpty", "-uiTestTerraNoMatchFields"])
         scanInWorkout()
-        XCTAssertTrue(app.buttons["scanUseCandidate"].waitForExistence(timeout: 10))
-        XCTAssertEqual(app.buttons["scanUseCandidate"].label, "Add and Log")
+        let use = app.buttons["scanUseCandidate"]
+        XCTAssertTrue(use.waitForExistence(timeout: 10))
+        XCTAssertEqual(use.label, "Add and Log")
         XCTAssertFalse(any("scanChoicesHeader").exists)
+        let model = any("scannedModel")
+        for _ in 0..<8 where !(model.exists && model.isHittable && model.frame.maxY < use.frame.minY - 12) { app.swipeUp() }
+        model.tap()
+        model.typeText("Fresh Press")
+        app.buttons["dismissEquipmentKeyboard"].tap()
+        use.tap()
+        XCTAssertTrue(any("entryTitle.Seated Chest Press").waitForExistence(timeout: 10), "logged on the new machine")
+        XCTAssertFalse(use.exists, "the sheet closed — no \"workout changed\"")
+        XCTAssertTrue(app.staticTexts["Fresh Press"].exists || any("Fresh Press").exists)
     }
 
     /// A machine already on a card: its card, not a second one.

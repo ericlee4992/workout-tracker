@@ -420,6 +420,8 @@ struct ActiveWorkoutView: View {
             } content: {
                 MaxHeartRateSheet()
             }
+            // D104: notes the screen did not see change (a set from the Lock Screen while away) are reconciled.
+            .onAppear { heartRateCoordinator.scanNotes.prune(entries, in: workout.id) }
             // D100: before the first frame, so the folded cards are never seen open.
             .onAppear { heartRateCoordinator.cardFolds.begin(workout) }
             .onAppear(perform: refreshRest)

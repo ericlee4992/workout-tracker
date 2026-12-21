@@ -41,7 +41,10 @@ Each photo is one scan (about one OpenAI call; the photos go to OpenAI as a scan
               { "file": "new-rower.jpg", "machine": null } ] }
 ```
 
-`machine` is the machine's name exactly as the app lists it; `null` for a machine the app does not have.
+`machine` is the machine's name exactly as the app lists it; `null` for a machine the app does not have. When two
+machines share a name, give `"machineID": "<its UUID>"` instead (the tool says so and stops; the report prints each
+expected machine with its id's first characters). Each reply is saved with the request, the candidates, the words the rule
+used and the gym's id, so a rescore scores exactly what was decided then.
 
 ## 5. Run
 
