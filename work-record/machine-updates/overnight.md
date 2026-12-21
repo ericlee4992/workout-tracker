@@ -126,6 +126,17 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
 - **05 — A deleted machine keeps its photo**: deleting archives it (D10) and Restore brings it back "as it was"; the privacy
   text says so.
 - **05 — The kept copy is at most 600 px** (about 40–80 KB): the page shows 60 pt (180 px at 3×), and 06's choice list a little more.
+- **06 — Built, merged, and OFF** (with Fable): `MachineRecognition.isOn = false` until the user has measured it on their
+  gym photos, approved the words and deployed — off, the app is exactly as before (no list sent, no new buttons).
+- **06 — "Sure" uses the text the phone reads itself** (Vision, on the phone; the advisor): the AI's own text fields saw the
+  machine list and could echo it. Also: every proposed exercise must be on the machine (Fable), a library photo never logs
+  itself, a machine already on a card opens that card.
+- **06 — After a sure scan the sheet closes and the card says "Scanned · <machine>" with Not this one** until its first set
+  (Fable), instead of a confirmation step: zero extra taps; Not this one deletes exactly that entry.
+- **06 — A second consent key** for the machine list (Fable): people who agreed to the photo see the new fact once; Ask AI's
+  setup is not re-asked.
+- **06 — The privacy page's words are drafted, not put in `pages.ts`** (it must match the app that ships; the list is not sent
+  while off).
 
 ## Roadblocks
 
@@ -166,6 +177,14 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
   first and run nothing until the run's done file existed, which kept the two heavy runs apart.
 - **05 — A photo replaced in a separate context did not show on the open machine page** (a unit test caught it). Replace and
   remove now work in the page's own context, in two saves, so a failure undoes exactly without `rollback()`.
+- **06 — The first rule let a maker alone be "sure"** while another machine of that maker was at the gym (a test of the
+  ticket's "fits that machine and no other" caught it), then the fix stopped a fully read model ("Hammer Strength
+  Iso-Lateral Row") because a machine typed as just "Hammer Strength" also fit. Settled: a less specific fit does not
+  count against the pick; a machine whose words include all of the pick's does.
+- **06 — The line saying why the list opened never showed**: Add Exercise's sheet content read a stale value. The line now
+  travels in the opening itself (`.sheet(item:)`), found with an on-screen readout in one UI run.
+- **06 — The live schema check needed a free port**: `wrangler dev`'s default range was taken by another app on this Mac
+  (its 403 was not the server's); run on 127.0.0.1:8871.
 
 ## For the user
 
@@ -210,5 +229,27 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
 - **To decide (05):** may a machine without a photo (typed in, or added before) add one from the camera or library on its
   page? And Fable's idea for testers who agreed to the old consent: a one-time line on their next scan result, "A small copy
   of this photo is kept on this iPhone with the machine. Remove it on the machine’s page." — not built.
+- **Scan a machine you have (06) — built, merged, OFF; nothing was measured.** Before it is turned on: (1) **your photos** —
+  two angles of about ten machines you have and a few you don't, run with `work-record/machine-updates/measure-06.md`
+  (the tool is ready; it needs a copy of the app's data and a local server); the bar is zero wrong automatic logs;
+  (2) **approve the words** below; (3) set `POLICY_EFFECTIVE_DATE`, **deploy the server** (it already accepts the list;
+  the app before 06 is unaffected); (4) set `MachineRecognition.isOn = true` in a build, add a line to README, then check
+  on the phone: scan a machine you have during a workout (it logs, the card says "Scanned · …" with Not this one), one
+  you don't (the new-machine page), and one from a gym's page (Already at …).
+- **New wording (06), in the app but shown only when on:** "Scan Machine" beside Add Exercise and beside Add Machine…;
+  consent "Send equipment photos and this gym’s machines to OpenAI?", the fact "Your machines at this gym: names, models,
+  categories and exercises", "Allow and continue"; the card's "Scanned · <machine>" / "Not this one"; "Which machine is
+  this?" / "Pick it, or add it as new." (or "Find it at <gym>, or add it as new."), "All machines at <gym>", "It’s new";
+  "Already at <gym>" / "This machine is in your list." / "Open Machine"; "Pick from Machines"; "Sign in to scan machines.
+  Pick yours below.", "Couldn’t reach the server, so nothing was scanned. Pick the machine below.", "You’ve used today’s
+  scans. Pick the machine below.", "The scan didn’t work. Pick the machine below."; "That machine isn’t at <gym> any
+  more, or the workout changed. Nothing was logged."; "The machine was saved, but the workout changed meanwhile, so it
+  wasn’t logged."
+- **Privacy page (06), drafted — not in `pages.ts`; add with the turn-on:** in *What is sent*, replace "for machine
+  identification, the photo (re-encoded on your iPhone without its location or camera details) and the app’s list of
+  exercises;" with "for machine identification, the photo (re-encoded on your iPhone without its location or camera
+  details), the app’s list of exercises and, so that a machine you already have can be recognised, the machines you
+  added at that gym — each one’s name, model, category and exercises as you typed them; not the gym’s name, the
+  machines’ photos or your history on them;".
 - **Stored format (05):** the next build changes it (`7084bb11…` → `3ce4f926…`); the app's safety copy runs first. You waived
   the phone backup for tonight; Gate S is yours to decide before installing.

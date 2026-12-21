@@ -125,3 +125,14 @@ the phone; Codex clear.
   Chest Press" plate → `0`, `none`, alternatives `[2]`. 2.3–2.8 s, 2.9–3.2k input tokens each (the list adds ~250).
 - **Unit (rule):** `MachineRecognitionTests` + `MachineRecognitionStoreTests` 25/25
   (`/tmp/machine-updates/runs/t06-rule2.xcresult`).
+
+## Test scope (chosen once, DEVELOPMENT → Verification scope: a new feature)
+
+What the change can reach while recognition is **off** (the default): the scan sheet's internals (every Scan Machine:
+gym page, New Machine, template, Equipment sheet, Ask AI), the workout's Add Exercise opening (now `.sheet(item:)`), the
+add block and the card (inert without a note); **on**: the new class. So: the **Unit** plan whole (Domain change with
+several callers); the **GymsExercises** plan whole (97: every scan, machine-list and machine-page class, with
+`MachineRecognitionUITests`); and from Workout the classes that open Add Exercise in a running workout or drive its cards —
+`CoreLoopUITests`, `LiveRecentUITests`, `MachineRowOrderUITests`, `MachineLinkUITests`, `FoldCardUITests` (40). Server:
+`npm test` whole. Not in scope: `FloodlightAIRoutineUITests` (its scan is `.find`, inert while off) and the rest of
+Workout (no change to their paths).

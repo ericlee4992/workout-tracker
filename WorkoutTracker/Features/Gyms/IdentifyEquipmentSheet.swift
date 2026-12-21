@@ -393,6 +393,8 @@ struct IdentifyEquipmentSheet: View {
         saveFailure = nil
         scanRequest = .empty; scope = nil; readWords = []; choiceIDs = nil; excluded = []; found = nil; station = nil
         choiceFailure = nil
+        // A new photo is a new scan: consent and the account are checked again (a resumed sheet skipped them).
+        resumed = false
         start()
     }
     private func shutter() {
