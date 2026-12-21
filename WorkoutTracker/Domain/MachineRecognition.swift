@@ -7,15 +7,24 @@ import Foundation
 /// own check, and anything less is a choice the user makes:
 /// - the AI names exactly one listed machine, says it is certain, and offers no alternative;
 /// - that machine is still at this gym and not deleted (judged on the machines as they are now, not as they were sent);
-/// - the text READ IN THE PHOTO (`visibleText`, never the AI's manufacturer/model fields, which could echo the list it
-///   was given) contains every identifying word of that machine and of no other active machine at the gym — two machines
-///   that fit equally are never sure, and a proposed exercise never breaks that tie;
-/// - nothing read points at another machine (an identifying word of another machine only, or a different maker than
-///   the machine's catalog maker);
-/// - one of the exercises the AI proposes is offered on that machine (a machine with no list of its own is never sure).
+/// - the photo came from the camera (a library photo may be old, or from another gym);
+/// - the text THE PHONE ITSELF reads in the photo (`PhotoText`, Vision — never the AI's text fields, which saw the list
+///   and could echo it) contains every identifying word of that machine and of no other active machine at the gym, and
+///   no other machine's identifying words include all of its own (a maker read fits every machine of that maker) — two
+///   machines that fit equally are never sure, and a proposed exercise never breaks that tie;
+/// - nothing read points at another machine (an identifying word of another machine only, or a maker the AI read that
+///   is not the machine's catalog maker);
+/// - every exercise the AI proposes is offered on that machine, and it proposes at least one (a new machine of a maker
+///   already at the gym would otherwise pass on the maker alone; a machine with no exercises of its own is never sure).
 ///
 /// A reply without match fields (the server as deployed before this ticket) is `.new`: every scan behaves as before.
 enum MachineRecognition {
+    /// Off until the user has approved the consent and privacy words and deployed the server (D104): off, no machine
+    /// list is sent, no new consent is asked and nothing is logged by itself — every scan is as before 06. UI tests and
+    /// the measuring test turn it on with `-machineRecognition`.
+    static let isOn = false
+    static var isEnabled: Bool { isOn || ProcessInfo.processInfo.arguments.contains("-machineRecognition") }
+
     /// At most this many machines go with a scan (the server takes 200); a gym with more sends the first ones.
     static let maxMachines = 150
     /// At most this many exercise names per machine (the server takes 12).
@@ -122,8 +131,10 @@ enum MachineRecognition {
     /// The decision. `current` is every active machine at the gym NOW (re-read when the reply arrives); `request` is
     /// what was sent. `genericWords` are words that never identify a machine (exercise names, categories, makers'
     /// taglines — `genericWords(exerciseNames:)`).
+    /// `readWords`: the words the phone read in the photo (`words(_:)` of `PhotoText`'s lines). `fromCamera`: false
+    /// for a library photo.
     static func decide(_ answer: EquipmentIdentification, request: Request, current: [Candidate],
-                       genericWords: Set<String>) -> Outcome {
+                       readWords read: Set<String>, fromCamera: Bool, genericWords: Set<String>) -> Outcome {
         guard let reply = Reply.read(answer, request: request) else { return .new }
         let byID = Dictionary(current.map { ($0.machineID, $0) }, uniquingKeysWith: { first, _ in first })
         // A number stands for the machine sent under it, if that machine is still here.
@@ -131,14 +142,14 @@ enum MachineRecognition {
             guard let number, let id = request.machineIDs[number], byID[id] != nil else { return nil }
             return id
         }
-        let read = words(answer.visibleText)
         let fitting = current.filter { fits($0, read: read, genericWords: genericWords) }.map(\.machineID)
 
-        if reply.certainty == .certain, reply.alternatives.isEmpty, answer.identity != "uncertain",
+        if fromCamera, reply.certainty == .certain, reply.alternatives.isEmpty, answer.identity != "uncertain",
            let pick = live(reply.machineNumber), let machine = byID[pick],
-           fitting == [pick],
+           fitting.contains(pick), isOnlyFit(machine, fitting: fitting, current: current, genericWords: genericWords),
+           !isContained(machine, in: current, genericWords: genericWords),
            !contradicts(machine, answer: answer, read: read, others: current, genericWords: genericWords),
-           !Set(answer.exerciseIDs).isDisjoint(with: machine.exerciseIDs) {
+           !answer.exerciseIDs.isEmpty, Set(answer.exerciseIDs).isSubset(of: machine.exerciseIDs) {
             return .sure(pick)
         }
         var choices: [UUID] = []
@@ -165,6 +176,26 @@ enum MachineRecognition {
         return !own.isEmpty && own.isSubset(of: read)
     }
 
+    /// The read text fits `machine` and no other: any other machine it also fits is less specific — its identifying
+    /// words a strict part of this one's ("Hammer Strength" beside a read "Hammer Strength Iso-Lateral Row"). Two
+    /// machines with the same words, or different ones, both read, are never one machine.
+    static func isOnlyFit(_ machine: Candidate, fitting: [UUID], current: [Candidate], genericWords: Set<String>) -> Bool {
+        let own = identifyingWords(machine, genericWords: genericWords)
+        return current.allSatisfy { other in
+            guard other.machineID != machine.machineID, fitting.contains(other.machineID) else { return true }
+            return identifyingWords(other, genericWords: genericWords).isStrictSubset(of: own)
+        }
+    }
+
+    /// Another machine's identifying words include all of `machine`'s: what fits it fits that one too (a machine
+    /// typed as just "Hammer Strength" beside a "Hammer Strength Iso-Lateral Row" — the maker read fits both).
+    static func isContained(_ machine: Candidate, in current: [Candidate], genericWords: Set<String>) -> Bool {
+        let own = identifyingWords(machine, genericWords: genericWords)
+        return current.contains {
+            $0.machineID != machine.machineID && own.isSubset(of: identifyingWords($0, genericWords: genericWords))
+        }
+    }
+
     /// Something read points away from `machine`: a word that identifies another machine at the gym and not this one,
     /// or a maker read that is not this machine's catalog maker.
     static func contradicts(_ machine: Candidate, answer: EquipmentIdentification, read: Set<String>,
@@ -174,8 +205,8 @@ enum MachineRecognition {
             .reduce(into: Set<String>()) { $0.formUnion(identifyingWords($1, genericWords: genericWords)) }
         if !read.subtracting(own).isDisjoint(with: elsewhere) { return true }
         let readMaker = words(answer.manufacturer).filter { isIdentifying($0, genericWords: genericWords) }
-        let catalogMaker = words(machine.maker)
-        if !readMaker.isEmpty, !catalogMaker.isEmpty, readMaker != catalogMaker { return true }
+        let catalogMaker = words(machine.maker).filter { isIdentifying($0, genericWords: genericWords) }
+        if !readMaker.isEmpty, !catalogMaker.isEmpty, readMaker.isDisjoint(with: catalogMaker) { return true }
         return false
     }
 
