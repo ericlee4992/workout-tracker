@@ -188,8 +188,35 @@ Fixed in `7280652f`, each with its regression test (`MachineRecognitionTests`, `
 Also: `docs/DECISIONS.md`'s extra blank line at the end removed; D104 and SPEC say the round's rules; the workout screen's
 scan modifiers moved to `ScanWiring` (the compiler could no longer type-check `body`).
 
-**Scope run on `7280652f` (round 1's fixes — the final code if round 2 is clear):** Unit plan **1574/1574**, exit 0
-(`/tmp/machine-updates/runs/t06-scope-unit.xcresult`); GymsExercises **97/98**, exit 65 — only the known
-`testMachinePageExerciseRowOpensTheExercise` (`t06-scope-ui.xcresult`); Workout classes **40/40**, exit 0
-(`t06-scope-ui2.xcresult`); server 365/365 vitest, exit 0 (`t06-server2.log`). Captures in `captures/06/` re-taken from
+**Scope run on `7280652f` (round 1's fixes):** Unit plan **1574/1574**, exit 0
+(`/tmp/machine-updates/runs/t06-scope-unit-r1.xcresult`); GymsExercises **97/98**, exit 65 — only the known
+`testMachinePageExerciseRowOpensTheExercise` (`t06-scope-ui-r1.xcresult`); Workout classes **40/40**, exit 0
+(`t06-scope-ui2-r1.xcresult`); server 365/365 vitest, exit 0 (`t06-server2.log`). Captures in `captures/06/` re-taken from
 this run (the AccessibilityL consent now shows the machine-list fact above the button).
+
+### Codex round 2 — not clear (7 findings), [report](../codex-review-06b.md)
+
+Fixed in `594b8d3b`, each with its regression test:
+
+1. **P1 a new machine failed its own Add and Log check** (saved in another context, not yet in the gym's loaded list) →
+   `logNew` fetches the machine by id in the logging context: exactly one live row, not archived, at the scan's gym.
+   `itsNewLogsAMachineSavedInAnotherContext` (real `MachineCreation.create`, gym list primed first) and the UI test
+   `testTheServerAsDeployedGivesTheNewMachinePageAndAddAndLogLogsIt` (types a Model, Add and Log → the card).
+2. **P1 a maker-named custom exercise hid the maker** → makers are compared on their own words (`makerIdentity`:
+   taglines and numbers out, never exercise words) against all of the machine's words. `aMakerInAnExerciseNameStillStopsSure`
+   (typed and linked; phone-read and AI-read; Matrix, Life Fitness, Hammer Strength).
+3. **P1 duplicate ids checked only at reply time** → `Request.ambiguousIDs`: an id two machines shared when the scan was
+   sent is not sent, never sure and never a choice, whichever row goes later. `anIdSharedWhenSentStaysAmbiguous` (both
+   orders).
+4. **P1 rescore depended on today's store** → each saved reply keeps the gym's id, the generic words and the makers the rule
+   used; rescore scores with those and refuses another gym id. `aSavedReplyIsScoredByItsOwnNumberingAndWords` (strict too).
+5. **P2 the log could pick another row for the exercise id** → `ExerciseByID.resolve` (the row a tap uses).
+6. **P2 notes outlived a finish from elsewhere** → `ScanMatchNotes.keepOnly` when another workout takes the runtime
+   (`monitor(for:)`, "Finish It & Start New" in `WorkoutStartFlow`); a set logged from the Lock Screen drops its card's note
+   (`WorkoutActivityCommands`); the screen reconciles on appear. `aScanNoteNeverComesBack` (keepOnly).
+7. **P2 the report miscounted** → `MachineRecognitionMeasurement.report`: expected machines by name and id, only known
+   photos in "among the choices"; `measure-06.md` documents `machineID`.
+   `theReportCountsKnownChoicesAndNamesTheExpectedMachine`.
+
+Unit (affected suites incl. WorkoutSession, CardFolds): 104/104, exit 0 (`t06-r2-unit.xcresult`). The scope runs again
+on `594b8d3b`.
