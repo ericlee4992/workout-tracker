@@ -71,7 +71,7 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
 | 02 | `term_fb95f5bd…`, 07:34 | **Done:** Codex clear in round 5, `codex-review-02e.md` (rounds 1–4: 8, 5, 4 and 1 findings, all fixed with tests), merged; unit 1494/1494, affected UI green; phone check open |
 | 03 | `term_2579a12b…`, 13:27 | **Done:** Codex clear in round 3, `codex-review-03c.md` (rounds 1–2: 5 and 2 findings, all fixed, code ones with tests), merged; unit 1499/1499, the UI scope 64/64; captures in `captures/03` |
 | 04 | `term_b0e7684d…`, 16:25 | **Done:** Codex clear in round 3, `codex-review-04c.md` (rounds 1–2: 9 and 3 findings, all fixed, code ones with tests; round 2 by a new Codex, `term_d43be881…`, the first past 70%), merged; unit 1514/1514, UI scope 119/120 (the one fails on `main` too) |
-| 05 | | |
+| 05 | `term_1915c2b8…`, 21:57 | In review: built (D103), unit and UI scope run; Codex round 1 next |
 | 06 | | |
 
 ## Decisions
@@ -117,7 +117,15 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
 - **04 — On the gym page, Cable & multi-use and Other rows show their last use, not a best** (Codex round 1): a best there would be
   one of several exercises', unnamed. A body part's rows show that body part's best.
 - **04 — The gym page's Body area grouping became the new groups and its default**; a stored Exercise or A–Z choice stays (nothing stored
-  changes). The search keeps its text across a Machines ⇄ Exercises switch, in a workout and in a template.
+  changes). The search keeps its text across a Machines ⇄ Exercises switch, in a workout and in a template.- **05 — Every machine row gets a 40 pt tile: the photo, or the category symbol** (with Fable), in all four lists, so titles line
+  up; the gym page's tile was already there.
+- **05 — Only a machine with a photo has the Photo row** (Take Photo, Choose Photo, Remove Photo…; with Fable). A machine typed
+  in or added before cannot add a photo: the ticket says it shows its symbol "until it is scanned". Left to the user.
+- **05 — People who already agreed to the scan's consent are not asked again** (with Fable): the consent is about sending to
+  OpenAI, which is unchanged; the kept copy never leaves the phone.
+- **05 — A deleted machine keeps its photo**: deleting archives it (D10) and Restore brings it back "as it was"; the privacy
+  text says so.
+- **05 — The kept copy is at most 600 px** (about 40–80 KB): the page shows 60 pt (180 px at 3×), and 06's choice list a little more.
 
 ## Roadblocks
 
@@ -147,7 +155,10 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
   Machine; plurals and typos let unrelated machines into a short list ("press" → Cybex Prestige, "legs" → Legend Fitness); a maker
   typed as one word went to Exercise; the search hid the dumbbell swap and the "equipment locks" note; unnamed bests on stations;
   repeated work per keystroke; the dumbbell button could take another row than the sheet named. All fixed with tests. The first
-  Codex passed 70% of its context in round 1; round 2 and 3 went to a new one (`term_d43be881…`).
+  Codex passed 70% of its context in round 1; round 2 and 3 went to a new one (`term_d43be881…`).- **05 — The first fixture run read the wrong file.** With `-uiTestReset` the app writes `Caches/UITestStore/UITestStore.store`,
+  not `default.store`, so the first copy was an old store; found because the counts were wrong (no live workout).
+- **05 — A photo replaced in a separate context did not show on the open machine page** (a unit test caught it). Replace and
+  remove now work in the page's own context, in two saves, so a failure undoes exactly without `rollback()`.
 
 ## For the user
 
@@ -168,3 +179,23 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
   dimmed Add exercise; "<N> exercises are called “<name>” — choose one" on New Machine; category words Pin stack, Plates, Cable, Rack, Bodyweight.
 - Ticket 06's accuracy has not been measured on real machines: the gym photos (two angles of about ten machines) are still needed
   before the automatic match can be trusted.
+- **Look at (05):** scan a machine and add it: its photo shows in the lists (Add Exercise → Machines, the Equipment sheet, a
+  template's Machines tab, the gym page) and on its page, where Photo → Choose Photo / Take Photo / Remove Photo… change it.
+  Captures in `work-record/machine-updates/captures/05/`. Machines added before keep their symbol.
+- **New wording (05), in the app now:** the consent's fact "A small copy stays on this iPhone if you add the machine. Stacked’s
+  server keeps none." (was "Photo not saved by the app or Stacked’s server"); the machine page's "Photo" row; menu "Take
+  Photo", "Choose Photo", "Remove Photo…"; "Remove photo of <machine>?" / "The machine goes back to its category symbol. The
+  photo can’t be restored." / "Remove Photo"; failures "Couldn’t Save" / "The photo wasn’t changed. Try again." / "The photo
+  wasn’t removed. Try again."
+- **Privacy page (05), changed in `server/src/pages.ts`, not deployed — approve, set `POLICY_EFFECTIVE_DATE`, then deploy:**
+  Camera and photos now reads "… A meal photo you log is kept in the app on your iPhone with its entry, so your log can show
+  it, and is deleted with the entry. When you add a machine from a photo (Scan Machine), a small copy of that photo, without
+  its location or camera details, is kept in the app on your iPhone with the machine, so your lists of machines can show it;
+  it shows whatever was in frame, which may include other people. You can replace or remove it on the machine’s page.
+  Deleting a machine keeps its photo with it, so the machine can be restored as it was, until you remove the photo. Other
+  photos are not kept. …"; the export item says "meal and machine photos themselves are not included".
+- **To decide (05):** may a machine without a photo (typed in, or added before) add one from the camera or library on its
+  page? And Fable's idea for testers who agreed to the old consent: a one-time line on their next scan result, "A small copy
+  of this photo is kept on this iPhone with the machine. Remove it on the machine’s page." — not built.
+- **Stored format (05):** the next build changes it (`7084bb11…` → `3ce4f926…`); the app's safety copy runs first. You waived
+  the phone backup for tonight; Gate S is yours to decide before installing.

@@ -56,3 +56,19 @@ the phone; Codex clear.
 
 - "The top of the Machines tab": the order there is the Machines | Exercises switch, Add Machine…, then the list.
 - The photo sent is the cut one (D99): measure with photos taken in the app, or cut the same way.
+
+## Notes from ticket 05
+
+- **A machine's photo** (D103): `machine.photo` (`MachinePhoto`, its JPEG in `data`, at most 600 px). Draw it with
+  `MachineThumbnail(machine:size:)` (`Features/Gyms/MachinePhotoViews.swift`) — the photo or the category tile, decoded
+  small and cached by photo id; the choice list can use it as it is. Only machines added from a scan since 05 have one.
+- The scan's photo is kept only when the scan **adds** a machine (`MachineCreation.create(…, photo:)` from
+  `IdentifyEquipmentSheet.commit`). Whether a scan that matches an existing machine without a photo gives it that photo is
+  open: the user was asked whether a machine without a photo may add one (overnight log, *For the user*); until they say
+  so, don't.
+- Replace and remove go through `MachinePhotos(context:)` in the screen's own context (a change saved in another context
+  was not seen by the page's machine).
+- UI-test stand-ins: `-uiTestDesignMachinePhotos` (drawn photos on Iron Temple's Chest Press 2 and Lat Pulldown) and
+  `-uiTestMachinePhotoPick`; both need `-uiTestReset`.
+- **Codex reviewer:** `term_d43be881-4545-4046-95f2-3b641f26c6ab` (still under 20% of its context after 05's round 1 brief was
+  sent — check before use).
