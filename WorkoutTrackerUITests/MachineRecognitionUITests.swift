@@ -1,0 +1,279 @@
+import XCTest
+
+// Machine updates 06 (D104): Scan Machine finds a machine the gym already has. Every answer here is the fixture's raw
+// JSON (`ScanMatchFixture`) going through the app's own decode, checks and decision — the fixture never decides. The
+// design sample's Iron Temple has "Chest Press 2" (Life Fitness Insignia Series Chest Press) and "Incline Press"
+// (Hammer Strength); with `-uiTestDesignGyms` six more Life Fitness Insignia machines share its maker and series, so the
+// same scan is no longer sure. `-machineRecognition` turns recognition on (off in the app until the user's go).
+final class MachineRecognitionUITests: XCTestCase {
+    private var app: XCUIApplication!
+    private var tag = ""
+
+    override func setUp() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+    }
+
+    private func launch(_ extra: [String], appearance: String = "light", large: Bool = false, on: Bool = true) {
+        tag = "\(appearance)-\(large ? "axl" : "default")"
+        app.launchArguments = ["-uiTestReset", "-uiTestDesignSample", "-uiTestTerra", "-appearance", appearance]
+            + (on ? ["-machineRecognition"] : []) + extra
+            + (large ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"] : [])
+        app.launch()
+    }
+
+    private func shoot(_ name: String) {
+        Thread.sleep(forTimeInterval: 0.8)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "t06-\(name)-\(tag)"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    private func any(_ id: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+
+    private func reach(_ element: XCUIElement, limit: Int = 12) {
+        for _ in 0..<limit where !(element.exists && element.isHittable) { app.swipeUp() }
+    }
+
+    private var scanButton: XCUIElement { app.buttons["scanMachineInWorkout"] }
+
+    /// The running workout's Scan Machine, then the shutter.
+    private func scanInWorkout() {
+        XCTAssertTrue(scanButton.waitForExistence(timeout: 15), "Scan Machine beside Add Exercise")
+        reach(scanButton)
+        scanButton.tap()
+        let shutter = app.buttons["scanShutter"]
+        XCTAssertTrue(shutter.waitForExistence(timeout: 10))
+        shutter.tap()
+    }
+
+    private func cardCount(_ exercise: String) -> Int {
+        app.descendants(matching: .any).matching(identifier: "entryTitle.\(exercise)").count
+    }
+
+    // MARK: In a workout
+
+    /// Sure: logged at once, the sheet gone, the card saying so; Not this one takes it back out and offers the rest.
+    func testASureScanLogsItAndNotThisOneTakesItBack() {
+        launch(["-uiTestDesignLiveEmpty", "-uiTestTerraMatch", "Chest Press 2"])
+        scanInWorkout()
+        let card = any("entryTitle.Seated Chest Press")
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "logged straight away")
+        XCTAssertFalse(app.buttons["scanShutter"].exists, "the scan's sheet closed")
+        let notThisOne = app.buttons["scanNotThisOne"]
+        XCTAssertTrue(notThisOne.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Scanned · Chest Press 2"].exists || any("Scanned · Chest Press 2").exists,
+                      "the card names the machine")
+        notThisOne.tap()
+        XCTAssertTrue(any("scanChoicesHeader").waitForExistence(timeout: 5), "the choices, without asking again")
+        XCTAssertFalse(any("scanChoice.Chest Press 2").exists, "not the one just refused")
+        XCTAssertEqual(cardCount("Seated Chest Press"), 0, "the entry is out")
+        // It's new: the result page, filled from the same answer.
+        app.buttons["scanItsNew"].tap()
+        XCTAssertTrue(app.buttons["scanUseCandidate"].waitForExistence(timeout: 5))
+    }
+
+    /// The card's line goes once a set is logged on it (D19: the equipment is frozen), so Not this one cannot move sets.
+    func testTheLineGoesOnceASetIsLogged() {
+        launch(["-uiTestDesignLiveEmpty", "-uiTestTerraMatch", "Chest Press 2"])
+        scanInWorkout()
+        XCTAssertTrue(app.buttons["scanNotThisOne"].waitForExistence(timeout: 10))
+        let done = app.buttons["setRow.complete"].firstMatch
+        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        reach(done)
+        if !done.isEnabled {
+            // No last time to fill it in: type a set.
+            let weight = app.textFields["setRow.weight"].firstMatch
+            weight.tap(); weight.typeText("50")
+            let reps = app.textFields["setRow.reps"].firstMatch
+            reps.tap(); reps.typeText("10")
+            if app.buttons["keyboardDone"].exists { app.buttons["keyboardDone"].tap() }
+        }
+        done.tap()
+        let gone = NSPredicate(format: "exists == false")
+        expectation(for: gone, evaluatedWith: app.buttons["scanNotThisOne"])
+        waitForExpectations(timeout: 5)
+    }
+
+    /// The AI is certain, the app is not (six Life Fitness Insignia machines fit what was read): the choices.
+    /// Picking one logs it — with no "Scanned" line, since the user chose.
+    func testWhenTheAppDisagreesItOffersChoices() {
+        launch(["-uiTestDesignGyms", "-uiTestDesignLiveEmpty", "-uiTestTerraMatch", "Chest Press 2"])
+        scanInWorkout()
+        XCTAssertTrue(any("scanChoicesHeader").waitForExistence(timeout: 10), "not sure")
+        let choice = any("scanChoice.Chest Press 2")
+        XCTAssertTrue(choice.exists, "the AI's pick is first among the choices")
+        XCTAssertTrue(app.buttons["scanAllMachines"].exists)
+        choice.tap()
+        XCTAssertTrue(any("entryTitle.Seated Chest Press").waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["scanNotThisOne"].exists, "picked, not logged by itself")
+    }
+
+    /// A library photo never logs itself, however sure the answer.
+    func testALibraryPhotoOffersChoices() {
+        launch(["-uiTestDesignLiveEmpty", "-uiTestTerraMatch", "Chest Press 2", "-uiTestTerraLibraryPhoto"])
+        XCTAssertTrue(scanButton.waitForExistence(timeout: 15))
+        reach(scanButton)
+        scanButton.tap()
+        let library = app.buttons["scanChoosePhoto"]
+        XCTAssertTrue(library.waitForExistence(timeout: 10))
+        library.tap()
+        XCTAssertTrue(any("scanChoicesHeader").waitForExistence(timeout: 15))
+        XCTAssertEqual(cardCount("Seated Chest Press"), 0)
+    }
+
+    /// The phone read nothing on the machine: whatever the AI says, a choice.
+    func testNothingReadIsNeverSure() {
+        launch(["-uiTestDesignLiveEmpty", "-uiTestTerraMatch", "Chest Press 2", "-uiTestTerraReadNothing"])
+        scanInWorkout()
+        XCTAssertTrue(any("scanChoicesHeader").waitForExistence(timeout: 10))
+        XCTAssertEqual(cardCount("Seated Chest Press"), 0)
+    }
+
+    /// The server as deployed (no match fields): today's result page, nothing logged.
+    func testTheServerAsDeployedGivesTheNewMachinePage() {
+        launch(["-uiTestDesignLiveEmpty", "-uiTestTerraNoMatchFields"])
+        scanInWorkout()
+        XCTAssertTrue(app.buttons["scanUseCandidate"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.buttons["scanUseCandidate"].label, "Add and Log")
+        XCTAssertFalse(any("scanChoicesHeader").exists)
+    }
+
+    /// A machine already on a card: its card, not a second one.
+    func testAMachineAlreadyOnACardIsNotLoggedTwice() {
+        launch(["-uiTestDesignLiveEmpty", "-uiTestTerraMatch", "Chest Press 2"])
+        scanInWorkout()
+        XCTAssertTrue(any("entryTitle.Seated Chest Press").waitForExistence(timeout: 10))
+        scanInWorkout()
+        XCTAssertTrue(scanButton.waitForExistence(timeout: 10), "back on the workout")
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertEqual(cardCount("Seated Chest Press"), 1)
+    }
+
+    /// Offline: the machine list, with the line saying why.
+    func testOfflineShowsTheMachineListWithWhy() {
+        launch(["-uiTestDesignLiveEmpty", "-uiTestTerraMatch", "Chest Press 2", "-uiTestTerraOffline"])
+        scanInWorkout()
+        let line = any("machinesNotice")
+        XCTAssertTrue(line.waitForExistence(timeout: 10))
+        XCTAssertTrue(line.label.contains("Couldn’t reach the server"), line.label)
+        XCTAssertTrue(app.buttons["machineOption.Chest Press 2"].exists, "the list to pick from")
+    }
+
+    /// Add Exercise → Machines has its own Scan Machine; a sure scan there logs and closes both sheets.
+    func testTheMachinesTabScanLogsAndCloses() {
+        launch(["-uiTestDesignLiveEmpty", "-uiTestTerraMatch", "Chest Press 2"])
+        let addExercise = app.buttons["addExercise"]
+        XCTAssertTrue(addExercise.waitForExistence(timeout: 15))
+        reach(addExercise)
+        addExercise.tap()
+        let scan = app.buttons["scanMachineHere"]
+        XCTAssertTrue(scan.waitForExistence(timeout: 5))
+        XCTAssertLessThan(scan.frame.minY, app.buttons["addMachineHere"].frame.maxY, "beside Add Machine…")
+        scan.tap()
+        let shutter = app.buttons["scanShutter"]
+        XCTAssertTrue(shutter.waitForExistence(timeout: 10))
+        shutter.tap()
+        XCTAssertTrue(any("entryTitle.Seated Chest Press").waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["scanMachineHere"].exists, "Add Exercise closed too")
+        XCTAssertTrue(app.buttons["scanNotThisOne"].exists)
+    }
+
+    /// Recognition off (as the app ships until the user's go): no new Scan buttons, nothing else changed.
+    func testOffShowsNoScanButtons() {
+        launch(["-uiTestDesignLiveEmpty"], on: false)
+        XCTAssertTrue(app.buttons["addExercise"].waitForExistence(timeout: 15))
+        XCTAssertFalse(scanButton.exists)
+        app.buttons["addExercise"].tap()
+        XCTAssertTrue(app.buttons["addMachineHere"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["scanMachineHere"].exists)
+    }
+
+    /// People who agreed to the photo before are asked once more: the machine list is new.
+    func testTheConsentNamesTheMachineList() {
+        launch(["-uiTestDesignLiveEmpty", "-uiTestTerraNeedsConsent"])
+        XCTAssertTrue(scanButton.waitForExistence(timeout: 15))
+        reach(scanButton)
+        scanButton.tap()
+        XCTAssertTrue(any("consentMachineList").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["allowAIPhotos"].exists)
+    }
+
+    // MARK: A gym's page
+
+    /// The gym's page shows the machine it has and opens it, instead of adding it twice.
+    func testTheGymPageOpensAMachineItHas() {
+        launch(["-uiTestTerraMatch", "Chest Press 2"])
+        app.openTrain("Gyms")
+        let iron = any("gymRow.Iron Temple")
+        XCTAssertTrue(iron.waitForExistence(timeout: 15))
+        iron.tap()
+        let scan = any("scanMachine")
+        XCTAssertTrue(scan.waitForExistence(timeout: 10))
+        scan.tap()
+        app.buttons["scanShutter"].tap()
+        XCTAssertTrue(any("scanFoundHeader").waitForExistence(timeout: 10))
+        XCTAssertTrue(any("scanFoundMachine").exists)
+        app.buttons["scanOpenMachine"].tap()
+        XCTAssertTrue(any("machineDetail.delete").waitForExistence(timeout: 8), "the machine's page")
+    }
+
+    // MARK: Captures (light and dark, Default and AccessibilityL)
+
+    func testCaptures() {
+        for (appearance, large) in [("light", false), ("dark", false), ("light", true), ("dark", true)] {
+            // The add block and the card's line.
+            launch(["-uiTestDesignLiveEmpty", "-uiTestTerraMatch", "Chest Press 2"], appearance: appearance, large: large)
+            XCTAssertTrue(scanButton.waitForExistence(timeout: 15))
+            reach(scanButton)
+            shoot("workout-add")
+            scanInWorkout()
+            XCTAssertTrue(app.buttons["scanNotThisOne"].waitForExistence(timeout: 10))
+            shoot("card-scanned")
+            app.buttons["scanNotThisOne"].tap()
+            XCTAssertTrue(any("scanChoicesHeader").waitForExistence(timeout: 5))
+            shoot("choices-after-not-this-one")
+            app.terminate()
+
+            // Not sure: the choices.
+            launch(["-uiTestDesignGyms", "-uiTestDesignMachinePhotos", "-uiTestDesignLiveEmpty",
+                    "-uiTestTerraMatchLikely", "Chest Press 2"], appearance: appearance, large: large)
+            scanInWorkout()
+            XCTAssertTrue(any("scanChoicesHeader").waitForExistence(timeout: 10))
+            shoot("choices")
+            app.buttons["Cancel"].firstMatch.tap()
+            // The Machines tab's row.
+            let addExercise = app.buttons["addExercise"]
+            reach(addExercise)
+            addExercise.tap()
+            XCTAssertTrue(app.buttons["scanMachineHere"].waitForExistence(timeout: 5))
+            shoot("machines-tab")
+            app.terminate()
+
+            // A gym's page: found.
+            launch(["-uiTestDesignMachinePhotos", "-uiTestTerraMatch", "Chest Press 2"], appearance: appearance, large: large)
+            app.openTrain("Gyms")
+            let iron = any("gymRow.Iron Temple")
+            XCTAssertTrue(iron.waitForExistence(timeout: 15))
+            iron.tap()
+            XCTAssertTrue(any("scanMachine").waitForExistence(timeout: 10))
+            any("scanMachine").tap()
+            app.buttons["scanShutter"].tap()
+            XCTAssertTrue(any("scanFoundHeader").waitForExistence(timeout: 10))
+            shoot("found")
+            app.terminate()
+
+            // The consent with the machine list.
+            launch(["-uiTestDesignLiveEmpty", "-uiTestTerraNeedsConsent"], appearance: appearance, large: large)
+            XCTAssertTrue(scanButton.waitForExistence(timeout: 15))
+            reach(scanButton)
+            scanButton.tap()
+            XCTAssertTrue(any("consentMachineList").waitForExistence(timeout: 5))
+            shoot("consent")
+            app.terminate()
+        }
+    }
+}

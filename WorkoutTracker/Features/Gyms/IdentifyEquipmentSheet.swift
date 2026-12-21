@@ -160,7 +160,12 @@ struct IdentifyEquipmentSheet: View {
                 case .camera:
                     ScanCameraStep(gymName: gym.name, machineCount: machineCount, started: started,
                                    notice: cameraNotice, captureID: captureID, torch: $torch,
-                                   onCancel: close, onShutter: shutter, onLibrary: { showingLibrary = true },
+                                   onCancel: close, onShutter: shutter, onLibrary: {
+                                       // UI tests: the library's photo without the system picker (D104: never sure).
+                                       if TerraAccess.fixture, ProcessInfo.processInfo.arguments.contains("-uiTestTerraLibraryPhoto") {
+                                           identify(ScanFixture.scene, fromCamera: false)
+                                       } else { showingLibrary = true }
+                                   },
                                    onPhoto: { captured in
                                        guard captureID == captured.requestID else { return }
                                        captureID = nil; work?.cancel()

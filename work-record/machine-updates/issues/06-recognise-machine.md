@@ -112,3 +112,16 @@ the phone; Codex clear.
   saying why. Other failures: the error step with "Pick from Machines".
 - **Consent:** a second key, `openai.machineListConsent.v1`, so people who agreed before see the new fact once; drafted
   words under *For the user*. A matched machine never takes the scan's photo (05's open question).
+
+## Evidence (in progress)
+
+- **Server tests:** `npx vitest run test/scan-match.test.ts test/ai.test.ts` — 102/102 (new `scan-match.test.ts`: the list
+  as JSON data, byte-for-byte plain scan without it, every refused shape before any slot, bad match fields made
+  consistent, nothing of the list logged); `tsc --noEmit` clean.
+- **Live smoke check of the new schema (2026-12-21, not accuracy):** local `wrangler dev` on this branch with the
+  developer's key (`.dev.vars` deleted after), drawn non-personal plates, a made-up list of three machines. OpenAI
+  accepted `equipment_match` (strict). A "NAUTILUS / NITRO Chest Press" plate → `machineNumber 2` (Nautilus Nitro),
+  `certain`, no alternatives; the same without the list → the plain answer with no match fields; a "MATRIX / VERSA
+  Chest Press" plate → `0`, `none`, alternatives `[2]`. 2.3–2.8 s, 2.9–3.2k input tokens each (the list adds ~250).
+- **Unit (rule):** `MachineRecognitionTests` + `MachineRecognitionStoreTests` 25/25
+  (`/tmp/machine-updates/runs/t06-rule2.xcresult`).
