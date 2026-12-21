@@ -386,7 +386,7 @@ struct MachineDetailView: View {
         photoSource = .photoLibrary
     }
 
-    /// The new photo, redrawn small and without its metadata, replaces the old one in one save.
+    /// The new photo, redrawn small and without its metadata, replaces the old one (`MachinePhotos.replace`).
     private func replacePhoto(with image: UIImage) {
         do {
             guard let jpeg = EquipmentPhoto.keepable(image) else { throw CocoaError(.fileReadCorruptFile) }

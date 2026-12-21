@@ -42,6 +42,8 @@ taken 2026-11-08 (Today and Log food added with nutrition, 2026-11-11; Today ret
   makes it (Hammer Strength, Nautilus, Panatta…) and, if you like, its category — typed in, or, signed in, filled in
   by Scan Machine from a photo for you to check. In a workout, **Add and Log** saves it and starts logging on it. A
   scanned machine whose model is in the seeded catalog (1,877 equipment models from 23 manufacturers) is linked to it.
+  A scanned machine keeps a small copy of its photo on the iPhone, shown in its lists and on its page (replace or
+  remove it there); it is never sent anywhere or exported. Machines typed in show their category's symbol.
   A machine can take an exercise its model doesn't list: type the name in New Exercise there ("Use “Face Pull” at
   Cable Station") or use Add Exercise… on its page. Added at a cable station, every cable station offers it.
   Every list of a gym's machines is grouped Chest, Back, Shoulders, Arms, Legs, Core, then Cable & multi-use, and

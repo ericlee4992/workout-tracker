@@ -58,11 +58,15 @@ the app asks Apple Maps for map imagery of the area around it; Apple’s handlin
 privacy policy, and I receive nothing from it.</li>
 <li><strong>Camera and photos.</strong> You can photograph a machine or its label, a meal, or a food’s nutrition
 label, or choose a photo. A meal photo you log is kept in the app on
-your iPhone with its entry, so your log can show it, and is deleted with the entry; other photos are not kept. The AI
-features send the photo for processing, as described below; a photo leaves your iPhone only then.</li>
+your iPhone with its entry, so your log can show it, and is deleted with the entry. When you add a machine from a photo
+(Scan Machine), a small copy of that photo, without its location or camera details, is kept in the app on your iPhone
+with the machine, so your lists of machines can show it; it shows whatever was in frame, which may include other
+people. You can replace or remove it on the machine’s page. Deleting a machine keeps its photo with it, so the machine
+can be restored as it was, until you remove the photo. Other photos are not kept. The AI features send the photo for
+processing, as described below; a photo leaves your iPhone only then.</li>
 <li><strong>Your exports.</strong> Profile → Export &amp; backup → Export makes a file of your data: JSON (the fullest
 record — your workouts with heart-rate series and routes, and your food log, foods and meals, nutrition goals, body
-weights and personal details; meal photos themselves are not included) or CSV (a table of sets and cardio). You choose
+weights and personal details; meal and machine photos themselves are not included) or CSV (a table of sets and cardio). You choose
 where it goes; that destination may be another app or service with its own policy.</li>
 </ul>
 <p><strong>Deleting the app</strong> removes the data the app keeps on your iPhone. It does not remove what it

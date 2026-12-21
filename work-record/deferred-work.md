@@ -73,8 +73,10 @@ As last recorded; on iOS 27.3 only the classes named in [machine-updates 01](mac
   Iron Temple → Chest Press 2 → Seated Chest Press) the app's event loop never goes idle and every query times out (line 375,
   "Timed out while evaluating UI query"; the spindump has no samples). Same on `main` `ab009927`
   (`/tmp/machine-updates/runs/t04-main-exercises.xcresult`) and on the ticket 04 branch. `ab009927` already holds machine
-  updates 01–03; it was not compared with build 23's `6534e3ae`, so whether the phone's build has it is unknown. **Possibly a real hang** opening an
-  exercise from a machine page: worth a look on the phone and a diagnosis.
+  updates 01–03. **It fails on build 23's code too** (the coordinator, 2026-12-20, recorded by machine updates 05): `6534e3ae`,
+  `/tmp/b23-exercises.xcresult`, the same "Timed out while evaluating UI query" — so it predates tonight's tickets, and the
+  phone's build has the same code; likely iOS 27.3 or a real hang there. **Possibly a real hang** opening an exercise from a
+  machine page: worth a look on the phone and a diagnosis.
 - **Under parallel load (2026-12-20):** `FloodlightScanUITests.testEditingTheScannedModelSavesItAsTypedWithoutTheLink` did not find the
   saved row twice in a two-worker run, and passed alone.
 - **The real Lock Screen card on iOS 27.3:** `FloodlightSystemUITests.testRealLiveActivityDoneLogsTheSet` and
