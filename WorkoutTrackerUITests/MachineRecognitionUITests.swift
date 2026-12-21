@@ -204,24 +204,33 @@ final class MachineRecognitionUITests: XCTestCase {
         XCTAssertFalse(app.buttons["scanMachineHere"].exists)
     }
 
-    /// People who agreed to the photo before are asked once more: the machine list is new (codex-review-06 #13).
-    func testTheConsentNamesTheMachineList() {
-        launch(["-uiTestDesignLiveEmpty", "-uiTestTerraNeedsConsent", "-uiTestPhotoConsentGiven"])
+    /// D105: with recognition on, both of a workout's Scan Machine buttons (beside Add Exercise, and on Add Exercise →
+    /// Machines) open the camera at once — no machine-list permission page, even for someone who agreed to the old
+    /// photo page but not to the list (the case D104's second key asked again). `-uiTestTerraNeedsConsent` turns off the
+    /// fixture's bypass; the argument domain sets the two old keys.
+    func testAWorkoutScanOpensTheCameraWithNoPermissionPage() {
+        launch(["-uiTestDesignLiveEmpty", "-uiTestTerraNeedsConsent",
+                "-openai.photoConsent.v1", "YES", "-openai.machineListConsent.v1", "NO"])
         XCTAssertTrue(scanButton.waitForExistence(timeout: 15))
         reach(scanButton)
         scanButton.tap()
-        showListFact()
-        XCTAssertTrue(app.buttons["allowAIPhotos"].exists)
+        expectCameraFirst()
+        app.buttons["scanCancel"].tap()
+        let addExercise = app.buttons["addExercise"]
+        XCTAssertTrue(addExercise.waitForExistence(timeout: 5))
+        reach(addExercise)
+        addExercise.tap()
+        let here = app.buttons["scanMachineHere"]
+        XCTAssertTrue(here.waitForExistence(timeout: 5))
+        here.tap()
+        expectCameraFirst()
     }
 
-    /// The consent's machine-list fact, scrolled fully into view above the pinned button.
-    private func showListFact() {
-        let fact = any("consentMachineList")
-        XCTAssertTrue(fact.waitForExistence(timeout: 5))
-        let allow = app.buttons["allowAIPhotos"]
-        for _ in 0..<6 where !(fact.isHittable && fact.frame.maxY <= allow.frame.minY) { app.swipeUp() }
-        XCTAssertTrue(fact.isHittable, "the machine list's fact is on screen")
-        XCTAssertLessThanOrEqual(fact.frame.maxY, allow.frame.minY, "not under the pinned button")
+    /// The camera is the scan's first page: no permission page, no machine-list fact.
+    private func expectCameraFirst(file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(app.buttons["scanShutter"].waitForExistence(timeout: 10), "the camera first", file: file, line: line)
+        XCTAssertFalse(app.buttons["allowAIPhotos"].exists, "no permission page", file: file, line: line)
+        XCTAssertFalse(any("consentMachineList").exists, file: file, line: line)
     }
 
     // MARK: A gym's page
@@ -273,6 +282,10 @@ final class MachineRecognitionUITests: XCTestCase {
             addExercise.tap()
             XCTAssertTrue(app.buttons["scanMachineHere"].waitForExistence(timeout: 5))
             shoot("machines-tab")
+            // D105: its Scan Machine opens the camera, with no permission page first.
+            app.buttons["scanMachineHere"].tap()
+            expectCameraFirst()
+            shoot("camera-from-machines-tab")
             app.terminate()
 
             // A gym's page: found.
@@ -288,13 +301,13 @@ final class MachineRecognitionUITests: XCTestCase {
             shoot("found")
             app.terminate()
 
-            // The consent with the machine list.
+            // D105: the workout's Scan Machine opens the camera, with no permission page first.
             launch(["-uiTestDesignLiveEmpty", "-uiTestTerraNeedsConsent"], appearance: appearance, large: large)
             XCTAssertTrue(scanButton.waitForExistence(timeout: 15))
             reach(scanButton)
             scanButton.tap()
-            showListFact()
-            shoot("consent")
+            expectCameraFirst()
+            shoot("camera-from-workout")
             app.terminate()
         }
     }

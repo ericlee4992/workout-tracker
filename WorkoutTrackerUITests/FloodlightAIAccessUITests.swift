@@ -81,13 +81,13 @@ final class FloodlightAIAccessUITests: XCTestCase {
         let suffix = "\(appearance)-\(large ? "axl" : "default")"
 
         // (Settings → Ask AI went with N14, D85.)
-        // Scan Machine: consent (signed in), then the sign-in step (signed out).
+        // Scan Machine: the camera at once (signed in; D105: no permission page), then the sign-in step (signed out).
         launch(appearance: appearance, large: large, flags: ["-uiTestProfileSample", "-uiTestTerraNeedsConsent"])
         openScan()
-        let allow = app.buttons["allowAIPhotos"]
-        XCTAssertTrue(allow.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["scanShutter"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["allowAIPhotos"].exists, "no permission page")
         Thread.sleep(forTimeInterval: 0.8)
-        pages("ai06-scan-consent-\(suffix)", until: app.links.firstMatch, floor: allow.frame.minY - 8)
+        shoot("ai06-scan-camera-\(suffix)")
         app.terminate()
 
         launch(appearance: appearance, large: large, flags: ["-uiTestProfileSignedOut"])

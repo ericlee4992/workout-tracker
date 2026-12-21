@@ -132,31 +132,14 @@ final class MachinePhotoUITests: XCTestCase {
         XCTAssertFalse(photoRow.exists)
     }
 
-    private var keptFact: XCUIElement {
-        app.staticTexts["A small copy stays on this iPhone if you add the machine. Stacked’s server keeps none."]
-    }
-
-    /// Scrolls the consent until the kept-copy fact is wholly above the pinned Allow button (codex-review-05 #5: at
-    /// AccessibilityL it sat under the bar).
-    private func revealKeptFact(file: StaticString = #filePath, line: UInt = #line) {
-        let allow = app.buttons["allowAIPhotos"]
-        XCTAssertTrue(allow.waitForExistence(timeout: 8), file: file, line: line)
-        for _ in 0..<10 where !(keptFact.exists && keptFact.frame.maxY < allow.frame.minY - 8) {
-            app.swipeUp()
-            Thread.sleep(forTimeInterval: 0.3)
-        }
-        XCTAssertTrue(keptFact.exists, file: file, line: line)
-        XCTAssertLessThan(keptFact.frame.maxY, allow.frame.minY - 8, "the fact is above the pinned button",
-                          file: file, line: line)
-    }
-
-    /// The consent before the first scan says what now happens to the photo.
-    func testTheConsentSaysACopyStaysOnThePhone() {
+    /// D105: the gym page's Scan Machine opens the camera at once. The consent page that said a copy stays on the phone
+    /// (D103) is gone; the privacy page says it (`server/src/pages.ts`, Camera and photos).
+    func testTheGymPageScanOpensTheCamera() {
         launch(["-uiTestTerra", "-uiTestTerraNeedsConsent"])
         openIronTemple()
         any("scanMachine").tap()
-        revealKeptFact()
-        XCTAssertFalse(app.staticTexts["Photo not saved by the app or Stacked’s server"].exists)
+        XCTAssertTrue(app.buttons["scanShutter"].waitForExistence(timeout: 8), "the camera first")
+        XCTAssertFalse(app.buttons["allowAIPhotos"].exists, "no permission page")
     }
 
     // MARK: Captures
@@ -201,8 +184,8 @@ final class MachinePhotoUITests: XCTestCase {
         launch(["-uiTestTerra", "-uiTestTerraNeedsConsent"], appearance: appearance, large: large)
         openIronTemple()
         any("scanMachine").tap()
-        revealKeptFact()
-        shoot("8-consent")
+        XCTAssertTrue(app.buttons["scanShutter"].waitForExistence(timeout: 8))
+        shoot("8-camera")
     }
 }
 

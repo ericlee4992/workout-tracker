@@ -303,7 +303,9 @@ final class AskAIUITests: XCTestCase {
         XCTAssertTrue(app.buttons["gymPicker"].label.contains("No gym"))
     }
 
-    func testRoutineScannerConsentAndFailureKeepPreferences() {
+    /// D105: the routine's Scan Machine opens the camera at once (no permission page); `-uiTestTerraNeedsConsent` keeps
+    /// the routine's own consent switch off, as a first-time user has it.
+    func testRoutineScannerOpensTheCameraAndFailureKeepsPreferences() {
         launch(["-uiTestTerraNeedsConsent", "-uiTestTerraOffline"])
         app.openTrain()
         let ask = app.buttons["askAIRoutine"]; reach(ask); ask.tap()
@@ -312,12 +314,11 @@ final class AskAIUITests: XCTestCase {
         for _ in 0..<5 { app.swipeDown() }
         addGymFromRoutine("Consent Gym")
         let scan = app.buttons["routineScanMachine"]; XCTAssertTrue(scan.waitForExistence(timeout: 5)); reach(scan); scan.tap()
-        let allow = app.buttons["allowAIPhotos"]; XCTAssertTrue(allow.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["scanShutter"].exists)
+        let shutter = app.buttons["scanShutter"]; XCTAssertTrue(shutter.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["allowAIPhotos"].exists, "no permission page (D105)")
         app.buttons["scanCancel"].tap()
         XCTAssertTrue(scan.waitForExistence(timeout: 5)); XCTAssertEqual(any("routineMachineCount").label, "0 saved machines")
-        scan.tap(); XCTAssertTrue(allow.waitForExistence(timeout: 5)); reach(allow); allow.tap()
-        app.buttons["scanShutter"].tap()
+        scan.tap(); XCTAssertTrue(shutter.waitForExistence(timeout: 5)); shutter.tap()
         XCTAssertTrue(any("scanAIError").waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["scanUseCandidate"].exists)
         app.buttons["scanCancel"].tap()
@@ -462,16 +463,19 @@ final class AskAIUITests: XCTestCase {
         }
     }
 
-    func testPhotoConsentDefault() { photoConsent(large: false) }
-    func testPhotoConsentAccessibility() { photoConsent(large: true) }
-    private func photoConsent(large: Bool) {
-        launch(["-uiTestTerraNeedsConsent"], large: large); scanner()
-        let allow = app.buttons["allowAIPhotos"]
-        XCTAssertTrue(allow.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["scanShutter"].exists)
-        shot("ai-photo-consent-\(large ? "axl" : "default")")
-        reach(allow); shot("ai-photo-consent-action-\(large ? "axl" : "default")"); allow.tap()
-        XCTAssertTrue(app.buttons["scanShutter"].waitForExistence(timeout: 5))
+    func testScanOpensTheCameraWithNoPermissionPageDefault() { noPermissionPage(large: false) }
+    func testScanOpensTheCameraWithNoPermissionPageAccessibility() { noPermissionPage(large: true) }
+    /// D105: a first-time scan (New Machine's) goes straight to the camera. `-uiTestTerraNeedsConsent` turns off the
+    /// fixture's consent bypass, and the two old keys read false (the argument domain), as on a fresh install — the
+    /// state in which the removed page used to show.
+    private func noPermissionPage(large: Bool) {
+        launch(["-uiTestTerraNeedsConsent", "-openai.photoConsent.v1", "NO", "-openai.machineListConsent.v1", "NO"],
+               large: large)
+        scanner()
+        XCTAssertTrue(app.buttons["scanShutter"].waitForExistence(timeout: 5), "the camera first")
+        XCTAssertFalse(app.buttons["allowAIPhotos"].exists, "no permission page")
+        XCTAssertFalse(app.staticTexts["Send equipment photos to OpenAI?"].exists)
+        shot("ai-scan-camera-\(large ? "axl" : "default")")
     }
 
     func testSignedOutRoutineOffersSignIn() { signedOutRoutine(large: false) }

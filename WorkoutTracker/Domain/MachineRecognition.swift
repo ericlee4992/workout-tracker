@@ -19,8 +19,8 @@ import Foundation
 ///
 /// A reply without match fields (the server as deployed before this ticket) is `.new`: every scan behaves as before.
 enum MachineRecognition {
-    /// Off until the user has approved the consent and privacy words and deployed the server (D104): off, no machine
-    /// list is sent, no new consent is asked and nothing is logged by itself — every scan is as before 06. UI tests and
+    /// Off until the user has approved the privacy words and deployed the server (D104; D105 removed its consent page):
+    /// off, no machine list is sent and nothing is logged by itself — every scan is as before 06. UI tests and
     /// the measuring test turn it on with `-machineRecognition`.
     static let isOn = false
     static var isEnabled: Bool { isOn || ProcessInfo.processInfo.arguments.contains("-machineRecognition") }

@@ -14,13 +14,7 @@ struct WorkoutTrackerApp: App {
 
     init() {
         if WorkoutTrackerStore.isUITestReset {
-            UserDefaults.standard.removeObject(forKey: TerraAccess.photoConsentKey)
             UserDefaults.standard.removeObject(forKey: TerraAccess.routineConsentKey)
-            UserDefaults.standard.removeObject(forKey: TerraAccess.machineListConsentKey)
-            // D104's returning user: agreed to the photo before 06, not yet to the machine list.
-            if ProcessInfo.processInfo.arguments.contains("-uiTestPhotoConsentGiven") {
-                UserDefaults.standard.set(true, forKey: TerraAccess.photoConsentKey)
-            }
             // Per-device facts outside the store start fresh too (ticket 09).
             ExportRecord.clear()
             // Public beta ticket 14: What's New starts unseen (it shows in a test only when asked for).
@@ -146,12 +140,10 @@ struct WorkoutTrackerApp: App {
             do { try CardioDesignFixture.seed(in: modelContainer.mainContext) }
             catch { assertionFailure("Cardio design fixture failed: \(error)") }
         }
-        // The Settings captures (see DesignSampleFixture.seedSettings): photo and routine
-        // permissions on, model details off.
+        // The Settings captures (see DesignSampleFixture.seedSettings): the routine permission on, model details off.
         if DesignSampleFixture.settingsIsEnabled {
             do { try DesignSampleFixture.seedSettings(in: modelContainer.mainContext) }
             catch { assertionFailure("Settings fixture failed: \(error)") }
-            UserDefaults.standard.set(true, forKey: TerraAccess.photoConsentKey)
             UserDefaults.standard.set(true, forKey: TerraAccess.routineConsentKey)
         }
         // Nutrition N3's captures: Personal details filled, so a goal exists.

@@ -4,8 +4,9 @@ import UIKit
 
 /// One photograph, one AI request through the app's server (D56, D60), then the machine's three answers filled in.
 ///
-/// Floodlight redesign ticket 07: one "Scan Machine" sheet driven by its step — consent (before
-/// the camera, user decision 2) → sign in (ticket 06) → camera → identifying → error / result → added.
+/// Floodlight redesign ticket 07: one "Scan Machine" sheet driven by its step — sign in (ticket 06) → camera →
+/// identifying → error / result → added. No permission page comes first (D105, the user 2026-12-21: people using the
+/// app already know a scan goes to OpenAI): the photo is sent when it is taken or chosen.
 /// Scan unknown machine 01 (D96): the result is always the editable Exercise / Model / Category screen and the sheet
 /// always saves the machine itself (one save, `MachineCreation`). From the gym page and AI routine setup it then shows
 /// the Added step; from New Machine (`onAdded`) it hands the machine back — in a workout, to be logged — and closes.
@@ -19,8 +20,6 @@ struct IdentifyEquipmentSheet: View {
     @Environment(\.look) private var look
     @Query(sort: \Exercise.name) private var exercises: [Exercise]
     @Query private var models: [EquipmentModel]
-    @AppStorage(TerraAccess.photoConsentKey) private var consent = false
-    @AppStorage(TerraAccess.machineListConsentKey) private var listConsent = false
     @Environment(AccountStore.self) private var account
     /// The gym the machine is saved at.
     var gym: Gym
@@ -109,22 +108,14 @@ struct IdentifyEquipmentSheet: View {
         self.onOpenMachine = onOpenMachine
     }
 
-    enum Step: Hashable { case consent, signIn, camera, identifying, error, result, added, choices, found }
+    enum Step: Hashable { case signIn, camera, identifying, error, result, added, choices, found }
 
     /// D104: this scan sends the gym's machines and may find one (off until the user turns recognition on).
     private var recognising: Bool { matching != .off && MachineRecognition.isEnabled }
 
-    private var needsConsent: Bool {
-        guard !TerraAccess.bypassesConsent else { return false }
-        return !consent || (recognising && !listConsent)
-    }
-
     private var step: Step {
-        // Not this one from a card: the choices need no AI, consent or account (nothing is sent again).
-        if !resumed {
-            if needsConsent { return .consent }
-            if !TerraAccess.ready(account) { return .signIn }
-        }
+        // Not this one from a card: the choices need no AI or account (nothing is sent again).
+        if !resumed, !TerraAccess.ready(account) { return .signIn }
         if added != nil { return .added }
         if busy { return .identifying }
         if identifyError != nil { return .error }
@@ -145,13 +136,6 @@ struct IdentifyEquipmentSheet: View {
         NavigationStack {
             ZStack {
                 switch step {
-                case .consent:
-                    ScanConsentStep(listsMachines: recognising, onCancel: close) {
-                        consent = true
-                        if recognising { listConsent = true }
-                        start()
-                    }
-                    .transition(stepTransition)
                 case .signIn:
                     ScanSignInStep(onCancel: close, onSignIn: { signingIn = true },
                                    onManual: { chooseManually(line: ScanFallbackLine.signedOut) },
@@ -253,12 +237,11 @@ struct IdentifyEquipmentSheet: View {
         }
         .onAppear {
             if let resume, !resumed { begin(resume) }
-            else if !needsConsent { start() }
+            else { start() }
         }
         .onDisappear { cancel() }
         // Signed out or another session meanwhile: a request still out is abandoned, not shown later.
         .onChange(of: account.token) { _, _ in if busy { cancel(); photo = nil } }
-        .onChange(of: consent) { _, allowed in if !allowed { cancel(); answer = nil } }
         .sensoryFeedback(.success, trigger: added?.id)
     }
 
@@ -396,7 +379,7 @@ struct IdentifyEquipmentSheet: View {
         saveFailure = nil
         scanRequest = .empty; scope = nil; readWords = []; choiceIDs = nil; excluded = []; found = nil; station = nil
         choiceFailure = nil
-        // A new photo is a new scan: consent and the account are checked again (a resumed sheet skipped them).
+        // A new photo is a new scan: the account is checked again (a resumed sheet skipped it).
         resumed = false
         start()
     }
@@ -410,7 +393,6 @@ struct IdentifyEquipmentSheet: View {
         }
     }
     private func identify(_ image: UIImage, fromCamera: Bool) {
-        guard !needsConsent else { return }
         cancel(); busy = true; cameraNotice = nil; identifyError = nil
         photo = image
         let id = UUID(); requestID = id

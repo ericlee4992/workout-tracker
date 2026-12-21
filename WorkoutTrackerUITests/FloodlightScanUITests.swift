@@ -73,7 +73,7 @@ final class FloodlightScanUITests: XCTestCase {
         }
     }
 
-    // MARK: Scan Machine: consent → camera → identifying → result → Added
+    // MARK: Scan Machine: camera → identifying → result → Added (no permission page first, D105)
 
     func testCaptureScanLightDefault() { captureScan(appearance: "light", large: false) }
     func testCaptureScanLightAccessibility() { captureScan(appearance: "light", large: true) }
@@ -86,18 +86,11 @@ final class FloodlightScanUITests: XCTestCase {
         let suffix = "\(appearance)-\(large ? "axl" : "default")"
         openScan()
 
-        // S02: consent comes first (user decision 2), before the camera.
-        let allow = app.buttons["allowAIPhotos"]
-        XCTAssertTrue(allow.waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["scanShutter"].exists)
-        Thread.sleep(forTimeInterval: 1.6)
-        shoot("floodlight-07-consent-\(suffix)-1")
-        reach(any("OpenAI data policies"), bar: allow, name: "floodlight-07-consent-\(suffix)", limit: 2)
-        allow.tap()
-
-        // S01: the camera (the fixture's drawn machine stands in), the gym chip with the count.
+        // S01 first (D105: the consent step S02 is gone; `-uiTestTerraNeedsConsent` would have shown it): the camera
+        // (the fixture's drawn machine stands in), the gym chip with the count.
         let shutter = app.buttons["scanShutter"]
-        XCTAssertTrue(shutter.waitForExistence(timeout: 5))
+        XCTAssertTrue(shutter.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["allowAIPhotos"].exists, "no permission page")
         XCTAssertTrue(app.staticTexts["Scan a machine or its label"].exists)
         let before = machineCount()
         XCTAssertNotNil(before, "the gym chip names the gym and its machine count")
@@ -252,13 +245,11 @@ final class FloodlightScanUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.0)
         shoot("floodlight-07-error-\(suffix)")
 
-        // Signed out (ticket 06): consent first, then the sign-in step (no Terra fixture, no account).
+        // Signed out (ticket 06): straight to the sign-in step (no Terra fixture, no account; D105: no permission page).
         launch([], appearance: appearance, large: large)
         openScan()
-        // Photo consent may already be stored on this simulator; the sign-in step follows it either way.
-        let allow = app.buttons["allowAIPhotos"]
-        if allow.waitForExistence(timeout: 5) { allow.tap() }
         XCTAssertTrue(app.buttons["scannerSignIn"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["allowAIPhotos"].exists, "no permission page")
         XCTAssertTrue(app.buttons["scanManual"].exists)
         Thread.sleep(forTimeInterval: 0.8)
         shoot("floodlight-07-signin-\(suffix)")

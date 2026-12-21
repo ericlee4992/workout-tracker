@@ -16,8 +16,7 @@ extension EnvironmentValues {
 // MARK: - The photo
 
 /// The photo just taken, shown back while it is identified and beside its answer. In memory
-/// only — the app never writes it anywhere (D56). No photo (the consent step, before the
-/// camera): a camera glyph on the same dark tile.
+/// only — the app never writes it anywhere (D56). No photo: a camera glyph on the same dark tile.
 struct ScanPhotoTile: View {
     var image: UIImage?
     var cornerRadius: CGFloat

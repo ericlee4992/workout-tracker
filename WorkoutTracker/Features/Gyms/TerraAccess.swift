@@ -17,15 +17,16 @@ struct AISessionBinding {
     static let unbound = AISessionBinding(token: nil, isCurrent: { true })
 }
 
-/// Consent is local to this installation and can be revoked in Settings.
-/// Permission to send a photograph does not authorize sending a routine profile.
+/// The AI routine planner's consent (its "Allow sending routine details to OpenAI" switch) is local to this
+/// installation. Scan Machine asks none (D105): a photo is sent when it is taken or chosen.
+///
+/// D105 removed the scan's two consent keys, `openai.photoConsent.v1` and `openai.machineListConsent.v1` (D104). Older
+/// installs still carry them in UserDefaults: harmless, since nothing reads them any more; don't reuse those names.
 enum TerraAccess {
-    static let photoConsentKey = "openai.photoConsent.v1"
     static let routineConsentKey = "openai.routineConsent.v1"
-    /// Machine updates 06 (D104): agreeing that the gym's machine list goes with a scan, on top of the photo's consent —
-    /// its own key, so people who agreed to the photo before see the new fact once (and Ask AI's setup is not re-asked).
-    static let machineListConsentKey = "openai.machineListConsent.v1"
     static var fixture: Bool { WorkoutTrackerStore.fixtureIsEnabled("-uiTestTerra") }
+    /// The fixture skips the routine planner's consent switch, unless a test asks for it (`-uiTestTerraNeedsConsent`).
+    /// The scan has no consent to skip (D105).
     static var bypassesConsent: Bool { fixture && !ProcessInfo.processInfo.arguments.contains("-uiTestTerraNeedsConsent") }
 
     /// Ticket 06: AI needs a signed-in account (D60). The UI-test fixture answers locally, signed out too — unless a
