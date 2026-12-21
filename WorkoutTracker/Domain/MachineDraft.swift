@@ -228,7 +228,9 @@ enum MachineCreation {
         var exerciseIDs: [UUID]
     }
 
-    static func create(_ draft: MachineDraft, at gymID: UUID, defaultUnit: WeightUnit? = nil,
+    /// `photo` (D103): the scan's small JPEG (`EquipmentPhoto.keepable`), kept with the machine in this same save; nil
+    /// for a machine typed in.
+    static func create(_ draft: MachineDraft, at gymID: UUID, defaultUnit: WeightUnit? = nil, photo: Data? = nil,
                        in container: ModelContainer,
                        save: (ModelContext) throws -> Void = { try $0.save() }) throws -> Created {
         guard draft.canSave else { throw MachineCreationError.incomplete }
@@ -271,6 +273,11 @@ enum MachineCreation {
             let machine = MachineInstance(label: draft.trimmedModel, defaultUnit: defaultUnit, gym: gym, model: model)
             machine.equipmentType = draft.equipmentType
             context.insert(machine)
+            if let photo {
+                let row = MachinePhoto(data: photo)
+                context.insert(row)
+                machine.photo = row
+            }
             if let model, !model.exerciseIDs.isEmpty {
                 // The model's list is the machine's (D24); anything more the user named is offered here (D93).
                 let linking = MachineExerciseLinking(context: context)

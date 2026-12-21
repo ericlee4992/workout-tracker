@@ -92,6 +92,11 @@ struct WorkoutTrackerApp: App {
                 }
             }
             catch { assertionFailure("Design sample fixture failed: \(error)") }
+            // Machine updates 05 (D103): drawn photos on two of the sample's machines, for captures of lists with photos.
+            if MachinePhotoFixture.designIsEnabled {
+                do { try MachinePhotoFixture.seedDesignPhotos(in: modelContainer.mainContext) }
+                catch { assertionFailure("Machine photo fixture failed: \(error)") }
+            }
         }
         // P1's heavy store: months of history and a long live workout (see PerfFixture).
         if PerfFixture.isEnabled {

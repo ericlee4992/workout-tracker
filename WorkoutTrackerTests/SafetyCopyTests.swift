@@ -197,6 +197,33 @@ import Testing
         #expect(restored == bytes)
     }
 
+    /// Machine updates 05 (D103): a machine's photo is in the copy too — a `MachinePhoto` row in the database file.
+    @Test func aMachinePhotoComesBackWholeFromACopy() throws {
+        let fixture = try Fixture()
+        let model = try #require(Self.appModel)
+        let bytes = Data((0..<80_000).map { UInt8($0 % 241) })
+        try fixture.withStore(model) { context in
+            let machine = NSEntityDescription.insertNewObject(forEntityName: "MachineInstance", into: context)
+            machine.setValue("Chest Press", forKey: "label")
+            let photo = NSEntityDescription.insertNewObject(forEntityName: "MachinePhoto", into: context)
+            photo.setValue(bytes, forKey: "data")
+            photo.setValue(machine, forKey: "machine")
+            try context.save()
+        }
+        let copy = try fixture.copies.make(from: fixture.storeURL, appVersion: "v")
+        try FileManager.default.removeItem(at: fixture.storeURL.deletingLastPathComponent())
+        try FileManager.default.createDirectory(at: fixture.storeURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fixture.copies.scheduleRestore(copy)
+        _ = try fixture.copies.performPendingRestore(to: fixture.storeURL)
+        let restored = try fixture.withStore(model) { context -> (Data?, String?) in
+            let photo = try context.fetch(NSFetchRequest<NSManagedObject>(entityName: "MachinePhoto")).first
+            return (photo?.value(forKey: "data") as? Data,
+                    (photo?.value(forKey: "machine") as? NSManagedObject)?.value(forKey: "label") as? String)
+        }
+        #expect(restored.0 == bytes)
+        #expect(restored.1 == "Chest Press", "still its machine's")
+    }
+
     /// The copy carries the store's three SQLite files and nothing else, so no attribute may keep its bytes outside
     /// them (`.externalStorage`).
     @Test func noAttributeIsStoredOutsideTheDatabaseFile() throws {

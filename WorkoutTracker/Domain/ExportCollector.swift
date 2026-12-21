@@ -312,7 +312,8 @@ struct ExportCollector {
             modelID: machine.model?.id, defaultUnit: machine.defaultUnit,
             defaultPresetID: machine.defaultPresetID,
             archived: machine.archived, recognizedExerciseIDs: machine.recognizedExerciseIDs.isEmpty ? nil : machine.recognizedExerciseIDs,
-            equipmentType: machine.equipmentType)
+            equipmentType: machine.equipmentType,
+            hasPhoto: machine.photo == nil ? nil : true)
     }
 
     private func exercise(from exercise: Exercise) -> ExportSnapshot.Exercise {

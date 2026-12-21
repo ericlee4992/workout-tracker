@@ -38,7 +38,7 @@ AREAS = {
         "ProgressChartTooltipUITests", "NutritionProgressUITests",
     ],
     "GymsExercises": [
-        "FloodlightGymsUITests", "GymsFlowsUITests", "MachineDeletionUITests", "FloodlightScanUITests", "NewMachineUITests", "MachineListUITests",
+        "FloodlightGymsUITests", "GymsFlowsUITests", "MachineDeletionUITests", "FloodlightScanUITests", "NewMachineUITests", "MachineListUITests", "MachinePhotoUITests",
         "FloodlightExercisesUITests",
     ],
     "ProfileAI": [

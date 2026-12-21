@@ -55,6 +55,8 @@ struct LookRow<Trailing: View>: View {
     var subtitle: String?
     var symbol: String?
     var symbolTint: Color?
+    /// Drawn in place of `symbol` when given (a machine's photo or category tile, D103).
+    var leading: AnyView?
     var showsChevron: Bool
     var action: (() -> Void)?
     @ViewBuilder var trailing: Trailing
@@ -63,11 +65,13 @@ struct LookRow<Trailing: View>: View {
 
     /// `symbol` is an SF Symbol name or `LookIcon.machine`.
     init(_ title: String, subtitle: String? = nil, symbol: String? = nil, symbolTint: Color? = nil,
-         showsChevron: Bool = true, action: (() -> Void)? = nil, @ViewBuilder trailing: () -> Trailing) {
+         leading: AnyView? = nil, showsChevron: Bool = true, action: (() -> Void)? = nil,
+         @ViewBuilder trailing: () -> Trailing) {
         self.title = title
         self.subtitle = subtitle
         self.symbol = symbol
         self.symbolTint = symbolTint
+        self.leading = leading
         self.showsChevron = showsChevron
         self.action = action
         self.trailing = trailing()
@@ -83,7 +87,9 @@ struct LookRow<Trailing: View>: View {
 
     private var row: some View {
         HStack(spacing: 12) {
-            if let symbol {
+            if let leading {
+                leading
+            } else if let symbol {
                 LookIcon(symbol, style: .body)
                     .foregroundStyle(symbolTint ?? (look.id.isPaperClub ? look.textPrimary : look.textSecondary))
                     .frame(width: glyphColumn)

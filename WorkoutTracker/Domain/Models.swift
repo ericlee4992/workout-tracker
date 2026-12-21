@@ -196,6 +196,11 @@ final class MachineInstance {
     /// Owned: they go with the machine. The links shared by every cable station have no machine.
     @Relationship(deleteRule: .cascade, inverse: \MachineExerciseLink.machine)
     var exerciseLinks: [MachineExerciseLink]?
+    /// Machine updates 05 (D103): the small photo kept when the machine was added from Scan Machine; nil for a machine
+    /// typed in or added before (its category's symbol shows). Owned: it goes with the machine. Its own row
+    /// (`MachinePhoto`), so lists of machines load without its bytes. Additive (stored-format change).
+    @Relationship(deleteRule: .cascade, inverse: \MachinePhoto.machine)
+    var photo: MachinePhoto?
 
     init(
         id: UUID = UUID(),
@@ -895,6 +900,8 @@ enum WorkoutTrackerStore {
         BodyWeightEntry.self,
         // Tester feedback 04 (D93, MachineExerciseLinks.swift).
         MachineExerciseLink.self,
+        // Machine updates 05 (D103, MachinePhotos.swift).
+        MachinePhoto.self,
     ]
 
     static var schema: Schema { Schema(modelTypes) }

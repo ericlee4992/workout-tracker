@@ -71,7 +71,10 @@ struct ExportSnapshot: Codable, Equatable {
     /// file still decodes.
     /// v18 (machine settings 02, D97): My settings is gone (D91 reopened), and with it `machineSettings` and its count.
     /// A v15–v17 file that carries them still decodes; the notes are ignored (the user chose to delete them).
-    static let currentSchemaVersion = 18
+    /// v19 (machine updates 05, D103): `Machine.hasPhoto` — true when the machine keeps a photo from its scan, omitted
+    /// otherwise. The photo itself stays on the phone: it may show other people in the gym. Optional, so a v18 file
+    /// still decodes.
+    static let currentSchemaVersion = 19
 
     var schemaVersion: Int = ExportSnapshot.currentSchemaVersion
     var exportedAt: String
@@ -190,6 +193,8 @@ extension ExportSnapshot {
         var recognizedExerciseIDs: [UUID]? = nil
         /// v17 (D96): the machine's own equipment type, as stored; absent when none was given.
         var equipmentType: EquipmentCategory? = nil
+        /// v19 (D103): true when the machine keeps a photo on the phone (never its bytes); absent otherwise.
+        var hasPhoto: Bool? = nil
     }
 
     /// An exercise the user added to a machine (D93). `everyCableStation`: offered on every cable station, and

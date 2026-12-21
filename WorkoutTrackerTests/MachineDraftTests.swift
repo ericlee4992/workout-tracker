@@ -372,7 +372,7 @@ struct MachineDraftTests {
         let created = try MachineCreation.create(draft(["Chest Press"], model: "Hammer Strength", type: .plateLoaded),
                                                  at: world.gym.id, in: world.container)
         let snapshot = try ExportCollector().snapshot(from: ModelContext(world.container))
-        #expect(snapshot.schemaVersion == 18)
+        #expect(snapshot.schemaVersion == 19)
         let machine = try #require(snapshot.machines.first { $0.id == created.machineID })
         #expect(machine.equipmentType == .plateLoaded && machine.label == "Hammer Strength")
         let encoded = try JSONEncoder().encode(machine)

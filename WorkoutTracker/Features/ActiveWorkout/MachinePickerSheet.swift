@@ -4,6 +4,7 @@ import SwiftUI
 struct MachinePickerSheet: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     var entry: ExerciseEntry
     /// Add Machine… is open; after a search that found nothing it carries a maker typed there (D102).
     @State private var addingMachine: MachineFormPrefill?
@@ -188,9 +189,11 @@ struct MachinePickerSheet: View {
     }
 
     private func machineRow(_ machine: MachineInstance, names: [UUID: String]) -> some View {
-        HStack {
+        HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: 12) {
             // D98: a one-exercise machine with no catalog model reads its exercise over its Model.
             let text = MachineRowText.make(for: machine) { names[$0] }
+            // D103: its photo, or its category's symbol, as on the gym page.
+            MachineThumbnail(machine: machine, size: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text(text.title)
                     .font(.body.weight(.medium))

@@ -116,8 +116,9 @@ struct TemplateMachinesTab: View {
     private func row(_ machine: MachineInstance, names: [UUID: String]) -> some View {
         // D98: a one-exercise machine with no catalog model reads its exercise over its Model.
         let text = MachineRowText.make(for: machine) { names[$0] }
+        // D103: its photo, or its category's symbol, as on the gym page.
         return LookRow(text.title, subtitle: text.subtitle,
-                symbol: LookIcon.machine,
+                leading: AnyView(MachineThumbnail(machine: machine, size: 40)),
                 showsChevron: false, action: { select(machine) }) {
             Image(systemName: picked.contains(machine.id) ? "checkmark.circle.fill" : "plus.circle")
                 .font(.system(.title3, weight: .semibold))

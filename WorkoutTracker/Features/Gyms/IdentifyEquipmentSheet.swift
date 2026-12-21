@@ -220,12 +220,17 @@ struct IdentifyEquipmentSheet: View {
         let gymID = gym.id
         let unit = defaultUnit
         let draft = draft
+        // D103: the photo on screen now (after any Retake) is the one kept; a machine already saved (Try Again) keeps
+        // the one it was saved with — `create` does not run again.
+        let shown = photo
         var attempt = sharedAttempt?.wrappedValue ?? ownAttempt
         // The attempt is written back whatever happens: a machine saved before a failure is the one Add uses next.
         defer { if let sharedAttempt { sharedAttempt.wrappedValue = attempt } else { ownAttempt = attempt } }
         do {
             let machine = try attempt.run(
-                create: { try MachineCreation.create(draft, at: gymID, defaultUnit: unit, in: modelContext.container) },
+                create: { try MachineCreation.create(draft, at: gymID, defaultUnit: unit,
+                                                  photo: shown.flatMap(EquipmentPhoto.keepable),
+                                                  in: modelContext.container) },
                 then: { created -> MachineInstance in
                     // UI tests only: the machine is saved but cannot be handed back, so the locked answers show.
                     if TerraAccess.fixture, ProcessInfo.processInfo.arguments.contains("-uiTestTerraHandBackFails") {
@@ -353,12 +358,17 @@ enum EquipmentPhoto {
     }
 
     static func jpeg(_ image: UIImage) -> Data? {
+        render(image, longSide: 1568, quality: 0.85)
+    }
+
+    /// Redrawn upright at most `longSide` pixels: the new pixels carry none of the original's EXIF or GPS metadata.
+    static func render(_ image: UIImage, longSide: CGFloat, quality: CGFloat) -> Data? {
         guard image.size.width > 0, image.size.height > 0 else { return nil }
-        let scale = min(1, 1568 / max(image.size.width, image.size.height))
+        let scale = min(1, longSide / max(image.size.width, image.size.height))
         let format = UIGraphicsImageRendererFormat(); format.scale = 1; format.opaque = true
         let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
         return UIGraphicsImageRenderer(size: size, format: format).image { _ in
             image.draw(in: CGRect(origin: .zero, size: size))
-        }.jpegData(compressionQuality: 0.85)
+        }.jpegData(compressionQuality: quality)
     }
 }

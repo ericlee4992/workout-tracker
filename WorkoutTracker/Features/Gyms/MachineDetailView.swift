@@ -33,6 +33,10 @@ struct MachineDetailView: View {
     /// D93: New Exercise opened from "Add Exercise…".
     @State private var addingExercise: NewExerciseRequest?
     @State private var linkFailure: String?
+    /// D103: the photo's picker (camera or library), the Remove confirmation, and a save that failed.
+    @State private var photoSource: ImagePicker.Source?
+    @State private var confirmingPhotoRemoval = false
+    @State private var photoFailure: String?
     @FocusState private var nameFocused: Bool
 
     var body: some View {
@@ -92,6 +96,27 @@ struct MachineDetailView: View {
         } message: {
             Text(linkFailure ?? "")
         }
+        .sheet(isPresented: Binding(get: { photoSource != nil }, set: { if !$0 { photoSource = nil } })) {
+            if let source = photoSource {
+                ImagePicker(source: source) { image in
+                    photoSource = nil
+                    if let image { replacePhoto(with: image) }
+                }
+                .ignoresSafeArea()
+            }
+        }
+        .alert("Remove photo of \(machine.label)?", isPresented: $confirmingPhotoRemoval) {
+            Button("Remove Photo", role: .destructive, action: removePhoto)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The machine goes back to its category symbol. The photo can’t be restored.")
+        }
+        .alert("Couldn’t Save", isPresented: Binding(
+            get: { photoFailure != nil }, set: { if !$0 { photoFailure = nil } })) {
+            Button("OK") {}
+        } message: {
+            Text(photoFailure ?? "")
+        }
     }
 
     // MARK: Hero
@@ -99,7 +124,8 @@ struct MachineDetailView: View {
     private var hero: some View {
         let model = machine.model
         return HStack(alignment: .top, spacing: 14) {
-            EquipmentTile(category: machine.shownEquipmentType, size: typeSize.isAccessibilitySize ? 48 : 60)
+            // D103: the photo kept from its scan, or its category's symbol.
+            MachineThumbnail(machine: machine, size: typeSize.isAccessibilitySize ? 48 : 60)
             VStack(alignment: .leading, spacing: 4) {
                 Text(machine.label)
                     .font(look.font.title)
@@ -288,6 +314,8 @@ struct MachineDetailView: View {
                 .contentShape(Rectangle())
                 .onTapGesture { nameFocused = true }
 
+                if machine.photo != nil { photoRow }
+
                 VStack(alignment: .leading, spacing: 10) {
                     fieldLabel("Default unit")
                     UnitChoice(options: ["Gym (\(gymUnit.rawValue))", "kg", "lb"], selection: unitBinding)
@@ -317,6 +345,60 @@ struct MachineDetailView: View {
                 }
             }
         }
+    }
+
+    /// D103: a machine with a photo kept from its scan — replace it (camera when there is one, or the library) or
+    /// remove it. A machine without one shows no row: it keeps its category's symbol until it is scanned.
+    private var photoRow: some View {
+        Menu {
+            if CaptureAvailability.resolve().allowsCamera {
+                Button("Take Photo", systemImage: "camera") { photoSource = .camera }
+                    .accessibilityIdentifier("machineDetail.photo.take")
+            }
+            Button("Choose Photo", systemImage: "photo.on.rectangle") { choosePhoto() }
+                .accessibilityIdentifier("machineDetail.photo.choose")
+            Button("Remove Photo…", systemImage: "trash", role: .destructive) { confirmingPhotoRemoval = true }
+                .accessibilityIdentifier("machineDetail.photo.remove")
+        } label: {
+            HStack(spacing: 12) {
+                fieldLabel("Photo")
+                Spacer(minLength: 8)
+                MachineThumbnail(machine: machine, size: 36)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(.footnote, weight: .semibold))
+                    .foregroundStyle(look.textTertiary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Photo")
+        .accessibilityHint("Replace or remove the machine’s photo")
+        .accessibilityIdentifier("machineDetail.photo")
+    }
+
+    private func choosePhoto() {
+        // UI tests: a drawn photo instead of the library (the Simulator has no photos to pick from a test).
+        if MachinePhotoFixture.pickIsEnabled { replacePhoto(with: MachinePhotoFixture.drawn(variant: 1)); return }
+        photoSource = .photoLibrary
+    }
+
+    /// The new photo, redrawn small and without its metadata, replaces the old one in one save.
+    private func replacePhoto(with image: UIImage) {
+        do {
+            guard let jpeg = EquipmentPhoto.keepable(image) else { throw CocoaError(.fileReadCorruptFile) }
+            try MachinePhotos(context: modelContext).replace(on: machine, with: jpeg)
+        } catch {
+            photoFailure = "The photo wasn’t changed. Try again."
+        }
+    }
+
+    private func removePhoto() {
+        do { try MachinePhotos(context: modelContext).remove(from: machine) }
+        catch { photoFailure = "The photo wasn’t removed. Try again." }
     }
 
     private func fieldLabel(_ text: String) -> some View {

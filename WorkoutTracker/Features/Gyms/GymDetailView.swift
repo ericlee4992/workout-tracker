@@ -235,7 +235,7 @@ struct GymDetailView: View {
         // D98: a one-exercise machine with no catalog model reads its exercise over its Model.
         let text = MachineRowText.make(for: machine) { names[$0] }
         return HStack(alignment: ax ? .top : .center, spacing: 12) {
-            EquipmentTile(category: machine.shownEquipmentType, size: 40)
+            MachineThumbnail(machine: machine, size: 40)
             VStack(alignment: .leading, spacing: 6) {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {

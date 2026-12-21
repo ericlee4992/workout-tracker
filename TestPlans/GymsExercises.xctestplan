@@ -19,6 +19,7 @@
         "FloodlightScanUITests",
         "NewMachineUITests",
         "MachineListUITests",
+        "MachinePhotoUITests",
         "FloodlightExercisesUITests"
       ],
       "target": {

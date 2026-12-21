@@ -11,7 +11,7 @@ import UIKit
 /// What leaves the phone: the photo you are about to take (a camera glyph — nothing is taken
 /// yet) with the exercise catalog clipped to it, drawn travelling to OpenAI; four parallel
 /// facts, split by their glyphs into what is sent (a filled disc with an up-arrow badge) and what
-/// is not kept or is yours (an open disc); the policy link last. "Allow photos and continue" is
+/// stays on the phone or is yours (an open disc); the policy link last. "Allow photos and continue" is
 /// the one filled command.
 struct ScanConsentStep: View {
     var onCancel: () -> Void
@@ -95,7 +95,8 @@ struct ScanConsentStep: View {
             LookDivider().padding(.leading, 62)
             ScanFactRow(symbol: "list.bullet.rectangle", sent: true, text: "The exercise catalog")
             LookDivider().padding(.leading, 62)
-            ScanFactRow(symbol: "square.and.arrow.down.badge.xmark", sent: false, text: "Photo not saved by the app or Stacked’s server")
+            // D103: a machine added from the scan keeps a small copy of its photo on the phone; the server never does.
+            ScanFactRow(symbol: "iphone", sent: false, text: "A small copy stays on this iPhone if you add the machine. Stacked’s server keeps none.")
             LookDivider().padding(.leading, 62)
             ScanFactRow(symbol: "person.crop.circle", sent: false, text: "Up to 60 scans a day with your account")
             LookDivider()
