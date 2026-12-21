@@ -136,3 +136,12 @@ several callers); the **GymsExercises** plan whole (97: every scan, machine-list
 `CoreLoopUITests`, `LiveRecentUITests`, `MachineRowOrderUITests`, `MachineLinkUITests`, `FoldCardUITests` (40). Server:
 `npm test` whole. Not in scope: `FloodlightAIRoutineUITests` (its scan is `.find`, inert while off) and the rest of
 Workout (no change to their paths).
+- **UI (new class, while building):** `MachineRecognitionUITests` 13/13 with the captures (`t06-ui6.xcresult`); captures in
+  `captures/06/` (workout add block, the card's Scanned line, choices, choices after Not this one, found, the Machines
+  tab, the consent — light/dark × Default/AccessibilityL).
+- **Scope run on `537ce677` (the final code before review):** Unit plan **1564/1564**, exit 0
+  (`/tmp/machine-updates/runs/t06-scope-unit.xcresult`); GymsExercises plan **97/98**, exit 65 — the one is
+  `FloodlightExercisesUITests/testMachinePageExerciseRowOpensTheExercise` ("Timed out while evaluating UI query"), the
+  known possible hang that fails on build 23's code too (deferred work) (`t06-scope-ui.xcresult`); Workout classes
+  CoreLoop, LiveRecent, MachineRowOrder, MachineLink, FoldCard **40/40**, exit 0 (`t06-scope-ui2.xcresult`). Server
+  `npm test`: 364/364 vitest + 21 script tests, exit 0.
