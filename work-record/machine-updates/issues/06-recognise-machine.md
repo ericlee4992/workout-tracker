@@ -1,7 +1,8 @@
 # 06 — Scan a machine you already have: it logs
 
 Type: feature
-Status: ready-for-agent — the user's go 2026-12-20 ([overnight rules](../overnight.md))
+Status: **in progress** — branch `ericlee4992/machine-06-recognise-machine` (from `origin/main` `8d336f53`), the user's go
+2026-12-20 ([overnight rules](../overnight.md)). Codex reviewer: `term_d43be881-4545-4046-95f2-3b641f26c6ab`.
 Driver: Orca
 Implementer: Claude; Reviewer: Codex.
 Spec: [machine updates](../spec.md)
@@ -72,3 +73,42 @@ the phone; Codex clear.
   `-uiTestMachinePhotoPick`; both need `-uiTestReset`.
 - **Codex reviewer:** `term_d43be881-4545-4046-95f2-3b641f26c6ab` (about 30% of its context used after 05's two rounds —
   check before use).
+
+## Build plan and decisions (2026-12-21, overnight; with the advisor and Fable)
+
+- **Off until the user turns it on** (with Fable): the list is new data going to OpenAI, and `main` may ship before the
+  words are approved, so recognition is behind `MachineRecognition.isEnabled` (a constant, `false`; tests turn it on with
+  `-machineRecognition`). Off: no list is sent, no new consent is asked, nothing is logged automatically — every scan is
+  today's. The user turns it on after approving the words and deploying the server.
+- **Server** (`server/src/ai.ts`): `machines` is optional (≤ 200; number = position; one-line name ≤ 100, model ≤ 150,
+  category one of the app's or "", ≤ 12 exercise names), re-serialized as JSON data after the exercise list, with
+  `MATCH_INSTRUCTIONS` and the `equipment_match` schema (`machineNumber`, `matchCertainty`, `alternativeNumbers`). Without
+  it the request is byte for byte as before. Bad match fields are made consistent (`cleanMatch`), never `ai_invalid`.
+- **The app cleans the list to those limits** (a refused field would fail the scan) and, if the server still refuses the
+  request's shape (400), asks once more without the list (no attempt is spent: the server refuses before reserving one).
+- **"Sure" (D104), all of:** the AI names one listed machine, says certain, gives no alternative; the photo is from the
+  camera (a library photo never logs itself); that machine is still at this gym and not deleted, judged on the machines
+  as they are when the answer arrives; **the text the phone itself reads in the photo** (Vision, on the phone — not the
+  AI's `visibleText`, which saw the list and could echo it) contains every identifying word of that machine and of no
+  other active machine there (a proposed exercise never breaks a tie); nothing read points at another machine; **every**
+  exercise the AI proposes is offered on that machine (a maker read on a new machine of the same maker would otherwise
+  pass); a machine with no exercises of its own is never sure. Identifying words: the name's, the catalog maker's and
+  model's, minus every exercise name's words, category words and decorations, and bare numbers under three digits.
+- **Not sure:** the AI's pick, its alternatives, then machines whose identifying words were all read — at most 3.
+  Nothing → ticket 03's page, as today. A reply with no match fields (the server as deployed) → today's page.
+- **Where a scan recognises:** the workout's new **Scan Machine** (beside Add Exercise) and the Machines tab's (beside
+  Add Machine…) log; the gym page's Scan Machine and Ask AI's equipment step show "Already at <gym>" (Open Machine /
+  Done, and Not this one). New Machine's own scan (also from a template and the Equipment sheet) stays "add a machine",
+  with D101's "Already at <gym> as …".
+- **Sure in a workout:** logged at once and the sheet closes; the new card says "Scanned · <machine>" with **Not this
+  one** until its first set completes (D19's freeze) — kept with the workout's runtime like the card folds, never
+  stored. A station opens its exercise list first (the pick is the confirmation). A machine already on a card in this
+  workout is not logged twice: its card opens. **Not this one** deletes exactly that entry (by its ID, through
+  `deleteEntry`) and opens the choices without it.
+- **Choices:** "Which machine is this?" / "Pick it, or add it as new.", the rows as the machine lists draw them with
+  56 pt photos, "All machines at <gym>", then It's new and Retake photo. Every tap checks again that the workout, gym and
+  machine still hold (`MachineRecognition.usableMachine`).
+- **Signed out:** the sign-in step, with "Pick from Machines". Offline or today's limit: the Machines list with a line
+  saying why. Other failures: the error step with "Pick from Machines".
+- **Consent:** a second key, `openai.machineListConsent.v1`, so people who agreed before see the new fact once; drafted
+  words under *For the user*. A matched machine never takes the scan's photo (05's open question).

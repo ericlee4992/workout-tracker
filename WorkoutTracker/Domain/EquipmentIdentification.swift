@@ -10,8 +10,15 @@ struct EquipmentIdentification: Codable, Equatable {
     /// D96: the AI's guess at the equipment type (an `EquipmentCategory` raw value, or "unknown"). Optional: a server
     /// without it (before the deploy) still decodes.
     var equipmentType: String? = nil
+    /// Machine updates 06 (D104): which of the machines sent with the scan it is (their number; 0 = none), how sure
+    /// the AI is (certain / likely / none) and up to three others it could be. Absent from a server before 06 and from a
+    /// scan sent without machines; read only through `MachineRecognition.Reply.read`, against the request it answers.
+    var machineNumber: Int? = nil
+    var matchCertainty: String? = nil
+    var alternativeNumbers: [Int]? = nil
     private enum CodingKeys: String, CodingKey {
         case identity, label, manufacturer, modelName, visibleText, exerciseIDs, equipmentType
+        case machineNumber, matchCertainty, alternativeNumbers
     }
 
     // The instructions and schema live on the server (ticket 06: `server/src/ai.ts`, scan-machine).

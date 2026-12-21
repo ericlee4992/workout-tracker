@@ -42,9 +42,15 @@ struct AIServerClient: Sendable {
     // MARK: Inputs (server/README → AI)
 
     /// Scan Machine: the seeded exercises and the one re-encoded JPEG.
-    static func scanBody(exercises: [(id: UUID, name: String, loadType: String)], jpeg: Data) -> [String: Any] {
-        ["exercises": exercises.map { ["id": $0.id.uuidString, "name": $0.name, "loadType": $0.loadType] },
-         "jpeg": jpeg.base64EncodedString()]
+    /// Machine updates 06 (D104): `machines` — the gym's machines (`MachineRecognition.Request.json`), only when there
+    /// are any; without them the body is exactly as before. A server before 06 ignores the field.
+    static func scanBody(exercises: [(id: UUID, name: String, loadType: String)], jpeg: Data,
+                         machines: [[String: Any]] = []) -> [String: Any] {
+        var body: [String: Any] = [
+            "exercises": exercises.map { ["id": $0.id.uuidString, "name": $0.name, "loadType": $0.loadType] },
+            "jpeg": jpeg.base64EncodedString()]
+        if !machines.isEmpty { body["machines"] = machines }
+        return body
     }
 
     /// Scan Food (N7): one re-encoded JPEG — the whole meal photo, or the label's crop (D53).
