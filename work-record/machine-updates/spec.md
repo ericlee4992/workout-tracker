@@ -1,6 +1,6 @@
 # Machine updates (after build 23)
 
-Status: **building** — the user's go 2026-12-20, overnight: tickets 01–06 in order, unattended ([rules and log](overnight.md)).
+Status: **done 2026-12-21** — 01–05 merged and on, 06 merged and off until measured ([report](report-2026-12-20.md), [log](overnight.md)).
 Branch with these tickets: `ericlee4992/machine-updates` (worktree `~/orca/workspaces/Health App/machine-updates`).
 
 ## What the user asked for (2026-12-20)
