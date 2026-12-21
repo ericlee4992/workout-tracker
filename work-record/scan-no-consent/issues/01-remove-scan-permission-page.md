@@ -1,7 +1,7 @@
 # 01 — Scan Machine opens without the "Allow and continue" page
 
 Type: feature
-Status: ready-for-agent
+Status: **review clear — merging** (Codex round 2 clear, 2026-12-21)
 Driver: Orca
 Implementer: Claude; Reviewer: Codex (T6, the `review-round` skill). Codex reviewer: `term_252e8915-f2d3-42fb-9e5b-600593fbc401` (new: the 06 one was in a removed worktree).
 Branch: `ericlee4992/scan-no-consent`, worktree `~/orca/workspaces/Health App/scan-no-consent` (made off `main` `8296886e`).
@@ -170,3 +170,13 @@ server 365 + 21, all exit 0.
 Fix verification: the changes are docs and `pages.ts` text only. Server `npm run typecheck && npm test` passed, exit 0,
 Vitest 365/365 and node 21/21 (`/tmp/scan-no-consent/server-b.log`). No app code changed, so the round-1 app runs
 stand.
+
+### Codex round 2 (01b) — clear
+
+[codex-review-01b](../codex-review-01b.md): all four round-1 findings were resolved and nothing new was found. Codex's
+checks:
+
+- `git diff --check` passed, exit 0.
+- Server typecheck and tests passed: 365/365 + 21/21, exit 0.
+- It confirmed the routine switch persists (`@AppStorage`) and turns both ways in `AIEquipmentStep`.
+- It reread the author's Unit (1578/1578) and UI (79/79) xcresults.
