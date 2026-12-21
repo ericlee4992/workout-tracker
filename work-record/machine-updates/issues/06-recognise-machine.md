@@ -187,3 +187,9 @@ Fixed in `7280652f`, each with its regression test (`MachineRecognitionTests`, `
 
 Also: `docs/DECISIONS.md`'s extra blank line at the end removed; D104 and SPEC say the round's rules; the workout screen's
 scan modifiers moved to `ScanWiring` (the compiler could no longer type-check `body`).
+
+**Scope run on `7280652f` (round 1's fixes — the final code if round 2 is clear):** Unit plan **1574/1574**, exit 0
+(`/tmp/machine-updates/runs/t06-scope-unit.xcresult`); GymsExercises **97/98**, exit 65 — only the known
+`testMachinePageExerciseRowOpensTheExercise` (`t06-scope-ui.xcresult`); Workout classes **40/40**, exit 0
+(`t06-scope-ui2.xcresult`); server 365/365 vitest, exit 0 (`t06-server2.log`). Captures in `captures/06/` re-taken from
+this run (the AccessibilityL consent now shows the machine-list fact above the button).
