@@ -35,7 +35,7 @@ enum MachineRecognition {
     static let maxChoices = 3
 
     /// One machine as the decision sees it: what identifies it and what it offers.
-    struct Candidate: Equatable {
+    struct Candidate: Equatable, Codable {
         var machineID: UUID
         /// The machine's name (`label`; D96: the Model as typed or scanned).
         var name: String
@@ -50,7 +50,7 @@ enum MachineRecognition {
     }
 
     /// One machine as sent: its number (1-based, the order sent) and the cleaned fields.
-    struct SentMachine: Equatable, Encodable {
+    struct SentMachine: Equatable, Codable {
         var number: Int
         var name: String
         var model: String
@@ -60,7 +60,7 @@ enum MachineRecognition {
 
     /// The machines sent with one scan, and which machine each number stands for. The numbers are this request's
     /// own: an answer is read only against the request it came from.
-    struct Request: Equatable {
+    struct Request: Equatable, Codable {
         var machines: [SentMachine]
         var machineIDs: [Int: UUID]
 
@@ -95,6 +95,11 @@ enum MachineRecognition {
 
     enum Certainty: String { case certain, likely, none }
 
+    /// The one failure a scan with the list is asked again without it for: the server refused the request's shape
+    /// (400 `invalid_input`, before any attempt is spent). Anything else — another 4xx, a limit, a failure — is not a
+    /// reason to send the photo twice (codex-review-06 #12).
+    static func isShapeRejection(_ error: AIServerError) -> Bool { error == .rejected("invalid_input") }
+
     /// The AI's match fields, checked against the request (a bad field is no match, never an error: the scan then
     /// behaves as before).
     struct Reply: Equatable {
@@ -115,6 +120,9 @@ enum MachineRecognition {
             let alternatives = (answer.alternativeNumbers ?? []).filter { known.contains($0) && seen.insert($0).inserted }
             if number == nil { certainty = .none }
             if certainty == .none, number != nil { certainty = .likely }  // named but "none": a choice at most
+            // Certain needs a clean "nothing else": any alternative the AI gave (valid or not), or none given at all,
+            // is uncertainty — judged before the invalid ones are dropped (codex-review-06 #3).
+            if certainty == .certain, answer.alternativeNumbers.map({ !$0.isEmpty }) ?? true { certainty = .likely }
             return Reply(machineNumber: number, certainty: certainty, alternatives: Array(alternatives.prefix(maxChoices)))
         }
     }
@@ -133,8 +141,10 @@ enum MachineRecognition {
     /// taglines — `genericWords(exerciseNames:)`).
     /// `readWords`: the words the phone read in the photo (`words(_:)` of `PhotoText`'s lines). `fromCamera`: false
     /// for a library photo.
+    /// `makers`: the catalog's makers (`makerWords(_:)`) — one read in the photo that is not this machine's stops "sure".
     static func decide(_ answer: EquipmentIdentification, request: Request, current: [Candidate],
-                       readWords read: Set<String>, fromCamera: Bool, genericWords: Set<String>) -> Outcome {
+                       readWords read: Set<String>, fromCamera: Bool, genericWords: Set<String>,
+                       makers: [Set<String>] = []) -> Outcome {
         guard let reply = Reply.read(answer, request: request) else { return .new }
         let byID = Dictionary(current.map { ($0.machineID, $0) }, uniquingKeysWith: { first, _ in first })
         // A number stands for the machine sent under it, if that machine is still here.
@@ -144,11 +154,14 @@ enum MachineRecognition {
         }
         let fitting = current.filter { fits($0, read: read, genericWords: genericWords) }.map(\.machineID)
 
+        // Two rows sharing one id are never one machine (codex-review-06 #11).
+        let unique = current.filter { c in current.filter { $0.machineID == c.machineID }.count == 1 }.map(\.machineID)
         if fromCamera, reply.certainty == .certain, reply.alternatives.isEmpty, answer.identity != "uncertain",
-           let pick = live(reply.machineNumber), let machine = byID[pick],
+           let pick = live(reply.machineNumber), unique.contains(pick), let machine = byID[pick],
            fitting.contains(pick), isOnlyFit(machine, fitting: fitting, current: current, genericWords: genericWords),
            !isContained(machine, in: current, genericWords: genericWords),
-           !contradicts(machine, answer: answer, read: read, others: current, genericWords: genericWords),
+           !contradicts(machine, answer: answer, read: read, others: current, genericWords: genericWords,
+                        makers: makers),
            !answer.exerciseIDs.isEmpty, Set(answer.exerciseIDs).isSubset(of: machine.exerciseIDs) {
             return .sure(pick)
         }
@@ -199,15 +212,25 @@ enum MachineRecognition {
     /// Something read points away from `machine`: a word that identifies another machine at the gym and not this one,
     /// or a maker read that is not this machine's catalog maker.
     static func contradicts(_ machine: Candidate, answer: EquipmentIdentification, read: Set<String>,
-                            others: [Candidate], genericWords: Set<String>) -> Bool {
+                            others: [Candidate], genericWords: Set<String>, makers: [Set<String>] = []) -> Bool {
         let own = identifyingWords(machine, genericWords: genericWords)
         let elsewhere = others.filter { $0.machineID != machine.machineID }
             .reduce(into: Set<String>()) { $0.formUnion(identifyingWords($1, genericWords: genericWords)) }
         if !read.subtracting(own).isDisjoint(with: elsewhere) { return true }
+        // A maker the AI read that is not this machine's — linked or typed (its maker is then in its name). The AI's
+        // fields only ever stop a match, never make one (codex-review-06 #2).
         let readMaker = words(answer.manufacturer).filter { isIdentifying($0, genericWords: genericWords) }
-        let catalogMaker = words(machine.maker).filter { isIdentifying($0, genericWords: genericWords) }
-        if !readMaker.isEmpty, !catalogMaker.isEmpty, readMaker.isDisjoint(with: catalogMaker) { return true }
+        if !readMaker.isEmpty, !readMaker.isSubset(of: own) { return true }
+        // A known maker the phone read in the photo that this machine's own words do not include.
+        for maker in makers where !maker.isEmpty && maker.isSubset(of: read) && !maker.isSubset(of: own) {
+            return true
+        }
         return false
+    }
+
+    /// The catalog's makers as identifying words ("Hammer Strength" → hammer), one set per maker.
+    static func makerWords(_ manufacturers: [String], genericWords: Set<String>) -> [Set<String>] {
+        Set(manufacturers).map { words($0).filter { isIdentifying($0, genericWords: genericWords) } }.filter { !$0.isEmpty }
     }
 
     /// Words that never tell one machine from another: every exercise name's words (a movement is not an identity,
@@ -227,15 +250,25 @@ enum MachineRecognition {
 
     static func isIdentifying(_ word: String, genericWords: Set<String>) -> Bool {
         guard !genericWords.contains(word) else { return false }
-        // A bare small number ("Chest Press 2", "Row 1") is the user's own count, not printed on the machine.
-        if word.allSatisfy(\.isNumber) { return word.count >= 3 }
+        // A bare number never tells machines apart: the user's count ("Chest Press 2"), a weight stack's plates
+        // ("50 100 150") or a series number printed on several (codex-review-06 #1). A code with letters and digits
+        // ("mg921" from MG-921) does.
+        if word.allSatisfy(\.isNumber) { return false }
         return word.count >= 2
     }
 
     /// Lowercased, accent-free whole words (letters and digits), as `EquipmentIdentification.normalized` reads them;
     /// a hyphenated word counts as its parts ("Iso-Lateral" → iso, lateral).
     static func words(_ text: String) -> Set<String> {
-        Set(EquipmentIdentification.normalized(text).split(separator: " ").map(String.init))
+        var result = Set(EquipmentIdentification.normalized(text).split(separator: " ").map(String.init))
+        // A model code written with a hyphen ("MG-921") also counts whole, letters and digits together.
+        let folded = text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+        for chunk in folded.components(separatedBy: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-")).inverted)
+        where chunk.contains("-") {
+            let joined = chunk.filter { $0.isLetter || $0.isNumber }
+            if joined.contains(where: \.isLetter), joined.contains(where: \.isNumber) { result.insert(joined) }
+        }
+        return result
     }
 
     /// One line, no control characters, single spaces, at most `max` UTF-16 units (the server counts those).

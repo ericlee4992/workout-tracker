@@ -193,14 +193,24 @@ final class MachineRecognitionUITests: XCTestCase {
         XCTAssertFalse(app.buttons["scanMachineHere"].exists)
     }
 
-    /// People who agreed to the photo before are asked once more: the machine list is new.
+    /// People who agreed to the photo before are asked once more: the machine list is new (codex-review-06 #13).
     func testTheConsentNamesTheMachineList() {
-        launch(["-uiTestDesignLiveEmpty", "-uiTestTerraNeedsConsent"])
+        launch(["-uiTestDesignLiveEmpty", "-uiTestTerraNeedsConsent", "-uiTestPhotoConsentGiven"])
         XCTAssertTrue(scanButton.waitForExistence(timeout: 15))
         reach(scanButton)
         scanButton.tap()
-        XCTAssertTrue(any("consentMachineList").waitForExistence(timeout: 5))
+        showListFact()
         XCTAssertTrue(app.buttons["allowAIPhotos"].exists)
+    }
+
+    /// The consent's machine-list fact, scrolled fully into view above the pinned button.
+    private func showListFact() {
+        let fact = any("consentMachineList")
+        XCTAssertTrue(fact.waitForExistence(timeout: 5))
+        let allow = app.buttons["allowAIPhotos"]
+        for _ in 0..<6 where !(fact.isHittable && fact.frame.maxY <= allow.frame.minY) { app.swipeUp() }
+        XCTAssertTrue(fact.isHittable, "the machine list's fact is on screen")
+        XCTAssertLessThanOrEqual(fact.frame.maxY, allow.frame.minY, "not under the pinned button")
     }
 
     // MARK: A gym's page
@@ -272,7 +282,7 @@ final class MachineRecognitionUITests: XCTestCase {
             XCTAssertTrue(scanButton.waitForExistence(timeout: 15))
             reach(scanButton)
             scanButton.tap()
-            XCTAssertTrue(any("consentMachineList").waitForExistence(timeout: 5))
+            showListFact()
             shoot("consent")
             app.terminate()
         }

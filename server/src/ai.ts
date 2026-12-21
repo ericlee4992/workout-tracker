@@ -546,15 +546,20 @@ function checkScan(r: Record<string, unknown>, ids: Set<string>): boolean {
 /**
  * D104: the match fields made consistent rather than refused (a bad match must not fail a scan that would otherwise
  * work): a number outside 1…count is 0; no number → "none"; a number with "none" → "likely"; alternatives within
- * 1…count, not the match, no repeats, at most 3; "certain" with alternatives → "likely". The app checks the same again.
+ * 1…count, not the match, no repeats, at most 3; "certain" with any alternative given (even an invalid one) or none
+ * given at all → "likely". The app checks the same again.
  */
 export function cleanMatch(r: Record<string, unknown>, count: number): Record<string, unknown> {
   const valid = (n: unknown): n is number => isInt(n, 1, count);
   const number = valid(r.machineNumber) ? r.machineNumber : 0;
   let certainty = CERTAINTY.includes(r.matchCertainty as string) ? r.matchCertainty as string : "none";
+  // "certain" needs a clean "nothing else": any alternative given (valid or not), or none given at all, is uncertainty —
+  // judged before the invalid ones are dropped (codex-review-06 #3).
+  const raw = r.alternativeNumbers;
+  if (certainty === "certain" && !(Array.isArray(raw) && raw.length === 0)) certainty = "likely";
   const seen = new Set<number>(number ? [number] : []);
   const alternatives: number[] = [];
-  for (const n of Array.isArray(r.alternativeNumbers) ? r.alternativeNumbers : []) {
+  for (const n of Array.isArray(raw) ? raw : []) {
     if (!valid(n) || seen.has(n)) continue;
     seen.add(n);
     alternatives.push(n);

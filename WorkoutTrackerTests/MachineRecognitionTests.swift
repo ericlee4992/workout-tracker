@@ -153,6 +153,85 @@ struct MachineRecognitionTests {
         #expect(decide(answer(0, "none", [9, 3], exercises: [seated]), read: "") == .choices([c]))
     }
 
+    // MARK: Codex round 1 (codex-review-06)
+
+    /// #1: a weight stack's number is not what tells two presses apart.
+    @Test func aStackNumberNeverBreaksATie() {
+        let plain = R.Candidate(machineID: a, name: "Nautilus Nitro", exerciseIDs: [seated])
+        let numbered = R.Candidate(machineID: b, name: "Nautilus Nitro 100", exerciseIDs: [seated])
+        for current in [[plain, numbered], [numbered, plain]] {
+            let request = R.Request.make(from: current)
+            let number = request.machineIDs.first { $0.value == b }!.key
+            #expect(R.decide(answer(number, "certain", exercises: [seated]), request: request, current: current,
+                             readWords: R.words("NAUTILUS NITRO Chest Press 50 100 150 200"), fromCamera: true,
+                             genericWords: generic) != .sure(b))
+        }
+        // A machine named only by a number is never sure.
+        let nine = [R.Candidate(machineID: c, name: "900", exerciseIDs: [seated])]
+        #expect(R.decide(answer(1, "certain", exercises: [seated]), request: .make(from: nine), current: nine,
+                         readWords: R.words("TECHNOGYM SELECTION 900"), fromCamera: true, genericWords: generic) != .sure(c))
+        // A model code with letters and digits still tells machines apart.
+        let codes = [R.Candidate(machineID: a, name: "MG-921 Pulldown", maker: "Matrix", exerciseIDs: [pulldown]),
+                     R.Candidate(machineID: b, name: "MG-931 Pulldown", maker: "Matrix", exerciseIDs: [pulldown])]
+        #expect(R.decide(answer(1, "certain", exercises: [pulldown]), request: .make(from: codes), current: codes,
+                         readWords: R.words("MATRIX MG-921 LAT PULLDOWN"), fromCamera: true, genericWords: generic) == .sure(a))
+    }
+
+    /// #2: another maker read in the photo stops "sure", for a typed machine as for a linked one.
+    @Test func anotherMakerReadStopsSure() {
+        let makers = R.makerWords(["Nautilus", "Matrix", "Life Fitness"], genericWords: generic)
+        let typed = [R.Candidate(machineID: a, name: "Nautilus Nitro", exerciseIDs: [seated])]
+        let linked = [R.Candidate(machineID: a, name: "Nitro", maker: "Nautilus", model: "Nitro Chest Press", exerciseIDs: [seated])]
+        for current in [typed, linked] {
+            let request = R.Request.make(from: current)
+            // Read by the phone: Matrix too.
+            #expect(R.decide(answer(1, "certain", exercises: [seated]), request: request, current: current,
+                             readWords: R.words("NAUTILUS NITRO MATRIX VERSA"), fromCamera: true, genericWords: generic,
+                             makers: makers) == .choices([a]))
+            // Read by the AI only: it can stop a match, never make one.
+            #expect(R.decide(answer(1, "certain", exercises: [seated], maker: "Matrix"), request: request, current: current,
+                             readWords: R.words("NAUTILUS NITRO"), fromCamera: true, genericWords: generic,
+                             makers: makers) == .choices([a]))
+            // Its own maker: still sure.
+            #expect(R.decide(answer(1, "certain", exercises: [seated], maker: "Nautilus"), request: request, current: current,
+                             readWords: R.words("NAUTILUS NITRO"), fromCamera: true, genericWords: generic,
+                             makers: makers) == .sure(a))
+        }
+    }
+
+    /// #3: "certain" with an alternative the request never sent, or with none given, is not sure.
+    @Test func certainWithAnInvalidOrMissingAlternativeIsNotSure() {
+        let one = [machines[2]]
+        let request = R.Request.make(from: one)
+        for alternatives in [[999], [1], nil] as [[Int]?] {
+            let outcome = R.decide(answer(1, "certain", alternatives, exercises: [seated]), request: request, current: one,
+                                   readWords: R.words("NAUTILUS NITRO"), fromCamera: true, genericWords: generic)
+            #expect(outcome == .choices([c]), "alternatives \(String(describing: alternatives))")
+        }
+        #expect(R.Reply.read(answer(1, "certain", [999], exercises: []), request: request)?.certainty == .likely)
+    }
+
+    /// #11: two rows sharing one id are never "the" machine.
+    @Test func twoRowsSharingAnIdAreNeverSure() {
+        let first = R.Candidate(machineID: a, name: "Nautilus Nitro", exerciseIDs: [seated])
+        let second = R.Candidate(machineID: a, name: "Life Fitness Insignia", exerciseIDs: [seated])
+        for current in [[first, second], [second, first]] {
+            let request = R.Request.make(from: current)
+            #expect(R.decide(answer(1, "certain", exercises: [seated]), request: request, current: current,
+                             readWords: R.words("NAUTILUS NITRO LIFE FITNESS INSIGNIA"), fromCamera: true,
+                             genericWords: generic) != .sure(a))
+        }
+    }
+
+    /// #12: only the server's shape refusal is asked again without the list.
+    @Test func onlyAShapeRefusalIsRetriedWithoutTheList() {
+        #expect(R.isShapeRejection(.rejected("invalid_input")))
+        for other: AIServerError in [.rejected("status_403"), .rejected("not_found"), .rejected("malformed_json"), .busy,
+                                     .invalid, .offline, .unavailable, .signedOut] {
+            #expect(!R.isShapeRejection(other))
+        }
+    }
+
     // MARK: Choices and new
 
     @Test func choicesAreThePickThenAlternativesThenTextFits() {
@@ -214,7 +293,9 @@ struct MachineRecognitionTests {
     @Test func wordsAreWholeAndAccentFree() {
         #expect(R.words("Iso-Lateral  ROW, Pañata") == ["iso", "lateral", "row", "panata"])
         #expect(!R.isIdentifying("2", genericWords: []))
-        #expect(R.isIdentifying("900", genericWords: []))
+        #expect(!R.isIdentifying("900", genericWords: []), "a bare number never identifies (codex-review-06 #1)")
+        #expect(R.words("MG-921 Lat Pulldown").isSuperset(of: ["mg", "921", "mg921"]))
+        #expect(R.isIdentifying("mg921", genericWords: []))
         #expect(!R.isIdentifying("press", genericWords: generic))
     }
 }
@@ -222,6 +303,136 @@ struct MachineRecognitionTests {
 /// The store side: the gym's machines as candidates, and the checks made again before anything is written.
 @MainActor
 struct MachineRecognitionStoreTests {
+    private struct SaveFailed: Error {}
+
+    /// A running workout at Iron Temple with one machine ("Nautilus Nitro", Seated Chest Press).
+    private func running() throws -> (ModelContext, Gym, Workout, MachineInstance, Exercise) {
+        let context = try makeContext()
+        let gym = Gym(name: "Iron Temple")
+        let press = Exercise(name: "Seated Chest Press", muscleGroup: "Chest")
+        let machine = MachineInstance(label: "Nautilus Nitro", gym: gym)
+        machine.recognizedExerciseIDs = [press.id]
+        let workout = Workout(startedAt: .now)
+        workout.gym = gym
+        context.insert(gym); context.insert(press); context.insert(machine); context.insert(workout)
+        try context.save()
+        return (context, gym, workout, machine, press)
+    }
+
+    /// #4: It's new → Add and Log (and Try Again) logs only in the scan's workout, at its gym, on the machine as it is.
+    @Test func itsNewLogsOnlyWhileTheScopeHolds() throws {
+        let (context, gym, workout, machine, press) = try running()
+        let created = MachineCreation.Created(machineID: machine.id, exerciseIDs: [press.id])
+        let scope = MachineRecognition.Scope(gymID: gym.id, workoutID: workout.id)
+        let other = Gym(name: "Harbor"); context.insert(other)
+        func attempt(_ scope: MachineRecognition.Scope = scope, gym target: Gym? = nil) -> ScanLogError? {
+            do { try MachineRecognition.logNew(created, scope: scope, workout: workout, gym: target ?? gym, in: context); return nil }
+            catch { return error as? ScanLogError }
+        }
+        // Another workout than the scan's.
+        #expect(attempt(.init(gymID: gym.id, workoutID: UUID())) == .workoutChanged)
+        // The workout moved to another gym.
+        workout.gym = other
+        #expect(attempt() == .workoutChanged); workout.gym = gym
+        // Finished meanwhile.
+        workout.finishedAt = .now
+        #expect(attempt() == .workoutChanged); workout.finishedAt = nil
+        // The machine deleted, or moved, before Try Again.
+        machine.archived = true
+        #expect(attempt() == .workoutChanged); machine.archived = false
+        machine.gym = other
+        #expect(attempt() == .workoutChanged); machine.gym = gym
+        // Its first exercise gone.
+        let gone = MachineCreation.Created(machineID: machine.id, exerciseIDs: [UUID()])
+        #expect(throws: ScanLogError.exerciseGone) {
+            try MachineRecognition.logNew(gone, scope: scope, workout: workout, gym: gym, in: context)
+        }
+        #expect(WorkoutSession.orderedEntries(of: workout).isEmpty, "nothing logged by any of these")
+        // All holding: logged, on that machine, its first exercise.
+        let (_, entry) = try MachineRecognition.logNew(created, scope: scope, workout: workout, gym: gym, in: context)
+        #expect(entry.machine?.id == machine.id && entry.exercise?.id == press.id && entry.workout?.id == workout.id)
+        #expect(MachineRecognition.workoutStillHolds(scope, workout: workout, gym: gym))
+        workout.finishedAt = .now
+        #expect(!MachineRecognition.workoutStillHolds(scope, workout: workout, gym: gym))
+    }
+
+    /// #5: a card opens only when exactly one live card is that machine with that exercise.
+    @Test func onlyAnUnambiguousCardOpens() throws {
+        let (context, _, workout, machine, press) = try running()
+        let session = WorkoutSession(context: context)
+        #expect(MachineRecognition.cardToOpen(in: [], machineID: machine.id, exerciseID: press.id) == nil)
+        let first = try session.addEntry(machine: machine, exercise: press, to: workout)
+        #expect(MachineRecognition.cardToOpen(in: WorkoutSession.orderedEntries(of: workout), machineID: machine.id,
+                                            exerciseID: press.id) === first)
+        _ = try session.addEntry(machine: machine, exercise: press, to: workout)
+        #expect(MachineRecognition.cardToOpen(in: WorkoutSession.orderedEntries(of: workout), machineID: machine.id,
+                                            exerciseID: press.id) == nil, "two: which one would be a guess")
+    }
+
+    /// #7: Not this one's delete changes nothing when its save fails, and other pending edits are saved first.
+    @Test func notThisOnesDeleteIsExact() throws {
+        let (context, _, workout, machine, press) = try running()
+        let session = WorkoutSession(context: context)
+        let entry = try session.addEntry(machine: machine, exercise: press, to: workout)
+        workout.notes = "pending edit"
+        var saves = 0
+        #expect(throws: SaveFailed.self) {
+            try session.deleteEntryExactly(entry, save: { ctx in
+                saves += 1
+                if saves == 2 { throw SaveFailed() }
+                try ctx.save()
+            })
+        }
+        #expect(entry.isLive && !entry.isDeleted, "the failed delete was undone")
+        #expect(WorkoutSession.orderedEntries(of: workout).contains { $0.id == entry.id })
+        #expect(workout.notes == "pending edit", "the other edit was saved first, not rolled back")
+        let fresh = ModelContext(context.container)
+        let wid = workout.id
+        #expect(try fresh.fetch(FetchDescriptor<Workout>(predicate: #Predicate { $0.id == wid })).first?.notes == "pending edit")
+        // A failure saving the other edits deletes nothing.
+        #expect(throws: SaveFailed.self) {
+            workout.notes = "another"
+            try session.deleteEntryExactly(entry, save: { _ in throw SaveFailed() })
+        }
+        #expect(entry.isLive)
+        try session.deleteEntryExactly(entry)
+        #expect(WorkoutSession.orderedEntries(of: workout).isEmpty)
+    }
+
+    /// #6: a note goes for good once its card moves to another machine, freezes or goes, and with the workout.
+    @Test func aScanNoteNeverComesBack() throws {
+        let (context, gym, workout, machine, press) = try running()
+        let session = WorkoutSession(context: context)
+        let other = MachineInstance(label: "Other", gym: gym); other.recognizedExerciseIDs = [press.id]
+        context.insert(other)
+        let entry = try session.addEntry(machine: machine, exercise: press, to: workout)
+        let note = ScanMatchNote(entryID: entry.id, workoutID: workout.id, machineID: machine.id, machineName: machine.label,
+                                 photoJPEG: Data([1]), answer: EquipmentIdentification(identity: "generic", label: "", manufacturer: "",
+                                 modelName: "", visibleText: "", exerciseIDs: []), request: .empty,
+                                 scope: .init(gymID: gym.id, workoutID: workout.id), readWords: [], fromCamera: true)
+        var notes = ScanMatchNotes()
+        notes.add(note)
+        #expect(notes.note(for: entry) == note)
+        // A → B → A: gone for good.
+        entry.machine = other
+        notes.prune([entry], in: workout.id)
+        entry.machine = machine
+        notes.prune([entry], in: workout.id)
+        #expect(notes.note(for: entry) == nil)
+        // Frozen (D19), or the entry gone, or the workout over.
+        notes.add(note)
+        entry.snapshotCapturedAt = .now
+        notes.prune([entry], in: workout.id)
+        entry.snapshotCapturedAt = nil
+        #expect(notes.note(for: entry) == nil)
+        notes.add(note)
+        notes.prune([], in: workout.id)
+        #expect(notes.note(for: entry) == nil)
+        notes.add(note)
+        notes.clear(workoutID: workout.id)
+        #expect(notes.note(for: entry) == nil)
+    }
+
     private func makeContext() throws -> ModelContext {
         let schema = WorkoutTrackerStore.schema
         let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)])

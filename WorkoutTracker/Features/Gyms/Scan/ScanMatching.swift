@@ -15,15 +15,6 @@ enum ScanMatching: Equatable {
     }
 }
 
-/// Why a machine saved from a workout's scan ("It's new" → Add and Log) was not logged.
-enum ScanLogError: LocalizedError {
-    /// Finished, cancelled, or at another gym since the scan was asked.
-    case workoutChanged
-
-    var errorDescription: String? {
-        "The machine was saved, but the workout changed meanwhile, so it wasn’t logged."
-    }
-}
 
 /// The line above the machine list when a workout's scan could not help (D104, with Fable).
 enum ScanFallbackLine {
@@ -85,12 +76,6 @@ enum ScanMatchFixture {
         }
         return try? JSONSerialization.data(withJSONObject: json)
     }
-}
-
-/// The machine was saved but its exercise could not be added to the workout (Try Again adds it).
-enum MachineAddLogError: LocalizedError {
-    case notLogged
-    var errorDescription: String? { "The machine was saved but couldn’t be added to the workout. Try again." }
 }
 
 /// One opening of Scan Machine from a workout; `resume` after Not this one on a card.

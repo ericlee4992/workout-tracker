@@ -28,6 +28,7 @@ struct ActiveWorkoutView: View {
     @State private var scanning: ScanLaunch?
     /// A scan asked for the machine list: opened once the scan's sheet is gone (with its line, if any).
     @State private var pendingMachineList: AddExerciseLaunch?
+    @State private var notThisOneFailed = false
     @State private var showCardioPicker = false
     @State private var cardioFocus = false
     @State private var confirmingCancel = false
@@ -408,27 +409,7 @@ struct ActiveWorkoutView: View {
                 set: { if !$0 { heartRateCoordinator.cardio.errorMessage = nil } })) {
                     Button("OK", role: .cancel) { heartRateCoordinator.cardio.errorMessage = nil }
             } message: { Text(heartRateCoordinator.cardio.errorMessage ?? "") }
-            .sheet(item: $addingExercise) { launch in
-                // Ticket 22: Machines | Exercises (machine-first, D7) in one sheet. D104: the line travels with the
-                // opening, so it is the one this opening was for.
-                AddExerciseSheet(workout: workout, notice: launch.notice, onScanLogged: noteScan,
-                                 onRevealEntry: revealCard) { exercise in
-                    addEntry(for: exercise)
-                }
-            }
-            .sheet(item: $scanning, onDismiss: {
-                // D104: the scan could not help — the machine list, with its line.
-                if let launch = pendingMachineList {
-                    pendingMachineList = nil
-                    addingExercise = launch
-                }
-            }) { launch in
-                if let gym = workout.gymForMachines {
-                    IdentifyEquipmentSheet(addingTo: gym, defaultUnit: gym.defaultUnit, matching: .log(workout),
-                                           resume: launch.resume, onLogged: noteScan, onRevealEntry: revealCard,
-                                           onPickFromList: { pendingMachineList = AddExerciseLaunch(notice: $0) })
-                }
-            }
+            .modifier(ScanWiring(view: self))
             .sheet(isPresented: $showMaxHeartRateSheet) {
                 // Re-resolve on dismiss. `resolvedMaxHeartRate()` is otherwise
                 // read only in `.task`, which runs once per appearance — so a
@@ -909,6 +890,7 @@ struct ActiveWorkoutView: View {
         do {
             stopHeartRate()
             outcome = try session.finish(workout)
+            heartRateCoordinator.scanNotes.clear(workoutID: workout.id)
         } catch {
             reopenActivity()
             assertionFailure("Failed to finish workout: \(error)")
@@ -926,6 +908,7 @@ struct ActiveWorkoutView: View {
             } else {
                 outcome = try session.finish(workout)
             }
+            heartRateCoordinator.scanNotes.clear(workoutID: workout.id)
         } catch {
             reopenActivity()
             assertionFailure("Failed to finish templated workout: \(error)")
@@ -951,6 +934,7 @@ struct ActiveWorkoutView: View {
         stopHeartRate()
         do {
             try session.cancel(workout)
+            heartRateCoordinator.scanNotes.clear(workoutID: workout.id)
         } catch {
             reopenActivity()
             assertionFailure("Failed to cancel workout: \(error)")
@@ -966,6 +950,56 @@ struct ActiveWorkoutView: View {
     }
 
     // MARK: Scan Machine (machine updates 06, D104)
+
+    /// Machine updates 06 (D104): Add Exercise (with a scan's line), Scan Machine and the scanned cards' notes — kept out
+    /// of `body`'s chain, which the compiler can type-check only so long.
+    fileprivate struct ScanWiring: ViewModifier {
+        let view: ActiveWorkoutView
+
+        func body(content: Content) -> some View {
+            view.scanWiring(content)
+        }
+    }
+
+    fileprivate func scanWiring(_ content: some View) -> some View {
+        content
+            .sheet(item: $addingExercise) { launch in
+                // Ticket 22: Machines | Exercises (machine-first, D7) in one sheet. D104: the line travels with the
+                // opening, so it is the one this opening was for.
+                AddExerciseSheet(workout: workout, notice: launch.notice, onScanLogged: noteScan,
+                                 onRevealEntry: revealCard) { exercise in
+                    addEntry(for: exercise)
+                }
+            }
+            .alert("Couldn’t Take It Out", isPresented: $notThisOneFailed) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("The exercise is still in the workout. Try again.")
+            }
+            // D104: a scanned card's note goes for good once its entry is gone, frozen or on another machine.
+            .onChange(of: scanNoteSignature) { _, _ in
+                heartRateCoordinator.scanNotes.prune(entries, in: workout.id)
+            }
+            .sheet(item: $scanning, onDismiss: {
+                // D104: the scan could not help — the machine list, with its line.
+                if let launch = pendingMachineList {
+                    pendingMachineList = nil
+                    addingExercise = launch
+                }
+            }) { launch in
+                if let gym = workout.gymForMachines {
+                    IdentifyEquipmentSheet(addingTo: gym, defaultUnit: gym.defaultUnit, matching: .log(workout),
+                                           resume: launch.resume, onLogged: noteScan, onRevealEntry: revealCard,
+                                           onPickFromList: { pendingMachineList = AddExerciseLaunch(notice: $0) })
+                }
+            }
+    }
+
+
+    /// What a scan note depends on, per entry: its machine and whether it is frozen (an entry gone drops out).
+    private var scanNoteSignature: [String] {
+        entries.map { "\($0.id)|\($0.machine?.id.uuidString ?? "-")|\($0.snapshotCapturedAt != nil)" }
+    }
 
     /// A scan logged `entry`: the card's line when it logged by itself.
     private func noteScan(_ entry: ExerciseEntry, _ note: ScanMatchNote?) {
@@ -985,10 +1019,16 @@ struct ActiveWorkoutView: View {
     /// Not this one: exactly this entry comes out (never frozen: D19 — the line is gone once a set completed), then the
     /// scan's other choices, from what it already answered.
     private func notThisOne(_ entry: ExerciseEntry, _ note: ScanMatchNote) {
-        guard entry.isLive, entry.id == note.entryID, entry.snapshotCapturedAt == nil else { return }
-        // As the card's Delete Exercise: a failed save leaves the deletion pending in the context (the card is gone
-        // either way), and the next save writes it.
-        do { try session.deleteEntry(entry) } catch { assertionFailure("Failed to take the scanned entry out: \(error)") }
+        // Checked again at the tap: still this workout's running entry, its current note, not frozen (D19).
+        guard workout.isLive, workout.finishedAt == nil, entry.isLive, entry.workout?.id == workout.id,
+              heartRateCoordinator.scanNotes.note(for: entry) == note else { return }
+        do {
+            try session.deleteEntryExactly(entry)
+        } catch {
+            // Nothing changed: the card and its Not this one stay, to try again.
+            notThisOneFailed = true
+            return
+        }
         heartRateCoordinator.scanNotes.remove(entryID: note.entryID)
         scanning = ScanLaunch(resume: note)
     }

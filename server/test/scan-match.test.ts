@@ -153,6 +153,12 @@ describe("cleanMatch", () => {
     expect(fields(r(2, "none", []))).toEqual([2, "likely", []]);
     expect(fields(r(2, "certain", [1]))).toEqual([2, "likely", [1]]);
   });
+  it("certain with an invalid alternative, or with none given at all, is likely (codex-review-06 #3)", () => {
+    expect(fields(r(1, "certain", [999]))).toEqual([1, "likely", []]);
+    expect(fields(r(1, "certain", [1]))).toEqual([1, "likely", []]);
+    expect(fields(r(1, "certain", undefined))).toEqual([1, "likely", []]);
+    expect(fields(r(1, "certain", "2"))).toEqual([1, "likely", []]);
+  });
   it("alternatives: in the list, not the match, no repeats, at most 3", () => {
     expect(fields(r(1, "likely", [1, 2, 2, 9, 3, 0]))).toEqual([1, "likely", [2, 3]]);
     expect(cleanMatch({ ...base, machineNumber: 0, matchCertainty: "none", alternativeNumbers: [1, 2, 3, 4, 5] }, 5)

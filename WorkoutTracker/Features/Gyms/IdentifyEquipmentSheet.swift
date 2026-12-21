@@ -332,6 +332,13 @@ struct IdentifyEquipmentSheet: View {
     private func commit() {
         guard draft.canSave else { return }
         focusedField = nil
+        // D104: in a workout, the scan's own workout and gym — checked before anything is saved (codex-review-06 #4).
+        let logScope = matching.workout.map { scope ?? .init(gymID: gym.id, workoutID: $0.id) }
+        if let workout = matching.workout, let logScope, (sharedAttempt?.wrappedValue ?? ownAttempt).created == nil,
+           !MachineRecognition.workoutStillHolds(logScope, workout: workout, gym: gym) {
+            saveFailure = "The workout changed meanwhile. Nothing was saved."
+            return
+        }
         let gymID = gym.id
         let unit = defaultUnit
         let draft = draft
@@ -351,27 +358,23 @@ struct IdentifyEquipmentSheet: View {
                     if TerraAccess.fixture, ProcessInfo.processInfo.arguments.contains("-uiTestTerraHandBackFails") {
                         throw CocoaError(.fileReadUnknown)
                     }
-                    let (machine, exercises) = try MachineCreation.resolve(created, in: modelContext)
-                    if let workout = matching.workout, onAdded == nil {
+                    if let workout = matching.workout, let logScope, onAdded == nil {
                         // D104 "It's new" in a workout: Add and Log, as New Machine does (D96) — only into the workout
-                        // the scan was asked in, while it still runs at this gym.
-                        guard let first = exercises.first, workout.isLive, workout.finishedAt == nil,
-                              workout.gymForMachines?.id == gymID else { throw ScanLogError.workoutChanged }
-                        let entry: ExerciseEntry
-                        do { entry = try session.addEntry(machine: machine, exercise: first, to: workout) }
-                        catch { throw MachineAddLogError.notLogged }
+                        // the scan was asked in, while it still runs at this gym, on the machine as it is now.
+                        let (machine, entry) = try MachineRecognition.logNew(created, scope: logScope, workout: workout,
+                                                                             gym: gym, in: modelContext)
                         onLogged?(entry, nil)
-                    } else {
-                        onAdded?(machine, exercises)
+                        return machine
                     }
+                    let (machine, exercises) = try MachineCreation.resolve(created, in: modelContext)
+                    onAdded?(machine, exercises)
                     return machine
                 })
             saveFailure = nil
             if onAdded != nil || matching.workout != nil { dismiss() } else { withAnimation(stepAnimation) { added = machine } }
         } catch {
-            saveFailure = (error as? LocalizedError).flatMap { error in
-                error is ScanLogError || error is MachineAddLogError ? error.errorDescription : nil
-            } ?? MachineCreation.failureText(error, saved: attempt.created != nil)
+            saveFailure = (error as? ScanLogError)?.errorDescription
+                ?? MachineCreation.failureText(error, saved: attempt.created != nil)
         }
     }
 
@@ -473,7 +476,7 @@ struct IdentifyEquipmentSheet: View {
                     do {
                         data = try await client.complete(.scanMachine, json: AIServerClient.scanBody(
                             exercises: exerciseList, jpeg: jpeg, machines: recognising ? request.json : []))
-                    } catch AIServerError.rejected where recognising {
+                    } catch let error as AIServerError where recognising && MachineRecognition.isShapeRejection(error) {
                         // The server refused the request's shape with the list (it refuses before spending an attempt):
                         // asked again without it, the scan is as before 06 (D104).
                         data = try await client.complete(.scanMachine,
@@ -535,10 +538,12 @@ struct IdentifyEquipmentSheet: View {
     /// to. A store that cannot be read is no decision: the choices, empty, with the way to the list — never "new".
     private func outcome(for answer: EquipmentIdentification) -> MachineRecognition.Outcome? {
         guard let current = try? MachineRecognition.candidates(at: gym, in: modelContext),
-              let generic = try? MachineRecognition.genericWords(in: modelContext) else { return nil }
+              let generic = try? MachineRecognition.genericWords(in: modelContext),
+              let makers = try? MachineRecognition.makers(in: modelContext, genericWords: generic) else { return nil }
         return MachineRecognition.decide(answer, request: scanRequest,
                                          current: current.filter { !excluded.contains($0.machineID) },
-                                         readWords: readWords, fromCamera: fromCamera, genericWords: generic)
+                                         readWords: readWords, fromCamera: fromCamera, genericWords: generic,
+                                         makers: makers)
     }
 
     private func decide(_ answer: EquipmentIdentification) {
@@ -572,10 +577,17 @@ struct IdentifyEquipmentSheet: View {
             withAnimation(stepAnimation) { found = machine; choiceIDs = nil }
             return
         }
-        let offered = (try? session.exercisesFor(machine: machine)) ?? []
-        // Already on a card in this workout (one exercise): that card opens, no second entry.
-        if offered.count <= 1, let entry = WorkoutSession.orderedEntries(of: workout)
-            .first(where: { $0.machine?.id == machine.id && (offered.isEmpty || $0.exercise?.id == offered[0].id) }) {
+        let offered: [Exercise]
+        do { offered = try session.exercisesFor(machine: machine) } catch {
+            // Its exercises can't be read: said, never taken as "none" (codex-review-06 #5).
+            choiceFailure = "\(machine.label)’s exercises couldn’t be read. Try again."
+            choiceIDs = choiceIDs ?? [machine.id]
+            return
+        }
+        // Already on exactly one card in this workout (its one exercise): that card opens, no second entry.
+        if offered.count == 1,
+           let entry = MachineRecognition.cardToOpen(in: WorkoutSession.orderedEntries(of: workout),
+                                                     machineID: machine.id, exerciseID: offered[0].id) {
             leave { onRevealEntry?(entry) }
             return
         }

@@ -17,6 +17,10 @@ struct WorkoutTrackerApp: App {
             UserDefaults.standard.removeObject(forKey: TerraAccess.photoConsentKey)
             UserDefaults.standard.removeObject(forKey: TerraAccess.routineConsentKey)
             UserDefaults.standard.removeObject(forKey: TerraAccess.machineListConsentKey)
+            // D104's returning user: agreed to the photo before 06, not yet to the machine list.
+            if ProcessInfo.processInfo.arguments.contains("-uiTestPhotoConsentGiven") {
+                UserDefaults.standard.set(true, forKey: TerraAccess.photoConsentKey)
+            }
             // Per-device facts outside the store start fresh too (ticket 09).
             ExportRecord.clear()
             // Public beta ticket 14: What's New starts unseen (it shows in a test only when asked for).

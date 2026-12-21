@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import SwiftData
 import Testing
@@ -9,12 +10,14 @@ import UIKit
 ///
 /// The folder (never the repository — it holds the user's photos and a copy of their data) has `measure.json`:
 /// `{ "server": "http://127.0.0.1:8787", "token": "<session token>", "store": "<copy of the app's default.store>",
-///    "gym": "<gym name>", "photos": [{ "file": "a.jpg", "machine": "<machine name as listed>" | null }] }`
-/// (`machine` null: a machine the gym does not have). Each photo goes the app's way — re-encoded by
-/// `EquipmentPhoto.jpeg`, read by `PhotoText`, sent with the gym's list built by `MachineRecognition.candidates` from the
-/// store — and each raw reply is saved in `replies/`, so `"rescore": true` scores them again without asking anyone.
-/// The report (`report.md`) gives right / wrong / unsure for the strict rule and two looser ones. No accuracy is claimed
-/// from anything but these photos.
+///    "gym": "<gym name>", "photos": [{ "file": "a.jpg", "machine": "<name as listed>" | null, "machineID": "<uuid>"? }] }`
+/// (`machine` null: a machine the gym does not have; `machineID` when two machines share a name). Each photo goes the
+/// app's way — re-encoded by `EquipmentPhoto.jpeg`, read by `PhotoText`, sent with the gym's list built by
+/// `MachineRecognition.candidates` — and each reply is saved in `replies/` WITH the request it answers (its number → machine
+/// map and the candidates as sent), the photo's hash and the gym, so `"rescore": true` scores them again offline: it never
+/// sends anything, and refuses a missing reply, a changed photo or another gym (codex-review-06 #8, #9). A run that never
+/// exercised matching (no known or no new photo, no machines sent, a reply without match fields) is reported INVALID and
+/// fails (#10). No accuracy is claimed from anything but these photos.
 @MainActor
 struct MachineRecognitionMeasurement {
     struct Config: Decodable {
@@ -24,11 +27,19 @@ struct MachineRecognitionMeasurement {
         var gym: String
         var photos: [Photo]
         var rescore: Bool?
-        struct Photo: Decodable { var file: String; var machine: String? }
+        struct Photo: Decodable { var file: String; var machine: String?; var machineID: UUID? }
     }
 
-    /// One reply as saved: the AI's answer and what the phone read.
-    struct Saved: Codable { var answer: EquipmentIdentification; var lines: [String]; var fromCamera: Bool }
+    /// One reply as saved, with everything needed to score it again exactly.
+    struct Saved: Codable {
+        var answer: EquipmentIdentification
+        var lines: [String]
+        var fromCamera: Bool
+        var request: MachineRecognition.Request
+        var candidates: [MachineRecognition.Candidate]
+        var photoSHA256: String
+        var gym: String
+    }
 
     enum Rule: String, CaseIterable {
         /// D104 as built.
@@ -39,14 +50,19 @@ struct MachineRecognitionMeasurement {
         case aiText = "Strict with the AI's text"
     }
 
+    struct MeasureError: Error, CustomStringConvertible { var description: String }
+
     @Test func measure() async throws {
         guard let dir = ProcessInfo.processInfo.environment["MEASURE_DIR"], !dir.isEmpty else { return }
         let folder = URL(fileURLWithPath: dir)
         let config = try JSONDecoder().decode(Config.self, from: Data(contentsOf: folder.appending(path: "measure.json")))
+        let rescore = config.rescore == true
 
-        // A copy of the copy: opening an older store migrates it, and the user's file is never touched.
+        // A copy of the copy: opening an older store migrates it, and the user's file is never touched. Removed however
+        // the run ends (codex-review-06 #8).
         let scratch = FileManager.default.temporaryDirectory.appending(path: "measure-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: scratch) }
         let source = URL(fileURLWithPath: config.store, relativeTo: folder)
         for suffix in ["", "-wal", "-shm"] {
             let from = URL(fileURLWithPath: source.path + suffix)
@@ -59,95 +75,149 @@ struct MachineRecognitionMeasurement {
             ModelConfiguration(schema: schema, url: scratch.appending(path: "default.store"))])
         let context = ModelContext(container)
         let gyms = try context.fetch(FetchDescriptor<Gym>()).filter { $0.name == config.gym && !$0.archived }
-        let gym = try #require(gyms.count == 1 ? gyms.first : nil, "exactly one active gym named \(config.gym)")
-        let candidates = try MachineRecognition.candidates(at: gym, in: context)
-        let request = MachineRecognition.Request.make(from: candidates)
+        guard gyms.count == 1, let gym = gyms.first else { throw MeasureError(description: "exactly one active gym named \(config.gym)") }
+        let live = try MachineRecognition.candidates(at: gym, in: context)
+        let liveRequest = MachineRecognition.Request.make(from: live)
         let generic = try MachineRecognition.genericWords(in: context)
-        let exercises = try context.fetch(FetchDescriptor<Exercise>()).filter(\.isSeeded)
+        let makers = try MachineRecognition.makers(in: context, genericWords: generic)
+        // As the app sends them: seeded exercises, by name (its @Query order).
+        let exercises = try context.fetch(FetchDescriptor<Exercise>(sortBy: [SortDescriptor(\.name)])).filter(\.isSeeded)
         let allowed = Set(exercises.map(\.id))
-        let byName = Dictionary(candidates.map { ($0.name, $0.machineID) }, uniquingKeysWith: { first, _ in first })
         let replies = folder.appending(path: "replies")
         try FileManager.default.createDirectory(at: replies, withIntermediateDirectories: true)
 
+        var problems: [String] = []
+        if !config.photos.contains(where: { $0.machine != nil || $0.machineID != nil }) { problems.append("no photo of a machine the gym has") }
+        if !config.photos.contains(where: { $0.machine == nil && $0.machineID == nil }) { problems.append("no photo of a machine it does not have") }
+
         var rows: [String] = []
         var tally: [Rule: (right: Int, wrong: Int, unsure: Int)] = [:]
-        var inChoices = 0, notSureCount = 0
+        var inChoices = 0, notSureCount = 0, sentCount = 0
         for photo in config.photos {
-            let expected = try photo.machine.map { name in try #require(byName[name], "no machine named \(name) at \(config.gym)") }
+            let photoURL = folder.appending(path: photo.file)
+            let photoData = try Data(contentsOf: photoURL)
+            let hash = SHA256.hash(data: photoData).map { String(format: "%02x", $0) }.joined()
             let savedURL = replies.appending(path: photo.file + ".json")
             let saved: Saved
-            if config.rescore == true, let data = try? Data(contentsOf: savedURL) {
+            if rescore {
+                // Offline only: a missing reply is an error, never a new request.
+                guard let data = try? Data(contentsOf: savedURL) else {
+                    throw MeasureError(description: "rescore: no saved reply for \(photo.file) (replies/\(photo.file).json)")
+                }
                 saved = try JSONDecoder().decode(Saved.self, from: data)
+                guard saved.photoSHA256 == hash else { throw MeasureError(description: "rescore: \(photo.file) changed since its reply") }
+                guard saved.gym == config.gym else { throw MeasureError(description: "rescore: \(photo.file) was asked at \(saved.gym)") }
             } else {
-                let image = try #require(UIImage(contentsOfFile: folder.appending(path: photo.file).path), "\(photo.file) reads")
-                let jpeg = try #require(EquipmentPhoto.jpeg(image))
-                let server = try #require(config.server, "measure.json names the server")
-                let baseURL = try #require(URL(string: server))
-                let token = try #require(config.token, "measure.json has the session token")
+                guard let image = UIImage(data: photoData), let jpeg = EquipmentPhoto.jpeg(image) else {
+                    throw MeasureError(description: "\(photo.file) is not an image")
+                }
+                guard let server = config.server, let baseURL = URL(string: server), let token = config.token else {
+                    throw MeasureError(description: "measure.json needs server and token (or rescore: true)")
+                }
                 let client = AIServerClient(baseURL: baseURL, token: token, onUnauthorized: { _ in })
                 let body = AIServerClient.scanBody(
                     exercises: exercises.map { (id: $0.id, name: $0.name, loadType: $0.loadType.rawValue) },
-                    jpeg: jpeg, machines: request.json)
+                    jpeg: jpeg, machines: liveRequest.json)
                 let data = try await client.complete(.scanMachine, json: body)
                 let answer = try JSONDecoder().decode(EquipmentIdentification.self, from: data).validated(allowed: allowed)
-                saved = Saved(answer: answer, lines: await PhotoText.lines(in: jpeg), fromCamera: true)
+                saved = Saved(answer: answer, lines: await PhotoText.lines(in: jpeg), fromCamera: true,
+                              request: liveRequest, candidates: live, photoSHA256: hash, gym: config.gym)
                 let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
                 try encoder.encode(saved).write(to: savedURL)
             }
+            sentCount = max(sentCount, saved.request.machines.count)
+            if saved.request.machines.isEmpty { problems.append("\(photo.file): no machines were sent") }
+            if saved.answer.machineNumber == nil { problems.append("\(photo.file): the reply has no match fields (the server before 06?)") }
+            // The expected machine, in the candidates the reply was scored against.
+            let expected: UUID?
+            if let id = photo.machineID {
+                guard saved.candidates.contains(where: { $0.machineID == id }) else { throw MeasureError(description: "\(photo.file): no machine \(id)") }
+                expected = id
+            } else if let name = photo.machine {
+                let named = saved.candidates.filter { $0.name == name }
+                guard named.count == 1 else {
+                    throw MeasureError(description: "\(photo.file): \(named.count) machines named \(name) — give machineID")
+                }
+                expected = named[0].machineID
+            } else {
+                expected = nil
+            }
             var cells: [String] = []
             for rule in Rule.allCases {
-                let outcome = Self.outcome(rule, saved: saved, request: request, current: candidates, generic: generic)
+                let outcome = Self.outcome(rule, saved: saved, generic: generic, makers: makers)
                 var t = tally[rule] ?? (0, 0, 0)
+                let name = { (id: UUID) in saved.candidates.first { $0.machineID == id }?.name ?? "?" }
                 switch outcome {
                 case .sure(let id) where id == expected: t.right += 1; cells.append("right")
-                case .sure(let id):
-                    t.wrong += 1
-                    cells.append("**WRONG** (\(candidates.first { $0.machineID == id }?.name ?? "?"))")
+                case .sure(let id): t.wrong += 1; cells.append("**WRONG** (\(name(id)))")
                 case .choices(let ids):
                     t.unsure += 1
-                    cells.append("unsure (choices: \(ids.compactMap { id in candidates.first { $0.machineID == id }?.name }.joined(separator: ", ")))")
+                    cells.append("unsure (choices: \(ids.map(name).joined(separator: ", ")))")
                     if rule == .strict { notSureCount += 1; if let expected, ids.contains(expected) { inChoices += 1 } }
                 case .new:
-                    t.unsure += 1
-                    cells.append(expected == nil ? "new (right)" : "unsure (new)")
-                    if rule == .strict { notSureCount += 1 }
+                    if expected == nil { t.right += 1; cells.append("new (right)") } else { t.unsure += 1; cells.append("unsure (new)") }
+                    if rule == .strict, expected != nil { notSureCount += 1 }
                 }
                 tally[rule] = t
             }
             rows.append("| \(photo.file) | \(photo.machine ?? "— new —") | \(cells.joined(separator: " | ")) | \(saved.lines.joined(separator: " / ")) |")
         }
-        var report = ["# Machine recognition measurement (D104)", "",
-                      "Gym: \(config.gym), \(candidates.count) machines sent; \(config.photos.count) photos. Generated by `MachineRecognitionMeasurement`.", "",
-                      "| Rule | Right (sure, correct) | **Wrong** (sure, incorrect) | Unsure (choices or new) |", "|---|---|---|---|"]
+        var report = ["# Machine recognition measurement (D104)", ""]
+        if !problems.isEmpty {
+            report += ["**INVALID RUN — not eligible for turning recognition on:**", ""] + problems.map { "- \($0)" } + [""]
+        }
+        report += ["Gym: \(config.gym), \(sentCount) machines sent; \(config.photos.count) photos. Generated by `MachineRecognitionMeasurement`.", "",
+                   "| Rule | Right | **Wrong** (sure, incorrect) | Unsure (choices, or new for a machine it has) |", "|---|---|---|---|"]
         for rule in Rule.allCases {
             let t = tally[rule] ?? (0, 0, 0)
             report.append("| \(rule.rawValue) | \(t.right) | \(t.wrong) | \(t.unsure) |")
         }
-        report += ["", "Strict, not sure: the right machine was among the choices \(inChoices) of \(notSureCount) times.", "",
+        report += ["", "Strict, not sure on a machine it has: the right one was among the choices \(inChoices) of \(notSureCount) times.", "",
                    "| Photo | Expected | " + Rule.allCases.map(\.rawValue).joined(separator: " | ") + " | The phone read |",
                    "|---|---|" + Rule.allCases.map { _ in "---|" }.joined() + "---|"] + rows
         try report.joined(separator: "\n").write(to: folder.appending(path: "report.md"), atomically: true, encoding: .utf8)
-        try? FileManager.default.removeItem(at: scratch)
+        #expect(problems.isEmpty, "INVALID RUN: \(problems.joined(separator: "; "))")
     }
 
-    static func outcome(_ rule: Rule, saved: Saved, request: MachineRecognition.Request,
-                        current: [MachineRecognition.Candidate], generic: Set<String>) -> MachineRecognition.Outcome {
+    /// One saved reply scored by `rule`, against the request and candidates it was asked with.
+    static func outcome(_ rule: Rule, saved: Saved, generic: Set<String>, makers: [Set<String>]) -> MachineRecognition.Outcome {
         switch rule {
         case .strict:
-            return MachineRecognition.decide(saved.answer, request: request, current: current,
+            return MachineRecognition.decide(saved.answer, request: saved.request, current: saved.candidates,
                                              readWords: PhotoText.words(saved.lines), fromCamera: saved.fromCamera,
-                                             genericWords: generic)
+                                             genericWords: generic, makers: makers)
         case .aiText:
-            return MachineRecognition.decide(saved.answer, request: request, current: current,
+            return MachineRecognition.decide(saved.answer, request: saved.request, current: saved.candidates,
                                              readWords: MachineRecognition.words(saved.answer.visibleText),
-                                             fromCamera: saved.fromCamera, genericWords: generic)
+                                             fromCamera: saved.fromCamera, genericWords: generic, makers: makers)
         case .aiOnly:
-            guard let reply = MachineRecognition.Reply.read(saved.answer, request: request) else { return .new }
+            guard let reply = MachineRecognition.Reply.read(saved.answer, request: saved.request) else { return .new }
             if reply.certainty == .certain, reply.alternatives.isEmpty, let n = reply.machineNumber,
-               let id = request.machineIDs[n] { return .sure(id) }
-            let ids = ([reply.machineNumber] + reply.alternatives.map(Optional.some)).compactMap { $0.flatMap { request.machineIDs[$0] } }
+               let id = saved.request.machineIDs[n] { return .sure(id) }
+            let ids = ([reply.machineNumber] + reply.alternatives.map(Optional.some)).compactMap { $0.flatMap { saved.request.machineIDs[$0] } }
             return ids.isEmpty ? .new : .choices(ids)
         }
+    }
+}
+
+/// The measurement scores a reply against the request it answered, never against today's numbering (codex-review-06 #9).
+@MainActor
+struct MachineRecognitionMeasurementScoringTests {
+    @Test func aSavedReplyIsScoredByItsOwnNumbering() throws {
+        let nitro = MachineRecognition.Candidate(machineID: UUID(), name: "Nautilus Nitro", exerciseIDs: [UUID()])
+        let axiom = MachineRecognition.Candidate(machineID: UUID(), name: "Life Fitness Axiom", exerciseIDs: [UUID()])
+        let request = MachineRecognition.Request.make(from: [nitro, axiom])
+        let answer = EquipmentIdentification(identity: "generic", label: "x", manufacturer: "", modelName: "", visibleText: "",
+                                             exerciseIDs: nitro.exerciseIDs, machineNumber: 1, matchCertainty: "certain",
+                                             alternativeNumbers: [])
+        let saved = MachineRecognitionMeasurement.Saved(answer: answer, lines: ["NAUTILUS NITRO"], fromCamera: true,
+                                                        request: request, candidates: [nitro, axiom],
+                                                        photoSHA256: "x", gym: "G")
+        let data = try JSONEncoder().encode(saved)
+        let back = try JSONDecoder().decode(MachineRecognitionMeasurement.Saved.self, from: data)
+        #expect(back.request.machineIDs == request.machineIDs)
+        // Number 1 is Nitro in this request, whatever order the gym lists machines in today.
+        #expect(MachineRecognitionMeasurement.outcome(.aiOnly, saved: back, generic: [], makers: []) == .sure(nitro.machineID))
     }
 }
 

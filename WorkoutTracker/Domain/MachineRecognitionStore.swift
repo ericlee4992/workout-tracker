@@ -25,6 +25,13 @@ extension MachineRecognition {
         }
     }
 
+    /// The catalog's makers, as identifying words (codex-review-06 #2: a maker read in the photo that is not the
+    /// machine's own stops "sure", also for a machine typed without a catalog model).
+    static func makers(in context: ModelContext, genericWords: Set<String>) throws -> [Set<String>] {
+        let models = try context.fetch(FetchDescriptor<EquipmentModel>(predicate: #Predicate { $0.isSeeded }))
+        return makerWords(models.map(\.manufacturer), genericWords: genericWords)
+    }
+
     /// The words that never identify a machine, from every exercise's name (the user's own too).
     static func genericWords(in context: ModelContext) throws -> Set<String> {
         genericWords(exerciseNames: try context.fetch(FetchDescriptor<Exercise>()).map(\.name))
@@ -46,6 +53,58 @@ extension MachineRecognition {
                   workout.gymForMachines?.id == scope.gymID else { return nil }
         }
         guard let gym, gym.isLive, gym.id == scope.gymID, !gym.archived else { return nil }
-        return gym.activeMachines.first { $0.id == id && $0.isLive }
+        // Exactly one live row with that id (two sharing it are never "the" machine — codex-review-06 #11).
+        let rows = gym.activeMachines.filter { $0.id == id && $0.isLive }
+        return rows.count == 1 ? rows[0] : nil
+    }
+
+    /// It's new → Add and Log in a workout (D104): the machine `created` was saved at the scan's gym; its first exercise
+    /// is logged in the scan's workout — only while that workout still runs at that gym and the machine is still there
+    /// and not deleted, and only its own first exercise (codex-review-06 #4). Also what Try Again runs.
+    @discardableResult
+    static func logNew(_ created: MachineCreation.Created, scope: Scope, workout: Workout, gym: Gym,
+                       in context: ModelContext) throws -> (MachineInstance, ExerciseEntry) {
+        guard scope.workoutID == workout.id, gym.id == scope.gymID,
+              let machine = usableMachine(created.machineID, scope: scope, workout: workout, gym: gym)
+        else { throw ScanLogError.workoutChanged }
+        guard let firstID = created.exerciseIDs.first,
+              let first = try context.fetch(FetchDescriptor<Exercise>(predicate: #Predicate { $0.id == firstID })).first
+        else { throw ScanLogError.exerciseGone }
+        do {
+            return (machine, try WorkoutSession(context: context).addEntry(machine: machine, exercise: first, to: workout))
+        } catch {
+            throw ScanLogError.notLogged
+        }
+    }
+
+    /// The card a scanned one-exercise machine opens instead of a second entry: the one live card on that machine
+    /// with that exercise. None, or several (which one would be a guess — codex-review-06 #5): nil, and it is logged.
+    static func cardToOpen(in entries: [ExerciseEntry], machineID: UUID, exerciseID: UUID) -> ExerciseEntry? {
+        let matching = entries.filter { $0.isLive && $0.machine?.id == machineID && $0.exercise?.id == exerciseID }
+        return matching.count == 1 ? matching[0] : nil
+    }
+
+    /// Before a scan's new machine is saved in a workout: still the workout and gym it was asked in.
+    static func workoutStillHolds(_ scope: Scope, workout: Workout, gym: Gym) -> Bool {
+        scope.workoutID == workout.id && gym.id == scope.gymID && workout.isLive && workout.finishedAt == nil
+            && workout.gymForMachines?.id == scope.gymID
+    }
+}
+
+/// Why a machine saved from a workout's scan ("It's new" → Add and Log) was not logged.
+enum ScanLogError: LocalizedError, Equatable {
+    /// Finished, cancelled, at another gym, or the machine deleted or moved since the scan was asked.
+    case workoutChanged
+    /// The machine's first exercise is gone.
+    case exerciseGone
+    /// Saving the entry failed (Try Again adds it).
+    case notLogged
+
+    var errorDescription: String? {
+        switch self {
+        case .workoutChanged: "The machine was saved, but the workout changed meanwhile, so it wasn’t logged."
+        case .exerciseGone: "The machine was saved, but its exercise is gone, so it wasn’t logged."
+        case .notLogged: "The machine was saved but couldn’t be added to the workout. Try again."
+        }
     }
 }

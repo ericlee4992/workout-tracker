@@ -328,6 +328,24 @@ struct WorkoutSession {
         try context.save()
     }
 
+    /// Machine updates 06 (D104), Not this one: deletes `entry` so that a failed save changes nothing — anything else
+    /// pending is saved first (a failure there deletes nothing), then the delete is saved or undone exactly
+    /// (codex-review-06 #7: a failed delete left pending would come back after a relaunch without its Not this one).
+    func deleteEntryExactly(_ entry: ExerciseEntry, save: (ModelContext) throws -> Void = { try $0.save() }) throws {
+        if context.hasChanges { try save(context) }
+        let workout = entry.workout
+        context.delete(entry)
+        if let workout, !workout.isDeleted { Supersets.pruneOrphanGroups(in: workout) }
+        if let workout { renumber(Self.orderedEntries(of: workout).filter { $0 !== entry }) }
+        do {
+            try save(context)
+        } catch {
+            // Only this delete is pending (everything else was saved above): rolling back undoes exactly it.
+            context.rollback()
+            throw error
+        }
+    }
+
     /// Moves `entry` to `index` within its workout's ordered entries.
     /// Reorders a workout's exercises, taking SwiftUI's own move semantics
     /// (`IndexSet` + destination) so the drag gesture needs no translation

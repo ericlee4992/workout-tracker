@@ -39,4 +39,21 @@ struct ScanMatchNotes: Equatable {
     }
 
     mutating func remove(entryID: UUID) { notes[entryID] = nil }
+
+    /// Drops, for good, every note that no longer says something true: its entry gone, frozen (D19), or moved to another
+    /// machine — so switching the card back to the scanned machine never brings Not this one back (codex-review-06 #6).
+    mutating func prune(_ entries: [ExerciseEntry], in workoutID: UUID) {
+        guard self.workoutID == workoutID else { return }
+        let byID = Dictionary(entries.filter(\.isLive).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        notes = notes.filter { id, note in
+            guard let entry = byID[id] else { return false }
+            return entry.snapshotCapturedAt == nil && entry.machine?.id == note.machineID
+        }
+    }
+
+    /// The workout finished or was cancelled: its notes (and the scan's photo they hold) go.
+    mutating func clear(workoutID: UUID) {
+        guard self.workoutID == workoutID else { return }
+        notes = [:]
+    }
 }

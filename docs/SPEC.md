@@ -51,8 +51,8 @@ Four levels:
   all of: the AI certain on one listed machine with no other; a camera photo; that machine still at this gym and not
   deleted (re-read when the answer arrives); the text the phone itself reads in the photo (Vision) containing every
   identifying word of that machine and of no other (a less specific machine — its words a strict part of this one's —
-  does not count against it; one whose words include all of this one's does); nothing read pointing at another machine;
-  every exercise the AI proposes offered there. Sure in a workout → logged at once, the sheet closes, the card says
+  does not count against it; one whose words include all of this one's does; bare numbers never count); nothing read
+  pointing at another machine or another maker; every exercise the AI proposes offered there. Sure in a workout → logged at once, the sheet closes, the card says
   "Scanned · <machine>" with **Not this one** until its first set completes (then D19 applies); Not this one deletes
   exactly that entry and shows the other choices from the same answer. A station opens its exercise list first; a
   machine already on a card opens that card. **Not sure** → "Which machine is this?": at most three, with photos (56 pt),
