@@ -72,7 +72,7 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
 | 03 | `term_2579a12b…`, 13:27 | **Done:** Codex clear in round 3, `codex-review-03c.md` (rounds 1–2: 5 and 2 findings, all fixed, code ones with tests), merged; unit 1499/1499, the UI scope 64/64; captures in `captures/03` |
 | 04 | `term_b0e7684d…`, 16:25 | **Done:** Codex clear in round 3, `codex-review-04c.md` (rounds 1–2: 9 and 3 findings, all fixed, code ones with tests; round 2 by a new Codex, `term_d43be881…`, the first past 70%), merged; unit 1514/1514, UI scope 119/120 (the one fails on `main` too) |
 | 05 | `term_1915c2b8…`, 21:57 | **Done:** Codex clear in round 2, `codex-review-05b.md` (round 1: 7 findings — two P1: the permission prompts still said photos aren't kept, a removed photo's bytes could stay in an unlinked row — all fixed with tests), merged; on the final code unit 1536/1536, UI scope 129/130 (the 1 known from build 23) |
-| 06 | | |
+| 06 | `term_f69cb5b0…`, 01:40 | **Built and merged, OFF until measured:** Codex clear in round 3, `codex-review-06c.md` (rounds 1–2: 13 and 7 findings — wrong-log paths in the rule, scope checks on It's new, an exact Not this one, the measuring tool's honesty — all fixed with tests); on the final code unit 1578/1578, UI scope 97/98 (the known one) + 40/40; server 365/365; not deployed, nothing measured |
 
 ## Decisions
 
@@ -183,6 +183,10 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
   count against the pick; a machine whose words include all of the pick's does.
 - **06 — The line saying why the list opened never showed**: Add Exercise's sheet content read a stale value. The line now
   travels in the opening itself (`.sheet(item:)`), found with an on-screen readout in one UI run.
+- **06 — Codex took three rounds (13, 7, then clear)**, nearly all on how a wrong automatic log could still happen: a weight
+  stack's numbers, a maker read but ignored, a cleaned answer upgraded to "certain", duplicate ids, a new machine that
+  failed its own Add and Log (another context), and a measuring tool whose rescore could resend photos or hide a wrong
+  match. Each fixed with a test; the whole scope ran again after each round.
 - **06 — The live schema check needed a free port**: `wrangler dev`'s default range was taken by another app on this Mac
   (its 403 was not the server's); run on 127.0.0.1:8871.
 

@@ -1,7 +1,8 @@
 # Current project state
 
-Updated **2026-12-21: six machine updates being built overnight, one ticket at a time: 01–05 are merged (05 changes the
-stored format and the privacy page's source, not deployed), 06 is next; the phone has 0.2.0 (23) installed; agent work is back on Orca; the docs were brought in line with
+Updated **2026-12-21: the six overnight machine updates are all merged, in no build yet: 01–05 on (05 changes the
+stored format and the privacy page's source, not deployed), 06 built but OFF until the user measures it with gym photos,
+approves its words and deploys the server; the phone has 0.2.0 (23) installed; agent work is back on Orca; the docs were brought in line with
 the app ([docs-review 01](../work-record/docs-review/issues/01-docs-match-the-app.md)).** The state before this rewrite
 is kept byte for byte: [STATE 2026-12-20](archive/STATE-2026-12-20-before-docs-consistency.md). Verify Git on resume.
 
@@ -11,14 +12,14 @@ is kept byte for byte: [STATE 2026-12-20](archive/STATE-2026-12-20-before-docs-c
   (My Settings removed, D97; one-exercise machines read exercise first, D98). **Installed on the user's phone** (the
   user, 2026-12-20). App code on `main` since then: machine updates 01–05. Next build number: **24**. **`main` changes the
   stored format** (05: `7084bb11…` → `3ce4f926…`).
-- **In progress: [machine updates](../work-record/machine-updates/spec.md)** — the user's six requests of 2026-12-20, tickets 01–06 in
+- **Done overnight: [machine updates](../work-record/machine-updates/spec.md)** — the user's six requests of 2026-12-20, tickets 01–06 in
   order, one session each, built overnight on the user's go. **Merged, in no build yet: [01](../work-record/machine-updates/issues/01-quick-fixes.md)** (D99: Machines tab first, Add Machine… on top, the scanned
-  photo is what the camera showed) **, [02](../work-record/machine-updates/issues/02-fold-at-start.md)** (D100: a workout opens on one card, finishing one opens the next) **, [03](../work-record/machine-updates/issues/03-cleaner-pages.md)** (D101: the scan's result and New Machine redrawn — plain rows, smaller text, the category as five buttons) **, [04](../work-record/machine-updates/issues/04-machine-list.md)** (D102: every machine list by body part, with search) **and [05](../work-record/machine-updates/issues/05-machine-photos.md)** (D103: a scanned machine keeps a small photo on the phone — a stored-format change; the privacy page's new words are in `server/src/pages.ts`, not deployed); **next: [06](../work-record/machine-updates/issues/06-recognise-machine.md)**. **Rules, progress, decisions and roadblocks:**
+  photo is what the camera showed) **, [02](../work-record/machine-updates/issues/02-fold-at-start.md)** (D100: a workout opens on one card, finishing one opens the next) **, [03](../work-record/machine-updates/issues/03-cleaner-pages.md)** (D101: the scan's result and New Machine redrawn — plain rows, smaller text, the category as five buttons) **, [04](../work-record/machine-updates/issues/04-machine-list.md)** (D102: every machine list by body part, with search) **and [05](../work-record/machine-updates/issues/05-machine-photos.md)** (D103: a scanned machine keeps a small photo on the phone — a stored-format change; the privacy page's new words are in `server/src/pages.ts`, not deployed) **and [06](../work-record/machine-updates/issues/06-recognise-machine.md)** (D104: a scan recognises a machine the gym has and logs it when both the AI and the phone's own reading are sure — **built, merged and OFF** (`MachineRecognition.isOn = false`); next for the user: [measure with gym photos](../work-record/machine-updates/measure-06.md), approve the consent/privacy words, deploy, turn on). **Next: the morning report** (coordinator). **Rules, progress, decisions and roadblocks:**
   [overnight log](../work-record/machine-updates/overnight.md). Worktree `~/orca/workspaces/Health App/machine-updates`; the ticket being built
   has the branch, the commit and a Handoff section.
 - **This Mac can test again** (2026-12-20): Xcode 27.3 had removed every simulator runtime; iOS 27.3 is installed and the
-  five test simulators were upgraded in place, IDs unchanged. Unit plan with ticket 05's final code: 1536/1536, exit 0
-  (`/tmp/machine-updates/runs/t05-unit2.xcresult`); its UI scope 129/130 (`t05-ui-scope2.xcresult`). One UI test,
+  five test simulators were upgraded in place, IDs unchanged. Unit plan with ticket 06's final code: 1578/1578, exit 0
+  (`/tmp/machine-updates/runs/t06-scope-unit.xcresult`); its UI scope 97/98 + 40/40. One UI test,
   `testMachinePageExerciseRowOpensTheExercise`, fails on build 23's code too (a possible hang, [deferred work](../work-record/deferred-work.md)).
 - **Waiting on the user (build 23):** when wanted, **Friends** → Builds → + → 23 with the What to Test note in the release
   record (outside testers had build 20 when last recorded, 2026-11-30; builds 21 and 22 were never given to a group).
@@ -39,7 +40,8 @@ is kept byte for byte: [STATE 2026-12-20](archive/STATE-2026-12-20-before-docs-c
 ## Server
 
 - https://stacked-server.stacked-server.workers.dev, version `48018d36` (2026-12-04, from `e6baf839`); **`server/src` is ahead
-  of it:** machine updates 05 changed the privacy page's words (machine photos), not deployed — the user approves them, sets
+  of it:** machine updates 06 added the scan's optional machine list (D104; harmless to older apps, needed before
+  recognition is turned on); 05 changed the privacy page's words (machine photos), not deployed — the user approves them, sets
   `POLICY_EFFECTIVE_DATE` and deploys; migrations to 0009; privacy page effective November 15, 2026 (checked live 2026-12-20).
 - **Database exports on this Mac: none.** The five past their 30 days were deleted 2026-12-20 on the user's go (D61):
   `2026-10-15-rehearsal`, `2026-10-15-pre-08-deploy`, `2026-10-17-pre-15-migration`, `2026-11-11-release-r`,

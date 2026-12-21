@@ -1,8 +1,10 @@
 # 06 — Scan a machine you already have: it logs
 
 Type: feature
-Status: **in progress** — branch `ericlee4992/machine-06-recognise-machine` (from `origin/main` `8d336f53`), the user's go
-2026-12-20 ([overnight rules](../overnight.md)). Codex reviewer: `term_d43be881-4545-4046-95f2-3b641f26c6ab`.
+Status: **built — measure before deploy** (merged into `main`, recognition OFF: `MachineRecognition.isOn = false`; server
+not deployed; no accuracy measured). Branch `ericlee4992/machine-06-recognise-machine` (from `origin/main` `8d336f53`), the
+user's go 2026-12-20 ([overnight rules](../overnight.md)). Left for the user: [measuring](../measure-06.md) with their gym
+photos, the consent and privacy words, the deploy, then turning it on (overnight log → *For the user*). Codex reviewer: `term_d43be881-4545-4046-95f2-3b641f26c6ab`.
 Driver: Orca
 Implementer: Claude; Reviewer: Codex.
 Spec: [machine updates](../spec.md)
@@ -225,3 +227,25 @@ on `594b8d3b`.
 (`/tmp/machine-updates/runs/t06-scope-unit.xcresult`); GymsExercises **97/98**, exit 65 — only the known
 `testMachinePageExerciseRowOpensTheExercise` (`t06-scope-ui.xcresult`; `MachineRecognitionUITests` 13/13 in it,
 including the new Add and Log test); Workout classes **40/40**, exit 0 (`t06-scope-ui2.xcresult`).
+
+### Codex round 3 — clear, [report](../codex-review-06c.md)
+
+No new findings; every round 2 fix confirmed with its own probes (cross-context Add and Log, the 23 makers over 1,877
+catalog models, a 151-row duplicate-id case, rescore with a changed vocabulary, the shared-id exercise rows), 177 + 65 unit
+and 13 UI tests, exit 0. Codex: keep recognition off until the photos are measured, the words approved and the server
+deployed.
+
+## Verified / Not verified / Known flaky
+
+- **Verified:** server 365/365 vitest + 21 script tests (exit 0); on the final code `594b8d3b` the Unit plan 1578/1578,
+  GymsExercises 97/98 (the known one) and the Workout classes 40/40; `MachineRecognitionUITests` 13/13 (sure → logged with
+  the card's line, Not this one, choices when the app disagrees, library photo, nothing read, the deployed server's reply
+  → the new-machine page and Add and Log, a machine already on a card, offline → the list with its line, the Machines
+  tab's scan, recognition off, the consent for a returning user, the gym page's Already at); captures in `captures/06/`;
+  the live smoke check that OpenAI accepts the `equipment_match` schema (three calls on drawn plates, not accuracy);
+  Codex's independent runs in three rounds.
+- **Not verified:** **accuracy on real machines** (no photos yet — the tool is ready, nothing measured); the deployed
+  server (not deployed); the phone (not installed); a real camera photo's text read by Vision on a phone (only the
+  fixture's drawn plate in the simulator); spoken VoiceOver.
+- **Known flaky / failing:** `FloodlightExercisesUITests/testMachinePageExerciseRowOpensTheExercise` fails on build 23's
+  code too (deferred work, possible hang); not this ticket's.
