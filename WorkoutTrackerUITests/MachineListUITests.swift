@@ -40,7 +40,8 @@ final class MachineListUITests: XCTestCase {
     /// Types `text` into the machine search, replacing what is there, and ends editing so the list is in view.
     /// Back to the top, only until the search shows: one more swipe at the top would close a sheet.
     private func toTop() {
-        for _ in 0..<12 where !(search.exists && search.isHittable) { app.swipeDown() }
+        // Hittable is not enough on a page (the gym's): under the navigation bar a tap lands on the bar.
+        for _ in 0..<12 where !(search.exists && search.isHittable && search.frame.minY > 130) { app.swipeDown() }
     }
 
     private func find(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
@@ -49,6 +50,7 @@ final class MachineListUITests: XCTestCase {
         let clear = app.buttons["Clear"].firstMatch
         if clear.exists && clear.isHittable { clear.tap() }
         search.tap()
+        if (search.value(forKey: "hasKeyboardFocus") as? Bool) != true { search.tap() }
         search.typeText(text + "\n")
     }
 

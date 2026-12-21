@@ -134,6 +134,12 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
   could throw away answers being typed at large text. Fixed with tests; round 2 found one more case of the shared-id lookup (same id and same name), fixed the
   same way the machine lists already settle it; round 3 clear.
 
+- **04 — A first UI run that ran nothing and said "exit 0".** The 116 test names went to `xcodebuild` as one word (zsh does not split a
+  variable); the xcresult had 0 tests. Rerun through a bash script; counts read from the xcresult every time since.
+- **04 — 11 older tests assumed the flat A–Z list** (rows on screen without scrolling, or a scroll-up loop that closed the sheet once the
+  row was further down). Fixed in the tests; one more, `testMachinePageExerciseRowOpensTheExercise`, **fails on `main` too** — the
+  app stops going idle after opening an exercise from a machine page. Recorded in deferred work as a possible real hang.
+
 ## For the user
 
 - **Check on the phone (01):** scan a machine: the picture shown next should be exactly what the camera showed, and the buttons over

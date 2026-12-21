@@ -76,3 +76,31 @@ are the Exercises tab's (a sheet's `LookSectionLabel` with the body part's colou
   Smith rack, a cable lat pulldown) and "Grip Station" (Other).
 - `CatalogBrowsing.machineSections(_, by: .bodyArea)` (a station under every area) has no caller now; kept, still covered by
   `CatalogBrowsingTests`.
+
+## Evidence
+
+Scope (DEVELOPMENT → Verification scope, "New feature", chosen once): the Unit plan, and every UI test that opens one of the
+four lists or the gym page's rows — whole classes MachineList, TemplateMachines, MachineRowOrder, MachineDeletion,
+NoMachineNotes, MachineLink, FloodlightGyms, GymsFlows, NewMachine, and the tests of FloodlightLive (9), FloodlightScan
+(12), AskAI (15), CoreLoop (6), ExercisePreset (3), FloodlightExercises (1) and LivePrefill (1) that reach them (found by
+the lists' identifiers, through helpers): 116 tests, listed in `/tmp/machine-updates/runs/t04-ui-selection.txt`. WT-Floodlight,
+iOS 27.3, two workers. Not run: the Review plan's screenshot suites (CodexScreenshot, RedesignScreenshot).
+
+- **First full run** (`t04-ui1`, app code `d10aef19`, which is the final app code): 105/116. All 11 failures were tests
+  written for the flat A–Z list or helpers that close a sheet. Fixed in the tests only: MachineRowOrder (5: the Equipment
+  sheet now puts "Machine Shoulder Press / Nautilus" on top under "For …", and Add Exercise reads Back before Legs);
+  TemplateMachines' station pick (its loop swiped down until Pec Deck showed, which closed the sheet once Pec Deck sat
+  under Cable & multi-use); MachineLink's AccessibilityL capture (Cable Station is near the end now: smaller drags, more of
+  them); two MachineList tests (a tap on the search under the gym page's bar did not focus it). Rerun `t04-ui-fix1`: 12/14.
+- **The two left:** `FloodlightScanUITests.testEditingTheScannedModelSavesItAsTypedWithoutTheLink` passed alone
+  (`t04-ui-fix2`; failed only under two workers). `FloodlightExercisesUITests.testMachinePageExerciseRowOpensTheExercise`
+  **fails the same way on `main` `ab009927`** (`t04-main-exercises`): the app stops going idle after opening an exercise
+  from a machine page — recorded in [deferred work](../../deferred-work.md), not caused by this ticket.
+
+```
+Verified: Unit plan — 1512/1512, exit 0, /tmp/machine-updates/runs/t04-unit1.xcresult (d0b703f4; app code unchanged since)
+Verified: UI scope — 105/116 on /tmp/machine-updates/runs/t04-ui1.xcresult (exit 65); the 11 failures fixed in test code and rerun: 12/14 on t04-ui-fix1.xcresult, the scan test 1/1 alone on t04-ui-fix2.xcresult
+Verified: MachineListTests 13/13 (the seeded catalog's makers, exercises and near misses); MachineListUITests 8/8 (in t04-ui1 and t04-ui-fix1); captures/04 from t04-ui-d and t04-ui-e (light/dark × default/AccessibilityL)
+Not verified: FloodlightExercisesUITests.testMachinePageExerciseRowOpensTheExercise — fails on main too (a hang, deferred work); VoiceOver's spoken order of the group headers; the phone
+Known flaky: FloodlightScanUITests.testEditingTheScannedModelSavesItAsTypedWithoutTheLink under two workers (passed alone)
+```

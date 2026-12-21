@@ -113,12 +113,14 @@ final class MachineRowOrderUITests: XCTestCase {
         add.tap()
         XCTAssertTrue(app.buttons["Machines"].waitForExistence(timeout: 5))
         app.buttons["Machines"].tap()
-        let hammer = any("machineOption.Hammer")
-        XCTAssertTrue(hammer.waitForExistence(timeout: 5), "the typed machine keeps its id (its label)")
-        assertReads(hammer, "Leg Extension", over: "Hammer")
+        // D102: by body part — the station (Lat Pulldown, Seated Row) under Back, then Leg Extension / Hammer under Legs.
         let station = any("machineOption.Hammer Strength")
         scroll(to: station)
         assertReads(station, "Hammer Strength", over: "Lat Pulldown, Seated Row")
+        let hammer = any("machineOption.Hammer")
+        scroll(to: hammer)
+        XCTAssertTrue(hammer.waitForExistence(timeout: 5), "the typed machine keeps its id (its label)")
+        assertReads(hammer, "Leg Extension", over: "Hammer")
         let legPress = any("machineOption.Leg Press")
         scroll(to: legPress)
         assertReads(legPress, "Leg Press", over: "Life Fitness Plate Loaded Linear Leg Press")
@@ -183,6 +185,9 @@ final class MachineRowOrderUITests: XCTestCase {
         pill.tap()
         XCTAssertTrue(app.navigationBars["Equipment"].waitForExistence(timeout: 5))
         shoot("sum02-equipment-\(tag)")
+        // "Machine Shoulder Press / Nautilus", on top under "For Machine Shoulder Press" (D102).
+        XCTAssertNotNil(revealInSheet("Nautilus"), "the Nautilus row in the Equipment sheet")
+        shoot("sum02-equipment-nautilus-\(tag)")
         // The sheet's own rows, side by side (codex-review-02 #6): the station "Hammer Strength" at the top, then down
         // to "Leg Extension / Hammer" and the catalog Leg Extension.
         XCTAssertNotNil(revealInSheet("Hammer"), "Leg Extension / Hammer in the Equipment sheet")
@@ -198,9 +203,6 @@ final class MachineRowOrderUITests: XCTestCase {
         XCTAssertNotNil(sheetText("Hammer Strength"), "the station is in view")
         XCTAssertNotNil(sheetText("Hammer"), "Leg Extension / Hammer is in view with it")
         shoot("sum02-equipment-more-\(tag)")
-        // "Machine Shoulder Press / Nautilus", under M.
-        XCTAssertNotNil(revealInSheet("Nautilus"), "the Nautilus row in the Equipment sheet")
-        shoot("sum02-equipment-nautilus-\(tag)")
         app.buttons["Done"].firstMatch.tap()
 
         let add = app.buttons["addExercise"]
@@ -208,12 +210,12 @@ final class MachineRowOrderUITests: XCTestCase {
         add.tap()
         XCTAssertTrue(app.buttons["Machines"].waitForExistence(timeout: 5))
         app.buttons["Machines"].tap()
-        // Rows sort by the line they show, so "Leg Extension / Hammer" sits under L — below the fold at AX sizes.
+        // Rows sort by the line they show inside their group (D102), so "Leg Extension / Hammer" sits under Legs, below the fold.
         let typed = any("machineOption.Hammer")
         for _ in 0..<10 { guard !(typed.exists && typed.isHittable) else { break }; app.swipeUp(); Thread.sleep(forTimeInterval: 0.3) }
         XCTAssertTrue(typed.exists)
         shoot("sum02-add-machines-\(tag)")
-        // The station ("Hammer Strength", under H) and the catalog rows above it.
+        // The station ("Hammer Strength", under Back) above it.
         let station = any("machineOption.Hammer Strength")
         for _ in 0..<10 { guard !(station.exists && station.isHittable) else { break }; app.swipeDown(); Thread.sleep(forTimeInterval: 0.3) }
         XCTAssertTrue(station.exists)

@@ -131,8 +131,8 @@ final class TemplateMachinesUITests: XCTestCase {
         XCTAssertTrue(addMachine.waitForExistence(timeout: 5))
 
         // The Pec Deck is a station: it asks which exercise. Rear Delt Fly is already remembered on it; pick the other.
+        // D102: under Cable & multi-use (chest and shoulders), near the end; `reach` scrolls whichever way it is.
         let pecDeck = any("machineOption.Pec Deck")
-        for _ in 0..<8 { guard !(pecDeck.exists && pecDeck.isHittable) else { break }; app.swipeDown() }
         reach(pecDeck)
         pecDeck.tap()
         let options = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'exerciseOption.' AND NOT (identifier == 'exerciseOption.Rear Delt Fly')"))

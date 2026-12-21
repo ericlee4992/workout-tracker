@@ -73,8 +73,12 @@ final class MachineLinkUITests: XCTestCase {
         XCTAssertTrue(iron.waitForExistence(timeout: 10))
         iron.tap()
         let row = any("machineRow.\(label)")
-        for _ in 0..<10 { guard !(row.exists && row.isHittable
-                                  && row.frame.maxY < app.tabBars.firstMatch.frame.minY - 8) else { break }; app.swipeUp() }
+        // D102: a station is under Cable & multi-use, near the end of the list: half-screen drags, so it is not skipped.
+        for _ in 0..<20 { guard !(row.exists && row.isHittable
+                                  && row.frame.maxY < app.tabBars.firstMatch.frame.minY - 8) else { break }
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
+        }
         row.staticTexts[label].tap()
         XCTAssertTrue(any("machineDetail.name").waitForExistence(timeout: 10), "\(label)'s page")
     }

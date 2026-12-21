@@ -68,6 +68,14 @@ As last recorded; on iOS 27.3 only the classes named in [machine-updates 01](mac
   `ExercisePresetUITests.testChangingPresetClearsPrefilledInputsBeforeTheyCanBeLogged` (once, a tap right after the keyboard),
   `FloodlightFinishUITests.testCaptureReceiptLightAccessibility` (once, 2026-12-20: its swipes did not reach the exercises),
   the warm-up launch, and a Log food capture that lands on Today.
+- **Fails on `main` too, on iOS 27.3 (found 2026-12-20, machine updates 04):**
+  `FloodlightExercisesUITests.testMachinePageExerciseRowOpensTheExercise` — after a tap on a machine page's exercise row (Gyms →
+  Iron Temple → Chest Press 2 → Seated Chest Press) the app's event loop never goes idle and every query times out (line 375,
+  "Timed out while evaluating UI query"; the spindump has no samples). Same on `main` `ab009927`
+  (`/tmp/machine-updates/runs/t04-main-exercises.xcresult`) and on the ticket 04 branch. **Possibly a real hang** opening an
+  exercise from a machine page: worth a look on the phone and a diagnosis.
+- **Under parallel load (2026-12-20):** `FloodlightScanUITests.testEditingTheScannedModelSavesItAsTypedWithoutTheLink` did not find the
+  saved row twice in a two-worker run, and passed alone.
 - **The real Lock Screen card on iOS 27.3:** `FloodlightSystemUITests.testRealLiveActivityDoneLogsTheSet` and
   `…EndsWhenTheWorkoutIsCancelled`: XCTest sometimes waits 60 s at a time for the Lock Screen's animations, and the sample's two-minute rest
   runs out ("the card's Skip", "started its rest"). Restart the simulator and run them alone
