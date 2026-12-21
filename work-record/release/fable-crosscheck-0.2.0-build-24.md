@@ -239,3 +239,131 @@ first.
 - **GitHub Tests 50885039297 on `89b6c641`:** still running when this round was written (finding 4).
 
 Verdict: not clear
+
+## Round 2
+
+Re-check after `9300e926bc356f9ba7421bfa8a95f32e6a139864` ("Fable round 1 (4 records findings) fixed", 12:00 PST),
+asked for by the release session (Orca dispatch `msg_22dea85058c6` from `term_7a990eca…`). `git fetch` at 12:22 PST:
+`origin/main` = this worktree's HEAD = the home checkout = `9300e926`; `git status --short` is empty here (round 1 of
+this report is in that commit, as written). `git diff --stat 89b6c641..9300e926` → 11 files: STATE, the record,
+deferred work, the seven ticket and spec files of finding 3's and finding 1's fixes, and this report. No app, server
+or README change.
+
+`scripts/release-sync-check.sh 0.2.0 24`, run without a pipe so the exit code is the script's own — exit 0: 22 `ok`,
+0 `WARN`, 0 `FAIL`. Its last line:
+
+```
+SYNC CHECK: clean (0.2.0 (24); 0 warning(s))
+```
+
+All four round 1 findings are fixed. No new finding.
+
+### Round 1 findings
+
+1. **Fixed — the removed worktree.** `docs/STATE.md:73–74` "the scan-no-consent worktree was removed 2026-12-21
+   (branch `ericlee4992/scan-no-consent` kept, merged)"; the record `0.2.0-build-24.md:114` "the previous one was in
+   the scan-no-consent worktree, since removed"; `scan-no-consent/issues/01-remove-scan-permission-page.md:7`
+   "(made off `main` `8296886e`; removed 2026-12-21, branch kept)". `git worktree list` → the home checkout,
+   `public-beta`, this worktree, `release-build`; the branch exists locally and on origin at `48e36b27`, an ancestor
+   of `origin/main`.
+2. **Fixed — deferred work.** `work-record/deferred-work.md:33` "Any of them can be tried on build 24 (uploaded
+   2026-12-21; the phone has 23 until the user installs it), unless the row says otherwise"; `:45–48` begin "**From
+   build 24:**" (`:48` "— which changes the stored format"); the API-key upload line is gone from "not yet seen
+   working"; `:108–109` "worth it before the next stored-format change (build 24's, machine updates 05, went out with
+   Gate S skipped by the user)"; `:110–111` "D104's privacy words for the machine list are drafted (overnight log),
+   not in `pages.ts`; 05's and D105's words were deployed 2026-12-21, effective December 21, 2026". The draft is where
+   it says: `work-record/machine-updates/overnight.md:255` "**Privacy page (06), drafted — not in `pages.ts`; add
+   with the turn-on:**". This agrees with STATE:58–61 and the record:128–131.
+3. **Fixed — the status lines.** `machine-updates/issues/01-quick-fixes.md:4` and `02-fold-at-start.md:4` "in build
+   24 (2026-12-21); a phone check is open"; `05-machine-photos.md:4` "In build 24 (2026-12-21); the privacy page's new
+   words were deployed 2026-12-21 (effective December 21, 2026)" and `:8–9` "…for the overnight build work. For
+   installing build 24, Gate S was needed and the user skipped it (2026-12-21, release record)" — the same statement
+   as the record:62–66; `06-recognise-machine.md:4–5` "in build 24, OFF; the server's input deployed 2026-12-21,
+   inert; no accuracy measured; left: measuring, D104's privacy words and their deploy, turning it on";
+   `scan-no-consent/issues/01-…:4` "(in build 24, uploaded 2026-12-21; privacy words deployed 2026-12-21)";
+   `machine-updates/spec.md:34–35` "privacy text (deployed 2026-12-21)" and "input deployed 2026-12-21 (inert); D104's
+   privacy words not yet"; `agent-skills/issues/08-asc-key-upload.md:3–4` "The first real upload with the key was
+   build 24's (2026-12-21, exit 0)".
+   `git grep -n -E 'in no build|not in a build' origin/main -- work-record/machine-updates/issues
+   work-record/scan-no-consent/issues work-record/deferred-work.md work-record/machine-updates/spec.md docs/STATE.md`
+   → no match.
+4. **Fixed — step 11 and CI.** `docs/STATE.md:17–18` "**Step 11 (the after-upload check) was open while this was
+   written:** the Fable cross-check and GitHub Tests on the records' tip; the record's *Build and upload* has its
+   latest state." The record:145–154 has the Fable line with this agent's ID and terminal, round 1's four findings and
+   their fixes, and the CI facts known at 12:00: "Tests 50884024148 on `8889ed13` was cancelled by the next push …;
+   Server 50884024090 on `8889ed13` and 50885039399 on `89b6c641`: success", with "the CI line below once the runs on
+   the new tip end" stated as still to come. Those runs have now ended:
+   - `gh run view 50886623099 --json headSha,status,conclusion,jobs` → **Tests**, `9300e926`, completed, **success**
+     (job `unit-tests` success; 20:00:25Z–20:21:50Z).
+   - `gh run view 50886623173 --json headSha,status,conclusion` → **Server**, `9300e926`, completed, **success**.
+   - `gh run view 50885039297 --json headSha,status,conclusion` → Tests, `89b6c641`, completed, **cancelled** at
+     20:01:27Z — by the push of `9300e926` at 20:00Z (`.github/workflows/tests.yml:21–23`), as 50884024148 was by the
+     push before it. Neither is a test failure.
+   - `git diff --stat 8889ed13..9300e926 -- WorkoutTracker WorkoutTrackerWidget WorkoutTrackerWatch WorkoutTrackerTests
+     Config server WorkoutTracker.xcodeproj` → empty: the code Tests 50886623099 ran is the shipped build's. This is
+     the first finished Tests run at or after the shipped commit, and it is green.
+
+### Corrections to round 1 (this agent's own lines; none changes a finding)
+
+- Round 1 said the sync check "exit 0" twice. That run was piped through `tail`, so the status seen was `tail`'s;
+  what was observed was the output (21 `ok`, 2 `WARN`, 0 `FAIL`, "SYNC CHECK: clean"). The exit code above is from an
+  unpiped run.
+- Finding 2 cited `git diff --stat 48e36b27..origin/main -- work-record/deferred-work.md` → empty. The command run in
+  round 1 was the unscoped `git diff --stat 48e36b27..origin/main`, which listed nine files and not deferred work —
+  the same fact.
+- Finding 3's title said "seven records the release lists". Six are linked from the record; `spec.md` is linked from
+  STATE's machine-updates bullet.
+- Left out of round 1's lists, checked now: the seven tickets' final review reports the record:17–40 links
+  (`machine-updates/codex-review-01b`, `02e`, `03c`, `04c`, `05b`, `06c`, `scan-no-consent/codex-review-01b`) each
+  end `Verdict: clear`, and the round numbers match (b = 2, c = 3, e = 5); agent-skills 08 and 09 say clear in rounds
+  5 and 3 in their Status lines. Ticket 06's counts in the record:102–104 are its own:
+  `06-recognise-machine.md:226–229` "Unit plan **1578/1578**, exit 0 … GymsExercises **97/98** … Workout classes
+  **40/40**".
+
+### Not counted (no wrong action follows)
+
+- **For the closing commit** (release-cross-check, Rounds, step 4 — the one that writes "Verdict: clear in round 2"
+  into the record): the record:152 promises "the CI line below"; write it then — Tests 50886623099 and Server
+  50886623173 on `9300e926`: success; Tests 50885039297 on `89b6c641`: cancelled by that push. STATE:17–18 can then
+  say step 11 is done. That commit starts two more runs; a later session reads them with `gh run list --branch main`.
+- `agent-skills/issues/08-asc-key-upload.md:49–50`, inside the dated 2026-12-05 progress entry: "The first real
+  upload with the key is the next release's." The Status line above it now gives the outcome.
+- `06-recognise-machine.md:51` ("Tonight's end state": "The server is **not deployed**") and the dated evidence lines
+  in 05 (:32, :82, :95, :189) and scan-no-consent 01 (:97, :150) describe the night they were written; each ticket's
+  Status line now says what happened since.
+- Round 1's other "not counted" items are unchanged, except the record:106–107, which is now closed ("the server
+  deploy at the time (since done: *Build and upload*)").
+
+### Checked and consistent (the fixes and what they touched)
+
+- **Sync check:** above — 22 `ok`, 0 `WARN`, 0 `FAIL`, exit 0.
+- **Commits and checkouts:** `git rev-parse HEAD origin/main` → `9300e926` twice; the home checkout is at `9300e926`,
+  clean, on `main` (the sync check); `git -C ~/orca/workspaces/"Health App"/release-build rev-parse --short HEAD` →
+  `8889ed13`, detached. `ericlee4992/release-0.2.0-24` is pushed and merged.
+- **Stored format, Gate S, server, What to Test note, the user's next steps:** no file that states them changed
+  except as quoted above. `git grep -n 'Build 24 reorganises' origin/main` → the record:86 and this report's own
+  mentions of the search. The user's steps: the record:138–144 and STATE:19–23 agree. Gate S: the record:62–66,
+  STATE:15–16 and :47–49, ticket 05:8–9 and deferred work:108–109 now say the same thing — needed, skipped by the
+  user on 2026-12-21.
+- **Nothing dropped:** `git diff 89b6c641..9300e926 -- docs/STATE.md` → two edits, the step 11 sentence added and the
+  worktree clause replaced. In deferred work, the two removed entries (the API-key upload, the privacy page ahead of
+  the deploy) are both resolved by the record:128–137; the D104 words stay listed (:110–111, :97–100).
+- **STATE's top:** the *Updated* line (STATE:3–8) still names build 24, the upload time, the deploy and the user's
+  steps; RESUME HERE's first bullet carries step 11. STATE is 102 lines, 9,492 bytes (limits 120 and 12,000).
+- **Worktrees, branches, agents:** `git worktree list` → four, as STATE:71–75. `git branch -r --no-merged origin/main`
+  unchanged from round 1. `orca agent list` → in this worktree the release session (working), the Codex reviewer
+  (done) and this agent.
+- **Links:** `git cat-file -e origin/main:<path>` for every relative link in each file `9300e926` touched — STATE 18
+  targets, the record 21, deferred work 48, spec 11, tickets 01 8, 02 11, 05 7, 06 7, scan-no-consent 01 3,
+  agent-skills 08 5, this report 1: none missing.
+
+### Not checked
+
+- Unchanged from round 1: App Store Connect, the phone, the Workers version ID and the order of deploy and upload,
+  the upload's exit code and "UPLOAD OK" line, the user's words, Codex's own runs, UI tests.
+- **The record:100–101** "server — tsc --noEmit exit 0" and "script tests 21/21": no log of either was found to read
+  (`server-vitest.log` holds only the 365/365 run). Codex's round 1 reran `tsc` (exit 0) and vitest (365/365).
+- **Deferred work:104–105**, the after-upload hook "in its full form": whether build 24's upload showed it is in the
+  release session's terminal, which this agent did not read.
+
+Verdict: clear

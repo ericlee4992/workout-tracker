@@ -101,8 +101,6 @@ As last recorded; on iOS 27.3 only the classes named in [machine-updates 01](mac
   `-machineRecognition` launch flag behind `WorkoutTrackerStore.fixtureIsEnabled` like the other fixture flags (a
   TestFlight user cannot pass launch arguments, so it is not a hole today).
 
-- The after-upload hook in its full form: it needs the upload run as its own command (agent-skills 06; build 23 showed
-  the weaker form).
 - `server/scripts/feedback.mjs` against the production database since its refactor (tester feedback 03).
 - Orca putting a workspace to sleep with a real session in it.
 - A Gate S wizard was proposed (agent-skills 02) and never built; worth it before the next stored-format change (build

@@ -14,8 +14,8 @@ user).** The state before the 2026-12-20 rewrite is kept byte for byte:
   App Store Connect API key; Codex release review clear in round 2; no What's New. **Stored format changes**
   (`7084bb11…` → `3ce4f926…`, 05's machine photos, plus a launch sweep of emptied photo rows). **Gate S: needed for
   the phone (on 23) and skipped by the user** ("Skip it — rely on the app's own safety copy", 2026-12-21).
-  Next build number: **25**. **Step 11 (the after-upload check) was open while this was written:** the Fable
-  cross-check and GitHub Tests on the records' tip; the record's *Build and upload* has its latest state.
+  Next build number: **25**. **After-upload check done:** sync check clean, Fable cross-check clear in round 2,
+  GitHub Tests 50886623099 green on `9300e926`.
 - **Waiting on the user (build 24):** after Apple's processing (10–30 min), **Developer** → Builds → + → 24 → Add,
   then install and try the machine changes (the record's *Next*). **Friends** when wanted: Builds → + → 24 → Next →
   the What to Test note in the record → Submit for Review. Friends last had build 20 (2026-11-30); 21–23 were never
