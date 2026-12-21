@@ -31,8 +31,8 @@ Branch with these tickets: `ericlee4992/machine-updates` (worktree `~/orca/works
 | [02](issues/02-fold-at-start.md) ✓ merged | Start folded; finishing one opens the next | — | — |
 | [03](issues/03-cleaner-pages.md) ✓ merged | The scan result and Add Machine pages redrawn | — | — |
 | [04](issues/04-machine-list.md) ✓ merged | Machine lists by body part, with search | — | — |
-| [05](issues/05-machine-photos.md) ✓ merged | Keep a small photo of each scanned machine | **changes** (backup waived) | privacy text (not deployed) |
-| [06](issues/06-recognise-machine.md) ✓ merged, OFF | Scan a machine you already have: it logs — built; measure, approve, deploy, then turn on | — | **deploy + privacy text** (not deployed) |
+| [05](issues/05-machine-photos.md) ✓ merged | Keep a small photo of each scanned machine | **changes** (backup waived) | privacy text (deployed 2026-12-21) |
+| [06](issues/06-recognise-machine.md) ✓ merged, OFF | Scan a machine you already have: it logs — built; measure, approve, deploy, then turn on | — | input deployed 2026-12-21 (inert); D104's privacy words not yet |
 
 Each: screens shown to the user before the logic, built by Claude, reviewed by Codex to clear, merged before the next
 (T6). Decisions get their D-number when the ticket is built. Releases are the user's call; 01–04 could ship before 05–06.

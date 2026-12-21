@@ -1,7 +1,7 @@
 # 08 — Upload with an App Store Connect API key (the Xcode sign-in keeps expiring)
 
 Status: **done** — Claude implemented; Codex (`codex/gpt-6.2-astra`, agent `417ed00b`) clear in round 5; merged into
-`main` 2026-12-05. The first real upload with the key is the next release's.
+`main` 2026-12-05. The first real upload with the key was build 24's (2026-12-21, exit 0).
 Type: task (release tooling; no app change)
 Driver: Paseo
 Worktree: `~/.paseo/worktrees/1qmeipq9/remove-my-settings` (Paseo `wks_ada8d733d3c546b6`), branch

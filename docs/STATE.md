@@ -14,7 +14,8 @@ user).** The state before the 2026-12-20 rewrite is kept byte for byte:
   App Store Connect API key; Codex release review clear in round 2; no What's New. **Stored format changes**
   (`7084bb11…` → `3ce4f926…`, 05's machine photos, plus a launch sweep of emptied photo rows). **Gate S: needed for
   the phone (on 23) and skipped by the user** ("Skip it — rely on the app's own safety copy", 2026-12-21).
-  Next build number: **25**.
+  Next build number: **25**. **Step 11 (the after-upload check) was open while this was written:** the Fable
+  cross-check and GitHub Tests on the records' tip; the record's *Build and upload* has its latest state.
 - **Waiting on the user (build 24):** after Apple's processing (10–30 min), **Developer** → Builds → + → 24 → Add,
   then install and try the machine changes (the record's *Next*). **Friends** when wanted: Builds → + → 24 → Next →
   the What to Test note in the record → Submit for Review. Friends last had build 20 (2026-11-30); 21–23 were never
@@ -70,7 +71,7 @@ user).** The state before the 2026-12-20 rewrite is kept byte for byte:
 - Home checkout `~/orca/projects/Health App`: clean `main`. Archive checkout `~/orca/workspaces/Health App/release-build`:
   detached at `8889ed13` (build 24). Release worktree `~/orca/workspaces/Health App/release-0.2.0-24`
   (`ericlee4992/release-0.2.0-24`, merged): remove it from another checkout once build 24's checks are clear; the
-  scan-no-consent worktree `~/orca/workspaces/Health App/scan-no-consent` (merged) can be removed too. Parked: `~/orca/workspaces/Health App/public-beta` (`ericlee4992/beta-18-exercise-media`,
+  scan-no-consent worktree was removed 2026-12-21 (branch `ericlee4992/scan-no-consent` kept, merged). Parked: `~/orca/workspaces/Health App/public-beta` (`ericlee4992/beta-18-exercise-media`,
   exercise media, ticket 18 — keep; what it waits for is in [deferred work](../work-record/deferred-work.md)).
   The Paseo worktrees were removed 2026-12-20 (branches kept). Paseo's own workspace list was not checked: it is not
   running.

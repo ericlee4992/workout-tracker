@@ -30,7 +30,7 @@ reproduction and scope before implementation; detailed history is in the linked 
 
 ## Phone checks nobody has reported yet
 
-Covered by tests only, or not at all. Any of them can be tried on build 23, unless the row says otherwise.
+Covered by tests only, or not at all. Any of them can be tried on build 24 (uploaded 2026-12-21; the phone has 23 until the user installs it), unless the row says otherwise.
 
 | Check | From |
 |---|---|
@@ -42,10 +42,10 @@ Covered by tests only, or not at all. Any of them can be tried on build 23, unle
 | The live chart by machine; saving a food from Today's log; picking a day on Today | [live-workout 03](live-workout-fixes/issues/03-chart-from-workout.md), [N15](nutrition/issues/15-save-any-food.md), [N16](nutrition/issues/16-pick-a-day-on-today.md) |
 | The first signed-in Generate Goals; a Korean search (김치찌개) and a Korean barcode | [N14](nutrition/issues/14-ai-goals.md), [N12](nutrition/issues/12-korean-food-database.md) |
 | The Lock Screen card going away after a cancelled workout; the cardio-only clock on it; its other controls (+15s, Skip, cardio Pause / Resume) | [beta 21](public-beta/issues/21-live-activity-after-cancel.md), [17](public-beta/issues/17-cardio-pause-clock.md) |
-| **Not in build 23:** the scanned photo is exactly what Scan Machine's camera showed, sharp enough to read a label, and its buttons are readable over a bright gym (D99; the simulator has no camera) | [machine-updates 01](machine-updates/issues/01-quick-fixes.md) |
-| **Not in build 23:** a template starts on one open card; logging an exercise's last set, in the app and from the Lock Screen, opens the next one, filled in and in view (D100) | [machine-updates 02](machine-updates/issues/02-fold-at-start.md) |
-| **Not in build 23:** the scan's result and New Machine read like the drawing within 2–3 seconds on the phone — short rows, the body part on each exercise line, the five category buttons — at the phone's own text size; VoiceOver reads the full category names (D101) | [machine-updates 03](machine-updates/issues/03-cleaner-pages.md) |
-| **Not in build 23 — and it changes the stored format (`7084bb11…` → `3ce4f926…`):** scan a machine and add it; its photo shows in every machine list and on its page, where Choose Photo / Take Photo (the real camera, not tested) / Remove Photo… work; the camera and library permission prompts read the new words (D103) | [machine-updates 05](machine-updates/issues/05-machine-photos.md) |
+| **From build 24:** the scanned photo is exactly what Scan Machine's camera showed, sharp enough to read a label, and its buttons are readable over a bright gym (D99; the simulator has no camera) | [machine-updates 01](machine-updates/issues/01-quick-fixes.md) |
+| **From build 24:** a template starts on one open card; logging an exercise's last set, in the app and from the Lock Screen, opens the next one, filled in and in view (D100) | [machine-updates 02](machine-updates/issues/02-fold-at-start.md) |
+| **From build 24:** the scan's result and New Machine read like the drawing within 2–3 seconds on the phone — short rows, the body part on each exercise line, the five category buttons — at the phone's own text size; VoiceOver reads the full category names (D101) | [machine-updates 03](machine-updates/issues/03-cleaner-pages.md) |
+| **From build 24 — which changes the stored format (`7084bb11…` → `3ce4f926…`):** scan a machine and add it; its photo shows in every machine list and on its page, where Choose Photo / Take Photo (the real camera, not tested) / Remove Photo… work; the camera and library permission prompts read the new words (D103) | [machine-updates 05](machine-updates/issues/05-machine-photos.md) |
 | Add Gym… from Train; Add Exercise's Machines / Exercises tabs in a workout and in a template; the rest of build 9's checks | [tester feedback 02](tester-feedback/issues/02-add-gym-from-train.md), [beta 22](public-beta/issues/22-one-add-exercise-button.md), [23](public-beta/issues/23-template-machines-tab.md) |
 | Deleting an account: that Apple's "Apps using Apple ID" list drops the app (never separately confirmed) | [beta 03](public-beta/issues/03-server-and-apple-sign-in.md) |
 | VoiceOver by ear and Reduce Motion anywhere; real GPS on the cardio screens; a restore from a backup on a phone; a non-US region | old STATE |
@@ -101,18 +101,14 @@ As last recorded; on iOS 27.3 only the classes named in [machine-updates 01](mac
   `-machineRecognition` launch flag behind `WorkoutTrackerStore.fixtureIsEnabled` like the other fixture flags (a
   TestFlight user cannot pass launch arguments, so it is not a hole today).
 
-- The first real upload with the App Store Connect API key (agent-skills 08): build 24's.
 - The after-upload hook in its full form: it needs the upload run as its own command (agent-skills 06; build 23 showed
   the weaker form).
 - `server/scripts/feedback.mjs` against the production database since its refactor (tester feedback 03).
 - Orca putting a workspace to sleep with a real session in it.
-- A Gate S wizard was proposed (agent-skills 02) and never built; worth it before the next stored-format change (machine
-  updates 05 is one: `main` now carries it).
-- The privacy page source is ahead of the deployed page — machine updates 05 (machine photos) and
-  [scan-no-consent 01](scan-no-consent/issues/01-remove-scan-permission-page.md) (D105: a scan sends its photo with no
-  permission page; only the template builder asks first): approve the words, set `POLICY_EFFECTIVE_DATE`, deploy (the
-  overnight log and scan-no-consent 01 have the words). Deploy before a build with D105 reaches testers, so the page
-  stops saying the scan asks first.
+- A Gate S wizard was proposed (agent-skills 02) and never built; worth it before the next stored-format change (build
+  24's, machine updates 05, went out with Gate S skipped by the user).
+- D104's privacy words for the machine list are drafted (overnight log), not in `pages.ts`; 05's and D105's words were
+  deployed 2026-12-21, effective December 21, 2026 ([release 0.2.0 (24)](release/0.2.0-build-24.md)).
 - **If Apple's review flags Guideline 5.1.2(i) (D105)** — sharing personal data with a third-party AI without asking
   first — on a Beta App Review or the App Store review: the fallback is the user's option 2, one line of small text on
   the Scan Machine camera page saying the photo goes to OpenAI (scan-no-consent 01).

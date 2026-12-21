@@ -1,12 +1,12 @@
 # 05 — Keep a small photo of each scanned machine
 
 Type: feature
-Status: **done** — Codex clear in round 2 ([report](../codex-review-05b.md)); merged into `main` by fast-forward (branch `ericlee4992/machine-05-machine-photos`); the user's go 2026-12-20 ([overnight rules](../overnight.md)). The privacy page's new words are in the source, **not deployed**.
+Status: **done** — Codex clear in round 2 ([report](../codex-review-05b.md)); merged into `main` by fast-forward (branch `ericlee4992/machine-05-machine-photos`); the user's go 2026-12-20 ([overnight rules](../overnight.md)). In build 24 (2026-12-21); the privacy page's new words were deployed 2026-12-21 (effective December 21, 2026).
 Driver: Orca
 Implementer: Claude; Reviewer: Codex.
 Spec: [machine updates](../spec.md)
 **Stored-format change** (from build 23's `7084bb11…`). The user waived the phone backup for it (2026-12-20: "ignore all the backup
-stuff"), so no Gate S.
+stuff") for the overnight build work. For installing build 24, Gate S was needed and the user skipped it (2026-12-21, [release record](../../release/0.2.0-build-24.md)).
 
 ## What changes (reopens D34 and D56's "does not retain photos", for machines)
 

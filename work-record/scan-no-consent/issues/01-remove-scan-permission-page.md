@@ -1,10 +1,10 @@
 # 01 — Scan Machine opens without the "Allow and continue" page
 
 Type: feature
-Status: **done** — Codex round 2 clear, merged into `main` 2026-12-21 (not in a build; privacy words not deployed)
+Status: **done** — Codex round 2 clear, merged into `main` 2026-12-21 (in build 24, uploaded 2026-12-21; privacy words deployed 2026-12-21)
 Driver: Orca
 Implementer: Claude; Reviewer: Codex (T6, the `review-round` skill). Codex reviewer: `term_252e8915-f2d3-42fb-9e5b-600593fbc401` (new: the 06 one was in a removed worktree).
-Branch: `ericlee4992/scan-no-consent`, worktree `~/orca/workspaces/Health App/scan-no-consent` (made off `main` `8296886e`).
+Branch: `ericlee4992/scan-no-consent`, worktree `~/orca/workspaces/Health App/scan-no-consent` (made off `main` `8296886e`; removed 2026-12-21, branch kept).
 
 ## The user's decision (2026-12-21)
 

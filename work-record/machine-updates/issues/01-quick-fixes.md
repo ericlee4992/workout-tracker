@@ -1,7 +1,7 @@
 # 01 — Machines first, Add Machine on top, the photo is what you saw
 
 Type: feature
-Status: done — Codex round 2 clear 2026-12-20, merged into `main` from `ericlee4992/machine-01-quick-fixes`; in no build yet; a phone check is open ([overnight rules](../overnight.md))
+Status: done — Codex round 2 clear 2026-12-20, merged into `main` from `ericlee4992/machine-01-quick-fixes`; in build 24 (2026-12-21); a phone check is open ([overnight rules](../overnight.md))
 Driver: Orca
 Reviewer session: Codex terminal `term_881d4a0b-cd31-4274-ad51-4dbc03025af4` (all six tickets)
 Implementer: Claude; Reviewer: Codex.
