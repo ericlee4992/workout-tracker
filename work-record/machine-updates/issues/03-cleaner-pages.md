@@ -1,7 +1,7 @@
 # 03 — The scan result and Add Machine pages, redrawn
 
 Type: feature
-Status: in review — built overnight 2026-12-20 on branch `ericlee4992/machine-03-cleaner-pages` ([overnight rules](../overnight.md)); D101
+Status: done — merged 2026-12-20 (branch `ericlee4992/machine-03-cleaner-pages`, Codex clear in round 3; [overnight rules](../overnight.md)); D101. Phone look open (overnight log, For the user)
 Driver: Orca
 Implementer: Claude; Reviewer: Codex.
 Spec: [machine updates](../spec.md)
@@ -134,8 +134,10 @@ scope already types into, and AskAI's two scans during routine setup (`AskAIUITe
 `ecfb3cd3`: 2/2, exit 0). First run on `ecfb3cd3`: Unit 1496/1496, UI 62/62, both exit 0 (`t03-unit1`, `t03-ui1`).
 
 ```
-Verified: Unit plan — 1498/1498, exit 0, /tmp/machine-updates/runs/t03-unit2.xcresult (d0d40ebb, the final app code)
-Verified: the UI scope above — 64/64, exit 0, /tmp/machine-updates/runs/t03-ui2.xcresult (d0d40ebb); captures/03 is from this run
+Verified: Unit plan — 1498/1498, exit 0, /tmp/machine-updates/runs/t03-unit2.xcresult (d0d40ebb, round 1's fixes)
+Verified: the UI scope above — 64/64, exit 0, /tmp/machine-updates/runs/t03-ui2.xcresult (d0d40ebb, round 1's fixes); captures/03 is from this run
+Verified: Unit plan — 1499/1499, exit 0, /tmp/machine-updates/runs/t03-unit3.xcresult (c950389c, the final app code)
+Verified: the UI scope above — 64/64, exit 0, /tmp/machine-updates/runs/t03-ui3.xcresult (c950389c, the final app code)
 Not verified: VoiceOver's spoken output; rows at the small text sizes measured on screen (the 44 pt floor is read from the code); a real camera and real AI answers (the fixtures stand in)
 Known flaky: none seen
 ```
@@ -155,3 +157,9 @@ Known flaky: none seen
 
 Fix check: MachineDraftTests + MachineRowTextTests + two NewMachine UI tests — 43/43, exit 0, `t03-fix2.xcresult`; Unit
 plan 1499/1499, exit 0, `t03-unit3.xcresult`.
+
+### Codex round 3 — clear
+
+[codex-review-03c.md](../codex-review-03c.md), on `c950389c`: both round 2 findings resolved, no new ones. Codex ran:
+build, MachineDraft + MachineRowText 41/41, exit 0, and inspected `t03-fix2` and `t03-unit3`. The full UI scope was then
+run once on that code: 64/64, exit 0 (`t03-ui3.xcresult`).

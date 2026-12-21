@@ -68,7 +68,7 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
 |---|---|---|
 | 01 | `term_e3d083c8…`, 02:59 | **Done:** Codex clear in round 2, `codex-review-01b.md` (round 1: 3 findings, all fixed), merged; unit 1451/1451, affected UI green; phone check open |
 | 02 | `term_fb95f5bd…`, 07:34 | **Done:** Codex clear in round 5, `codex-review-02e.md` (rounds 1–4: 8, 5, 4 and 1 findings, all fixed with tests), merged; unit 1494/1494, affected UI green; phone check open |
-| 03 | | |
+| 03 | `term_2579a12b…`, 13:27 | **Done:** Codex clear in round 3, `codex-review-03c.md` (rounds 1–2: 5 and 2 findings, all fixed, code ones with tests), merged; unit 1499/1499, the UI scope 64/64; captures in `captures/03` |
 | 04 | | |
 | 05 | | |
 | 06 | | |
@@ -116,6 +116,10 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
   older prefill and bar behaviour, which the folding brought out (cards' rows are now built later and more often).
 - **02 — Two Lock Screen tests looked broken, and it took a side-by-side run with the old code to see why.** The simulator's Lock Screen sometimes stalls for a
   minute at a time (the old code fails the same way), but one test also failed because the app now scrolls, which is right; that test was updated.
+- **03 — Codex's first round found four real faults in the redrawn pages**, none of them data loss: a pick among two exercises sharing a name came back after the
+  name was cleared and retyped, a body part could be read off the wrong row when two rows share an id, rows fell under 44 pt at small text sizes, and Retake
+  could throw away answers being typed at large text. Fixed with tests; round 2 found one more case of the shared-id lookup (same id and same name), fixed the
+  same way the machine lists already settle it; round 3 clear.
 
 ## For the user
 
@@ -124,5 +128,9 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
 - **Check on the phone (02):** start a template: the first exercise open, the rest folded. Log its last set, in the app and then once from the Lock Screen: the
   next exercise opens, filled in and in view.
 - **New wording (02):** if choosing equipment cannot be saved: "Couldn't Save — The equipment wasn't changed. Try again."
+- **Look at (03):** scan a cable station and add a machine by hand: the two pages should read like the drawing you picked — short rows, the body part on
+  each exercise line, the category as five buttons. Captures in `work-record/machine-updates/captures/03/`.
+- **New wording (03):** "Retake photo"; "Or type it in"; "Model not read" / "Type it in below" (a scan that saw the exercise but no maker); "Up to 6" beside a
+  dimmed Add exercise; "<N> exercises are called “<name>” — choose one" on New Machine; category words Pin stack, Plates, Cable, Rack, Bodyweight.
 - Ticket 06's accuracy has not been measured on real machines: the gym photos (two angles of about ten machines) are still needed
   before the automatic match can be trusted.
