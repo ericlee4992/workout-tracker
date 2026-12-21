@@ -118,3 +118,29 @@ build-for-testing`, the Unit plan, and the five UI classes that touch the scan: 
 workers). `FloodlightAIRoutineUITests` is left out: it never opens the scan, and the routine-consent code it uses
 (`bypassesConsent`, `AIRoutineSheet`) is unchanged. `AskAIUITests` covers that switch too. The server gets typecheck
 and `npm test`, since `pages.ts` changed.
+
+## Evidence
+
+All runs used the code at `b4c20583` on WT-Floodlight, with derived data in `/tmp/wt-scan-no-consent`.
+
+- `xcodebuild build-for-testing`: `** TEST BUILD SUCCEEDED **`, exit 0.
+- Server: `npm run typecheck && npm test`, exit 0. Vitest ran 11 files and 365 tests; the node script tests passed
+  21 of 21.
+- Captures in [captures/](../captures/), light theme, Default and AccessibilityL, taken from the UI run's xcresult and
+  downscaled:
+  - The camera comes first from a workout's Scan Machine (`camera-from-workout-*`), from Add Exercise → Machines
+    (`camera-from-machines-tab-*`), from a gym's page (`camera-from-gym-page-*`) and from New Machine on a fresh install
+    (`camera-from-new-machine-fresh-install-*`).
+  - Signed out, the sign-in step comes first (`signed-out-signin-*`).
+  - Dark-theme versions are in the xcresult.
+- The new tests are set up exactly as the removed tests were when they asserted that the page appeared:
+  `-uiTestTerraNeedsConsent` with no stored consent. Without that setup, the old code would have shown the page and
+  the camera checks would have failed. This was reasoned from the old tests, not run against the old code.
+
+```
+Verified: Unit plan — 1578/1578, exit 0, /tmp/scan-no-consent/unit.xcresult
+Verified: FloodlightScanUITests, MachineRecognitionUITests, FloodlightAIAccessUITests, MachinePhotoUITests, AskAIUITests (Full plan, -only-testing, 2 workers) — 79/79, exit 0, /tmp/scan-no-consent/ui.xcresult
+Verified: server typecheck + npm test — 365/365 + 21/21, exit 0, /tmp/scan-no-consent/server.log
+Not verified: the phone (no build with this change yet); the deployed privacy page (not deployed, the user's call); FloodlightAIRoutineUITests (does not open the scan; routine consent code unchanged)
+Known flaky: none seen
+```
