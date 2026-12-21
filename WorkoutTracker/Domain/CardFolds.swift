@@ -161,6 +161,13 @@ struct CardFolds: Equatable {
     }
 
     /// The screen showed the card (or it is gone): nothing is waiting to be scrolled to.
+    /// Machine updates 06 (D104): a scan found a machine already on a card in this workout — that card opens and the
+    /// screen scrolls to it, rather than a second entry on the same machine.
+    mutating func reveal(_ entry: ExerciseEntry, in workoutID: UUID) {
+        setFolded(false, entry: entry, in: workoutID)
+        revealEntryID = entry.id
+    }
+
     mutating func revealed(_ entryID: UUID) {
         if revealEntryID == entryID { revealEntryID = nil }
     }

@@ -114,6 +114,9 @@ final class WorkoutHeartRateCoordinator {
     /// minimise and resume; never stored, so closing the app forgets them. Not cleared when the runtime ends, since a
     /// finish can fail and leave the workout running; another workout replaces them.
     var cardFolds = CardFolds()
+    /// Machine updates 06 (D104): the "Scanned · <machine>" lines on cards a scan logged by itself. View state of the
+    /// running workout like `cardFolds`: never stored.
+    var scanNotes = ScanMatchNotes()
 
     /// Marks the rest facts as this workout's (the live screen writes them before its first
     /// attachment after a relaunch).

@@ -1,0 +1,94 @@
+import Foundation
+
+/// Machine updates 06 (D104): what a scan does with a machine the gym already has.
+enum ScanMatching: Equatable {
+    /// Always a new machine, as before 06: New Machine's own scan (also from a template and the Equipment sheet).
+    case off
+    /// A workout's Scan Machine (beside Add Exercise, and on Add Exercise → Machines): a sure match is logged.
+    case log(Workout)
+    /// A gym's page and Ask AI's equipment step: a match is shown ("Already at <gym>"), never added twice.
+    case find
+
+    var workout: Workout? {
+        if case .log(let workout) = self { return workout }
+        return nil
+    }
+}
+
+/// Why a machine saved from a workout's scan ("It's new" → Add and Log) was not logged.
+enum ScanLogError: LocalizedError {
+    /// Finished, cancelled, or at another gym since the scan was asked.
+    case workoutChanged
+
+    var errorDescription: String? {
+        "The machine was saved, but the workout changed meanwhile, so it wasn’t logged."
+    }
+}
+
+/// The line above the machine list when a workout's scan could not help (D104, with Fable).
+enum ScanFallbackLine {
+    static let signedOut = "Sign in to scan machines. Pick yours below."
+    static let offline = "Couldn’t reach the server, so nothing was scanned. Pick the machine below."
+    static let limit = "You’ve used today’s scans. Pick the machine below."
+    static let failed = "The scan didn’t work. Pick the machine below."
+
+    /// The failures that go straight to the list (no point retaking): offline and today's limit. Others stay on the
+    /// error step, whose way out says `failed`.
+    static func direct(for error: Error) -> String? {
+        switch error as? AIServerError {
+        case .offline: offline
+        case .limit, .attempts: limit
+        default: nil
+        }
+    }
+}
+
+/// UI-test answers for D104, as raw JSON the way the server sends it, so decoding, validation and the decision all
+/// run. `-uiTestTerraMatch <machine name>`: certain on that machine, its first exercise proposed;
+/// `-uiTestTerraMatchLikely <name>`: likely, the gym's first other machine as the alternative; `-uiTestTerraMatchNone`:
+/// none of them; `-uiTestTerraNoMatchFields`: no match fields at all (the server as deployed before 06). The photo's
+/// text the phone "reads" is the named machine's maker and model (what its plate would say), or nothing with
+/// `-uiTestTerraReadNothing`.
+enum ScanMatchFixture {
+    private static var arguments: [String] { ProcessInfo.processInfo.arguments }
+
+    private static func value(after flag: String) -> String? {
+        guard let index = arguments.firstIndex(of: flag), arguments.indices.contains(index + 1) else { return nil }
+        return arguments[index + 1]
+    }
+
+    private static var target: String? { value(after: "-uiTestTerraMatch") ?? value(after: "-uiTestTerraMatchLikely") }
+
+    static func readLines(candidates: [MachineRecognition.Candidate]) -> [String] {
+        guard !arguments.contains("-uiTestTerraReadNothing"), let target,
+              let machine = candidates.first(where: { $0.name == target }) else { return [] }
+        let printed = [machine.maker, machine.model].filter { !$0.isEmpty }
+        return printed.isEmpty ? [machine.name] : printed
+    }
+
+    static func reply(request: MachineRecognition.Request, candidates: [MachineRecognition.Candidate]) -> Data? {
+        let none = arguments.contains("-uiTestTerraMatchNone")
+        let bare = arguments.contains("-uiTestTerraNoMatchFields")
+        guard none || bare || target != nil else { return nil }
+        let machine = target.flatMap { name in candidates.first { $0.name == name } }
+        let number = machine.flatMap { m in request.machineIDs.first { $0.value == m.machineID }?.key } ?? 0
+        var json: [String: Any] = [
+            "identity": "generic", "label": "Machine", "manufacturer": "", "modelName": "", "visibleText": "",
+            "exerciseIDs": machine.map { Array($0.exerciseIDs.prefix(1)).map(\.uuidString) } ?? [],
+            "equipmentType": machine?.category.isEmpty == false ? machine!.category : "unknown"]
+        if !bare {
+            let likely = value(after: "-uiTestTerraMatchLikely") != nil
+            let other = request.machineIDs.keys.sorted().first { $0 != number }
+            json["machineNumber"] = none ? 0 : number
+            json["matchCertainty"] = none ? "none" : (likely ? "likely" : "certain")
+            json["alternativeNumbers"] = likely ? (other.map { [$0] } ?? []) : []
+        }
+        return try? JSONSerialization.data(withJSONObject: json)
+    }
+}
+
+/// The machine was saved but its exercise could not be added to the workout (Try Again adds it).
+enum MachineAddLogError: LocalizedError {
+    case notLogged
+    var errorDescription: String? { "The machine was saved but couldn’t be added to the workout. Try again." }
+}

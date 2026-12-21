@@ -16,6 +16,7 @@ struct WorkoutTrackerApp: App {
         if WorkoutTrackerStore.isUITestReset {
             UserDefaults.standard.removeObject(forKey: TerraAccess.photoConsentKey)
             UserDefaults.standard.removeObject(forKey: TerraAccess.routineConsentKey)
+            UserDefaults.standard.removeObject(forKey: TerraAccess.machineListConsentKey)
             // Per-device facts outside the store start fresh too (ticket 09).
             ExportRecord.clear()
             // Public beta ticket 14: What's New starts unseen (it shows in a test only when asked for).

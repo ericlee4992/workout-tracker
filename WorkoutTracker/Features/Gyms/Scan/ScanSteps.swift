@@ -14,6 +14,8 @@ import UIKit
 /// stays on the phone or is yours (an open disc); the policy link last. "Allow photos and continue" is
 /// the one filled command.
 struct ScanConsentStep: View {
+    /// Machine updates 06 (D104): the gym's machine list goes with the photo (recognising a machine you have).
+    var listsMachines = false
     var onCancel: () -> Void
     var onAllow: () -> Void
     @Environment(\.look) private var look
@@ -29,7 +31,8 @@ struct ScanConsentStep: View {
                 VStack(alignment: .leading, spacing: 20) {
                     ScanInlineTitle(title: "Scan Machine")
                     dataPath.padding(.top, 4)
-                    Text("Send equipment photos to OpenAI?")
+                    Text(listsMachines ? "Send equipment photos and this gym’s machines to OpenAI?"
+                                       : "Send equipment photos to OpenAI?")
                         .font(look.font.title2)
                         .foregroundStyle(look.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -40,7 +43,7 @@ struct ScanConsentStep: View {
                 .padding(.bottom, 20)
             } bar: {
                 ScanBottomBar {
-                    ScanPrimaryButton("Allow photos and continue", symbol: "checkmark") {
+                    ScanPrimaryButton(listsMachines ? "Allow and continue" : "Allow photos and continue", symbol: "checkmark") {
                         allowTaps += 1
                         onAllow()
                     }
@@ -83,7 +86,9 @@ struct ScanConsentStep: View {
             .padding(.top, 26)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Each photo and the exercise catalog are sent through Stacked’s server to OpenAI")
+        .accessibilityLabel(listsMachines
+                            ? "Each photo, the exercise catalog and this gym’s machines are sent through Stacked’s server to OpenAI"
+                            : "Each photo and the exercise catalog are sent through Stacked’s server to OpenAI")
     }
 
     private var photoWidth: CGFloat { typeSize.isAccessibilitySize ? 96 : 128 }
@@ -95,6 +100,13 @@ struct ScanConsentStep: View {
             LookDivider().padding(.leading, 62)
             ScanFactRow(symbol: "list.bullet.rectangle", sent: true, text: "The exercise catalog")
             LookDivider().padding(.leading, 62)
+            if listsMachines {
+                // D104: so a machine you already have can be recognised.
+                ScanFactRow(symbol: "dumbbell", sent: true,
+                            text: "Your machines at this gym: names, models, categories and exercises")
+                    .accessibilityIdentifier("consentMachineList")
+                LookDivider().padding(.leading, 62)
+            }
             // D103: a machine added from the scan keeps a small copy of its photo on the phone; the server never does.
             ScanFactRow(symbol: "iphone", sent: false, text: "A small copy stays on this iPhone if you add the machine. Stacked’s server keeps none.")
             LookDivider().padding(.leading, 62)
@@ -211,6 +223,8 @@ struct ScanSignInStep: View {
     var onCancel: () -> Void
     var onSignIn: () -> Void
     var onManual: () -> Void
+    /// D104: in a workout the way out is the machine list ("Pick from Machines"), elsewhere New Machine.
+    var manualTitle = "Type it in instead"
     @Environment(\.look) private var look
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -233,7 +247,7 @@ struct ScanSignInStep: View {
                 ScanBottomBar {
                     ScanPrimaryButton("Sign In", symbol: "person.crop.circle", action: onSignIn)
                         .accessibilityIdentifier("scannerSignIn")
-                    Button("Type it in instead", action: onManual)
+                    Button(manualTitle, action: onManual)
                         .buttonStyle(.lookSecondary)
                         .accessibilityIdentifier("scanManual")
                 }
@@ -544,6 +558,7 @@ struct ScanErrorStep: View {
     var onCancel: () -> Void
     var onRetake: () -> Void
     var onManual: () -> Void
+    var manualTitle = "Type it in instead"
     @Environment(\.look) private var look
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var failures = 0
@@ -574,7 +589,7 @@ struct ScanErrorStep: View {
     }
 
     private var manualButton: some View {
-        Button("Type it in instead", action: onManual)
+        Button(manualTitle, action: onManual)
             .buttonStyle(.lookSecondary)
             .accessibilityIdentifier("scanManual")
     }

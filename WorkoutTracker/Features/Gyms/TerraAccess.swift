@@ -22,6 +22,9 @@ struct AISessionBinding {
 enum TerraAccess {
     static let photoConsentKey = "openai.photoConsent.v1"
     static let routineConsentKey = "openai.routineConsent.v1"
+    /// Machine updates 06 (D104): agreeing that the gym's machine list goes with a scan, on top of the photo's consent —
+    /// its own key, so people who agreed to the photo before see the new fact once (and Ask AI's setup is not re-asked).
+    static let machineListConsentKey = "openai.machineListConsent.v1"
     static var fixture: Bool { WorkoutTrackerStore.fixtureIsEnabled("-uiTestTerra") }
     static var bypassesConsent: Bool { fixture && !ProcessInfo.processInfo.arguments.contains("-uiTestTerraNeedsConsent") }
 

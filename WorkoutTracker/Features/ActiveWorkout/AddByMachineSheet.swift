@@ -210,6 +210,8 @@ struct AddByMachineSheet: View {
 /// searchable catalog when the machine has no model.
 struct MachineExerciseList: View {
     var choice: AddByMachineSheet.ExerciseChoice
+    /// Machine updates 06 (D104): a scan opened this station by itself — the way back to the other machines.
+    var onNotThisOne: (() -> Void)? = nil
     var onSelect: (Exercise) -> Void
     @Query(sort: \Exercise.name) private var allExercises: [Exercise]
     @State private var searchText = ""
@@ -264,6 +266,13 @@ struct MachineExerciseList: View {
                 .accessibilityIdentifier("newExercise")
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+                if let onNotThisOne {
+                    Button("Not this one", systemImage: "arrow.uturn.backward", action: onNotThisOne)
+                        .buttonStyle(.lookSecondary)
+                        .accessibilityIdentifier("scanNotThisOne")
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                }
             }
         }
         .lookGroupedList()
