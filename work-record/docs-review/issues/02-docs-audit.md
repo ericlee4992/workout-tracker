@@ -1,6 +1,6 @@
 # 02 — Full documentation audit
 
-Status: **report done, Codex clear (round 2, 2026-12-21)** — waiting for the user's decisions; not merged. The only existing doc changed is STATE (the checkpoint)
+Status: **done** — Codex clear (round 2), report seen and decided on by the user 2026-12-21. The only existing doc changed is STATE (the checkpoint); the fixes are [ticket 03](03-corrections.md)
 Type: task (documentation audit; no app, server or doc edits)
 Driver: Orca
 Implementer: Claude (Opus 5.6); Reviewer: Codex (the cross-check the user asked for).
@@ -181,10 +181,17 @@ documents.
 ticket totals (20; 26 sampled), "the two test commands" in A1, what evidence closes decision 9's checks, the conditions in F6 and F7,
 and the matching comment in `server/src/env.ts` added to F8. Also added after the verdict: the Cloudflare account ID in B3 (`server/README.md:206`).
 
+## The user's decisions (2026-12-21)
+
+"go with your rec. for 3 lets put them under the subfolder. and for 9 they all worked."
+
+1. Hardware ID out of STATE and the three tickets; totals no longer recorded. Archive and history left. 2. Contact address kept.
+3. Review files go in a `reviews/` subfolder per feature folder; no merging, prompts kept. 4. Remove `setup-pre-commit` and `scaffold-exercises`.
+5. Remove the 526 reference images, after a tag. 6. DECISIONS: review stories to the archive, open items to `deferred-work.md`.
+7. DECISIONS is the one place for decisions. 8. Delete `run-review.sh`; Graft section to one line. 10. README length stays.
+9. **Confirmed working on the phone while signed in** (the user's word, no date or build given): online food search, a new barcode, a food
+scan, a machine scan, Ask AI for Templates. Apple Health was asked about separately and is **still unchecked**.
+
 ## Handoff
 
-- **State:** branch `ericlee4992/docs-audit`, pushed; `main` untouched. Everything is in `work-record/docs-review/`, plus STATE.
-- **Waiting on the user:** the ten decisions at the top of the [report](../audit-2026-12-21.md). Record each answer here.
-- **Then:** (1) merge this branch if the user agrees; (2) one correction ticket for the "routine" rows and the decisions; (3) a bug ticket for
-  A7 (a weight nobody edited must be saved unchanged; three cases) and a tool ticket for F1 and F3, each with tests; none is opened yet.
-- **Decisions needing care:** archive before cutting; rerun `counts.py` on the then-current commit before moving review files.
+Work continues in [ticket 03](03-corrections.md). The weight bug (A7) and the two tools (F1, F3) get tickets of their own.
