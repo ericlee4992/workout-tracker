@@ -179,7 +179,7 @@ documents.
 
 [Report](../codex-review-02b.md), [brief](../codex-review-02b-prompt.md). All five P3 were applied after the verdict, as Codex suggested, and were not reviewed again:
 ticket totals (20; 26 sampled), "the two test commands" in A1, what evidence closes decision 9's checks, the conditions in F6 and F7,
-and the matching comment in `server/src/env.ts` added to F8.
+and the matching comment in `server/src/env.ts` added to F8. Also added after the verdict: the Cloudflare account ID in B3 (`server/README.md:206`).
 
 ## Handoff
 
