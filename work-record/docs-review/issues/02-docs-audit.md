@@ -1,6 +1,6 @@
 # 02 — Full documentation audit
 
-Status: **in progress** (started 2026-12-21) — findings report only; no existing doc is changed by this ticket
+Status: **report done, Codex clear (round 2, 2026-12-21)** — waiting for the user's decisions; not merged. The only existing doc changed is STATE (the checkpoint)
 Type: task (documentation audit; no app, server or doc edits)
 Driver: Orca
 Implementer: Claude (Opus 5.6); Reviewer: Codex (the cross-check the user asked for).
@@ -138,8 +138,8 @@ The user has not decided.
 - [x] Tier 2: `work-record/` and vendored skills by script and sampling
 - [x] Tier 3: the archive's index
 - [x] Report written
-- [ ] Codex cross-check to `Verdict: clear`
-- [ ] STATE and handoff; reported to the user (no merge before they have seen it)
+- [x] Codex cross-check to `Verdict: clear`
+- [x] STATE and handoff; reported to the user (no merge before they have seen it)
 
 ### Evidence (round 1, 2026-12-21)
 
@@ -174,3 +174,17 @@ documents.
 - **Verified (round 2):** `counts.py` exit 0 on `17f0755a`; its numbers match the report; relative links in the new files resolve; `git diff --check` clean;
   `check-secrets.sh --all` clean; still only new files under `work-record/docs-review/`.
 - **Not verified:** the report's "Not checked" list. **Known flaky:** none.
+
+### Codex round 2 — clear (five P3)
+
+[Report](../codex-review-02b.md), [brief](../codex-review-02b-prompt.md). All five P3 were applied after the verdict, as Codex suggested, and were not reviewed again:
+ticket totals (20; 26 sampled), "the two test commands" in A1, what evidence closes decision 9's checks, the conditions in F6 and F7,
+and the matching comment in `server/src/env.ts` added to F8.
+
+## Handoff
+
+- **State:** branch `ericlee4992/docs-audit`, pushed; `main` untouched. Everything is in `work-record/docs-review/`, plus STATE.
+- **Waiting on the user:** the ten decisions at the top of the [report](../audit-2026-12-21.md). Record each answer here.
+- **Then:** (1) merge this branch if the user agrees; (2) one correction ticket for the "routine" rows and the decisions; (3) a bug ticket for
+  A7 (a weight nobody edited must be saved unchanged; three cases) and a tool ticket for F1 and F3, each with tests; none is opened yet.
+- **Decisions needing care:** archive before cutting; rerun `counts.py` on the then-current commit before moving review files.

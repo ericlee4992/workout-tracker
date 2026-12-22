@@ -1,6 +1,7 @@
 # Current project state
 
-Updated **2026-12-21: TestFlight [0.2.0 (24)](../work-record/release/0.2.0-build-24.md) uploaded 11:50 PST from
+Updated **2026-12-21: the [documentation audit](../work-record/docs-review/audit-2026-12-21.md) is written and waits for the user's
+decisions (branch `ericlee4992/docs-audit`, not merged). TestFlight [0.2.0 (24)](../work-record/release/0.2.0-build-24.md) uploaded 11:50 PST from
 `main` `8889ed13` — machine updates 01–05, 06 built but OFF, and scan-no-consent 01 (D105: no scan permission page);
 the server was deployed first (`debd2262`, privacy page effective December 21, 2026). Next: the user's App Store
 Connect steps; the phone still has 0.2.0 (23) and installs 24 without a separate backup (Gate S skipped by the
@@ -9,6 +10,9 @@ user).** The state before the 2026-12-20 rewrite is kept byte for byte:
 
 ## RESUME HERE (2026-12-21)
 
+- **Documentation audit ([docs-review 02](../work-record/docs-review/issues/02-docs-audit.md)): Codex clear in round 2; nothing fixed yet.**
+  Next: the user answers the report's ten decisions, then a correction ticket. It also found an app bug (a logged weight can
+  change slightly though nobody edited it, row A7) and a backup-comparison gap (F1); no tickets opened for them yet.
 - **Shipped: [0.2.0 (24)](../work-record/release/0.2.0-build-24.md)** — uploaded 2026-12-21 11:50 PST from `main`
   `8889ed13` (archive `/tmp/stacked-release-0.2.0-24/Stacked-0.2.0-24-8889ed13.xcarchive`), the first upload with the
   App Store Connect API key; Codex release review clear in round 2; no What's New. **Stored format changes**
@@ -73,6 +77,7 @@ user).** The state before the 2026-12-20 rewrite is kept byte for byte:
   (`ericlee4992/release-0.2.0-24`, merged): remove it from another checkout once build 24's checks are clear; the
   scan-no-consent worktree was removed 2026-12-21 (branch `ericlee4992/scan-no-consent` kept, merged). Parked: `~/orca/workspaces/Health App/public-beta` (`ericlee4992/beta-18-exercise-media`,
   exercise media, ticket 18 — keep; what it waits for is in [deferred work](../work-record/deferred-work.md)).
+  Docs audit: `~/orca/workspaces/Health App/docs-audit` (`ericlee4992/docs-audit`), until merged.
   The Paseo worktrees were removed 2026-12-20 (branches kept). Paseo's own workspace list was not checked: it is not
   running.
 - Simulators, all on iOS 27.3: **WT-Floodlight** `9E822EF6-DC67-4958-AEA2-D53D2D36D674`
