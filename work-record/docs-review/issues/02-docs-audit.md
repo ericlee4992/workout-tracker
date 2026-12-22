@@ -134,9 +134,9 @@ The user has not decided.
 ## Progress
 
 - [x] Brief copied here
-- [ ] Tier 1: the main docs read in full and checked against code and Git
-- [ ] Tier 2: `work-record/` and vendored skills by script and sampling
-- [ ] Tier 3: the archive's index
-- [ ] Report written
+- [x] Tier 1: the main docs read in full and checked against code and Git
+- [x] Tier 2: `work-record/` and vendored skills by script and sampling
+- [x] Tier 3: the archive's index
+- [x] Report written
 - [ ] Codex cross-check to `Verdict: clear`
 - [ ] STATE and handoff; reported to the user (no merge before they have seen it)
