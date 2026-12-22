@@ -58,7 +58,7 @@ Known flaky: none
 
 | # | Finding | Fix |
 |---|---|---|
-| 1 P1 | Real totals, bits of real records and a cut-off phone ID were left in eight files | "Counts matched" in each; the reports keep what they proved (same counts, a changed set). My first search missed them: this Mac's `grep -E` ignores `\b`, so its empty result meant nothing. Repeated in Python over every current text file: none left |
+| 1 P1 | Real totals, bits of real records and a cut-off phone ID were left in eight files | "Counts matched" in each; the reports keep what they proved (same counts, a changed set). My first search missed them: this Mac's `grep -E` ignores `\b`, so its empty result meant nothing. Repeated in Python over every current text file (round 2 found four more places with a different wording) |
 | 2 P1 | DEVELOPMENT still told the reader to use the untried backup bridge | Direct copy first; the bridge only if that copy or its checks fail, and stop if its own checks fail |
 | 3 P2 | The command for getting the pictures back would have undone later edits | Copies them into a new temporary folder; tried: 526 pictures |
 | 4 P2 | The user's five confirmations were read too widely | The New Machine check is open again, the finer Ask AI checks are named, and tickets say when it was *reported*, build not given |
@@ -68,3 +68,14 @@ Known flaky: none
 | 8 P3 | STATE and the move's description were out of date | Tickets linked; the server's comment-only difference stated; 675 + 14 recorded |
 
 Checks again, all exit 0: broken links 432 before and after, `check-secrets.sh --all`, `test-plans.py --check`, `git diff --check`.
+
+### Codex round 2 — not clear (2 findings; seven of the first eight closed, the first in part)
+
+[Report](../reviews/codex-review-03b.md), [brief](../reviews/codex-review-03b-prompt.md), on `ba523100`. Both right.
+
+| # | Finding | Fix |
+|---|---|---|
+| 1 P2 | Real set figures in four more files: DEVELOPMENT, milestone-9's spec, a codex-setup review, ui-redesign 18 | Said in words. Searched again for any count near words such as "real store", "user's phone", "rehearsal": the 45 other hits were read and are fixtures, samples, rules or worked examples |
+| 2 P3 | DEVELOPMENT called every phone command development-only, and its process check could look fine after a failed query | Copying to the phone needs a development build, copying from it has also worked on TestFlight; the query must report success before its output is read |
+
+Checks again, all exit 0: broken links unchanged, `check-secrets.sh --all`, `test-plans.py --check`, `git diff --check`.

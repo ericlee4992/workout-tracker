@@ -390,8 +390,8 @@ only on temporary copies: opening a store in place can checkpoint its WAL and ch
 transactions (an incomplete WAL): the capture still passes integrity, counts, `--expect` and a later
 `compare_stores.py` against itself, and even `--export` when the lost transaction was an edit (Codex reviews 01
 and 01b reproduced both). Hence the stable-copy rule below and the round trip (`simulator_export.sh` +
-`compare_exports.py`), which caught exactly that case in the 2026-10-02 rehearsal (a set's reps 20 on the phone
-export, 27 in a capture with its WAL cut off) while the same capture passed every other check.
+`compare_exports.py`), which caught exactly that case in the 2026-10-02 rehearsal (one set's reps differed
+between the phone's export and a capture with its WAL cut off) while the same capture passed every other check.
 
 **Restore set** — the user's data and settings: `Library/Application Support/` (the store and its `-wal`/`-shm`),
 `Library/Preferences/<bundle-id>.plist` (`@AppStorage`: consents, appearance, last export, flags) and
@@ -414,9 +414,11 @@ preferences byte and a capture missing a set all fail. Order: Gate S → the use
 install the new build and **do not launch it** (the store must not be created first) → copy the restore set in →
 capture and `verify_container.py --expect <Gate S report>` → launch → close → capture → `compare_stores.py`.
 
-On the phone (development-signed builds only; `get-task-allow`):
+On the phone. Copying **to** it (the restore) needs a development-signed build (`get-task-allow`). Copying **from** it is documented for those
+too, but has also worked on a TestFlight build: see *TestFlight and App Store builds* below before relying on it.
 ```sh
-xcrun devicectl device info processes --device <id> | grep -i workouttracker   # must print nothing
+xcrun devicectl device info processes --device <id> > /tmp/wt-processes.txt && echo "query ok"   # must say "query ok"; if not, stop
+grep -i workouttracker /tmp/wt-processes.txt   # then this must print nothing (only the widget may be left)
 xcrun devicectl device copy from --device <id> --domain-type appDataContainer \
   --domain-identifier com.ericlee4992.workouttracker --source / --destination <backup>/app-container
 xcrun devicectl device copy to --device <id> --domain-type appDataContainer \

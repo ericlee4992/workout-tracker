@@ -32,7 +32,7 @@ are P3. No history was lost: everything flagged below still exists in the archiv
   what the user approved. T6's independent-review requirement is intact.
 - **STATE facts spot-checked against ticket 16 / archive:** 72/72 at 03:53 EDT, "73 was a counting
   error", 27 UI gate, 4/4 + 1/1 after fixes, 22 invalid-frame warnings, profile to
-  2026-09-24 07:16 UTC, export schema 9, 18 sets moved, 2026-09-04 backup, UDID/team/bundle ID.
+  2026-09-24 07:16 UTC, export schema 9, the number of sets moved, 2026-09-04 backup, UDID/team/bundle ID.
   All supported.
 - **Superseded items correctly not revived:** chart preset pooling (fixed 2026-09-03), template
   caption (kept 09-11), rest-bar AXL wrap (ticket 16), app icon (shipped in redesign ticket 09 —

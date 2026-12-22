@@ -5,7 +5,7 @@ Status: resolved — user confirmed the ring actually works; no app fix required
 
 ## Request and scope
 
-The user's real phone capture shows `18/18 sets` with a partially filled neutral ring.
+The user's real phone capture shows every set complete in the count, with a partially filled neutral ring.
 The ring must represent the same fraction as its adjacent count, including a fully closed
 ring when all existing sets are complete and an empty ring when no sets exist.
 Preserve ticket 16's composition, size, colour, copy, accessibility count and rest timer.
