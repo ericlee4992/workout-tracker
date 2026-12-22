@@ -140,3 +140,10 @@ The user has not decided.
 - [x] Report written
 - [ ] Codex cross-check to `Verdict: clear`
 - [ ] STATE and handoff; reported to the user (no merge before they have seen it)
+
+### Evidence (round 1, 2026-12-21)
+
+- **Verified:** `counts.py` and `ticket_symbols.py` exit 0; relative links outside `docs/archive/` all resolve; `check-secrets.sh --all` clean;
+  `test-plans.py --check` and `generate_seed_catalog.py --check` exit 0; only new files under `work-record/docs-review/` in `17f0755a..HEAD`.
+- **Not verified:** the report's own "Not checked" list. No build or test run (docs-only).
+- **Known flaky:** none (nothing run that can flake).
