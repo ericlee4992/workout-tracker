@@ -1,6 +1,6 @@
 # 03 — Correct what the audit found
 
-Status: **in progress** (started 2026-12-21)
+Status: **done** — Codex clear (round 3), merged into `main` 2026-12-21
 Type: task (documentation, file moves, removals; comments only in code)
 Driver: Orca
 Implementer: Claude (Opus 5.6); Reviewer: Codex.
@@ -79,3 +79,10 @@ Checks again, all exit 0: broken links 432 before and after, `check-secrets.sh -
 | 2 P3 | DEVELOPMENT called every phone command development-only, and its process check could look fine after a failed query | Copying to the phone needs a development build, copying from it has also worked on TestFlight; the query must report success before its output is read |
 
 Checks again, all exit 0: broken links unchanged, `check-secrets.sh --all`, `test-plans.py --check`, `git diff --check`.
+
+### Codex round 3 — clear
+
+[Report](../reviews/codex-review-03c.md), [brief](../reviews/codex-review-03c-prompt.md), on `eec273ba`. No open findings; its own scan of every tracked path outside the
+archive found no real totals, and 988 of 988 working links kept their targets.
+
+**Left open, on purpose:** the release worktree (C13); three tickets not started (weight-precision 01, tool-fixes 01 and 02).

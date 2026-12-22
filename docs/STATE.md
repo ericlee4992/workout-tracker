@@ -1,7 +1,7 @@
 # Current project state
 
-Updated **2026-12-21: the [documentation audit](../work-record/docs-review/audit-2026-12-21.md) is done and the
-user has decided; the corrections are in progress ([docs-review 03](../work-record/docs-review/issues/03-corrections.md)). TestFlight [0.2.0 (24)](../work-record/release/0.2.0-build-24.md) uploaded 11:50 PST from
+Updated **2026-12-21: the [documentation audit](../work-record/docs-review/audit-2026-12-21.md) and its
+[corrections](../work-record/docs-review/issues/03-corrections.md) are done and on `main`; no app or server change, no ticket running. TestFlight [0.2.0 (24)](../work-record/release/0.2.0-build-24.md) uploaded 11:50 PST from
 `main` `8889ed13` — machine updates 01–05, 06 built but OFF, and scan-no-consent 01 (D105: no scan permission page);
 the server was deployed first (`debd2262`, privacy page effective December 21, 2026). Next: the user's App Store
 Connect steps; the phone still has 0.2.0 (23) and installs 24 without a separate backup (Gate S skipped by the
@@ -10,11 +10,10 @@ user).** The state before the 2026-12-20 rewrite is kept byte for byte:
 
 ## RESUME HERE (2026-12-21)
 
-- **In progress: documentation corrections** ([docs-review 03](../work-record/docs-review/issues/03-corrections.md)), from the
-  [audit](../work-record/docs-review/audit-2026-12-21.md) and the user's answers ([02](../work-record/docs-review/issues/02-docs-audit.md)).
-  Branch `ericlee4992/docs-corrections` in `~/orca/workspaces/Health App/docs-audit`. Tickets it opened, not started:
-  [weights](../work-record/weight-precision/issues/01-keep-unedited-weights.md) (A7), [export dates](../work-record/tool-fixes/issues/01-export-comparison-dates.md)
-  (F1), [secret scanner](../work-record/tool-fixes/issues/02-secret-scanner-food-keys.md) (F3).
+- **Documentation corrections done** ([docs-review 03](../work-record/docs-review/issues/03-corrections.md), Codex clear in round 3). New places: review
+  files are in each feature's `reviews/` folder; the Floodlight pictures are under the tag `design/floodlight-reference-2026-12-21`.
+- **Ready to start, the user's call:** [weights saved unchanged](../work-record/weight-precision/issues/01-keep-unedited-weights.md) (a bug in the app,
+  first), [export dates](../work-record/tool-fixes/issues/01-export-comparison-dates.md), [secret scanner](../work-record/tool-fixes/issues/02-secret-scanner-food-keys.md).
 - **Shipped: [0.2.0 (24)](../work-record/release/0.2.0-build-24.md)** — uploaded 2026-12-21 11:50 PST from `main`
   `8889ed13` (archive `/tmp/stacked-release-0.2.0-24/Stacked-0.2.0-24-8889ed13.xcarchive`), the first upload with the
   App Store Connect API key; Codex release review clear in round 2; no What's New. **Stored format changes**
@@ -80,7 +79,7 @@ user).** The state before the 2026-12-20 rewrite is kept byte for byte:
   (`ericlee4992/release-0.2.0-24`, merged): remove it from another checkout once build 24's checks are clear; the
   scan-no-consent worktree was removed 2026-12-21 (branch `ericlee4992/scan-no-consent` kept, merged). Parked: `~/orca/workspaces/Health App/public-beta` (`ericlee4992/beta-18-exercise-media`,
   exercise media, ticket 18 — keep; what it waits for is in [deferred work](../work-record/deferred-work.md)).
-  Docs audit: `~/orca/workspaces/Health App/docs-audit` (`ericlee4992/docs-corrections`), until merged.
+  Docs audit: `~/orca/workspaces/Health App/docs-audit` (`ericlee4992/docs-corrections`, merged): remove it once its session is closed.
   The Paseo worktrees were removed 2026-12-20 (branches kept). Paseo's own workspace list was not checked: it is not
   running.
 - Simulators, all on iOS 27.3: **WT-Floodlight** `9E822EF6-DC67-4958-AEA2-D53D2D36D674`
