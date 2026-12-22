@@ -147,3 +147,30 @@ The user has not decided.
   `test-plans.py --check` and `generate_seed_catalog.py --check` exit 0; only new files under `work-record/docs-review/` in `17f0755a..HEAD`.
 - **Not verified:** the report's own "Not checked" list. No build or test run (docs-only).
 - **Known flaky:** none (nothing run that can flake).
+
+### Codex reviewer
+
+Orca terminal `term_a1066df6-7bde-4181-9f3b-fbf54e33272b` in this worktree (started 2026-12-21; the older Codex session is in
+`release-0.2.0-24`, another worktree). Round 1: [brief](../codex-review-02-prompt.md), sent at `788fa2b0`.
+
+### Codex round 1 — not clear (22 findings: 10 errors in the audit, 12 misses)
+
+[Report](../codex-review-02.md). Each was checked against the files before it was accepted; all were. The audit was corrected, not the audited
+documents.
+
+| Codex | Change to the audit |
+|---|---|
+| 1 addresses, team ID | B2, B3 rewritten: one address, published on purpose; the team ID is public configuration. Decision 2 now asks about the contact itself |
+| 2 backup method | New A11, first of its kind to correct |
+| 3 weight rounding | A7: the live bar case and weights with more than two decimals added |
+| 4 decision pointers | A2: D6 and D59 dropped, limits stated for each pair |
+| 5 skills | A5 cut to the two that clearly do not fit; A6 optional, with the references; the "10 copies" claim withdrawn; D10 keeps the wayfinder section |
+| 6, 7 review files | Move cost recounted (682 files, 246 in, 17 out); prompts kept; older tickets without summaries named |
+| 8 C5, C13 | C5 is the user's decision 9; C13 needs a fresh check before removal |
+| 9 deletions as "routine" | `run-review.sh` and the Graft section are decision 8; E2 is images only, with sizes |
+| 10 scope | `counts.py` reads the audited commit; "Not checked" and "Checked" corrected |
+| 11–22 misses | F1–F11, B4, and D9, D10 extended |
+
+- **Verified (round 2):** `counts.py` exit 0 on `17f0755a`; its numbers match the report; relative links in the new files resolve; `git diff --check` clean;
+  `check-secrets.sh --all` clean; still only new files under `work-record/docs-review/`.
+- **Not verified:** the report's "Not checked" list. **Known flaky:** none.
