@@ -111,5 +111,5 @@ rings (`SetsRing`, `RestRing`, `FinishStatusRing`), charts, the week widget, mus
 Each Floodlight area's capture tests (`WorkoutTrackerUITests/Floodlight*UITests.swift`) shoot light and
 dark at Default and AccessibilityL with the same fixture and state; export attachments from the
 result bundle and keep them in `work-record/redesign-floodlight/captures/<ticket>/`. The prototype's
-reference shots are in `work-record/redesign-floodlight/reference/`. Touching a screen means retaking
+reference shots are under a Git tag, named in `work-record/redesign-floodlight/reference/README.md`. Touching a screen means retaking
 its captures.

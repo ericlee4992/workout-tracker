@@ -85,4 +85,8 @@ Checks again, all exit 0: broken links unchanged, `check-secrets.sh --all`, `tes
 [Report](../reviews/codex-review-03c.md), [brief](../reviews/codex-review-03c-prompt.md), on `eec273ba`. No open findings; its own scan of every tracked path outside the
 archive found no real totals, and 988 of 988 working links kept their targets.
 
+**After the verdict (2026-12-21):** the outdated ios-design guide now points to the pictures' tag. The figures in `redesign-floodlight/issues/09-settings.md:113, 135`
+were counted, not assumed: the hand-written sample history (`DesignPrototype/Sources/Model/SampleData.swift`, `history`, at tag
+`design/floodlight-mono-2026-11-07`) has exactly that many workouts and sets, so they are sample data and stay.
+
 **Left open, on purpose:** the release worktree (C13); three tickets not started (weight-precision 01, tool-fixes 01 and 02).
