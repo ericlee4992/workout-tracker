@@ -12,8 +12,9 @@ backup check with nothing wrong. It never hides a real difference.
 
 ## Acceptance
 
-- Every date `ExportCollector.swift` writes in version 19 is covered; a check fails when a new one is missing from the list.
-- Tests: the same moment with another offset passes; a changed moment fails; a note that looks like a date is still compared as text.
+- Every date `ExportCollector.swift` writes in version 19 is covered, except `exportedAt`, which is left out on purpose
+  (`IGNORED_TOP_LEVEL`); a check fails when a new one is in neither list.
+- Tests: the same moment with another offset passes; a changed moment fails; two exports that differ only in `exportedAt` pass; a note that looks like a date is still compared as text.
 - DEVELOPMENT's description of the script is brought back in line.
 
 ## Progress

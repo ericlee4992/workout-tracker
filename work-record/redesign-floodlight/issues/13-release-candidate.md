@@ -118,7 +118,7 @@ Commit: see Progress. Test and fixture code only; no app behaviour changes.
 - **Backup** `~/WorkoutTracker-Backups/2026-09-29-before-floodlight/` (mode 0700): `devicectl device copy from
   --domain-type appDataContainer` exit 0 → `app-container/`, **27 files, 26,725,362 bytes**; SHA-256 manifest
   `sha256-app-container.json`; integrity `ok` for all three databases on a separate verification copy
-  (`backup-verification.json`): **24 workouts (0 unfinished), 343 sets, 2 templates**, 101 entries, 24 machines, 4 gyms,
+  (`backup-verification.json`): **counts matched, none unfinished**,
   15 tables — the same as 2026-09-22 (the app could not launch after the profiles expired on 09-24).
 - **Install** of the `rc-device-build-2` product: exit 0, new bundle `4F3321DC-F8CE-4CE3-82ED-93205BC859E1`.
 - **Launch 1: refused** (exit 1, FBSOpenApplicationErrorDomain 3, "invalid code signature, inadequate entitlements or

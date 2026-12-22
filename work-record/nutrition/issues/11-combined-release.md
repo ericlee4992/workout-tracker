@@ -72,8 +72,9 @@ Ship the Soft redesign and nutrition together as one TestFlight build (build **1
    `wrangler secret put`). **Deployed** from `main` `5d9a6b4`: Worker version `901eda5d-0a84-4045-bc29-ab97fb1e67aa`
    (cron kept). Live checks: `/v1/health` ok; `/privacy` "Effective November 11, 2026" with "Barcodes and food search";
    `/support` new account line; `/v1/food/barcode/…`, `/v1/food/search`, `/v1/ai/usage` → 401 signed out; unknown
-   route 404. Not yet then: a signed-in barcode/search/food-AI request (with build 10 on the user's phone);
-   the user confirmed all three on the phone, 2026-12-21. Apple Health is still open ([deferred work](../../deferred-work.md)).
+   route 404. Not yet: a signed-in barcode/search/food-AI request (with build 10 on the user's phone).
+   *Later:* the user reported on 2026-12-21 that food search, a barcode and a food scan work on the phone, signed in; when and on which build
+   was not said, so build 10 itself was never confirmed. Apple Health is still open ([deferred work](../../deferred-work.md)).
 6. **App Privacy:** the user added Search History (App Functionality, not linked, not tracking) and published
    (2026-11-11, "done"); the other types unchanged (they now also cover the food features).
 7.–9. Version **0.2.0** (the user, 2026-11-11: "a lot of things changed"), build 10 — `main` `e48ca60` (build number

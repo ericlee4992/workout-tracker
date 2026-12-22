@@ -12,7 +12,9 @@ user).** The state before the 2026-12-20 rewrite is kept byte for byte:
 
 - **In progress: documentation corrections** ([docs-review 03](../work-record/docs-review/issues/03-corrections.md)), from the
   [audit](../work-record/docs-review/audit-2026-12-21.md) and the user's answers ([02](../work-record/docs-review/issues/02-docs-audit.md)).
-  Branch `ericlee4992/docs-corrections` in `~/orca/workspaces/Health App/docs-audit`. Then tickets for the weight bug (A7) and two tools (F1, F3).
+  Branch `ericlee4992/docs-corrections` in `~/orca/workspaces/Health App/docs-audit`. Tickets it opened, not started:
+  [weights](../work-record/weight-precision/issues/01-keep-unedited-weights.md) (A7), [export dates](../work-record/tool-fixes/issues/01-export-comparison-dates.md)
+  (F1), [secret scanner](../work-record/tool-fixes/issues/02-secret-scanner-food-keys.md) (F3).
 - **Shipped: [0.2.0 (24)](../work-record/release/0.2.0-build-24.md)** — uploaded 2026-12-21 11:50 PST from `main`
   `8889ed13` (archive `/tmp/stacked-release-0.2.0-24/Stacked-0.2.0-24-8889ed13.xcarchive`), the first upload with the
   App Store Connect API key; Codex release review clear in round 2; no What's New. **Stored format changes**
@@ -46,7 +48,8 @@ user).** The state before the 2026-12-20 rewrite is kept byte for byte:
 
 ## Phone facts
 
-- iPhone 15 Pro Max, iOS 27.2.1 (2026-12-03), hardware ID in `~/.config/workouttracker/phone.env` on this Mac (not in the repository), bundle `com.ericlee4992.workouttracker`.
+- iPhone 15 Pro Max, iOS 27.2.1 (2026-12-03), hardware ID in `~/.config/workouttracker/phone.env` on this Mac (taken out of the current
+  records; old archive files still have it), bundle `com.ericlee4992.workouttracker`.
 - **Installed: TestFlight 0.2.0 (23)**, commit `6534e3ae`, stored format `7084bb11…`
   (`StoreFormatGuardTests.build23Fingerprint`). **Build 24** (`8889ed13`, `3ce4f926…`, additive, plus a launch sweep
   that deletes only emptied machine-photo rows) **needs Gate S, and the user skipped it** for installing 24 (2026-12-21:
@@ -61,8 +64,8 @@ user).** The state before the 2026-12-20 rewrite is kept byte for byte:
 
 - https://stacked-server.stacked-server.workers.dev, version `debd2262` (deployed 2026-12-21 from `8889ed13`, before
   build 24's upload): 05's and D105's privacy words, effective **December 21, 2026** (approved by the user, checked live
-  2026-12-21), and 06's optional machine list for the scan (D104; inert while the app sends none). `server/src` equals
-  the deployed code; migrations to 0009. D104's privacy words for the machine list are drafted, not in `pages.ts`.
+  2026-12-21), and 06's optional machine list for the scan (D104; inert while the app sends none). `server/src` differs from
+  the deployed code only in a comment (`env.ts`); migrations to 0009. D104's privacy words for the machine list are drafted, not in `pages.ts`.
 - **Database exports on this Mac: none.** The five past their 30 days were deleted 2026-12-20 on the user's go (D61):
   `2026-10-15-rehearsal`, `2026-10-15-pre-08-deploy`, `2026-10-17-pre-15-migration`, `2026-11-11-release-r`,
   `2026-11-12-n14-ai-goals`. They were 8–36 days late. A new export gets its delete-by date **in this section**, and a

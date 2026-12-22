@@ -45,7 +45,7 @@ Record the user's choices as a new D-number.
 - Unit tests for any logic (e.g. folded-card summary text, auto-unfold rules); a UI test for fold/unfold and logging
   after unfolding; the existing Workout UI classes pass (scope per DEVELOPMENT → Verification scope).
 - Codex review clear (`review-round` skill via Mac-astra in the thread; reports
-  `work-record/live-workout-fixes/codex-review-05*.md`). README if the workout screen description changes.
+  `work-record/live-workout-fixes/reviews/codex-review-05*.md`). README if the workout screen description changes.
 
 ## Comments
 

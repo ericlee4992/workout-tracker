@@ -73,9 +73,9 @@ the original store. Truncating the captured WAL to its 32-byte header lost that 
 - Truncated capture with the real `--export`: exit **0**, `export_check.ok: true`.
 - A second identical incomplete capture with both `--export` and `--expect`: exit **0**.
 - Incomplete capture compared with its restored copy: exit **0**.
-- Complete capture versus incomplete capture: exit **1**, `ZSETRECORD` row 32, `ZREPS` changed.
+- Complete capture versus incomplete capture: exit **1**, one `ZSETRECORD` row, `ZREPS` changed.
 
-Counts remained **24 workouts, 343 sets, 2 templates, zero unfinished** throughout. This demonstrates
+Counts **matched, zero unfinished** throughout, although a set had changed. This demonstrates
 the check's blind spot; it does not claim that two independent device captures necessarily truncate
 the same way. Stopping writers reduces capture risk, but the claimed independent check still cannot
 distinguish this stale capture from the exported current history. Two matching copies establish equality,

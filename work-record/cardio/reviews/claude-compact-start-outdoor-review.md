@@ -50,7 +50,7 @@ The side-by-side row only appears if both full capsules fit (`ViewThatFits`,
 ~100–103 (body-bold title) + 12 ≈ 172–177 pt, so the pair with 12 pt spacing ≈ **359–361 pt**.
 The test simulator `WT-iPhone` is an **iPhone 17 Pro (402 pt wide)**; with inset-grouped list
 margins that leaves ≈ 362–370 pt — it fits by a few points, which is what
-`RedesignScreenshotUITests` asserts. The user's phone (UDID `00008130-…`, A17 Pro class,
+`RedesignScreenshotUITests` asserts. The user's phone (A17 Pro class,
 **393 pt wide**) has ≈ 353–361 pt. By this estimate the row may **not** fit there and
 `ViewThatFits` would silently fall back to the stacked layout — i.e. the installed build could
 look identical to ticket 04 minus arrows, and the user's actual request would not be delivered
@@ -137,7 +137,7 @@ verified by hand; note the device assumption in the ticket.
 
 ## Addendum — parent's response and reviewer correction (2026-09-19)
 
-- **F2 corrected — reviewer error.** I inferred a 393 pt iPhone 15 Pro from the UDID's `8130`
+- **F2 corrected — reviewer error.** I inferred a 393 pt iPhone 15 Pro from part of the phone's ID
   chip prefix; A17 Pro also ships in the Pro Max. `devicectl list devices` (read by the reviewer)
   shows the phone is **iPhone 15 Pro Max (iPhone16,2), 430 pt wide**, as milestone-7's spec already
   recorded. That leaves ≈ 390 pt for a ≈ 360 pt row: it is *wider* than the 402 pt test simulator,

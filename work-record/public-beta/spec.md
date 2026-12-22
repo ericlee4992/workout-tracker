@@ -198,7 +198,7 @@ deferred.
 
 ## Data safety on the developer's phone
 
-The phone holds the only copy of the developer's history (24 workouts, 343 sets, 2 templates on 2026-09-29).
+The phone holds the only copy of the developer's history.
 
 - **The team change cannot be installed over the top.** iOS keys an installed app to its application
   identifier, which includes the team ID (`X68M8SR6NA.com.ericlee4992.workouttracker`); a paid-team build is

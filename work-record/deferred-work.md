@@ -9,7 +9,7 @@ reproduction and scope before implementation; detailed history is in the linked 
 
 | Area | Remaining work or evidence | Record |
 |---|---|---|
-| AI device trial | The user confirmed Scan Machine and Ask AI for Templates working on the phone (2026-12-21). Left: scanning from inside Ask AI's setup, answers kept after it, and a look that old history is intact | [AI acceptance](ai-gym/issues/06-device-acceptance.md), [delivered follow-up](ai-gym/issues/07-template-visibility-and-scanning.md) |
+| AI device trial | The user reported Scan Machine and Ask AI for Templates working on the phone (said 2026-12-21, build not given). Not confirmed one by one: a new template showing at once; scanning from inside Ask AI's setup, with the answers kept after it; what the scan proposes for a label and for a whole machine on real equipment; a look that old history is intact | [AI acceptance](ai-gym/issues/06-device-acceptance.md), [delivered follow-up](ai-gym/issues/07-template-visibility-and-scanning.md) |
 | Cardio hardware | Pause and reconnect, accuracy by phone position, background GPS, mixed sessions and real sensors on a phone | [Cardio acceptance](cardio/issues/02-device-acceptance.md) |
 | Scanner | The on-device label reader, its matcher and New Model's suggestions were removed (D88), so the old read-quality, brand-prior, alias and exercise-proposal items are closed. Open: framing, sharpness and speed feedback on Scan Machine from a real gym | [Scanner record](scanner-accuracy/) |
 | Machine picker | Model-less machine did not push an exercise picker in the simulator; confirm on the phone before opening a fix. Get delete/restore feedback at the gym | [Machine deletion](machine-deletion/issues/01-delete-machines.md) |
@@ -39,6 +39,7 @@ Covered by tests only, or not at all. Any of them can be tried on build 24 (uplo
 | **Machine recognition (D104), once turned on:** scan a machine you have in a workout (logged, "Scanned · …" with Not this one), one you don't (the new-machine page), and from a gym's page (Already at …) — only after the measuring, the words and the deploy below | [machine-updates 06](machine-updates/issues/06-recognise-machine.md) |
 | A workout with no lag while typing, scrolling and adding exercises (P1 acceptance 1–2) | [P1](performance/issues/01-workout-lag.md) |
 | Completing sets in a workout from a template with rest times, then Finish / Delete Exercise / Cancel: no crash | [tester feedback 05](tester-feedback/issues/05-set-complete-crash.md) |
+| Scan Machine started from New Machine, signed in: all three answers filled in (the user confirmed "a machine scan", not where it was started) | [scan-unknown-machine 01](scan-unknown-machine/issues/01-name-it-on-the-spot.md) |
 | **Apple Health with body weight and food (since build 10):** the permission sheets; an edited entry is replaced in Health, not doubled; a deleted one disappears there | [N9](nutrition/issues/09-body-weight-health.md) |
 | Presets added mid-workout; folding a card; the Lock Screen's Done finishing an exercise | [presets 05](exercise-presets/issues/05-presets-in-the-workout.md), [live-workout 05](live-workout-fixes/issues/05-fold-exercise-card.md), [04](live-workout-fixes/issues/04-log-set-from-lock-screen.md) |
 | The live chart by machine; saving a food from Today's log; picking a day on Today | [live-workout 03](live-workout-fixes/issues/03-chart-from-workout.md), [N15](nutrition/issues/15-save-any-food.md), [N16](nutrition/issues/16-pick-a-day-on-today.md) |
@@ -52,7 +53,7 @@ Covered by tests only, or not at all. Any of them can be tried on build 24 (uplo
 | Deleting an account: that Apple's "Apps using Apple ID" list drops the app (never separately confirmed) | [beta 03](public-beta/issues/03-server-and-apple-sign-in.md) |
 | VoiceOver by ear and Reduce Motion anywhere; real GPS on the cardio screens; a restore from a backup on a phone; a non-US region | old STATE |
 
-**Confirmed working by the user, 2026-12-21** (on the phone, signed in; no date or build given): online food search, a new barcode, a food scan, a machine scan, Ask AI for
+**The user reported on 2026-12-21 that these work** (on the phone, signed in; when and on which build was not said): online food search, a new barcode, a food scan, a machine scan, Ask AI for
 Templates.
 
 App Store Connect → App Privacy: confirm sex, age and weight are declared for App Functionality (N14 sends them).

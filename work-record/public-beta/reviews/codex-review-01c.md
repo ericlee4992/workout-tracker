@@ -22,10 +22,10 @@ Local `main` remains `bab270b`; the working tree was clean before this report.
    | Complete WAL | 0 | 1 passed, 0 failed, 0 skipped | 0, equal |
    | WAL truncated to its 32-byte header | 0 | 1 passed, 0 failed, 0 skipped | 1, changed set reps |
 
-   The second export reported the exact lost edit: workout `F6A7AB07…`, entry `12CDF0DA…`,
-   set `CE7203A7…`, **phone reps 20 versus restored reps 120**. Counts stayed 24 workouts and
-   343 sets. This uses the unchanged real app-written phone export and my previous reproducer,
-   independently confirming Claude's reported 20-versus-27 case. The new normalization defect
+   The second export reported the exact lost edit: the workout, entry and set, with
+   **different reps on the phone and in the restored copy**. The counts still
+   matched. This uses the unchanged real app-written phone export and my previous reproducer,
+   independently confirming Claude's reported case. The new normalization defect
    below is separate from this resolved numeric-value case.
 
 2. **R2.2 — Resolved: close-before-capture is explicit.**

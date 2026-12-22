@@ -349,8 +349,8 @@ WT-Floodlight (iOS 27.0); logs, exits and result bundles `/tmp/wt-floodlight/res
   routine scans end on `scanDone`, the error's Take another photo re-arms the shutter); new
   `FloodlightScanUITests` (16 captures + 3 flows).
 - 2026-09-27: paused by the user mid-verification, resumed; verification complete (above).
-  Next: Codex review 07 in a visible Orca terminal (prompt `../codex-review-07-prompt.md`;
-  report `../codex-review-07.md`).
+  Next: Codex review 07 in a visible Orca terminal (prompt `../reviews/codex-review-07-prompt.md`;
+  report `../reviews/codex-review-07.md`).
 - Decision record: user decision 1 changes where a Scan Machine scan is confirmed (the sheet's
   Add, not the form) — D56's confirmation stays (Add is the tap). Record it with the D54 entry
   before merge, as ticket 05 did for D47.

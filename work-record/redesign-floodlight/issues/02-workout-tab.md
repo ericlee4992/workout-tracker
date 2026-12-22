@@ -1,7 +1,7 @@
 # 02 — Floodlight: design foundation + Workout tab, template detail and editor
 
 Type: feature (part of [01](01-implement-redesign.md))
-Status: resolved — Codex clear after 3 rounds (`../codex-review-02c.md`, 2026-09-26)
+Status: resolved — Codex clear after 3 rounds (`../reviews/codex-review-02c.md`, 2026-09-26)
 Implementer: Claude. Reviewer: Codex (the user's choice for this redesign).
 
 ## Scope

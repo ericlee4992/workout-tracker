@@ -38,7 +38,7 @@ Point the camera at a meal or a nutrition label, check the estimate, and log it.
 2. A real scan of a sample meal and a sample label on the Simulator or phone (no personal photos in the repo).
 3. Captures (default / AccessibilityL, light / dark); Codex clear.
 
-**Review (Codex, 4 rounds — `work-record/nutrition/codex-review-n7*.md`):** round 1 not clear (8 × P2 + P3: signed-out
+**Review (Codex, 4 rounds — `work-record/nutrition/reviews/codex-review-n7*.md`):** round 1 not clear (8 × P2 + P3: signed-out
 describe, earlier-day result, rounded item numbers, mode change during capture, stale import/label work, background
 expiry, **photos outside the safety copy** → photo moved into a `FoodPhoto` row, Reduce Motion, README/privacy) — all
 fixed in `cb9ef04`; round 2 (fresh Codex session) not clear (2 × P2: earlier-day card after Delete/Undo, Cancel during

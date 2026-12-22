@@ -324,4 +324,4 @@ the runner survived and wrote its own `.exit`, which is what the record cites.
   (workflow model), the ios-design skill, the prototype Cardio area and its Finish/History cardio pieces, the
   real cardio views, recorder, model and tests. Prototype captured (dark, light). User decisions 1–4. Ticket and
   references `db93ff4`; implementation `76eb6ae`; AX fixes `2f43dae`, `40a3c79`; captures (this commit). Next: Codex
-  review 12 (`../codex-review-12-prompt.md`).
+  review 12 (`../reviews/codex-review-12-prompt.md`).

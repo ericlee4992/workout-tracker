@@ -101,7 +101,7 @@ Phases A–E remain device/account work; this review does not claim they have ru
 
    **Reproduction on temporary copies:** checkpointed the copied real store, committed a rep
    change only to its WAL, then truncated the captured WAL to its 32-byte header. The incomplete
-   capture passed `verify_container.py` with **24 workouts / 343 sets / 2 templates / 0 unfinished**.
+   capture passed `verify_container.py` with **every count matching, none unfinished**.
    Restoring that capture passed `--expect` and `compare_stores.py`, all exit **0**, despite losing
    the committed edit. Comparison against the complete WAL capture correctly exited **1**.
 
@@ -192,7 +192,7 @@ written in the repository; the pre-existing untracked review prompt was left unt
   `codesign` check returned `CSSMERR_TP_NOT_TRUSTED`; this was not treated as a source defect.
 - Inspected R1/R2 prelaunch and comparison reports and reran checks on a copy of R2's baseline.
   Baseline integrity, identical-store comparison and matching restore set exited **0**; 15 tables,
-  24 workouts, 343 sets, 2 templates, zero unfinished. Source-copy hashes stayed unchanged.
+  counts matched, zero unfinished. Source-copy hashes stayed unchanged.
 - Deleted set, changed reps, missing table and removed column: comparison exit **1** each.
   Changed preferences byte: `--expect` exit **1**. Changes limited to `Z_OPT`, consistent `Z_ENT`
   renumbering, or A-table history: comparison exit **0**, as intended. Added row: exit **0** with

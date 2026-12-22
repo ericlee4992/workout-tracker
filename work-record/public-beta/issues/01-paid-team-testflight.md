@@ -361,8 +361,8 @@ verified on Simulator/rehearsal copies (scratchpad `…/b01/rehearsal/`). No pho
    counts equal). DEVELOPMENT states what integrity/comparison cannot prove. Evidence with a **real export written
    by the app** (a throwaway UI test, deleted, never committed, tapped Export → JSON on the rehearsal store; the card
    showed the same counts): capture passes `--export` (exit 0; IDs matched, so the UUID byte order is right);
-   a second capture passes `--expect` the first (exit 0); a capture missing one set fails (exit 1, names set
-   `954C5A24-…`, sets 343 vs 342) — the shape of Codex's truncated-WAL case; an empty store fails cleanly (exit 1,
+   a second capture passes `--expect` the first (exit 0); a capture missing one set fails (exit 1, names the
+   missing set and the count one short) — the shape of Codex's truncated-WAL case; an empty store fails cleanly (exit 1,
    no traceback).
 6. **P1 TestFlight bridge could run new code first** — the bridge is now: Automatic Updates off; a development
    build of the **exact commit of the installed TestFlight build** (each upload records its commit); installed over
@@ -383,7 +383,7 @@ Review: [codex-review-01b.md](../reviews/codex-review-01b.md) — 1–4 and 6 re
   exports it; `compare_exports.py` compares that export with the phone's value by value (`exportedAt` ignored,
   timestamps as instants, `appVersion`/`schemaVersion` must match). Gate S now requires it.
   `verify_container.py`'s description now says `--export` checks IDs and counts only. **Codex's exact case
-  reproduced** on copies of the rehearsal capture: set Z_PK 32 checkpointed with a stale 27 reps, the correct 20
+  reproduced** on copies of the rehearsal capture: one set checkpointed with stale reps, the correct ones
   committed only to the WAL (4,152 bytes) while the connection stayed open; captures copied with the full WAL and
   with the WAL cut to its 32-byte header. Results (scratchpad `…/rehearsal/wal-case/`):
 
@@ -391,7 +391,7 @@ Review: [codex-review-01b.md](../reviews/codex-review-01b.md) — 1–4 and 6 re
   |---|---|---|
   | clean rehearsal capture | exit 0 | exit 0, equal |
   | full WAL | exit 0 | exit 0, equal (the app reads the WAL on restore) |
-  | WAL cut off | **exit 0** (the blind spot) | **exit 1**: `workouts[F6A7AB07…].entries[12CDF0DA…].sets[CE7203A7…].reps` phone 20, round trip 27 |
+  | WAL cut off | **exit 0** (the blind spot) | **exit 1**: names that set's `reps`, which differ |
 
   Every round trip: `simulator_export.sh` exit 0, the card with the same counts. The guard refused
   WT-Floodlight (exit 2). Without the variable the test reports "skipped" (`xcodebuild` exit 0), which the script
@@ -403,7 +403,7 @@ Review: [codex-review-01b.md](../reviews/codex-review-01b.md) — 1–4 and 6 re
 ## Codex review 01c — response (round 3)
 
 Review: [codex-review-01c.md](../reviews/codex-review-01c.md) — R2.1 and R2.2 resolved (Codex reran its own lost-edit
-case through WT-Backup-01: complete WAL equal, truncated WAL fails with reps 20 vs 120). One new P2.
+case through WT-Backup-01: complete WAL equal, truncated WAL fails on the changed reps). One new P2.
 
 - **P2 — date-shaped user text was normalized.** Accepted. `compare_exports.py` no longer normalizes by string
   shape: only the export schema's timestamp fields (`TIMESTAMP_PATHS`, taken from every `dateFormat` call in

@@ -446,14 +446,17 @@ launch (repairs, backfills, seeding): those still need this review by hand.
 
 **TestFlight and App Store builds were expected not to be copyable** (no `get-task-allow`), yet on 2026-10-13 a direct
 `devicectl … copy from` of the installed TestFlight build 0.1.0 (1) on this phone (iOS 27.0) worked and matched Gate S
-row for row (ticket 01 → Phase E). Before relying on it for a store-changing update, re-run the copy and compare; if it
-fails, fall back to the bridge below. In-app JSON Export remains the routine backup. Before a risky update (a schema change, a migration) on a phone running TestFlight, use the
-**backup bridge**: turn off TestFlight's Automatic Updates for the app; build a development build from **the exact
-commit of the installed TestFlight build** (recorded per upload in the ticket and STATE) — never the new code, whose
-first launch could migrate or repair the store before the backup; with the app closed, install it over the
-TestFlight build **without launching**; if installation demands a delete, stop; take Gate S's captures with
-`--export`; then install the new build. **The bridge has never been tried**: ticket 01 skipped it because the direct copy above
-worked (once, 2026-10-13). Try the direct copy first, and treat the bridge as untested.
+row for row (ticket 01 → Phase E). In-app JSON Export remains the routine backup.
+
+Before a store-changing update (a schema change, a migration) on a phone running TestFlight, take Gate S's captures by that
+**direct copy**, and check them as Gate S says: it worked once, so it must be proven again each time. If the copy and its checks
+pass, install the update; the bridge is not needed.
+
+**Only if the direct copy or its comparison fails: the backup bridge, which has never been tried** (ticket 01 skipped it). Turn off
+TestFlight's Automatic Updates for the app; build a development build from **the exact commit of the installed TestFlight build**
+(recorded per upload in the ticket and STATE) — never the new code, whose first launch could migrate or repair the store before the
+backup; with the app closed, install it over the TestFlight build **without launching**; if installation demands a delete, stop; take
+Gate S's captures with `--export`; if they do not pass, stop. Then install the new build.
 
 ## Plists and extensions
 

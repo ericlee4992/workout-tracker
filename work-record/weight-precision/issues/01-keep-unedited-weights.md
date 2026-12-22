@@ -19,7 +19,7 @@ AGENTS.md ("never silently rewrite entered units or values").
 
 ## Acceptance
 
-- Each case first reproduced by a failing unit test.
+- Each case first reproduced by a failing unit test that goes the whole way, from filling the box to saving, with the box untouched.
 - Completing a set or saving an edit without touching the weight leaves `weightValue`, `weightUnit` and `normalizedKg` exactly as they were.
 - A weight the user does type is stored as typed; changing the unit or the bar still behaves as D39 and D40 say.
 - Look for the same pattern wherever a stored number fills a text box (template targets, body weight, food amounts); list what was checked.

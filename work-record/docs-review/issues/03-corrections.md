@@ -33,7 +33,7 @@ Source: the [audit report](../audit-2026-12-21.md) and the user's decisions in [
    Real totals out of STATE, `public-beta/issues/01` and `ai-gym/issues/06` ("counts matched").
 2. `6230200d` removals: 526 PNGs, two skills, `run-review.sh`. The tag `design/floodlight-reference-2026-12-21` was pushed and its 526 images
    counted on the remote's commit **before** the removal; the folder's new README names it. History keeps the images, so a full clone is no smaller.
-3. The `reviews/` move: 689 files in 33 folders, all plain renames; 271 links rewritten, 24 written-out paths updated.
+3. The `reviews/` move: 689 files in 33 folders (675 byte for byte the same, 14 with only link targets changed); 271 links rewritten, 24 written-out paths updated.
 
 Choices made: `docs/archive/` untouched except its index and one new file (DECISIONS' old sections, word for word); paths written out as text
 inside old reviews and release reviews stay as they were; dead links stay dead (E3, E4). C13 (release worktree) not touched.
@@ -51,3 +51,20 @@ Verified: links, DECISIONS table and archive copy, secrets, script self-tests, t
 Not verified: how GitHub draws the pages; the app and server were not built (comments only)
 Known flaky: none
 ```
+
+### Codex round 1 — not clear (8 findings)
+
+[Report](../reviews/codex-review-03.md), [brief](../reviews/codex-review-03-prompt.md), on `05ca6aa4`. Each was checked against the files; all eight were right.
+
+| # | Finding | Fix |
+|---|---|---|
+| 1 P1 | Real totals, bits of real records and a cut-off phone ID were left in eight files | "Counts matched" in each; the reports keep what they proved (same counts, a changed set). My first search missed them: this Mac's `grep -E` ignores `\b`, so its empty result meant nothing. Repeated in Python over every current text file: none left |
+| 2 P1 | DEVELOPMENT still told the reader to use the untried backup bridge | Direct copy first; the bridge only if that copy or its checks fail, and stop if its own checks fail |
+| 3 P2 | The command for getting the pictures back would have undone later edits | Copies them into a new temporary folder; tried: 526 pictures |
+| 4 P2 | The user's five confirmations were read too widely | The New Machine check is open again, the finer Ask AI checks are named, and tickets say when it was *reported*, build not given |
+| 5 P2 | 16 written-out paths and labels in nine files named the old place | `reviews/` added; searched again, none left |
+| 6 P3 | D19 and D23 still said "reopened once" | Reworded; D51 named as the one automatic change |
+| 7 P3 | The date ticket forgot the export time, which is skipped on purpose | Added, with a test for it |
+| 8 P3 | STATE and the move's description were out of date | Tickets linked; the server's comment-only difference stated; 675 + 14 recorded |
+
+Checks again, all exit 0: broken links 432 before and after, `check-secrets.sh --all`, `test-plans.py --check`, `git diff --check`.

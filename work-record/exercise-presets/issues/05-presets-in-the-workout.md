@@ -87,7 +87,7 @@ Name: the user calls them "customization settings"; ask whether the UI word stay
 - VoiceOver names the controls; AccessibilityL stacks without truncation.
 - Unit tests for the suggestion logic; a UI test for adding a preset mid-workout and logging a set under it; the
   existing preset and Workout UI classes pass (scope per DEVELOPMENT → Verification scope).
-- Codex review clear (`review-round` via Mac-astra in the thread; reports `work-record/exercise-presets/codex-review-05*.md`).
+- Codex review clear (`review-round` via Mac-astra in the thread; reports `work-record/exercise-presets/reviews/codex-review-05*.md`).
   README updated if the presets description changes.
 
 ## Comments
@@ -163,7 +163,7 @@ Captures (real build): [`../captures/05/`](../captures/05/) — `card-menu` ("�
 
 ### 2026-12-03 — Codex round 1: not clear (10 findings) → fixes
 
-Report: [`../codex-review-05.md`](../reviews/codex-review-05.md) (Mac-astra; its build, Unit 1403/1403 and
+Report: [`../reviews/codex-review-05.md`](../reviews/codex-review-05.md) (Mac-astra; its build, Unit 1403/1403 and
 ExercisePresetUITests 3/3 passed). Each finding → fix → test:
 
 1. A late choice after Finish → `WorkoutSession.acceptsPresetChange` (live entry, live unfinished workout) guards
@@ -203,7 +203,7 @@ UI (FoldCard, MySettings, Exercises presets) `ps05b-adjacent.xcresult` — 20/20
 
 ### 2026-12-04 — Codex round 2: not clear (6 findings) → fixes
 
-Report: [`../codex-review-05b.md`](../reviews/codex-review-05b.md) (round 1 dispositions: 3, 5, 7, 9 resolved; the rest partial
+Report: [`../reviews/codex-review-05b.md`](../reviews/codex-review-05b.md) (round 1 dispositions: 3, 5, 7, 9 resolved; the rest partial
 → the findings below). Each finding → fix → test:
 
 1. Yes undid a bar the user picked → `adoptPreset` takes only weight and reps (same unit) from the adopted set; each
@@ -249,7 +249,7 @@ unit-tested); VoiceOver by ear; the full UI suite. **Known flaky:** the WT-iPhon
 
 ### 2026-12-04 — Codex round 3: not clear (5 findings) → fixes
 
-Report: [`../codex-review-05c.md`](../reviews/codex-review-05c.md) (round 2: #3, #6 resolved; the rest narrowed to the
+Report: [`../reviews/codex-review-05c.md`](../reviews/codex-review-05c.md) (round 2: #3, #6 resolved; the rest narrowed to the
 findings below; it read the finished test workout's store: exactly 70 lb × 8 and 75 lb × 6 under Neutral grip).
 
 1. Yes put a 65 lb total on a 75 lb bar → `adoptPreset` carries the weight only when it fits the row's bar (the same
@@ -280,7 +280,7 @@ VoiceOver by ear; the full UI suite. **Known flaky:** WT-iPhone27's app launch /
 
 ### 2026-12-04 — Codex round 4: not clear (1 finding) → fix
 
-Report: [`../codex-review-05d.md`](../reviews/codex-review-05d.md) — round 3's #1, #2, #3, #5 resolved; #4 partial (the
+Report: [`../reviews/codex-review-05d.md`](../reviews/codex-review-05d.md) — round 3's #1, #2, #3, #5 resolved; #4 partial (the
 service refuses a stale Yes, but the card never showed the updated question). Mac-astra checked the bar rule against
 legitimate sets (bare and loaded bars in kg and lb, reps-only bodyweight, zero assistance / added weight): all complete.
 
@@ -301,7 +301,7 @@ Counts read with `xcresulttool`.
 
 ### 2026-12-04 — Codex round 5: not clear (1 finding) → fix
 
-Report: [`../codex-review-05e.md`](../reviews/codex-review-05e.md) — round 4's finding resolved (both cases, normal motion and
+Report: [`../reviews/codex-review-05e.md`](../reviews/codex-review-05e.md) — round 4's finding resolved (both cases, normal motion and
 Reduce Motion). New: during the 450 ms hand-off the waiting question was an untracked task — a newer None was followed
 by the old question; a newer Wide grip choice could be lost.
 
@@ -324,7 +324,7 @@ ExercisePresetUITests serial 4/4, exit 0 (`build/results/ps05f-ui.xcresult`). Co
 
 ### 2026-12-04 — Codex round 6: **clear** → merged
 
-Report: [`../codex-review-05f.md`](../reviews/codex-review-05f.md) — round 5's finding resolved in both motion settings (a
+Report: [`../reviews/codex-review-05f.md`](../reviews/codex-review-05f.md) — round 5's finding resolved in both motion settings (a
 newer None suppressed the old question; a newer Wide grip replaced it and, confirmed, a fresh SwiftData context found
 both sets under Wide grip). The reviewer's independent runs: build exit 0, Unit 1418/1418, ExercisePresetUITests 4/4,
 its dialog fixtures 16/16 (original, rapid None, Wide grip; normal motion and Reduce Motion). On the author's two

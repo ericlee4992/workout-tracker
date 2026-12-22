@@ -7,7 +7,7 @@ Progress → Prepare evidence); work-record/public-beta/spec.md → "Data safety
 D60 in docs/DECISIONS.md; docs/DEVELOPMENT.md → "Real-device installation", "Provisioning expiry", and the new
 "Container backup and restore"; work-record/public-beta/apple-support-request.md.
 
-Context: the user's iPhone holds the only copy of their history (24 workouts, 343 sets). Signing moves from the
+Context: the user's iPhone holds the only copy of their history. Signing moves from the
 free Personal Team X68M8SR6NA to a paid team (enrollment pending) while keeping bundle ID
 com.ericlee4992.workouttracker. iOS refuses to upgrade across team IDs, so phase D is: verified container backup
 → user deletes the app → install the paid-team development build without launching → copy the restore set into
