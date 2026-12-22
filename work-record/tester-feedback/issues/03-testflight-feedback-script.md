@@ -55,7 +55,7 @@ fits, its README section):
   codes and counts, not tester details, in this ticket).
 - No key material, Key ID or Issuer ID in the repo or the commit history.
 - Node tests pass; `server` vitest unaffected.
-- Codex review clear (`review-round` skill; report `work-record/tester-feedback/codex-review-03.md`).
+- Codex review clear (`review-round` skill; report `work-record/tester-feedback/reviews/codex-review-03.md`).
 - Add this ticket's row to `work-record/tester-feedback/README.md`; update STATE at checkpoints.
 
 ## Comments
@@ -134,11 +134,11 @@ submission (on its list's second page) exit 0.
 
 ### Codex round 1 — not clear (1 × P3)
 
-Brief `work-record/tester-feedback/codex-review-03-prompt.md` (diff `2c9024f2..53aa85eb`), sent at `1a2680ec` to
+Brief `work-record/tester-feedback/reviews/codex-review-03-prompt.md` (diff `2c9024f2..53aa85eb`), sent at `1a2680ec` to
 Codex agent `a2317ae2-24fb-4217-81c4-6c778548a433` (Paseo workspace `wks_9fd426c595850813`). Report:
-`work-record/tester-feedback/codex-review-03.md`.
+`work-record/tester-feedback/reviews/codex-review-03.md`.
 
-[Report](../codex-review-03.md). Codex ran `npm run test:scripts` 20/20, `npm test` (vitest 341/341 + 20/20), typecheck
+[Report](../reviews/codex-review-03.md). Codex ran `npm run test:scripts` 20/20, `npm test` (vitest 341/341 + 20/20), typecheck
 (all exit 0), and an offline harness (fetch replaced) for the clean-up's failure paths: copies kept on network failure,
 503, a page without data, the page guard and a limited list; deleted only on complete empty lists. It inspected (did
 not rerun) the live evidence.
@@ -152,7 +152,7 @@ not rerun) the live evidence.
 
 ### Codex round 2 — clear
 
-[Report](../codex-review-03b.md) (brief `codex-review-03b-prompt.md`, diff `53aa85eb..1a0b34e1`). No findings; #1
+[Report](../reviews/codex-review-03b.md) (brief `codex-review-03b-prompt.md`, diff `53aa85eb..1a0b34e1`). No findings; #1
 resolved. Codex reran `npm run test:scripts` 21/21, `npm test` exit 0 (vitest 10 files 341/341, node 21/21),
 typecheck exit 0, `git diff --check` exit 0, and its round-1 `.jpeg` reproduction (now `….1.jpg`, round-trips).
 

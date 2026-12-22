@@ -102,7 +102,7 @@ iOS 27.3, two workers. Not run: the Review plan's screenshot suites (CodexScreen
 
 ### Codex round 1 — not clear (9 findings)
 
-[codex-review-04.md](../codex-review-04.md), on `72c16d75`. Codex ran: build, 137 unit tests, MachineList UI with captures +
+[codex-review-04.md](../reviews/codex-review-04.md), on `72c16d75`. Codex ran: build, 137 unit tests, MachineList UI with captures +
 TemplateMachines 13/13 — exit 0; the scan test alone 0/1. Each finding, its fix and its test (fixes in `07baebc8`):
 
 1. **P2 — a hidden search still filtered and prefilled** (a template switched to a gym with no machines; the last machine
@@ -142,7 +142,7 @@ Known flaky: none seen in this run
 
 ### Codex round 2 — not clear (3 findings)
 
-[codex-review-04b.md](../codex-review-04b.md), on `f9ca8d48`, by a new Codex session, `term_d43be881-4545-4046-95f2-3b641f26c6ab`
+[codex-review-04b.md](../reviews/codex-review-04b.md), on `f9ca8d48`, by a new Codex session, `term_d43be881-4545-4046-95f2-3b641f26c6ab`
 (the first reached its context limit). Round 1's nine fixes confirmed. Codex ran: build, 75 unit tests, 13 UI tests — exit 0.
 
 1. **P2 — the dumbbell button could log another row than the one the sheet named** (two rows sharing the counterpart's id:
@@ -171,7 +171,7 @@ Known flaky: none seen in the final runs
 
 ### Codex round 3 — clear
 
-[codex-review-04c.md](../codex-review-04c.md), on `197395b1`: round 2's three findings resolved, no new ones. Codex ran:
+[codex-review-04c.md](../reviews/codex-review-04c.md), on `197395b1`: round 2's three findings resolved, no new ones. Codex ran:
 build, MachineListTests + DumbbellExercisesTests 34/34, the deletion test + DumbbellCounterpartUITests 2/2 — exit 0. It noted
 an "Invalid frame dimension" runtime warning in New Machine and scan flows that predates this diff (also in `t04-ui2`); not
 isolated.

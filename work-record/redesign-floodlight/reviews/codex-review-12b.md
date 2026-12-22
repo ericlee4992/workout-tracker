@@ -29,8 +29,8 @@ suffix, while retaining the unchanged-open test for saved precision.
 Round-1 finding 6 remains. Changing the table and heart plate to `statNumber` reduces their size,
 but their Dynamic Type font still overtakes the ring centre, whose size remains tied to the
 fixed 190-point ring and may shrink further to fit its centre. In the retaken
-[`C02-p2-dark-axl.png`](captures/12/C02-p2-dark-axl.png) and
-[`C02-p2-light-axl.png`](captures/12/C02-p2-light-axl.png), the table and heart numerals remain
+[`C02-p2-dark-axl.png`](../captures/12/C02-p2-dark-axl.png) and
+[`C02-p2-light-axl.png`](../captures/12/C02-p2-light-axl.png), the table and heart numerals remain
 taller than the ring's `13:28` / `13:31`. The Default capture has the intended hierarchy.
 
 Size the ring centre and its supporting figures together so the ring figure actually remains
@@ -45,8 +45,8 @@ size” does not match these captures. REVIEW items 1, 4 and 9 are still unmet.
 **`WorkoutTrackerUITests/FloodlightCardioUITests.swift:231–235`.**
 
 `reach(cycle)` stops when the header becomes hittable. In both retaken
-[`H04-second-segment-dark-axl.png`](captures/12/H04-second-segment-dark-axl.png) and
-[`H04-second-segment-light-axl.png`](captures/12/H04-second-segment-light-axl.png), the cycle title
+[`H04-second-segment-dark-axl.png`](../captures/12/H04-second-segment-dark-axl.png) and
+[`H04-second-segment-light-axl.png`](../captures/12/H04-second-segment-light-axl.png), the cycle title
 is partly behind the tab bar and its figures/labels are below the viewport. The capture therefore
 does not verify the second card's AccessibilityL layout or the changed label wrapping.
 

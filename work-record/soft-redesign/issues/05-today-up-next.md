@@ -104,7 +104,7 @@ user before a run over ~20 min).
   failed again alone at `:58` (`cardioTimer` within 10 s after Start in the picker), then passed 2/2 with
   `-test-iterations 2`; the same step fails on and off for the warm-up on `main` since 02:00 (follow-up in S4) and this
   test passed on the `main` build once → intermittent, not S5; added to that follow-up.
-- **2026-11-08 — Codex round 1** ([report](../codex-review-s5.md)): 3 × P2, all accepted, fixed:
+- **2026-11-08 — Codex round 1** ([report](../reviews/codex-review-s5.md)): 3 × P2, all accepted, fixed:
   (1) a workout finished in this session did not advance Up next (the screen's day snapshot excluded it) —
   `UpNextReading.make` uses the later of the snapshot and the render's clock; (2) Choose template… → Next in order
   restarted from the plan — `UpNext.resolve` continues from the chosen template (a weekday split steps through its
@@ -113,12 +113,12 @@ user before a run over ~20 min).
   `aChoiceExpiresOnARealFinishNotOnFutureHistory`, `UpNextReadingTests.aWorkoutFinishedThisSessionAdvancesTheSuggestion`
   — with the earlier suites **28/28**. `TodayUpNextUITests` gains Choose → Next (Leg → Push); serial warm-up + class **10/10**. Codex round 1's own runs: unit
   25/25, UI warm-up + `CoreLoopUITests` + `TodayUpNextUITests` 19/19.
-- **2026-11-08 — Codex round 2** ([report](../codex-review-s5b.md)): #1 and #3 closed; #2 open for the no-history
+- **2026-11-08 — Codex round 2** ([report](../reviews/codex-review-s5b.md)): #1 and #3 closed; #2 open for the no-history
   case (a new user / fresh AI week / history outside the window: Next in order repeated one template, from a choice
   too). Fixed: the learned chain shows a template not yet shown in that chain (fallback order, then wraps);
   `resolve` seeds the chain with the chosen template. Test `UpNextTests.nextInOrderWalksEveryTemplateWithoutHistory`;
   unit **29/29**; UI serial warm-up + `TodayUpNextUITests` **10/10**.
-- **2026-11-08 — Codex round 3 [clear](../codex-review-s5c.md):** the no-history case closed, 0 new findings (its runs:
+- **2026-11-08 — Codex round 3 [clear](../reviews/codex-review-s5c.md):** the no-history case closed, 0 new findings (its runs:
   unit 17/17 on WT-iPhone27; its reproduction re-run against the fix).
   **Verified:** unit (`UpNextTests`, `UpNextReadingTests`, `WorkoutTemplateTests`, `TemplateDueNextTests`) 29/29;
   `TodayUpNextUITests` 9/9 (+ warm-up); broad check of every class using `trainStartButton` 119/120; captures of every

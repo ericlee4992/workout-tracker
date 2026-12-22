@@ -129,7 +129,7 @@ Known flaky: none seen
 
 ### 2026-11-12 — Codex round 1: not clear (R1–R4 P2, R3 P3) → fixed
 
-Report `work-record/nutrition/codex-review-n14.md`.
+Report `work-record/nutrition/reviews/codex-review-n14.md`.
 - **R1** privacy "What stays on your iPhone" now names the exception: "The one exception is the goal setup: signed in,
   the answers you give there (sex, age, height, your current weight as entered in Stacked, how often you work out, your
   goal, and the weight and pace you chose) are sent to make your nutrition goals, as described under AI features

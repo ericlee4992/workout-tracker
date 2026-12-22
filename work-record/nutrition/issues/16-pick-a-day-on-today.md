@@ -248,7 +248,7 @@ Known flaky: none seen
 
 ### Codex round 1 — not clear (2 × P2)
 
-Report: [`../codex-review-n16.md`](../codex-review-n16.md) (Codex agent `7b92d3ab-d32a-42b6-b01f-fb648a6e8100`; it
+Report: [`../codex-review-n16.md`](../reviews/codex-review-n16.md) (Codex agent `7b92d3ab-d32a-42b6-b01f-fb648a6e8100`; it
 reran Unit 1344/1344 and `TodayPickDayUITests` 6/6, plus a calendar probe — Monday-first weeks, year rollover, DST).
 
 1. **P2 — a failed scan card's Retake and Manual Add used the last pill tap's day, not the scan's.** Fix:
@@ -272,7 +272,7 @@ Known flaky: none seen
 
 ### Codex round 2 — clear
 
-Report: [`../codex-review-n16b.md`](../codex-review-n16b.md). Both round-1 findings resolved; no new findings. Codex
+Report: [`../codex-review-n16b.md`](../reviews/codex-review-n16b.md). Both round-1 findings resolved; no new findings. Codex
 reran: build-for-testing exit 0; `TodayDayPickTests` + `FoodScanTests` + `FoodLogTests` 51/51, exit 0;
 `TodayPickDayUITests` + `ScanFoodUITests` 22/22, exit 0; it judged the unpicked library label's created-now change
 consistent with D83(9) and D92 (no new decision needed). Noted, not a finding: no dedicated UI test completes a Retake

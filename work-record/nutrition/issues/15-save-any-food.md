@@ -99,7 +99,7 @@ Known flaky: none seen
 
 ## Codex review N15 — response (round 1)
 
-Report: [`codex-review-n15.md`](../codex-review-n15.md) (not clear: three P2, one P3). All accepted; no schema change.
+Report: [`codex-review-n15.md`](../reviews/codex-review-n15.md) (not clear: three P2, one P3). All accepted; no schema change.
 
 1. **P3 README:** Today's log entries and a scanned meal's bookmarks are in the overview.
 2. **Full content before a match** (`FoodSaving.copies(of:)`, `savedMeal`): a candidate must carry nothing a photo
@@ -119,7 +119,7 @@ Not verified yet: TodayTrain area plan (~30 min; asking the user); UI unchanged 
 
 ## Codex review N15b — response (round 2)
 
-Report: [`codex-review-n15b.md`](../codex-review-n15b.md) (not clear: one P2; round-1 #1, #2, #4 resolved). Accepted: a
+Report: [`codex-review-n15b.md`](../reviews/codex-review-n15b.md) (not clear: one P2; round-1 #1, #2, #4 resolved). Accepted: a
 portion that is itself a weight ("150 g") now follows the Weight field — saved as 200 g, shown "200 g" for the food
 and the meal item (`FoodSaving.food(from:)`); count and volume portions ("1 cup") keep their unit with the Weight as
 their grams. Regression: `theEditedWeightIsSaved` extended.
@@ -130,7 +130,7 @@ Verified: Unit plan — 1370/1370 passed, exit 0, build/results/n15-unit3.xcresu
 
 ## Review result and merge
 
-Codex round 3: **clear** ([`codex-review-n15c.md`](../codex-review-n15c.md)). Area plan before merge:
+Codex round 3: **clear** ([`codex-review-n15c.md`](../reviews/codex-review-n15c.md)). Area plan before merge:
 
 ```
 Verified: TodayTrain plan — 72/72 passed, exit 0, build/results/n15-todaytrain.xcresult (2 workers)

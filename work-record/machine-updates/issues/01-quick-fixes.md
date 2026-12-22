@@ -89,7 +89,7 @@ Known flaky: none seen
 
 ### Codex round 1 — not clear (1 × P1, 2 × P2)
 
-[Report](../codex-review-01.md), on `655e7e8f`. All three accepted and fixed:
+[Report](../reviews/codex-review-01.md), on `655e7e8f`. All three accepted and fixed:
 
 1. **P1, a late photo taken for the next tap** (the single "pending" slot is older than this ticket; the cut would also have used the
    wrong tap's size). `ShutterInFlight` ties the tap to its capture's `uniqueID`: a photo or failure of an earlier tap answers nothing,
@@ -117,7 +117,7 @@ Known flaky: none seen
 
 ### Codex round 2 — clear
 
-[Report](../codex-review-01b.md), on `0e2bc271`: all three findings resolved, no new ones; its own build, 32 unit and 3 UI tests passed. It names one older
+[Report](../reviews/codex-review-01b.md), on `0e2bc271`: all three findings resolved, no new ones; its own build, 32 unit and 3 UI tests passed. It names one older
 limit, left for later ([deferred work](../../deferred-work.md)): in Scan Food, a camera session that stops by itself while focusing gives no
 message, and the sheet may have to be closed and opened again (Scan Machine gives up after ten seconds and says so).
 

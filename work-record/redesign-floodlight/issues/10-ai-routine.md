@@ -212,7 +212,7 @@ logs, `.exit` files and result bundles `/tmp/wt-floodlight/results/ai-*`.
 
 ## Codex review 10 — response (round 1)
 
-Report: [codex-review-10.md](../codex-review-10.md) — not clear; five medium, four low. All accepted.
+Report: [codex-review-10.md](../reviews/codex-review-10.md) — not clear; five medium, four low. All accepted.
 
 1. **M1 — the off Next / Generate could not be activated with VoiceOver.** The off face stays a working
    button (a tap points at what is missing); VoiceOver hears the value "Unavailable" and a hint naming the
@@ -256,7 +256,7 @@ Verification (round 2, on `ef43ae2` plus the two test fixes):
 - Captures `../captures/10/` refreshed from `ai-ui-7` (84 PNGs); the AX undo bar shows the whole message
   with Undo under it, the consent line names every field.
 
-Codex review 10b (round 2): **clear** ([codex-review-10b.md](../codex-review-10b.md)); review terminal closed.
+Codex review 10b (round 2): **clear** ([codex-review-10b.md](../reviews/codex-review-10b.md)); review terminal closed.
 
 Open items handed on (not ticket 10's): record user decisions 1–4 with the D54 entry before merge; VoiceOver
 by a person, Reduce Motion at runtime, a narrow (375–393 pt) phone and a real device remain for the

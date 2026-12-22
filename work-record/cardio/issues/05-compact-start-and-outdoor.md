@@ -95,7 +95,7 @@ UI fixture/injection seam added for deleted wording. No domain math/schema/senso
 change. Product/test/config tree unchanged after7825140. Relative links and exact archive
 preservation checked. Final independent artifact clearance requested before merge/install.
 
-Independent [Claude final review](../claude-compact-start-outdoor-review.md), authored
+Independent [Claude final review](../reviews/claude-compact-start-outdoor-review.md), authored
 at e0d2bd2, is **MERGE CLEARED** after reading actual artifacts. Product/tests7825140,
 evidence0ffafd9; subsequent changes documentation only. Main fast-forward/push with this
 checkpoint, then signed device build/install as continuation of authorized UI feedback.

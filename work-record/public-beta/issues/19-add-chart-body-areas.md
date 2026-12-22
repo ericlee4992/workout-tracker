@@ -62,7 +62,7 @@ rule and the catalog, the Add Chart flows, one Add Exercise picker flow, default
   Biceps / Triceps sections with family marks; AccessibilityL wraps names, no clipping.
 - Commit for review: `6c9e0ea` (pushed).
 
-### Codex round 1 (2026-10-18): not clear — [codex-review-19.md](../codex-review-19.md)
+### Codex round 1 (2026-10-18): not clear — [codex-review-19.md](../reviews/codex-review-19.md)
 
 One finding, **P3**: README not updated for the visible change. No code or spec findings; Codex's build exit 0 and
 29/0/0 unit tests on WT-Floodlight.
@@ -72,7 +72,7 @@ screenshot change: none of the seven README captures shows Add Chart (`progress.
 adding an eighth for a picker would outweigh the overview's set of main screens — the rule asks for retakes when a
 *shown* screen changes.
 
-### Codex round 2 (2026-10-18): **clear** — [codex-review-19b.md](../codex-review-19b.md)
+### Codex round 2 (2026-10-18): **clear** — [codex-review-19b.md](../reviews/codex-review-19b.md)
 
 Reviewed `30cc8cf`; README-only diff, no rebuild needed (round 1's build exit 0, 29/0/0 unit tests stand). Ticket 19
 done on the branch; not merged (the user's go-ahead covers 19–22 together).

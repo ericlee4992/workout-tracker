@@ -28,7 +28,7 @@ round was a defect introduced by the first round's fix (STATE, working agreement
 
 ## Acceptance criteria
 
-- [ ] Review written to `work-record/milestone-7-heart-rate/codex-review.md`, findings triaged
+- [ ] Review written to `work-record/milestone-7-heart-rate/reviews/codex-review.md`, findings triaged
       critical/high/medium with the decision each one implicates.
 - [ ] Every critical fixed, or explicitly accepted in writing with a reason.
 - [ ] **A second Codex pass over the fixes**, written to `codex-review-2.md`.

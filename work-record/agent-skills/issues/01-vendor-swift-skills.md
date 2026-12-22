@@ -54,7 +54,7 @@ Results recorded under Comments.
 
 ## Comments
 
-### Codex round 1 (2026-10-31) — [report](../codex-review-01.md)
+### Codex round 1 (2026-10-31) — [report](../reviews/codex-review-01.md)
 
 One P2: the AGENTS delete-rule override ("`.nullify` toward logged workouts and sets") was too broad — `Workout.entries`,
 `ExerciseEntry.sets` and the other owned rows deliberately `.cascade` (D47). Fixed: AGENTS now says to keep each
@@ -62,7 +62,7 @@ relationship's rule in `Domain/Models.swift`, naming the `.nullify` catalog/cont
 (checked against every `deleteRule` in `Models.swift`). Codex otherwise confirmed: 27/27 vendored files byte-identical to
 the pinned upstream commits, no scripts/hooks, symlinks/links/anchors resolve, `git diff --check` exit 0.
 
-### Codex round 2 (2026-10-31) — [report](../codex-review-01b.md)
+### Codex round 2 (2026-10-31) — [report](../reviews/codex-review-01b.md)
 
 **Verdict: clear.** Checked the new wording against all 13 `deleteRule`s in `Models.swift` and D47; P2 resolved, no
 regressions, links/anchors/symlinks resolve, `git diff --check d18ae20..561dcba` exit 0. Next: merge on the user's go-ahead.

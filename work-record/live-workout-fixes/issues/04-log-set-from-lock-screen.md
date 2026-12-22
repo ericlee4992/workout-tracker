@@ -138,6 +138,6 @@ Done (the existing commands' cold path is unit-tested and shared). **Known flaky
 ### Review round 4 (Codex): **clear**
 
 Codex built, ran the Unit plan (1312/1312) and the real Lock Screen Done and cancellation tests serially (2/2), and
-inspected the other UI results. Report: `work-record/live-workout-fixes/codex-review-04.md`. Merged into `main`.
+inspected the other UI results. Report: `work-record/live-workout-fixes/reviews/codex-review-04.md`. Merged into `main`.
 **Follow-ups to propose:** the keyboard unit-switch test and the real Live Activity tests are flaky in parallel (run
 the real ones serially); a phone check of Done from the Lock Screen (next TestFlight build).

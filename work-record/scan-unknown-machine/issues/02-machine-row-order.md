@@ -116,7 +116,7 @@ Known flaky: FloodlightGymsUITests.testCaptureEditorsDarkDefault — "This scree
 
 ### Codex round 1 — not clear (4 × P2, 2 × P3)
 
-[Report](../codex-review-02.md) (agent `417ed00b`; its runs: Unit 1432/1432, MachineRowOrder 7/7 + NewMachine 10/10,
+[Report](../reviews/codex-review-02.md) (agent `417ed00b`; its runs: Unit 1432/1432, MachineRowOrder 7/7 + NewMachine 10/10,
 exit 0; a SwiftData probe and a hosted card test reproduced findings 1–5). Fixes:
 
 1. **P2 — the pill counted stored ids before resolving them.** `MachineRowText.singleOfferedID` is gone; the pill is now
@@ -154,7 +154,7 @@ Known flaky: FloodlightLiveUITests.testCaptureLiveChartLightAccessibility — th
 
 ### Codex round 2 — not clear (2 × P2)
 
-[Report](../codex-review-02b.md) (its runs: Unit 1435/1435, MachineRowOrder + NewMachine 18/18, exit 0; its hosted
+[Report](../reviews/codex-review-02b.md) (its runs: Unit 1435/1435, MachineRowOrder + NewMachine 18/18, exit 0; its hosted
 card probe — rename, switch, dangling id — passed; round-1 fixes 1–6 confirmed). Fixes:
 
 1. **P2 — the equal-name tie was not stable across launches** (`String(describing: persistentModelID)` carries a
@@ -172,7 +172,7 @@ classes 16/16, exit 0, `/tmp/wt-mro-ui14.xcresult`.
 
 ### Codex round 3 — clear
 
-[Report](../codex-review-02c.md): both round-2 findings resolved at `9a228995` — ten launches selected the same record;
+[Report](../reviews/codex-review-02c.md): both round-2 findings resolved at `9a228995` — ten launches selected the same record;
 a hosted gym screen grouped the machine under the tapped row's body area in both save orders; `MachineRowTextTests`
 13/13 (exit 0); the author's Unit and gym UI results inspected. Not verified: VoiceOver by ear, a real D96 machine on
 the phone. No stored-format change: no Gate S for this ticket (machine-settings 02's Gate S stands).

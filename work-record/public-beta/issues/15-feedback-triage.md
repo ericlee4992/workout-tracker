@@ -56,7 +56,7 @@ without a note; `list --open` → "Nothing open."; `show` prints status, time an
 unknown ID exit 1, two-line note and 201 characters exit 2, bad ID refused; 200 × "é" accepted (length 200, text). Sample
 rows deleted afterwards. Not done: production (needs the user's go-ahead after review).
 
-**Codex review round 1 — response.** Report [codex-review-15.md](../codex-review-15.md) (`b0b1757`): **not clear**,
+**Codex review round 1 — response.** Report [codex-review-15.md](../reviews/codex-review-15.md) (`b0b1757`): **not clear**,
 1 × P2, 1 × P3; migration, deletion paths, restore, hex injection safety and privacy (no policy change needed)
 confirmed. Both taken: (#1) `--local` is now removed before the command/ID/note are read — new
 `server/scripts/feedback-args.mjs` (`parseArgs`, `noteProblem`) used by `feedback.mjs`; this also fixes the same
@@ -68,7 +68,7 @@ vitest **228 passed**, node tests **4 pass / 0 fail**; `tsc --noEmit` exit 0. Re
 row, deleted after): `--local done <id> fixed in build 7` exit 0; `wontfix --local <id> not planned` exit 0 and `show`
 prints "wontfix … — not planned"; `reopen --local` exit 0; a U+2028 note exit 2; `--local list --open` → "1 open".
 
-**Codex review round 2: clear.** Report [codex-review-15b.md](../codex-review-15b.md) (HEAD `028ac39`): both findings
+**Codex review round 2: clear.** Report [codex-review-15b.md](../reviews/codex-review-15b.md) (HEAD `028ac39`): both findings
 resolved, no new ones; Codex ran `npm test` (vitest 228 passed, node 4 passed; exit 0 after Claude approved running it
 outside its sandbox — Miniflare could not bind localhost inside) and `tsc` (exit 0). Next: the user's go-ahead to merge,
 export D1, `npm run migrate:remote`.

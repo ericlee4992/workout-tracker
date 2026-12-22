@@ -148,7 +148,7 @@ unit, exit 0.
 
 ## Codex review 05 — response (round 1)
 
-Report [codex-review-05.md](../codex-review-05.md) (HEAD `5909fe2`): **not clear**, 2 findings + record notes; all
+Report [codex-review-05.md](../reviews/codex-review-05.md) (HEAD `5909fe2`): **not clear**, 2 findings + record notes; all
 accepted. Codex reran 190/190 and read the recorded Xcode results (4/4 captures; 31/31 regression).
 1. **P2 inherited unit names; a failed combined PUT renamed anyway** — units are looked up in a `Map` (no inherited
    `toString`/`constructor`/`__proto__`), and a non-finite converted value is refused; PUT now commits the rename and
@@ -167,7 +167,7 @@ accepted. Codex reran 190/190 and read the recorded Xcode results (4/4 captures;
 
 ## Codex review 05b — response (round 2)
 
-Report [codex-review-05b.md](../codex-review-05b.md) (HEAD `3c86d78`): **not clear**, 2 P2s, both consequences of my
+Report [codex-review-05b.md](../reviews/codex-review-05b.md) (HEAD `3c86d78`): **not clear**, 2 P2s, both consequences of my
 round-1 field change; accepted. Codex confirmed round 1's server fix (Map lookup, finite check, one-batch PUT) and the
 goal parity, and read the recorded runs.
 1. **P2 replacing feet lost the inches shown** — the editor now stages height and weight as text in `MeasureDraft`
@@ -191,7 +191,7 @@ goal parity, and read the recorded runs.
 
 ## Codex review 05c — round 3: clear
 
-Report [codex-review-05c.md](../codex-review-05c.md) (HEAD `600561b`): **Verdict: clear**, no findings; Codex reran
+Report [codex-review-05c.md](../reviews/codex-review-05c.md) (HEAD `600561b`): **Verdict: clear**, no findings; Codex reran
 196/196 and `tsc`, and read `prof2` (noting it was not wholly green: the two new tests failed there from the helper
 bug) and `dbg2` (3/3 after the fix). Open (not this stage): the live wiring after 03's app half.
 
@@ -218,7 +218,7 @@ no profile makes one). UI: `testAskAIPrefillsAndSavesToTheTrainingProfile` (pref
 
 ## Codex review 05d — response (round 1)
 
-Report [codex-review-05d.md](../codex-review-05d.md): **not clear** — four P2s and one P3, all accepted.
+Report [codex-review-05d.md](../reviews/codex-review-05d.md): **not clear** — four P2s and one P3, all accepted.
 - **F3/F4 — edits are recorded, not inferred.** `AIRoutineFlowModel` notes every change the tester makes (`didSet` on
   goals, experience, days, minutes, height, weight; prefill itself does not count): `edited`, and per measurement
   whether it changed. `prefill(from:)` runs once, on the Goals step, only before the first change (typing then
@@ -245,7 +245,7 @@ the round-0 build.
 
 ## Codex review 05e — response (round 2)
 
-Report [codex-review-05e.md](../codex-review-05e.md): **not clear** — S1, F3, F4 and F1's session binding confirmed closed;
+Report [codex-review-05e.md](../reviews/codex-review-05e.md): **not clear** — S1, F3, F4 and F1's session binding confirmed closed;
 two P2s and a P3, all accepted.
 - **E1** — "unchanged" is now judged inside the queue, after the earlier saves have settled (`queueTrainingSave` skips
   only when the settled profile already equals the form); the sheet no longer compares with the last completed profile.
@@ -261,7 +261,7 @@ FloodlightAIRoutine, FloodlightAIAccess on the round-1 build): **28/28**. The ti
 
 ## Codex review 05f — round 3: clear
 
-Report [codex-review-05f.md](../codex-review-05f.md): **Verdict: clear** — E1–E3 closed, no findings; every
+Report [codex-review-05f.md](../reviews/codex-review-05f.md): **Verdict: clear** — E1–E3 closed, no findings; every
 training-profile write goes through the queue. **`ui5`: FloodlightProfileUITests 10/10** on the final build (`dd-05c`),
 including the captures and the three ticket-05 flow tests. **The user approved "Couldn't save to your training profile." as
 written and the merge with TestFlight build 3 (2026-10-14).**

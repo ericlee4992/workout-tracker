@@ -78,7 +78,7 @@ Round-1 fixes (before round 2):
 
 ### Codex round 1 — not clear (5 × P2, 1 × P3)
 
-[Report](../codex-review-05.md). Fixes:
+[Report](../reviews/codex-review-05.md). Fixes:
 
 1. *P2, the home-checkout session keeps the task* — tools-buzz *Worktrees and handoff*: a Buzz session in the home
    checkout now writes the brief into the ticket, starts the task's thread (mentioning the implementer, or a
@@ -102,7 +102,7 @@ Round-1 fixes (before round 2):
 
 ### Codex round 2 — not clear (2 × P2, 1 × P3)
 
-[Report](../codex-review-05b.md); round-1 findings 3, 4 and 6 confirmed closed. Fixes:
+[Report](../reviews/codex-review-05b.md); round-1 findings 3, 4 and 6 confirmed closed. Fixes:
 
 1. *P2, a switch discards a reachable reviewer* — *Switching* step 3 now keeps the recorded reviewer when the new
    driver can reach it (a Paseo reviewer from Buzz with `paseo send`, from Paseo with `send_agent_prompt`; a Buzz
@@ -120,7 +120,7 @@ Round-2 fix checks: `git diff --cached --check` exit 0; relative links in the si
 
 ### Codex round 3 — not clear (1 × P2)
 
-[Report](../codex-review-05c.md); all round-2 findings confirmed closed. Fix:
+[Report](../reviews/codex-review-05c.md); all round-2 findings confirmed closed. Fix:
 
 1. *P2, a blocked Paseo reviewer has no Buzz reply channel* — tools-buzz *Codex reviewer* now gives a Paseo reviewer
    its own return path: `paseo send --no-wait`, then status, replies and permission requests through `paseo inspect`,
@@ -131,7 +131,7 @@ Round-2 fix checks: `git diff --cached --check` exit 0; relative links in the si
 
 ### Codex round 4 — clear
 
-[Report](../codex-review-05d.md): no findings (Paseo `send`/`inspect`/`logs`/`permit` help checked; `git diff --check`
+[Report](../reviews/codex-review-05d.md): no findings (Paseo `send`/`inspect`/`logs`/`permit` help checked; `git diff --check`
 clean; 109 relative links resolved). Merged into `main` by fast-forward.
 
 ### Verified / Not verified / Known flaky

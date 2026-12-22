@@ -24,3 +24,30 @@ Source: the [audit report](../audit-2026-12-21.md) and the user's decisions in [
 - `scripts/check-secrets.sh --all`, `scripts/test-plans.py --check` and the script self-tests that read documents pass.
 
 ## Progress
+
+**2026-12-21, Claude — all of the scope is in, four commits on the branch:**
+
+1. `9bb7a543` text: every Routine row of A–F. New tickets for what needs code: [weight-precision 01](../../weight-precision/issues/01-keep-unedited-weights.md)
+   (A7), [tool-fixes 01](../../tool-fixes/issues/01-export-comparison-dates.md) (F1) and [02](../../tool-fixes/issues/02-secret-scanner-food-keys.md) (F3).
+   Hardware ID out of STATE and three tickets, into `~/.config/workouttracker/phone.env` on the Mac (readable by the user only).
+   Real totals out of STATE, `public-beta/issues/01` and `ai-gym/issues/06` ("counts matched").
+2. `6230200d` removals: 526 PNGs, two skills, `run-review.sh`. The tag `design/floodlight-reference-2026-12-21` was pushed and its 526 images
+   counted on the remote's commit **before** the removal; the folder's new README names it. History keeps the images, so a full clone is no smaller.
+3. The `reviews/` move: 689 files in 33 folders, all plain renames; 271 links rewritten, 24 written-out paths updated.
+
+Choices made: `docs/archive/` untouched except its index and one new file (DECISIONS' old sections, word for word); paths written out as text
+inside old reviews and release reviews stay as they were; dead links stay dead (E3, E4). C13 (release worktree) not touched.
+
+**Evidence (docs-only, no build or test run)**
+
+- Every link that worked before the move reaches the same document after it: 978 checked one by one, 0 wrong; 448 already dead, unchanged.
+- Broken links, files and headings, whole tree: 432 before the ticket, 432 after, none new.
+- DECISIONS: 104 rows, D1–D105 without D55, no duplicates, every row three cells, no row cut off from its table. Its archived sections are identical to the originals.
+- Exit 0: `check-secrets.sh --all`, `python3 scripts/test-plans.py --check`, `test-check-secrets.sh`, `test-release-sync-check.sh`,
+  `test-testflight-auth.sh`; `git diff --check` clean. Changes in Swift, TypeScript, shell and the workflow are comments only.
+
+```
+Verified: links, DECISIONS table and archive copy, secrets, script self-tests, tag on GitHub (above)
+Not verified: how GitHub draws the pages; the app and server were not built (comments only)
+Known flaky: none
+```

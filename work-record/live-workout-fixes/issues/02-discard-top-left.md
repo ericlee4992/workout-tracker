@@ -67,7 +67,7 @@ Build; the tests that discard through the helper — `CoreLoopUITests/testSwipeT
 
 ## Codex review 02 — response (round 1)
 
-Review: [codex-review-02.md](../codex-review-02.md) — not clear (1 P2, 1 P3); no correctness regression found; ticket
+Review: [codex-review-02.md](../reviews/codex-review-02.md) — not clear (1 P2, 1 P3); no correctness regression found; ticket
 01's advisory test tweak confirmed.
 
 1. **P2 — the trash symbol at accessibility sizes is the option the user rejected.** Accepted that this is the user's
@@ -92,7 +92,7 @@ Review: [codex-review-02.md](../codex-review-02.md) — not clear (1 P2, 1 P3); 
 
 ## Codex review 02b — clear; combined verification
 
-[codex-review-02b.md](../codex-review-02b.md): clear, no new findings; the rebase conflict (both tickets' test
+[codex-review-02b.md](../reviews/codex-review-02b.md): clear, no new findings; the rebase conflict (both tickets' test
 additions in `FloodlightLiveUITests.swift`) kept both. **Combined targeted run** of tickets 01 + 02 after the rebase
 (FloodlightLiveUITests, CoreLoopUITests, BarbellUITests, HeartRateUITests on WT-Floodlight `9E822EF6…`, iOS 27.0):
 `xcodebuild test` exit 0, `** TEST SUCCEEDED **`, xcresult **Passed, 32 passed / 0 failed / 0 skipped**

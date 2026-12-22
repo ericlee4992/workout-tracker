@@ -3,7 +3,7 @@
 Reviewer: Claude (T6 independent review). Date: 2026-09-17.
 Scope: exactly `f89dcde..e8e5282` on `ericlee4992/session-handoff` (docs/config only), reviewed
 from the separate checkout `ericlee4992/review-session-handoff`. Ticket:
-[01-graft-handoff](issues/01-graft-handoff.md). No app build, UI suite, deep summary, or
+[01-graft-handoff](../issues/01-graft-handoff.md). No app build, UI suite, deep summary, or
 configuration change was run for this review. Main checkout was read, not modified.
 
 ## Verdict: CLEAR

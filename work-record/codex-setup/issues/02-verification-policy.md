@@ -36,7 +36,7 @@ Policy cases checked: a one-screen cosmetic edit uses targeted UI/captures; unit
 relevant unit/integration checks; shared persistence adds migration/impact coverage and escalates
 when risk cannot be bounded; docs-only uses links/consistency; reinstall alone adds no full UI run.
 Imported implement skill remains unchanged, with AGENTS precedence explicit. No app build,
-test run, device operation or CI/scheduler edit performed. Independent [Claude docs review](../verification-policy-review.md) is **CLEAR**, authored at
+test run, device operation or CI/scheduler edit performed. Independent [Claude docs review](../reviews/verification-policy-review.md) is **CLEAR**, authored at
 7d2ad77 against ad519c3. No required fixes; result/status notes completed here, prose wrapping
 clarified. The older lock-screen ticket's full-suite request remains tied to its concrete
 new-target regression risk, governed by the new policy when resumed.

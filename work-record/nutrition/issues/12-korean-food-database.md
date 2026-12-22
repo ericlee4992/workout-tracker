@@ -297,7 +297,7 @@ Known flaky: none seen in these runs
 
 ### Codex round 1 — not clear (5 findings), fixed (2026-11-12)
 
-Report `work-record/nutrition/codex-review-n12.md` (`aa29dc51`). Fixes:
+Report `work-record/nutrition/reviews/codex-review-n12.md` (`aa29dc51`). Fixes:
 - **R1 (P2) spaces:** the live API matches a literal substring — a query with spaces is now asked as typed **and**
   unspaced, at once, merged; one form failing leaves the answer uncached without hiding the other's; the cache key is
   the query as typed (spaces collapsed, not removed). Tests: both forms, merge, separate cache entries, partial failure.
@@ -363,7 +363,7 @@ Known flaky: BarcodeSearchUITests.testABarcodeNotFoundOffersTheLabelScanAndManua
 
 ### Codex round 4 — **clear** (2026-11-13)
 
-`work-record/nutrition/codex-review-n12.md` Round 4 (`83b0ddca`): R1–R9 resolved; server 341/341, build,
+`work-record/nutrition/reviews/codex-review-n12.md` Round 4 (`83b0ddca`): R1–R9 resolved; server 341/341, build,
 FoodDatabaseTests 15/15, plans and whitespace checks green. Reviewer UI on WT-iPhone27 12/14 (parallel), 1/2 serial,
 0/1 warm — the two camera-entry cases; cleared as a separate launch/fixture issue (dev-speed 02), not certified as
 green UI on that simulator. Diagnosis wording corrected above per its timeline.

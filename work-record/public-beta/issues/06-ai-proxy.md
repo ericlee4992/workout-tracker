@@ -98,7 +98,7 @@ user's key).
 
 ## Codex review 06 — response (round 1)
 
-Report [codex-review-06.md](../codex-review-06.md) (HEAD `ef76d30`): **not clear**, 6 findings; all accepted. Codex
+Report [codex-review-06.md](../reviews/codex-review-06.md) (HEAD `ef76d30`): **not clear**, 6 findings; all accepted. Codex
 ran 129/129 and probed the actual functions (invalid JPEG acceptance, empty muscle group, pause during upload, body
 timeout misclassification) and measured 15.9–24.4 ms of Node CPU for a 3 MB scan's parse/prepare/serialize.
 
@@ -134,7 +134,7 @@ check from the upsert's UPDATE branch alone is equivalent: the INSERT … SELECT
 
 ## Codex review 06b — response (round 2)
 
-Report [codex-review-06b.md](../codex-review-06b.md) (HEAD `aaf2f79`): **not clear**, 6 findings; all accepted. Codex
+Report [codex-review-06b.md](../reviews/codex-review-06b.md) (HEAD `aaf2f79`): **not clear**, 6 findings; all accepted. Codex
 confirmed round 1's #2 (timeouts), #3 (README), #4 (muscle group) and #5 (pause at admission, including the
 UPDATE-branch equivalence) and reproduced the new findings with the actual functions.
 
@@ -172,7 +172,7 @@ is that user text cannot know the slot; the exact-anchor match is belt and brace
 
 ## Codex review 06c — response (round 3)
 
-Report [codex-review-06c.md](../codex-review-06c.md) (HEAD `13fa4eb`): **not clear**, two P3s, no P0–P2; Codex confirmed
+Report [codex-review-06c.md](../reviews/codex-review-06c.md) (HEAD `13fa4eb`): **not clear**, two P3s, no P0–P2; Codex confirmed
 round 2's fixes (JPEG tail, walk and canonical bits; the image anchor; reply parity; graphemes; spec/README).
 1. **P3 the duration "boundary" test did not test the boundary** (1,395 s vs 3,375 s and 1,350 s). Now Codex's case: a
    10-minute request (750 s allowed), 2 sets × 45 + 540 s rest + 60 + 1 min of cardio = 750 → accepted (success
@@ -185,7 +185,7 @@ compressed data can still fail upstream (as an attempt).
 
 ## Codex review 06d — round 4: clear
 
-Report [codex-review-06d.md](../codex-review-06d.md) (HEAD `35c93ea`): **Verdict: clear** for the server half; both P3s
+Report [codex-review-06d.md](../reviews/codex-review-06d.md) (HEAD `35c93ea`): **Verdict: clear** for the server half; both P3s
 closed; Codex reran 167/167 and `tsc`. Still open (not server-half work): the app switch (after 03's app half), the
 deployed CPU measurement of a maximum-size scan, the adversarial check before external testers, and the live flows.
 
@@ -339,7 +339,7 @@ Still open for this ticket: the targeted UI run (below), Codex review, and **the
 
 ## Codex review 06-app — response (round 1)
 
-Report [codex-review-06-app.md](../codex-review-06-app.md) (HEAD `39455dd`): **not clear** — S1 (P3) and F1–F5 (four
+Report [codex-review-06-app.md](../reviews/codex-review-06-app.md) (HEAD `39455dd`): **not clear** — S1 (P3) and F1–F5 (four
 P2, one P3); all accepted.
 - **S1** — the three comments about the removed key (Settings' Ask AI card, `AskAI`'s fixture, `DesignSampleFixture`)
   now describe account-backed AI and the permission fixtures.
@@ -371,7 +371,7 @@ re-run on this build (`ui2`).
 
 ## Codex review 06-app-b — response (round 2)
 
-Report [codex-review-06-app-b.md](../codex-review-06-app-b.md) (HEAD `2149588`): **not clear** — S1, F1, F3, F4, F5 and
+Report [codex-review-06-app-b.md](../reviews/codex-review-06-app-b.md) (HEAD `2149588`): **not clear** — S1, F1, F3, F4, F5 and
 F2's scan portion confirmed closed; two P2s, both accepted.
 - **B1 (F2 for routine and New Model)** — `AISessionBinding` (`TerraAccess.swift`): the session token a request was
   sent with and a synchronous `isCurrent()` against the account. Scan, Ask AI for Templates
@@ -392,7 +392,7 @@ classes on this build.
 
 ## Codex review 06-app-c — response (round 3)
 
-Report [codex-review-06-app-c.md](../codex-review-06-app-c.md) (HEAD `8ec380e`): **not clear** — B1 and B2 confirmed closed;
+Report [codex-review-06-app-c.md](../reviews/codex-review-06-app-c.md) (HEAD `8ec380e`): **not clear** — B1 and B2 confirmed closed;
 two P3s, both accepted (C2 is the B3 Codex added to its round-2 report while round 2 was being answered).
 - **C2** — Scan Machine keeps no error for a refused session: it signs that session out, clears the photo and the
   busy state, and shows its sign-in step; once signed in again the camera is ready. UI test
@@ -413,7 +413,7 @@ round 3's changes are the scan's refused-session branch, the sample sign-in hook
 
 ## Codex review 06-app-d — round 4: clear
 
-Report [codex-review-06-app-d.md](../codex-review-06-app-d.md): **Verdict: clear** — C1 and C2 closed, no findings; the
+Report [codex-review-06-app-d.md](../reviews/codex-review-06-app-d.md): **Verdict: clear** — C1 and C2 closed, no findings; the
 sample sign-in confirmed reachable only with `-uiTestReset` + `-uiTestSampleSignIn` on the sample store.
 
 ### UI verification (final)

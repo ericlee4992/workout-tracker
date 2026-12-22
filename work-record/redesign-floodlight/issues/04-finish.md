@@ -110,7 +110,7 @@ Simulator WT-Floodlight (iOS 27.0).
 
 ## Codex review 04 — response (round 1)
 
-Report: [codex-review-04.md](../codex-review-04.md) — not clear; 4 medium, 1 low. All accepted.
+Report: [codex-review-04.md](../reviews/codex-review-04.md) — not clear; 4 medium, 1 low. All accepted.
 
 1. **Ring dropped unmapped sets / merged families (medium).** `FinishReceipt.ringRuns`: every
    completed set in workout order as runs of one family; nil family (Core, Neck, Full Body,
@@ -141,7 +141,7 @@ test02/test03, mixed cardio-first workout); unit 57/57 (`FinishReceiptTests` 10,
 
 ## Codex review 04b — response (round 2)
 
-Report: [codex-review-04b.md](../codex-review-04b.md) — not clear; one medium (all round-1
+Report: [codex-review-04b.md](../reviews/codex-review-04b.md) — not clear; one medium (all round-1
 findings resolved).
 
 - **Bar annotation could overflow at AX sizes (medium).** `FinishSetValueText` keeps the load

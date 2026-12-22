@@ -88,7 +88,7 @@ removing the nonce check fails exactly the nonce test; removing the audience che
 
 ## Codex review 03 — response (round 1)
 
-Review: [codex-review-03.md](../codex-review-03.md) — not clear (P1 ×2, P2 ×5, P3). All accepted.
+Review: [codex-review-03.md](../reviews/codex-review-03.md) — not clear (P1 ×2, P2 ×5, P3). All accepted.
 
 1. **P1 code ↔ identity binding** — `exchangeAppleCode(code, expectedSubject, …)` verifies the `id_token` Apple returns
    (same checks as the sign-in token, minus the nonce) and requires its `sub` to equal the sign-in token's, else
@@ -129,7 +129,7 @@ mutations as above; `scripts/test-check-secrets.sh` exit 0 (12/12); `scripts/che
 
 ## Codex review 03b — response (round 2)
 
-Review: [codex-review-03b.md](../codex-review-03b.md) — round-1 #1, #2, #4, #7, #8 resolved; #3, #5, #6 partly; six
+Review: [codex-review-03b.md](../reviews/codex-review-03b.md) — round-1 #1, #2, #4, #7, #8 resolved; #3, #5, #6 partly; six
 findings. All accepted.
 
 1. **P2 rotation waiters** — `appleKeys`: a forced refresh joins the one in flight before the cooldown applies. Test:
@@ -157,7 +157,7 @@ findings. All accepted.
 
 ## Codex review 03c — response (round 3)
 
-Review: [codex-review-03c.md](../codex-review-03c.md) — round-2 #1, #2, #4, #5, #6 resolved, #3 partly; one P2.
+Review: [codex-review-03c.md](../reviews/codex-review-03c.md) — round-2 #1, #2, #4, #5, #6 resolved, #3 partly; one P2.
 
 1. **P2 a claimed token reused by the sign-in retry** — the retry loop is gone. A sign-in stores its token (on the
    existing identity, or via create-or-find); only when the identity was already gone *before* storing may a new
@@ -297,7 +297,7 @@ build 2 proposed).
 
 ## Codex review 03 app half — response (round 1)
 
-Review: [codex-review-03-app.md](../codex-review-03-app.md) — not clear (Standards 1 P3; Spec 6 P2). All accepted.
+Review: [codex-review-03-app.md](../reviews/codex-review-03-app.md) — not clear (Standards 1 P3; Spec 6 P2). All accepted.
 
 - **S1 (comments):** `DeleteOutcome` now distinguishes `deleted`, `deletedNeedsAppleStep`, `signedOut` (a 401: nothing
   deleted, signed out), `failed` (still signed in) and `superseded`; the `client` comment separates a server-less
@@ -337,7 +337,7 @@ capture `account-unavailable-*` (the offline page; Sign Out returns the row to "
 
 ## Codex review 03 app half — response (round 2)
 
-Review: [codex-review-03-app-b.md](../codex-review-03-app-b.md) — not clear: round-1 #1–#3, #5, #6 resolved, #4
+Review: [codex-review-03-app-b.md](../reviews/codex-review-03-app-b.md) — not clear: round-1 #1–#3, #5, #6 resolved, #4
 resolved for its case; one new P2 and two P3. All accepted.
 
 - **P2 — a session ended during the deletion swallowed the Apple step.** `deleteAccount()` now returns `superseded`
@@ -359,7 +359,7 @@ resolved for its case; one new P2 and two P3. All accepted.
 
 ## Codex review 03 app half — clear (round 3)
 
-[codex-review-03-app-c.md](../codex-review-03-app-c.md): **clear** — the round-2 P2 and both P3s resolved; no new
+[codex-review-03-app-c.md](../reviews/codex-review-03-app-c.md): **clear** — the round-2 P2 and both P3s resolved; no new
 findings. It clears the app implementation, not the phone checks (real Apple sign-in, rename/training save,
 sign-out, deletion and revocation) or installation.
 

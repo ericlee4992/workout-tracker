@@ -2,7 +2,7 @@
 
 Reviewer: Claude (independent of the Codex author). Scope: docs-only diff **6102b5d → e9803e0**
 on `ericlee4992/session-handoff-sep20`, per
-[handoff ticket 03](issues/03-session-handoff.md). Review only: no builds, tests, product
+[handoff ticket 03](../issues/03-session-handoff.md). Review only: no builds, tests, product
 edits, phone operations, merge or push.
 
 ## Verdict

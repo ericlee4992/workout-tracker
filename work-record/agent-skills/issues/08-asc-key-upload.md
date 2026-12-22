@@ -51,7 +51,7 @@ problem". Asked which role, the user chose **Admin** (cloud signing).
 
 ### Codex round 1 — not clear (1 × P1, 3 × P2, 1 × P3)
 
-[Report](../codex-review-08.md) (agent `417ed00b`). Fixes, all in `scripts/testflight.sh` and its test:
+[Report](../reviews/codex-review-08.md) (agent `417ed00b`). Fixes, all in `scripts/testflight.sh` and its test:
 
 1. **P1 — a present but invalid `uploadKeyId` (a number, null, "") fell back to the account.** `load_auth` now asks
    Python to validate the JSON values themselves (types and full formats with `re.fullmatch`) and hand Bash one checked
@@ -77,7 +77,7 @@ and `scripts/test-release-sync-check.sh` pass; `bash -n` ok; `scripts/testflight
 
 ### Codex round 2 — not clear (5 × P2)
 
-[Report](../codex-review-08b.md). Fixes:
+[Report](../reviews/codex-review-08b.md). Fixes:
 
 1. **A config link to nothing selected the account.** A dangling `stacked.json` link now stops (exit 1). Test.
 2. **An unwritable log let Xcode start and left an old success line.** `run_xcodebuild` truncates the log before Xcode
@@ -101,7 +101,7 @@ check, dropping the broken-link check — each fails the test (6, 3, 2, 3, 2 FAI
 
 ### Codex round 3 — not clear (2 × P2)
 
-[Report](../codex-review-08c.md). Fixes:
+[Report](../reviews/codex-review-08c.md). Fixes:
 
 1. **A config the script may not look up selected the account** (`-e`/`-L` are false without search permission). The
    lookup is now Python's: only `FileNotFoundError` from `lstat` means the account; any other error stops ("cannot be
@@ -118,7 +118,7 @@ Verification: `scripts/test-testflight-auth.sh` 46/46 `ALL OK`, exit 0; hook and
 
 ### Codex round 4 — not clear (1 × P2)
 
-[Report](../codex-review-08d.md). **With `PYTHONUNBUFFERED=1` inherited, a short last write could still pass.** The mask
+[Report](../reviews/codex-review-08d.md). **With `PYTHONUNBUFFERED=1` inherited, a short last write could still pass.** The mask
 now writes every line with `os.write` in a loop until all bytes are taken (a partial write is retried; the retry's
 error fails the filter), independent of buffering, and both of the script's Python calls run with `-E` (PYTHON*
 settings ignored). Test: the short-write case in both modes (default and `PYTHONUNBUFFERED=1`), plus a control that
@@ -127,7 +127,7 @@ Verification: `scripts/test-testflight-auth.sh` 48/48 `ALL OK`, exit 0; hook and
 
 ### Codex round 5 — clear
 
-[Report](../codex-review-08e.md): the short final write is resolved in both buffering modes (the cut log reports an
+[Report](../reviews/codex-review-08e.md): the short final write is resolved in both buffering modes (the cut log reports an
 unknown result; the control uploads OK; a three-bytes-per-write fixture keeps the whole, masked output). No new findings.
 
 ## CI after the merge

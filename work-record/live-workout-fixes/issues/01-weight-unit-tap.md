@@ -77,7 +77,7 @@ AccessibilityL). No domain logic changed (`toggleUnit`/`WorkoutSession` untouche
 
 ## Codex review 01 — response (round 1)
 
-Review: [codex-review-01.md](../codex-review-01.md) — not clear, two P3 record findings; no product defect.
+Review: [codex-review-01.md](../reviews/codex-review-01.md) — not clear, two P3 record findings; no product defect.
 
 1. **P3 test breakdown** — 14 → 13 `FloodlightLiveUITests` (17 total was right). Fixed above.
 2. **P3 captures not preserved** — the three PNGs are now in [`captures/01/`](../captures/01/) and linked; the result,
@@ -93,7 +93,7 @@ commits guard `set.isDeleted`), and VoiceOver/Switch Control discovery by a pers
 
 ## Codex review 01b — clear (round 2)
 
-Review: [codex-review-01b.md](../codex-review-01b.md) — both P3s resolved; **Verdict: clear**. One advisory P3: the
+Review: [codex-review-01b.md](../reviews/codex-review-01b.md) — both P3s resolved; **Verdict: clear**. One advisory P3: the
 "switch leaves with the weight's focus" check used a negated `waitForExistence(timeout: 2)`, which does not give an
 existing picker time to disappear. Applied after clearance: `XCTAssertTrue(unitSwitch.waitForNonExistence(timeout: 5))`.
 Rerun of `testTheKeyboardUnitSwitchFollowsTheFocusedWeight` on WT-Floodlight: the log reads "passed (75.664 seconds)",

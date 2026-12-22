@@ -74,7 +74,7 @@ New metrics → `ProgressSeries` / `ProgressPins` unit tests; History, HistoryCa
     figures match the sample (this week 11,240 lb = 5,620 + 5,620; last week 22,577 lb = the four Oct 26–31 workouts).
     The detail's in-content title under the inline bar title when scrolled is the same as `CardioProgressView` (kept).
   - Observation for the reviewer: rows no longer speak their date; the day header is a VoiceOver heading.
-- **2026-11-07 — Codex round 1** ([report](../codex-review-s4.md)): **not clear**, 3 × P2, all accepted and fixed
+- **2026-11-07 — Codex round 1** ([report](../reviews/codex-review-s4.md)): **not clear**, 3 × P2, all accepted and fixed
   (its runs on WT-iPhone27: unit 26/26, UI 15/15). (1) a weekly chart's lone point no longer says "One session"
   (`ProgressReading.singleNote`); (2) Today's clock refresh moved to `Features/RefreshingNow.swift`
   (`.refreshingNow($now)`: day change, clock/time-zone change, app active) and used by Today, History's journal and
@@ -89,7 +89,7 @@ New metrics → `ProgressSeries` / `ProgressPins` unit tests; History, HistoryCa
   `ProgressPinTests` — exit 0, **21/21**; UI warm-up + `FloodlightProgressUITests` (10) + `ProgressChartUITests` +
   `FloodlightHistoryUITests` + `CoreLoopUITests/testCoreLoopFromEmptyStoreToOneTapRepeatSet` — exit 0, **22/22**.
   Captures: the "…" on every panel, light/dark × default/AXL, no overlap with titles.
-- **2026-11-07 — Codex round 2 [clear](../codex-review-s4b.md)** (`1e298e3..224289c`): all three P2s closed, 0 new
+- **2026-11-07 — Codex round 2 [clear](../reviews/codex-review-s4b.md)** (`1e298e3..224289c`): all three P2s closed, 0 new
   findings; its runs on WT-iPhone27: unit 18/18, UI warm-up + `FloodlightProgressUITests` 11/11, captures inspected.
   Noted, not findings: five non-failing "Invalid frame dimension" runtime warnings (as in round 1; already listed in
   deferred work); clock refresh is source-reviewed, not driven by a test. **Next:** the deferred Phase 1 run (ask the
@@ -120,7 +120,7 @@ New metrics → `ProgressSeries` / `ProgressPins` unit tests; History, HistoryCa
   default/AXL) checked — no clipping, overlap, unreadable text or leftover Floodlight violet; live rest/Skip, new-best,
   AX set rows, menus/sheets/toggles and the activity gallery included. The training charts were captured just after
   midnight on Sunday Nov 8 and correctly show the new week at 0 ("This week · last week 7").
-- **2026-11-08 — Codex round 3 [clear](../codex-review-s4c.md)** (the two test fixes): 0 findings; on WT-iPhone27 the
+- **2026-11-08 — Codex round 3 [clear](../reviews/codex-review-s4c.md)** (the two test fixes): 0 findings; on WT-iPhone27 the
   four target tests passed (both Scan corrections, Profile decimal weight, goals number pads).
   **Follow-ups (not S1–S4; for a later ticket):** (1) the warm-up `CardioUITests/testSavedDistanceEditor…` fails at
   `:58` (`cardioTimer` never appears within 10 s of Start) in most runs since ~02:00 on 2026-11-08 — on `main` too — and

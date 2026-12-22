@@ -4,7 +4,7 @@ Independent review per T6. Reviewer: Claude. Author/merger: parent session. Revi
 no product edits, no simulator runs by the reviewer.
 
 - Range: `62f9469..5c51f69` (branch `ericlee4992/restore-start-capsules`)
-- Inputs: [ticket 04](issues/04-restore-start-capsules.md), D54 amendment (2026-09-19),
+- Inputs: [ticket 04](../issues/04-restore-start-capsules.md), D54 amendment (2026-09-19),
   `work-record/cardio/spec.md` correction, ios-design skill, the pre-ticket-03 source
   (`3020180^`) as the definition of "original".
 - Evidence read directly (not from a summary): `build-exit.txt` = 0; `focused-exit.txt` = 0;

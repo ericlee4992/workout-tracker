@@ -5,7 +5,7 @@ Reviewer checkout: `review-cardio-design` (clean, HEAD `4f004be`). Reviewer: Cla
 of the author. Date: 2026-09-17.
 
 Scope: design-only review of throwaway mockups against
-[ticket 01](issues/01-design-discussion.md), `.agents/skills/ios-design/{SKILL,REFERENCE,REVIEW}.md`
+[ticket 01](../issues/01-design-discussion.md), `.agents/skills/ios-design/{SKILL,REFERENCE,REVIEW}.md`
 and the user's decisions (one workout with separate lifting/cardio sections; live gym cardio plus
 outdoor GPS runs/rides; screens before implementation). This is not product acceptance.
 Sample data and stub actions are intentional and are not findings. No simulator tests were run

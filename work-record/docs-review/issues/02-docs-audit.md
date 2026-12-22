@@ -151,11 +151,11 @@ The user has not decided.
 ### Codex reviewer
 
 Orca terminal `term_a1066df6-7bde-4181-9f3b-fbf54e33272b` in this worktree (started 2026-12-21; the older Codex session is in
-`release-0.2.0-24`, another worktree). Round 1: [brief](../codex-review-02-prompt.md), sent at `788fa2b0`.
+`release-0.2.0-24`, another worktree). Round 1: [brief](../reviews/codex-review-02-prompt.md), sent at `788fa2b0`.
 
 ### Codex round 1 — not clear (22 findings: 10 errors in the audit, 12 misses)
 
-[Report](../codex-review-02.md). Each was checked against the files before it was accepted; all were. The audit was corrected, not the audited
+[Report](../reviews/codex-review-02.md). Each was checked against the files before it was accepted; all were. The audit was corrected, not the audited
 documents.
 
 | Codex | Change to the audit |
@@ -177,7 +177,7 @@ documents.
 
 ### Codex round 2 — clear (five P3)
 
-[Report](../codex-review-02b.md), [brief](../codex-review-02b-prompt.md). All five P3 were applied after the verdict, as Codex suggested, and were not reviewed again:
+[Report](../reviews/codex-review-02b.md), [brief](../reviews/codex-review-02b-prompt.md). All five P3 were applied after the verdict, as Codex suggested, and were not reviewed again:
 ticket totals (20; 26 sampled), "the two test commands" in A1, what evidence closes decision 9's checks, the conditions in F6 and F7,
 and the matching comment in `server/src/env.ts` added to F8. Also added after the verdict: the Cloudflare account ID in B3 (`server/README.md:206`).
 

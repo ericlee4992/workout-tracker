@@ -83,7 +83,7 @@ Cancel → Discard Workout ends the Lock Screen / Dynamic Island card at once, e
 - Not checked: the phone (the user, with build 9).
 - Commit for review: `67de6eb` (pushed).
 
-### Codex round 1 (2026-10-18): not clear — [codex-review-21.md](../codex-review-21.md)
+### Codex round 1 (2026-10-18): not clear — [codex-review-21.md](../reviews/codex-review-21.md)
 
 Two **P2** lifecycle findings (Codex's build exit 0, unit 34/0/0): **#1** the card is suppressed (`ended`) before a
 finish/cancel that can still throw, so a workout left live could never show its card again; **#2** the launch sweep
@@ -99,7 +99,7 @@ treated a failed `resumableWorkout()` (`try?` → nil) as "no live workout" and 
   `WorkoutActivityContentTests` — **36 tests, 3 suites passed** (34 + the 2 new), `TEST SUCCEEDED`, exit 0.
   (`21-unit-r1`, 2026-10-18, was stopped by the pause before it finished.)
 
-### Codex round 2 (2026-10-23): **clear** — [codex-review-21b.md](../codex-review-21b.md)
+### Codex round 2 (2026-10-23): **clear** — [codex-review-21b.md](../reviews/codex-review-21b.md)
 
 Both P2s closed; Codex's build exit 0 and the three suites 36/0/0. Ticket 21 done on the branch; not merged. The
 phone check (cancel a workout; the Lock Screen card goes and stays gone) is the user's, with build 9.

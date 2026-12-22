@@ -151,7 +151,7 @@ phone-sized website — absent; above-the-fold overload — absent (first panel 
 dressed as primary — absent (Add Chart is secondary); default-size-only layout — absent (AXL captures: stacked header,
 two y labels, 1.25× plot).
 
-**Codex review round 1 — response.** Report [codex-review-16.md](../codex-review-16.md) (HEAD `d6c1f49`): **not clear**,
+**Codex review round 1 — response.** Report [codex-review-16.md](../reviews/codex-review-16.md) (HEAD `d6c1f49`): **not clear**,
 3 × P2; the extraction, pins, fixtures, cardio rules, captures and staged sheets confirmed. All taken: (#1) a session
 keeps `measuredSeconds` — the active time of only the segments with a distance — and pace/speed divide the distance by
 that, so a measured 2 km/10 min plus an unmeasured 10 min reads 5:00 /km (time still 20 min; distance what was
@@ -164,7 +164,7 @@ animation). **Not exercised:** Reduce Motion at runtime — no test in the proje
 it as never exercised); the code path is a single `withAnimation(nil)`. Unit: ProgressPinTests + CardioProgressMathTests
 + ProgressSeriesTests **30 passed** (exit 0); FloodlightProgressUITests **7 tests, 0 failures** (exit 0).
 
-**Codex review round 2 — response.** Report [codex-review-16b.md](../codex-review-16b.md) (HEAD `399e1ad`): #2 and #3
+**Codex review round 2 — response.** Report [codex-review-16b.md](../reviews/codex-review-16b.md) (HEAD `399e1ad`): #2 and #3
 resolved; **#1 partly** — the measured-time pace was still presented as the session's ("2.0 km · 20 min · 5:00 /km").
 Taken the simpler way Codex offered: `measuredSeconds` replaced by `distanceIsComplete`; when any segment of the
 session lacks a distance, its **pace and speed are unknown and not shown** — not in the session line, the Pace/Speed
@@ -173,7 +173,7 @@ chart, its change or the Fastest best. Its distance stays what was measured; its
 three suites **30 passed** (exit 0). No UI code changed; the UI fixture has no partly-unmeasured session, so the UI
 class (7/7 at `399e1ad`) is not rerun for this domain-only change.
 
-**Codex review round 3: clear.** [codex-review-16c.md](../codex-review-16c.md) (HEAD `1631714`): #1 resolved, no new
+**Codex review round 3: clear.** [codex-review-16c.md](../reviews/codex-review-16c.md) (HEAD `1631714`): #1 resolved, no new
 findings; Codex build exit 0, three unit suites 30 passed. Not exercised: Reduce Motion at runtime, the phone.
 Remaining: ship with ticket 14 in build 7 (the user's go-ahead to merge and upload).
 

@@ -2,7 +2,7 @@
 
 Reviewer: Claude (independent; Codex/parent implemented). Date 2026-09-19.
 Range `e457493..d4de3d8` on `ericlee4992/cardio-units-and-sources`. Read against
-[ticket 06](issues/06-unit-system-and-indoor.md), SPEC Units, DECISIONS T7/D9/D15/D52/D54,
+[ticket 06](../issues/06-unit-system-and-indoor.md), SPEC Units, DECISIONS T7/D9/D15/D52/D54,
 and the ios-design skill. **Code review only.** No simulator run, no product edits, by
 instruction. Visual review and test-result inspection are still owed (see Pending).
 

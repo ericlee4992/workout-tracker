@@ -99,14 +99,14 @@ Unit plan 1163/1163; ExportUITests; Simulator migration rehearsal (above).
 shipped format, proven from its metadata); Import (none exists; dropped from N2 by the user).
 **Known flaky:** none seen.
 
-**Codex round 1** ([report](../codex-review-n2.md), not clear): Spec 0 findings; Standards 1 P3 (README). Fixed: the
+**Codex round 1** ([report](../reviews/codex-review-n2.md), not clear): Spec 0 findings; Standards 1 P3 (README). Fixed: the
 README note; also its verification notes — `everyRowAndValueSurvivesTheMigration` renamed
 `everyTableKeepsItsRowsAndKeyValuesThroughTheMigration` (it checks counts and key values; row-by-row is the
 rehearsal), and the nutrition-rows test now reopens the store in a second container and refetches every new row
 (`theMigratedStoreKeepsNutritionDataAcrossAReopen`). `NutritionMigrationTests` **40/40 over 10 iterations, exit 0**
 (`n2-migration-r2.xcresult`).
 
-**Codex round 2 — clear** ([report](../codex-review-n2b.md), `0d03918`): Spec 0, Standards 0; it rebuilt and ran
+**Codex round 2 — clear** ([report](../reviews/codex-review-n2b.md), `0d03918`): Spec 0, Standards 0; it rebuilt and ran
 `NutritionMigrationTests` 40/40 itself, inspected the UI evidence (no UI change). **N2 done in code**; next: ff-merge
 `main`.
 

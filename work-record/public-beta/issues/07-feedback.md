@@ -167,7 +167,7 @@ check at the top of an empty sheet — now centred with a disc; retaken.
 
 ## Codex review 07 — response (round 1)
 
-Report [codex-review-07.md](../codex-review-07.md) (HEAD `df5dd71`): **not clear**, 5 findings; all accepted and fixed.
+Report [codex-review-07.md](../reviews/codex-review-07.md) (HEAD `df5dd71`): **not clear**, 5 findings; all accepted and fixed.
 Codex ran the server suite (82/82) and `FeedbackTests` (8/8) itself.
 
 1. **P2 photo load race** — `FeedbackAttachment` (@MainActor, @Observable) owns the slot: a pick starts a tracked load,
@@ -202,7 +202,7 @@ be driven in UI tests; it is covered by the unit tests).
 
 ## Codex review 07b — response (round 2)
 
-Report [codex-review-07b.md](../codex-review-07b.md) (HEAD `e593861`): **not clear**, 2 findings; both accepted. Codex
+Report [codex-review-07b.md](../reviews/codex-review-07b.md) (HEAD `e593861`): **not clear**, 2 findings; both accepted. Codex
 confirmed round 1's five fixes and reran server 87/87 and `FeedbackTests` 13/13.
 
 1. **P2 the loading state not reflowed, captured, or approved** — the loading row is its own view: at accessibility
@@ -224,7 +224,7 @@ confirmed round 1's five fixes and reran server 87/87 and `FeedbackTests` 13/13.
 
 ## Codex review 07c — round 3: clear
 
-Report [codex-review-07c.md](../codex-review-07c.md) (HEAD `c8e1234`): **Verdict: clear.** Both round-2 findings
+Report [codex-review-07c.md](../reviews/codex-review-07c.md) (HEAD `c8e1234`): **Verdict: clear.** Both round-2 findings
 resolved; Codex reran server 88/88, `tsc`, `FeedbackTests` 13/13, replayed the rowid race against the fix (B survives,
 next sweep deletes it) and its own mutation (broad clean-up reproduces the leak). One non-blocking P3: the README still
 said "three D1 queries" — corrected to "at most 12 statements; 33 with the revocation retry".

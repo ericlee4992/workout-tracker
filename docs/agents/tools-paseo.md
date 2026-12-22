@@ -15,7 +15,7 @@ terminals and worktrees; read the `paseo` skill for tool details. A task driven 
   Codex agent. Start a new one only when it is archived, stuck in an error, near its context limit, or in another
   workspace. Record its agent ID in STATE.
 - Completion: the finish notification says when to look; the result is the report file's `Verdict:` line
-  (`work-record/<feature>/codex-review-*.md`), read by you. The user must not have to relay results. If a
+  (`work-record/<feature>/reviews/codex-review-*.md`), read by you. The user must not have to relay results. If a
   permission request still arrives, read it and answer with `respond_to_permission`.
 
 ## Fable release cross-check

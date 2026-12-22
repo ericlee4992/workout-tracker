@@ -196,7 +196,7 @@ chart passed on 2026-09-29, so likely date-dependent; the model picker is the fl
 
 ## Codex review 02 — response (round 1)
 
-Review: [codex-review-02.md](../codex-review-02.md) — not clear (P1 ×2, P2, P3). All accepted.
+Review: [codex-review-02.md](../reviews/codex-review-02.md) — not clear (P1 ×2, P2, P3). All accepted.
 
 1. **P1 — the app under the tour stayed actionable through accessibility.** The tour now renders as a `ZStack` in
    `WorkoutTrackerApp`: the sample `RootView` with `.disabled(true)` and `.allowsHitTesting(false)`, and `TourOverlay`
@@ -244,7 +244,7 @@ drive the user's screen) and the review was relaunched for source and command-li
       Export, a sheet or Settings, and returns to the user's own store (unit + UI tests).
 - [x] Adjacent suites: unit **930/930**; UI 57/60 — the 3 failures are **pre-existing** (they fail identically on `main`
       `68e2a99` without ticket 02; see below).
-- [x] Codex review clear — [codex-review-02b.md](../codex-review-02b.md), round 2, 2026-10-02 (all four round-1
+- [x] Codex review clear — [codex-review-02b.md](../reviews/codex-review-02b.md), round 2, 2026-10-02 (all four round-1
       findings resolved; one P3 comment fixed afterwards). Stated limits: no live VoiceOver / Full Keyboard Access /
       Reduce Motion session, no accessible tab switch at runtime, no forced missing-geometry or scene-restoration run,
       no production-service spies, no device check.

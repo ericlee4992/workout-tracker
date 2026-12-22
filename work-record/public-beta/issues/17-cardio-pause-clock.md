@@ -116,7 +116,7 @@ longer counts the pause. Otherwise as before: send anything odd from Settings �
 review" terminal (`term_be05cca0-…`), prompt `codex-review-17-prompt.md`, report → `codex-review-17.md`.
 
 
-**Codex round 1 — response (Claude, 2026-10-18).** [codex-review-17.md](../codex-review-17.md), not clear; all three
+**Codex round 1 — response (Claude, 2026-10-18).** [codex-review-17.md](../reviews/codex-review-17.md), not clear; all three
 accepted and fixed:
 1. *Cached card kept a stale workout clock through pause/resume.* The live screen's refresh moved into
    `WorkoutActivityContent.refreshed(_:for:heart:now:)` (heart, cardio and now `workoutClock`), called by
@@ -136,7 +136,7 @@ tests a runner executes). `ui6` with a short warm-up test first (`CardioUITests/
 passed**, `TEST SUCCEEDED`, exit 0 — `testCardioOnlyPauseStopsTheWorkoutClock` (incl. the End Cardio check) and
 `testFinishedDark` (incl. History's 20:00 total).
 
-**Codex round 2 (2026-10-18): clear** — [codex-review-17b.md](../codex-review-17b.md), reviewed `fabde33`; its build
+**Codex round 2 (2026-10-18): clear** — [codex-review-17b.md](../reviews/codex-review-17b.md), reviewed `fabde33`; its build
 exit 0 and five unit suites 56/0/0. Next: the user's go-ahead to merge into `main`, approval of the build 8 What to
 Test note above, then build 8 (number 8, archive from `release-build`, upload, Developer group first).
 

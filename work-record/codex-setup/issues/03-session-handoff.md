@@ -41,7 +41,7 @@ clean. Three old review checkouts retain six untracked reports, all byte-identic
 - `review-cardio-design`: `claude-review-01.md`, `claude-review-02.md`.
 - `review-finish-summary-order`: `claude-review-17-final.md`, `claude-review-17-gates.md`, and
   `claude-review-17.md` (preserved in main as `claude-review-17-initial.md`).
-- `review-session-handoff`: `work-record/graft-setup/claude-review.md`.
+- `review-session-handoff`: `work-record/graft-setup/reviews/claude-review.md`.
 
 Copies, ignored results, private backups and resumable terminals left intact. Actual workspace
 Sleep remains unverified from the earlier handoff; no UI cleanup attempted here.
@@ -51,7 +51,7 @@ Sleep remains unverified from the earlier handoff; no UI cleanup attempted here.
 Reviewed handoff **e9803e0**. Relative Markdown links/anchors and `git diff --check` passed;
 archive bytes match6102b5d exactly and all15 backlog rows plus caveats are preserved after
 rebasing links. Product/unit/UI/config trees match installed8c71d27. No app tests/build/install.
-Independent [Claude review](../session-handoff-review.md), authored **57ce6c1**, is **CLEAR TO
+Independent [Claude review](../reviews/session-handoff-review.md), authored **57ce6c1**, is **CLEAR TO
 MERGE**. L1 addressed by recording this completion/merge status and current STATE header;
 L2 clarified that the process list had only the widget extension, not the main app. L3 is
 historical and remains in the archive. Branch is fast-forwarded/pushed to main with this

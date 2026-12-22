@@ -239,7 +239,7 @@ Runner `/tmp/wt-floodlight/sys-run.sh <name> build|test …` (derived data `/tmp
 
 ## Codex review 11 — response (round 1)
 
-Report: [codex-review-11.md](../codex-review-11.md) — not clear; one high, five medium, two low. All accepted.
+Report: [codex-review-11.md](../reviews/codex-review-11.md) — not clear; one high, five medium, two low. All accepted.
 
 1. **H1 — a cold command changed the store but not the runtime.** The command centre now OWNS the workout's
    runtime (`WorkoutHeartRateCoordinator`: the heart-rate session, the rest alarm, the Watch mirror, the cardio
@@ -292,7 +292,7 @@ Verification (round 2, on `c615928` plus the cardio control fix):
 
 ## Codex review 11b — response (round 2)
 
-Report: [codex-review-11b.md](../codex-review-11b.md) — not clear; one high, two medium. All accepted.
+Report: [codex-review-11b.md](../reviews/codex-review-11b.md) — not clear; one high, two medium. All accepted.
 
 1. **H1 — a cold command's rest never reached the Watch.** The monitor's providers start asynchronously, and a
    starting Watch provider announces "no rest", so the command's `broadcastRest` was dropped. The composite
@@ -326,7 +326,7 @@ SwiftData objects outliving its container: the tests now end the runtime and awa
 
 ## Codex review 11c — response (round 3)
 
-Report: [codex-review-11c.md](../codex-review-11c.md) — not clear; one high, one medium, one low. All accepted.
+Report: [codex-review-11c.md](../reviews/codex-review-11c.md) — not clear; one high, one medium, one low. All accepted.
 
 1. **H1 — Resume returned before its sensors were configured.** `CardioRecorder.sync` keeps the reconfiguration it
    starts (chained, so a pause then a resume apply in order; the generation check still drops a superseded one) and
@@ -352,7 +352,7 @@ Verification (round 4): `sys-ui-24` exit 0 — `WorkoutActivityContentTests`, `W
 
 ## Codex review 11d — response (round 4)
 
-Report: [codex-review-11d.md](../codex-review-11d.md) — not clear; one medium. Accepted.
+Report: [codex-review-11d.md](../reviews/codex-review-11d.md) — not clear; one medium. Accepted.
 
 1. **M — replacing an attached workout wiped the new owner's rest facts.** Ownership is now established AFTER the
    previous workout's teardown (`monitor(for:)` ends A, then `noteRestFacts(for: B)`); a teardown clears only facts
@@ -363,7 +363,7 @@ Report: [codex-review-11d.md](../codex-review-11d.md) — not clear; one medium.
 
 Verification: `sys-ui-28` exit 0 — **unit 906/906**; `sys-ui-29` exit 0 — `HeartRateUITests` + `FloodlightLiveUITests` **15/15** on the final code.
 
-Codex review 11e (round 5): **clear** ([codex-review-11e.md](../codex-review-11e.md)); review terminal closed.
+Codex review 11e (round 5): **clear** ([codex-review-11e.md](../reviews/codex-review-11e.md)); review terminal closed.
 
 Open items handed on (not ticket 11's): ticket 12 (Cardio, plain Floodlight) — its user decisions go into D59's
 list; then the release-candidate pass (full UI suite, ticket 01 step 4) and the one install. Not exercised here and

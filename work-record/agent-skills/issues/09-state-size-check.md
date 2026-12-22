@@ -33,7 +33,7 @@ Known flaky: none seen
 
 ### Codex round 1 — not clear (1 P1, 3 P2, 4 P3)
 
-[Report](../codex-review-09.md) on `ea65ef4e`. All accepted and fixed, each with a case in the test:
+[Report](../reviews/codex-review-09.md) on `ea65ef4e`. All accepted and fixed, each with a case in the test:
 
 1. P1: run inside a Git hook, the test could change the caller's index or commit its files → it clears Git's environment,
    checks the fixture is its own repository, and a nested case asserts an outer repository is untouched. The same clearing
@@ -48,7 +48,7 @@ Known flaky: none seen
 
 ### Codex round 2 — not clear (1 P1)
 
-[Report](../codex-review-09b.md) on `b041b55c`: all eight round 1 findings closed. New: `scripts/test-check-secrets.sh` went on
+[Report](../reviews/codex-review-09b.md) on `b041b55c`: all eight round 1 findings closed. New: `scripts/test-check-secrets.sh` went on
 when its own set-up failed (clearing Git's environment, or `mktemp`), and could then change the caller's repository. Fixed:
 every set-up step must succeed and the fixture must be its own repository before anything is written. The size test now runs
 both scripts from inside another repository with each of those failures and requires a stop and an untouched repository;
@@ -56,5 +56,5 @@ the old secret test fails both cases.
 
 ### Codex round 3 — clear
 
-[Report](../codex-review-09c.md) on `8749610e`: no open findings. Merged into `main` with `--ff-only`; branch
+[Report](../reviews/codex-review-09c.md) on `8749610e`: no open findings. Merged into `main` with `--ff-only`; branch
 `ericlee4992/state-size-check` kept.

@@ -2,7 +2,7 @@
 
 Reviewer: Claude (independent; Codex authored). Written 2026-09-20.
 Range `4a7cbc1..ad519c3` (`ericlee4992/verification-policy`, one commit, 9 Markdown files);
-[ticket 02](issues/02-verification-policy.md); decision T8.
+[ticket 02](../issues/02-verification-policy.md); decision T8.
 
 **Verdict: CLEAR for merge.** No P1/P2. Three P3 record notes for the parent; none blocks.
 

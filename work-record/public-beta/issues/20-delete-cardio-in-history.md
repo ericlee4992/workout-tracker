@@ -77,7 +77,7 @@ History/receipt regression flows (hero, cards, splits).
   `runs/shots20f/20-mixed-confirm-final.png`.
 - Commit for review: `33db769` (pushed).
 
-### Codex round 1 (2026-10-18): not clear — [codex-review-20.md](../codex-review-20.md)
+### Codex round 1 (2026-10-18): not clear — [codex-review-20.md](../reviews/codex-review-20.md)
 
 Two findings, no functional defect: **P2** no domain test deletes an activity with a route and splits (acceptance 4);
 **P3** README not updated. Codex's build exit 0, unit 21/0/0 on WT-Floodlight.
@@ -91,6 +91,6 @@ Two findings, no functional defect: **P2** no domain test deletes an activity wi
 - P3: README's History bullet says editing goes down to removing one set, exercise or cardio activity. No new
   screenshot (none of the README captures shows a workout's detail).
 
-### Codex round 2 (2026-10-18): **clear** — [codex-review-20b.md](../codex-review-20b.md)
+### Codex round 2 (2026-10-18): **clear** — [codex-review-20b.md](../reviews/codex-review-20b.md)
 
 Reviewed `bd7a2b9`: both findings closed; Codex's rerun 6/0/0, exit 0. Ticket 20 done on the branch; not merged.

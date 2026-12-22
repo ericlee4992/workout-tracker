@@ -338,7 +338,7 @@ exits and result bundles `/tmp/wt-floodlight/results/gyms-*`.
 
 ## Codex review 06 — response (round 1)
 
-Report: [codex-review-06.md](../codex-review-06.md) — not clear; 1 high, 6 medium, 1 low. All
+Report: [codex-review-06.md](../reviews/codex-review-06.md) — not clear; 1 high, 6 medium, 1 low. All
 accepted.
 
 1. **High — the machine chart mixed exercises on a station.** The variation key scopes
@@ -371,7 +371,7 @@ stations — the fixture's top bests are single-exercise), so the `gyms-ui-3` ca
 
 ## Codex review 06b — response (round 2)
 
-Report: [codex-review-06b.md](../codex-review-06b.md) — not clear; one medium (findings 1–5, 7,
+Report: [codex-review-06b.md](../reviews/codex-review-06b.md) — not clear; one medium (findings 1–5, 7,
 8 confirmed resolved).
 
 - **Grouping pills below 44 pt at small text sizes.** The scaled pill (38 at Large) shrinks at
@@ -381,4 +381,4 @@ Report: [codex-review-06b.md](../codex-review-06b.md) — not clear; one medium 
 Verification (round 3): `gyms-ui-5` **exit 0 — 5/5**: GymsFlows 4/4 (incl. the XS bounds
 test), `testCaptureGymsLightDefault` (the pills look unchanged at the default size).
 
-Codex review 06c (round 3): **clear** ([codex-review-06c.md](../codex-review-06c.md)).
+Codex review 06c (round 3): **clear** ([codex-review-06c.md](../reviews/codex-review-06c.md)).

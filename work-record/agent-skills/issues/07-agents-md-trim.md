@@ -108,9 +108,9 @@ restarts on the branch with the removal.
 ## Codex review
 
 Reviewer: Codex `8f45f6b8-a3a1-49ad-8197-3f5aab5cbb01` (Paseo, codex/gpt-6-astra, full access, high; workspace
-`wks_87f0e0c962efc164`). Brief [07](../codex-review-07-prompt.md) (restarted for the removal scope).
+`wks_87f0e0c962efc164`). Brief [07](../reviews/codex-review-07-prompt.md) (restarted for the removal scope).
 
-### Codex round 1 — clear — [report](../codex-review-07.md)
+### Codex round 1 — clear — [report](../reviews/codex-review-07.md)
 
 No findings. It compared old and new AGENTS.md rule by rule (each cut stated elsewhere, with file:line, or stale);
 checked every name other files point at; links and fragments in AGENTS.md and DEVELOPMENT.md (28, 0 errors);

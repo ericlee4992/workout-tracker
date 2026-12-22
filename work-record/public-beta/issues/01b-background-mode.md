@@ -53,7 +53,7 @@ heart rate); then the TestFlight upload must pass validation.
 
 ## Codex review 01b — response (round 1)
 
-Review: [codex-review-01b-bgmode.md](../codex-review-01b-bgmode.md) — not clear (P1, P2, S1, S2).
+Review: [codex-review-01b-bgmode.md](../reviews/codex-review-01b-bgmode.md) — not clear (P1, P2, S1, S2).
 
 1. **P1 — after a rest's beep nothing plays.** Confirmed in source: `scheduleBeep` stops the loop; the queued track
    ends with its beep; nothing restarted the loop, so from the beep to the next set the app played no audio and could
@@ -74,7 +74,7 @@ Review: [codex-review-01b-bgmode.md](../codex-review-01b-bgmode.md) — not clea
 
 ## Codex review 01b — response (round 2)
 
-Review: [codex-review-01b-bgmode-b.md](../codex-review-01b-bgmode-b.md) — not clear (three P2); round 1's S1/P2
+Review: [codex-review-01b-bgmode-b.md](../reviews/codex-review-01b-bgmode-b.md) — not clear (three P2); round 1's S1/P2
 resolved, P1's ordinary path fixed.
 
 1. **R2-P1 — identity across the main-actor hop.** The delegate now passes the finished `AVAudioPlayer` itself into
@@ -113,7 +113,7 @@ said exit 0 before the result was read; corrected.)
 
 ## Codex review 01b — response (round 3)
 
-Review: [codex-review-01b-bgmode-c.md](../codex-review-01b-bgmode-c.md) — not clear: R2-P1, R2-S1 and S2 resolved;
+Review: [codex-review-01b-bgmode-c.md](../reviews/codex-review-01b-bgmode-c.md) — not clear: R2-P1, R2-S1 and S2 resolved;
 one open P2 (R3-P1): the Live Activity is not a valid live-delivery observation — minimizing removes
 `ActiveWorkoutView`, whose liveness tick is the only recurring `pushActivityState()` caller, so the lock-screen number
 does not update while minimized even if samples arrive (pre-existing; not this ticket's fix).
@@ -133,7 +133,7 @@ product as `device3.*`. The phone check runs on this build.
 
 ## Codex review 01b — clear (round 4)
 
-[codex-review-01b-bgmode-d.md](../codex-review-01b-bgmode-d.md): clear — R3-P1 resolved; no open findings. It clears
+[codex-review-01b-bgmode-d.md](../reviews/codex-review-01b-bgmode-d.md): clear — R3-P1 resolved; no open findings. It clears
 the code and documentation, not installation, phone acceptance or upload readiness. The ticket's original pre-upload
 requirement that heart rate keeps updating while locked is **not satisfied** by retention evidence: before the upload
 the user either observes live delivery (Console.app) or accepts it as unverified.

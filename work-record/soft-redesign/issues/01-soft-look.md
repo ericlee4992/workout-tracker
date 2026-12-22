@@ -68,7 +68,7 @@ above, and the core-flow UI classes (CoreLoop, Cardio, History edit, Templates, 
 - **Deferred by the user (2026-11-07):** "Can we run the test after building more?" — the capture suites and the
   core-flow UI classes (Verification scope above) run once after more of Phase 1 is built, covering S1 and the
   following tickets together. S1 is not merged into `main` before that run and Codex's clear.
-- **Codex round 1: clear** ([codex-review-s1.md](../codex-review-s1.md)): 0 findings; its own build (exit 0) and the
+- **Codex round 1: clear** ([codex-review-s1.md](../reviews/codex-review-s1.md)): 0 findings; its own build (exit 0) and the
   three unit suites (10/10) on WT-iPhone27. Non-blocking, to do in the deferred run: check tertiary text over the
   warm wash in light captures (worst case ≈ 4.44:1 at the wash's peak); `SoftLookContrastTests` helper should
   composite alpha and assert colour resolution if it ever measures translucent pairs.

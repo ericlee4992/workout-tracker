@@ -88,7 +88,7 @@ button?"
   at the captures, then Codex review 22.
 - Commits for review: `e33cb00` (the build) + `8657703` (test fixes, header, verification) — `git diff 2ab1711..8657703` (pushed).
 
-### Codex round 1 (2026-10-23): not clear — [codex-review-22.md](../codex-review-22.md)
+### Codex round 1 (2026-10-23): not clear — [codex-review-22.md](../reviews/codex-review-22.md)
 
 One **P3**: the Machines header passed `LookIcon.machine` (the app's own glyph, `"lookicon.machine"`) to
 `LookSectionLabel`, which drew it with `Image(systemName:)` — no glyph. No functional findings; Codex's build exit 0.
@@ -100,7 +100,7 @@ Chart's and the picker's "Recent at …" — render as before). `22-r1` (WT-Floo
 (`runs/shots22r/beta-22-add-machines-light-{default,axl}.png`). The run's warm-up (`CardioUITests/
 testSavedDistanceEditor…`, untouched code) failed on the fresh runner — the known first-test issue it exists to absorb.
 
-### Codex round 2 (2026-10-23): **clear** — [codex-review-22b.md](../codex-review-22b.md)
+### Codex round 2 (2026-10-23): **clear** — [codex-review-22b.md](../reviews/codex-review-22b.md)
 
 The header glyph is closed and `LookSectionLabel`'s other callers are unaffected; Codex's rebuild exit 0. Ticket 22
 done on the branch; not merged.

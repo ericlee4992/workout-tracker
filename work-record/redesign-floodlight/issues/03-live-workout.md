@@ -104,7 +104,7 @@ Default/AXL captures in light and dark. Simulator WT-Floodlight (iOS 27.0).
 
 ## Codex review 03 — response (round 1)
 
-Report: [codex-review-03.md](../codex-review-03.md) — not clear; 4 medium, 2 low. All accepted.
+Report: [codex-review-03.md](../reviews/codex-review-03.md) — not clear; 4 medium, 2 low. All accepted.
 
 1. **Completed sets locked (medium).** Weight, reps and the unit suffix are editable again on a
    logged set (only bar mode locks the unit, as before); commits take the same field-end path,
@@ -165,7 +165,7 @@ fixes touch (row editing, marks, rest slab, sheets, PREVIOUS). Simulator WT-Floo
 
 ## Codex review 03b — response (round 2)
 
-Report: [codex-review-03b.md](../codex-review-03b.md) — not clear; one medium. Round-1
+Report: [codex-review-03b.md](../reviews/codex-review-03b.md) — not clear; one medium. Round-1
 findings 1–3, 5, 6 resolved; 4 implemented but:
 
 - **The band could announce a revoked best (medium).** `refreshBadges()` now ends with

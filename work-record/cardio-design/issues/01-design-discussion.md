@@ -31,7 +31,7 @@ warnings. 34 real simulator PNGs. These are rendering evidence, not functional c
 Raw script/log/result/exit files remain at `work-record/ui-redesign/results/cardio-prototype/`
 in that checkout; runner PID 91563 completed. Independent Claude visual/design review is
 running in separate checkout `review-cardio-design`; report expected at
-`work-record/cardio-design/claude-review-01.md`. No source clearance claimed yet.
+`work-record/cardio-design/reviews/claude-review-01.md`. No source clearance claimed yet.
 
 Next: resolve required review findings, show the gallery and get the user's choice. Then
 write the implementation spec before touching persistence/HealthKit/GPS. Open design details:
@@ -47,14 +47,14 @@ Separate ring ticket 18 is closed because the user checked it and confirmed it a
 
 ## Independent review checkpoint
 
-[Claude review](../claude-review-01.md) cleared the docs-only `c5449c9` checkpoint and ring
+[Claude review](../reviews/claude-review-01.md) cleared the docs-only `c5449c9` checkpoint and ring
 closure. The first prototype review found three required design-record/palette/control
 issues (R1–R3); corrections and fresh captures are in progress on the prototype branch.
 No production cardio code will merge as part of this checkpoint.
 
 ## Final reviewed designs
 
-Reviewed source **48608fb** on the same prototype branch. [Claude follow-up](../claude-review-02.md)
+Reviewed source **48608fb** on the same prototype branch. [Claude follow-up](../reviews/claude-review-02.md)
 is **CLEAR**: R1–R3 resolved, no required findings. Final capture/build exits 0, capture drivers
 **2/2**, no failures/skips/runtime warnings. The gallery shows 29 distinct views from 37 PNGs.
 Updated gallery/ticket disclose A’s scrolling trade-off at both default and AccessibilityL.
@@ -106,5 +106,5 @@ awaiting discussion, not an approved acceptance criterion.
 No app/test/schema changes, build, phone installation or new device integration in this
 checkpoint. Direction B is accepted; sensor policy is the next discussion.
 
-[Independent Claude record review](../claude-review-03.md) is **CLEAR** on `83dec12`.
+[Independent Claude record review](../reviews/claude-review-03.md) is **CLEAR** on `83dec12`.
 Docs-only links and preservation checks passed; no app rebuild or install was needed.

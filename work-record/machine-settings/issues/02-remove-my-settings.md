@@ -115,7 +115,7 @@ Known flaky: FloodlightLiveUITests.testANewBestDocksTheBandOnTheRestSlab — und
 
 ### Codex round 1 — not clear (3 × P2, 1 × P3)
 
-[Report](../codex-review-02.md) (agent `417ed00b-3004-41d7-9257-7dd1632afe00`, `codex/gpt-6.2-astra`; reviewed
+[Report](../reviews/codex-review-02.md) (agent `417ed00b-3004-41d7-9257-7dd1632afe00`, `codex/gpt-6.2-astra`; reviewed
 `51914314..737d9a23`; its own runs: Unit 1421/1421, NoMachineNotes 6/6 + ExercisePreset 4/4, exit 0; a probe of the
 safety copy + migration on builds 16/18/21/22 matched every retained row). Fixes:
 
@@ -141,7 +141,7 @@ MachineNotesRemovalExport 10/10, exit 0, `/tmp/wt-rms-t4.xcresult`; NoMachineNot
 
 ### Codex round 2 — not clear (1 × P2, 2 × P3)
 
-[Report](../codex-review-02b.md) (its runs: build, the 3 unit suites 10/10, NoMachineNotesUITests 7/7, exit 0; round 1's
+[Report](../reviews/codex-review-02b.md) (its runs: build, the 3 unit suites 10/10, NoMachineNotesUITests 7/7, exit 0; round 1's
 fixes confirmed, the comparison helper probed). Fixes:
 
 1. **P2 — a failed read compared as an empty table.** `entityRows`' reader now throws (with the query and SQLite's
@@ -159,7 +159,7 @@ step check) both new tests failed (6 tests, 2 issues, exit 65, `/tmp/wt-rms-mut.
 
 ### Codex round 3 — clear
 
-[Report](../codex-review-02c.md): all three round-2 findings resolved at `17c9fa1c`; its build and the three suites
+[Report](../reviews/codex-review-02c.md): all three round-2 findings resolved at `17c9fa1c`; its build and the three suites
 12/12 (exit 0, `/tmp/wt-ms02c-review.EzAlfa/unit.xcresult`); a six-case probe of the comparator; the author's mutation
 log and UI result inspected (no UI rerun due). Not verified: the phone's migration — **Gate S before the phone
 installs the build that carries this.**

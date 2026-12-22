@@ -125,5 +125,5 @@ Both findings were in older code the new entry point now uses (`GymEditorSheet`'
 
 ### Review round 4 (Codex): **clear**
 
-Report: `work-record/tester-feedback/codex-review-02.md`. Merged into `main` by fast-forward. **Follow-up to propose:** a
+Report: `work-record/tester-feedback/reviews/codex-review-02.md`. Merged into `main` by fast-forward. **Follow-up to propose:** a
 UI test for Ask AI's Add Gym… (none exists).

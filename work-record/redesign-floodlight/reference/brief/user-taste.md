@@ -10,7 +10,7 @@ a line is an agent/reviewer finding rather than the user's view, it is labelled 
 Context facts the designer needs:
 
 - The user's phone is an **iPhone 15 Pro Max (iPhone16,2), 430 pt wide**
-  (`work-record/cardio/claude-compact-start-outdoor-review.md:140-145`;
+  (`work-record/cardio/reviews/claude-compact-start-outdoor-review.md:140-145`;
   `work-record/cardio/issues/05-compact-start-and-outdoor.md:66-67`). The test simulator is 402 pt.
 - The user is a single person using the app one-handed at the gym. They report plainly from the
   device and react to real captures, not descriptions.
@@ -230,7 +230,7 @@ for that in ticket 17.
 - **Start capsule icons**: `figure.strengthtraining.traditional` (lifting) and `figure.run`
   (cardio), in an ink disc on amber (`cardio/issues/04-…md:16-17`).
 - A reviewer flagged the amber-tinted activity symbols in the cardio picker and summary as
-  decoration and inconsistent with the white live icon (`work-record/cardio/claude-visual-01.md:50-56`).
+  decoration and inconsistent with the white live icon (`work-record/cardio/reviews/claude-visual-01.md:50-56`).
   This is a reviewer finding, not a user comment.
 
 **App icon.**
@@ -269,8 +269,8 @@ thing". Their current status was not re-verified.
 - Finish grid: the pairs hold only when every metric exists, because missing tiles compact and
   shift the pairs. History detail orders its heart-rate tiles avg/max then active/total, with no
   time/volume tiles, which is inconsistent with the receipt
-  (`work-record/ui-redesign/claude-review-17-initial.md:117-131`).
-- Cardio (`work-record/cardio/claude-visual-01.md:41-100`, `claude-visual-02.md:39-62`):
+  (`work-record/ui-redesign/reviews/claude-review-17-initial.md:117-131`).
+- Cardio (`work-record/cardio/reviews/claude-visual-01.md:41-100`, `claude-visual-02.md:39-62`):
   - The route was nearly invisible in History.
   - Activity symbols are amber in some places and white in others.
   - The "Lifting" and "Cardio" History headers use different styles.

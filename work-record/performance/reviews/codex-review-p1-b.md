@@ -69,7 +69,7 @@ AirPods; fresh profiling; direct UI assertions for gym mutation and deleted-exer
 
 Known flaky: `CoreLoopUITests.testAddSetCarriesForwardTheLastCompletedSet` expected `lb` but got `kg` in the
 parallel run. It passed in the unchanged serial class rerun, as did all nine CoreLoop tests. The same symptom
-and isolated passes are recorded in [public-beta ticket 22](../public-beta/issues/22-one-add-exercise-button.md)
+and isolated passes are recorded in [public-beta ticket 22](../../public-beta/issues/22-one-add-exercise-button.md)
 at line 70. No test failure remains unresolved. The author's round-2 focused result had no failures.
 
 Axis summary: Standards — zero findings; Spec — zero findings. Required reviewer verification is complete.

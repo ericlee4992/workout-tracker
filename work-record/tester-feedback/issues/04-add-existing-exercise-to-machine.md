@@ -49,7 +49,7 @@ UI-first — show the user real Default and AccessibilityL captures of 2–3 opt
 - VoiceOver names the controls; AccessibilityL stacks without truncation.
 - Unit tests for the domain/reconciliation part; a UI test for the link flow; existing machine/exercise tests pass
   (scope per DEVELOPMENT → Verification scope).
-- Codex review clear (`review-round` skill; report `work-record/tester-feedback/codex-review-04.md`). README if the
+- Codex review clear (`review-round` skill; report `work-record/tester-feedback/reviews/codex-review-04.md`). README if the
   machine description there changes. Add this ticket's row to `work-record/tester-feedback/README.md`.
 - If it changes the stored format, Gate S applies before the phone installs the build (DEVELOPMENT).
 
@@ -177,7 +177,7 @@ version bump on a phone; CloudKit sync of duplicates (unit-tested by inserting r
 
 ### Codex round 1 — clear
 
-[Report](../codex-review-04.md) (Codex agent `1a10f20e-…`, reviewed `2c9024f2..4a5761ed`): no findings. Codex ran its
+[Report](../reviews/codex-review-04.md) (Codex agent `1a10f20e-…`, reviewed `2c9024f2..4a5761ed`): no findings. Codex ran its
 own build (exit 0), the ten named Unit suites 131/131 (exit 0) and `AAAWarmUpUITests` + MachineLinkUITests' three
 behaviour tests 4/4 (exit 0) on WT-Redesign-2; capture tests excluded, captures inspected. Its "not verified": no full
 Unit/Workout plan, no failure-injection test for `createExercise(offeredAt:)`'s cleanup (source-reviewed), no live

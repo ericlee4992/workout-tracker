@@ -2,7 +2,7 @@
 
 Type: task
 Status: needs-triage
-Found in: N12 review (2026-11-12/13), `work-record/nutrition/codex-review-n12.md` rounds 1–4.
+Found in: N12 review (2026-11-12/13), `work-record/nutrition/reviews/codex-review-n12.md` rounds 1–4.
 
 ## What happens
 

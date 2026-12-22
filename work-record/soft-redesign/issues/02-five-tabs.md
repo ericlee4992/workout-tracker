@@ -81,7 +81,7 @@ changes cannot be bounded.
   `CoreLoopUITests/testCoreLoopFromEmptyStoreToOneTapRepeatSet` **3/3 passed** (third run; the first two runs found
   the tour's first tab and the duplicate `addExercise`, both fixed). The full capture + core-flow run is deferred
   with S1's (the user).
-- **Codex round 1: not clear** ([codex-review-s2.md](../codex-review-s2.md)) — three P2s, all fixed (`4433592` + the
+- **Codex round 1: not clear** ([codex-review-s2.md](../reviews/codex-review-s2.md)) — three P2s, all fixed (`4433592` + the
   export-test fix): (1) the switch showed on pages pushed inside Train (shared title helpers + inherited
   environment) → `trainRoot:` opt-in at the three root call sites only, and `openTrain` re-taps the tab to pop a
   retained push; (2) Today kept yesterday past midnight → one `now` snapshot refreshed on `NSCalendarDayChanged`,
@@ -94,7 +94,7 @@ changes cannot be bounded.
   `ExportUITests/testExportSectionProducesAShareableFile`: the round trip failed once at the second share sheet's
   Close (`cancelShareSheet`, line 83) and **passed** on the immediate re-run alone — a share-sheet timing flake; the
   export test passed. (A run before the Orca restart was cut off and is not counted.)
-- **Codex round 2: clear** ([codex-review-s2b.md](../codex-review-s2b.md)) — all three findings closed; its own build,
+- **Codex round 2: clear** ([codex-review-s2b.md](../reviews/codex-review-s2b.md)) — all three findings closed; its own build,
   `TodayDayBoundaryTests` 3/3 and UI FloodlightSettings / FloodlightGyms / FloodlightExercises **32/32** on WT-iPhone27.
   (A new Codex terminal "Codex review" after the Orca restart closed the old one.)
 

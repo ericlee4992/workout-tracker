@@ -357,7 +357,7 @@ WT-Floodlight (iOS 27.0); logs, exits and result bundles `/tmp/wt-floodlight/res
 
 ## Codex review 07 — response (round 1)
 
-Report: [codex-review-07.md](../codex-review-07.md) — not clear; three medium. All accepted.
+Report: [codex-review-07.md](../reviews/codex-review-07.md) — not clear; three medium. All accepted.
 
 1. **Clearing Maker or Model removed both editors.** An empty field resolves to generic for a
    moment, and the editors were shown only for a specific resolution. They now follow the AI's
@@ -392,7 +392,7 @@ regression pass over the result step after fixes 1–2 (`testCaptureScanLightDef
 identity ×4 default, edited label, generic scan). The fixes move no captured pixel
 except the result's maker/model fields, whose visible default state is unchanged.
 
-Codex review 07b (round 2): **clear** ([codex-review-07b.md](../codex-review-07b.md)).
+Codex review 07b (round 2): **clear** ([codex-review-07b.md](../reviews/codex-review-07b.md)).
 
 Open items handed on (not ticket 07's): the two AX AI-routine-form AskAI tests
 (`testAllThreeGeneratedTemplatesInPopulatedListAccessibility`,

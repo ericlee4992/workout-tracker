@@ -138,7 +138,7 @@ Commit: see Progress. Test and fixture code only; no app behaviour changes.
 
 ## Codex review 13 — response (round 1)
 
-Report: [codex-review-13.md](../codex-review-13.md) — not clear; two medium, one low. It confirms the diagnosis (both
+Report: [codex-review-13.md](../reviews/codex-review-13.md) — not clear; two medium, one low. It confirms the diagnosis (both
 failures are test defects; the recording shows the disabled chevron with the data), the fixture's gating (cannot
 seed a real store) and that `rc-fix-1`'s scope suffices for a test-only diff. All three findings accepted.
 
@@ -167,7 +167,7 @@ screen; the fixture's dates reach every test launching `-uiTestChartHistory` —
 
 ## Codex review 13b — response (round 2)
 
-Report: [codex-review-13b.md](../codex-review-13b.md) — not clear; one medium, one low (both test-side). Round-1
+Report: [codex-review-13b.md](../reviews/codex-review-13b.md) — not clear; one medium, one low (both test-side). Round-1
 findings 1–3 resolved; no new app defect; `rc-fix-2`'s scope sufficient. Both accepted.
 
 1. **M — the tooltip drag test still named "yesterday" in seconds**, so near a DST midnight it checked the wrong day
@@ -183,7 +183,7 @@ Verification: `rc-fix-3` exit 0, 4/4; `rc-mutation-1` as above.
 (This section was meant to land with `522c157`; a round-1 edit had replaced the `## Progress` heading it was
 inserted before, so it was silently skipped — Codex review 13c noticed. Restored here with the heading.)
 
-Codex review 13c (round 3): **clear** ([codex-review-13c.md](../codex-review-13c.md)) — standards and spec clear,
+Codex review 13c (round 3): **clear** ([codex-review-13c.md](../reviews/codex-review-13c.md)) — standards and spec clear,
 no finding at any severity; it re-read `rc-fix-3` and `rc-mutation-1` itself.
 
 ## Result

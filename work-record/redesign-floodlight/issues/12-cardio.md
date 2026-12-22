@@ -243,7 +243,7 @@ Runner `/tmp/wt-floodlight/cardio-run.sh <name> build|test …` (derived data `/
 
 ## Codex review 12 — response (round 1)
 
-Report: [codex-review-12.md](../codex-review-12.md) — not clear; one high, five medium, two low. All accepted.
+Report: [codex-review-12.md](../reviews/codex-review-12.md) — not clear; one high, five medium, two low. All accepted.
 
 1. **H — a mistyped distance expanded into a million splits / markers; a huge stored value trapped the ring.** The
    derived views are bounded (`CardioReadout.maxSplits` = 200 units: more derives no splits and no route markers);
@@ -288,7 +288,7 @@ Verification (round 2, on `b4999fb` + the two fixes below):
 
 ## Codex review 12b — response (round 2)
 
-Report: [codex-review-12b.md](../codex-review-12b.md) — not clear; two medium, one low. Round-1 findings 1, 3, 4, 5,
+Report: [codex-review-12b.md](../reviews/codex-review-12b.md) — not clear; two medium, one low. Round-1 findings 1, 3, 4, 5,
 7, 8 resolved; 2 partly; 6 still open. All accepted.
 
 1. **M — the typing cap still cut an entry to a prefix** ("1.23e-06" → 1.23; "1.23456x" → valid). An edit that would
@@ -309,7 +309,7 @@ setup, the receipt's edit, the cycle card and the Cardio section's contents), `C
 `RedesignScreenshotUITests.testUnitSystemAccessibility`. Captures `../captures/12/` (84) all from this one run; at
 AccessibilityL the ring's centre is the largest figure in both appearances (`C02-*-axl`, `C02-p2-*-axl`).
 
-Codex review 12c (round 3): **clear** ([codex-review-12c.md](../codex-review-12c.md)); review terminal closed. Decisions
+Codex review 12c (round 3): **clear** ([codex-review-12c.md](../reviews/codex-review-12c.md)); review terminal closed. Decisions
 recorded in D59's list ("Cardio (ticket 12)"). Open, handed on: the release-candidate pass (full UI suite, ticket 01
 step 4), then the one install. Not exercised here: VoiceOver by a person, Reduce Motion at runtime, real GPS /
 sensors and the zone-coloured heart trace on a device (unit-tested buckets), an invalid Distance entry by paste

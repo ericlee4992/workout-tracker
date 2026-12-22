@@ -107,7 +107,7 @@ Relative links, exact archive preservation and unchanged tested code checked. In
 final artifact clearance requested. Current installed build remains a7d3d41 until delivery.
 
 Claude independently verified the final artifacts and issued **CLEAR TO MERGE** in
-[review](../claude-start-capsules-review.md), authored at f679e4c. Branch
+[review](../reviews/claude-start-capsules-review.md), authored at f679e4c. Branch
 `ericlee4992/restore-start-capsules`, product/tests95a82dd, evidence98d72fd; remaining
 checkpoint changes are documentation only. Fast-forward main and push with this checkpoint,
 then update the installed app as continuation of the authorized device-feedback correction.

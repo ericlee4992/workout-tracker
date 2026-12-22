@@ -53,7 +53,7 @@ the argument never shows it); regression on WT-iPhone27 — full unit suite **10
 FloodlightTourUITests **20 tests, 0 failures**. The icon swap afterwards is visual only (build passed). Not exercised:
 the real update path on a phone (build 6 → 7) — check it when build 7 installs.
 
-**Codex review round 1 — response.** Report [codex-review-14.md](../codex-review-14.md) (HEAD `5aff73c`): **not clear**,
+**Codex review round 1 — response.** Report [codex-review-14.md](../reviews/codex-review-14.md) (HEAD `5aff73c`): **not clear**,
 2 × P2, 1 × P3; the normal update path, baseline, monotonic recording, dismissal, test isolation, glyphs and docs
 confirmed. All taken: (#1) the app decides only when **both** workout counts read (otherwise nothing shown, nothing
 recorded), and a workout in progress now comes **first** in `WhatsNew.decide`, before any baseline is recorded. (#2) the
@@ -64,7 +64,7 @@ so the app never requests both. (#3) each line carries `whatsNewItem`; the captu
 bottom is above Continue, asserts it, and keeps an extra `…-axl-scrolled` capture. Unit `WhatsNewTests` **8 passed**
 (new: `anUnansweredWelcomeWinsEvenWithABaseline`, `aWorkoutInProgressRecordsNothingEvenWithTheWelcomeUnanswered`). UI `FloodlightWhatsNewUITests` **5 passed** (exit 0); captures refreshed, incl. `whatsnew-14-{light,dark}-axl-scrolled.png`.
 
-**Codex review round 2: clear.** [codex-review-14b.md](../codex-review-14b.md) (HEAD `803f425`). Remaining: merge with 16,
+**Codex review round 2: clear.** [codex-review-14b.md](../reviews/codex-review-14b.md) (HEAD `803f425`). Remaining: merge with 16,
 build 7, and the real update path on the phone (build 6 → 7 shows the sheet once).
 
 **Merged, not uploaded (2026-10-17).** The user: "Merge only" — `main` fast-forwarded to the 14 branch tip (16 + 14);

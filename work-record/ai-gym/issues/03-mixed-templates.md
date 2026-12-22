@@ -19,4 +19,4 @@ See spec implementation decisions S1–S8/R1–R6/M1–M5. Domain checks: reques
 
 ## Closure
 
-Product code `9b0a61a`; independent [final review](../claude-final-review.md) and [final evidence addendum](../claude-final-review-addendum.md) clear private-trial merge. Main was fast-forwarded through `5895103`; this documentation checkpoint follows on the same feature branch. Software scope is resolved; [device acceptance](06-device-acceptance.md) remains open. No phone installation or public-release/recognition-accuracy clearance is claimed.
+Product code `9b0a61a`; independent [final review](../reviews/claude-final-review.md) and [final evidence addendum](../reviews/claude-final-review-addendum.md) clear private-trial merge. Main was fast-forwarded through `5895103`; this documentation checkpoint follows on the same feature branch. Software scope is resolved; [device acceptance](06-device-acceptance.md) remains open. No phone installation or public-release/recognition-accuracy clearance is claimed.

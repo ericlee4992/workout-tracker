@@ -78,7 +78,7 @@ App suites are unnecessary for documentation/configuration only.
 
 ## Claude round 1 response
 
-[Review](../claude-review.md): two P2 and five P3 findings; no archive loss or config defect.
+[Review](../reviews/claude-review.md): two P2 and five P3 findings; no archive loss or config defect.
 
 - F1: removed “remotely” from the install fact. `a49c8d1:docs/STATE.md` (before base `9b9feef`)
   does record “INSTALLED and launched on the phone at 03:17”. STATE now attributes the launch
@@ -98,7 +98,7 @@ App suites are unnecessary for documentation/configuration only.
   files are next edited; this task changes no source or CI behavior.
 - F7: directly verified Codex's skill picker and staged Git symlink mode, as recorded above.
 
-Independent [round-2 re-review](../claude-review-2.md) is **CLEAR**, with no required changes
+Independent [round-2 re-review](../reviews/claude-review-2.md) is **CLEAR**, with no required changes
 remaining. Final checks confirmed both archives byte-exact, all checked local links/anchors
 valid, the skill discoverable, and only the three intended personal configuration fields
 changed. Closing bookkeeping updates STATE to the completed setup and next product action.

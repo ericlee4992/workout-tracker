@@ -109,7 +109,7 @@ looked at (`n3-caps2/`, `n3-caps3/`, `n3-caps4/`): Profile, Nutrition goals, the
 onboarding sheet empty and filled, light/dark × default/AXL; the goals page's details summary moved under its title
 (it wrapped mid-line as a trailing value).
 
-**Codex round 1** ([report](../codex-review-n3.md), not clear: Spec 2 × P2, Standards P2 + P3) — fixed:
+**Codex round 1** ([report](../reviews/codex-review-n3.md), not clear: Spec 2 × P2, Standards P2 + P3) — fixed:
 1. Edits with incomplete details: `NutritionGoalStore.update(change:)` throws `.detailsIncomplete` instead of dropping
    the edit; a plain refresh (no change) writes nothing; the goals page and the onboarding sheet show no numbers
    without complete details and hold Activity/Goal until they are; the zones sheet's save refreshes the goal.
@@ -126,7 +126,7 @@ NutritionGoals + HeartRate + warm-up **14/14** (`n3-r2-ui`), then after the two-
 (full swipes down closed the sheet at AXL) NutritionGoals + warm-up **9/9** (`n3-r2-goals`); captures `n3-caps5/`,
 `n3-caps6/` looked at.
 
-**Codex round 2** ([report](../codex-review-n3b.md), not clear: Spec 2 × P2, Standards P3) — fixed:
+**Codex round 2** ([report](../reviews/codex-review-n3b.md), not clear: Spec 2 × P2, Standards P3) — fixed:
 1. Recalculate pressed while details are incomplete was dropped when they became complete: both views now replay the
    whole held `Choices` (overrides too). UI regression `testRecalculateWhileDetailsAreIncompleteSticks`.
 2. A profile loading while the weight/height editor is open could change the draft's unit: the editor's unit and
@@ -137,7 +137,7 @@ NutritionGoals + HeartRate + warm-up **14/14** (`n3-r2-ui`), then after the two-
 **Evidence:** store + height unit tests 12/12 (`n3-r3-unit`); NutritionGoalsUITests + warm-up, 2 workers, **10/10**
 (`n3-r3-ui`).
 
-**Codex round 3 — clear** ([report](../codex-review-n3c.md), `e30a6a3`): Spec 0, Standards 0; its reapplied probes
+**Codex round 3 — clear** ([report](../reviews/codex-review-n3c.md), `e30a6a3`): Spec 0, Standards 0; its reapplied probes
 confirm all three round-2 fixes. **The user (2026-11-10): extra strings approved, "Approve and merge".** Merged into `main`.
 
 **First-time goal setup (the user, 2026-11-09: "Both"):** the onboarding "Food goals" step stays in N3 (new

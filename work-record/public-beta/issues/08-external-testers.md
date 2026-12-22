@@ -49,7 +49,7 @@ and server before publishing. Open items listed at the end of the draft.
 
 ### Codex review 08 — response (round 1)
 
-Report [codex-review-08.md](../codex-review-08.md) (HEAD `4cda004`): **not clear**, 17 findings (one P1); all taken in a
+Report [codex-review-08.md](../reviews/codex-review-08.md) (HEAD `4cda004`): **not clear**, 17 findings (one P1); all taken in a
 rewrite of the draft. The draft now states up front that it describes the external-test build (03/04/05/06/07 wired,
 server deployed) and is not true of today's app. Corrections: Health reads named (heart rate, active/resting energy,
 distances) and "never sent" narrowed to "not uploaded; leaves only if you send it" (#1); Apple Maps imagery requests for
@@ -66,7 +66,7 @@ and downloaded screenshots (#16); release gates collected at the end (#17).
 
 ### Codex review 08b — response (round 2)
 
-Report [codex-review-08b.md](../codex-review-08b.md) (HEAD `f9c70fb`): **not clear**, 4 findings (2 × P3, 2 × P2);
+Report [codex-review-08b.md](../reviews/codex-review-08b.md) (HEAD `f9c70fb`): **not clear**, 4 findings (2 × P3, 2 × P2);
 round 1 otherwise confirmed. Taken: the label reader vs AI identification (#1); "does not automatically include your
 workout history or readings from Apple Health" instead of "Health data are not sent" (#2); a failed revocation's token
 "kept separately from your deleted account record, solely to retry" — not "no longer linked to you" — and any failure,
@@ -75,7 +75,7 @@ too) added to the deletion text as placeholders and to release gate 3 (#4).
 
 ### Codex review 08c — round 3: clear
 
-Report [codex-review-08c.md](../codex-review-08c.md) (HEAD `d08306f`): **Verdict: clear** for the unpublished draft;
+Report [codex-review-08c.md](../reviews/codex-review-08c.md) (HEAD `d08306f`): **Verdict: clear** for the unpublished draft;
 all four round-2 findings closed. Not a clearance of the release gates or of publication: the user's details and
 decisions, the wired build, the deployed checks and the user's approval of the wording remain (draft → *Release gates*).
 
@@ -122,7 +122,7 @@ test pass including New Model → Suggest exercises with AI.
 
 ### Codex review 08d — response (round 4)
 
-Report [codex-review-08d.md](../codex-review-08d.md) (HEAD `6865caf`): **not clear**, 7 findings (5 × P2, 2 × P3); the
+Report [codex-review-08d.md](../reviews/codex-review-08d.md) (HEAD `6865caf`): **not clear**, 7 findings (5 × P2, 2 × P3); the
 expiry's correctness/atomicity, the 37-statement budget, the log configuration and the console lines were confirmed.
 Taken: download clean-up prunes by age first and independently of the database, keeps unexpired files when the
 liveness query fails, has a `prune` command, and README makes "run it at least every 30 days while a download exists"
@@ -138,7 +138,7 @@ logging off. Server: 225 tests passed, `tsc` exit 0; `prune --local` removed onl
 
 ### Codex review 08e — response (round 5)
 
-Report [codex-review-08e.md](../codex-review-08e.md) (HEAD `f14607e`): **not clear**; 08d #3–#7 closed, two open and
+Report [codex-review-08e.md](../reviews/codex-review-08e.md) (HEAD `f14607e`): **not clear**; 08d #3–#7 closed, two open and
 one new. Taken: downloads are pruned at 15 days or more (inclusive) and README requires `prune` at least every 15 days
 while a download exists, so none outlives 30 (#1). Restore: delete every restored session (everyone signs in again),
 take evidence twice (before the restore and immediately before switching), email testers about anything in the
@@ -149,7 +149,7 @@ tests passed, `tsc` exit 0; `prune --local` removed files 15 and 20 days old and
 
 ### Codex review 08f — round 6: clear
 
-Report [codex-review-08f.md](../codex-review-08f.md) (HEAD `c7d47dd`): **Verdict: clear**, no open findings; 08e #1,
+Report [codex-review-08f.md](../reviews/codex-review-08f.md) (HEAD `c7d47dd`): **Verdict: clear**, no open findings; 08e #1,
 #2 and #8 closed. Clearance covers the source, wording and written procedures — not the user's approval, deployment,
 the operating cadence, a rehearsed restore, build 5 or the App Privacy answers. **Next:** the user reads the pages
 and approves the wording and Claude's proposed terms (D61); then, on the user's go-ahead, merge, set the date, deploy.

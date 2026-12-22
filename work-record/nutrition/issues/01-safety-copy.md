@@ -120,7 +120,7 @@ Nov 9, 2026."
   (`n1-ui3.xcresult`).
 - `StoreFormatGuardTests` (its messages now point at N1) + `SafetyCopyTests`: **22/22, exit 0** (`n1-guard.xcresult`).
 
-### Codex round 1 — [not clear](../codex-review-n1.md) (P1, 2 × P2, P3), all accepted and fixed
+### Codex round 1 — [not clear](../reviews/codex-review-n1.md) (P1, 2 × P2, P3), all accepted and fixed
 
 (The first Codex session died on an API "Bad Request" after its checks — all passing: its own rehearsal on
 WT-iPhone27, 18 metadata checks incl. a simulated N2 lightweight migration and WAL-only metadata, UI 17/17; a fresh
@@ -157,7 +157,7 @@ that cannot be cleared → blocked, a failing cancel, a committed swap leaves no
 Warm-up + `SafetyCopyUITests` (incl. the new isolation assertions) + `CoreLoopUITests`, serial: **17/17, exit 0**
 (`n1r2-ui2.xcresult`); the waiting screen's four captures re-checked.
 
-### Codex round 2 — [not clear](../codex-review-n1b.md) (3 × P1, recovery edge cases), all accepted and fixed
+### Codex round 2 — [not clear](../reviews/codex-review-n1b.md) (3 × P1, recovery edge cases), all accepted and fixed
 
 Round 1's fixes confirmed (its own SafetyCopyTests 250/250, UI 8/8, the original failure regressions pass). Three
 recovery cases reproduced against the production source:
@@ -175,7 +175,7 @@ Evidence: `SafetyCopyTests` 28 (+4: consecutive restores with unswept leftovers,
 recovered, damaged journal → blocked, relocated container recovered) × 10 → **290/290, exit 0**
 (`n1r3-safety.xcresult`); Unit plan **1144/1144, exit 0** (`n1r3-unit.xcresult`). No UI change this round.
 
-### Codex round 3 — [clear](../codex-review-n1c.md)
+### Codex round 3 — [clear](../reviews/codex-review-n1c.md)
 
 0 findings on both axes; its three round-2 reproductions now pass against `a0c0384` (and the control), its own
 `SafetyCopyTests` × 10 passed. Merged into `main` (fast-forward), 2026-11-09.

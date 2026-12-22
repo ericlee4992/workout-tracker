@@ -98,7 +98,7 @@ RedesignScreenshot `test05_settings` and `testUnitSystemDefault`: **34/34 passed
 (`s6-caps2/named/`, sheets `sheet-profile.png`, `sheet-more.png`): the goals-first order signed in/out, light/dark,
 default/AXL; Preferences page; the tour's step 8 (caption still true). Sent to the user.
 
-**Codex round 2 — clear** ([report](../codex-review-s6b.md), `c452791`): Spec 0, Standards 0; its own Unit 1163/1163;
+**Codex round 2 — clear** ([report](../reviews/codex-review-s6b.md), `c452791`): Spec 0, Standards 0; its own Unit 1163/1163;
 UI 32/33 in parallel — the one failure the known share-sheet clone flake (`testTabRoundTripDropsTheFileCard`), 2/2
 serially. **The user (2026-11-09): strings approved, "Approve and merge".** Merged into `main`.
 
@@ -134,7 +134,7 @@ row values sit under their titles; the account card is the first and largest blo
 
 **Verified:** build; the UI scope above (73 tests; the one clone failure passes serially ×3); captures.
 **Not verified:** VoiceOver by a person; a real phone; the Goals & tracking group (N3/N9 add it).
-**Codex round 1 — clear** ([report](../codex-review-s6.md), `17d8aef`): Spec 0, Standards 0; its own run: Unit
+**Codex round 1 — clear** ([report](../reviews/codex-review-s6.md), `17d8aef`): Spec 0, Standards 0; its own run: Unit
 1163/1163, the UI scope 67/68 (1 opt-in skip), exit 0. **Waiting:** the user's go-ahead on the new strings and the merge.
 
 **Known flaky:** `testTabRoundTripDropsTheFileCard` — the share sheet's Close button on a parallel clone (passes

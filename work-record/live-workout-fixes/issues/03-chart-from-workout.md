@@ -150,7 +150,7 @@ Known flaky: none seen
 
 ## Codex review 03 — response (round 1)
 
-Report: [`codex-review-03.md`](../codex-review-03.md) (not clear: three P2). All accepted.
+Report: [`codex-review-03.md`](../reviews/codex-review-03.md) (not clear: three P2). All accepted.
 
 1. **Pooled session names from the session's own snapshot.** `ExerciseOverview.sessionMachineName(machineID:
    exerciseID:in:)` reads the entry of THAT workout (the one holding the day's best set); the chart's
@@ -182,7 +182,7 @@ Not verified: on a phone
 
 ## Codex review 03b — response (round 2)
 
-Report: [`codex-review-03b.md`](../codex-review-03b.md) (not clear: one P2; findings 2 and 3 resolved; the band
+Report: [`codex-review-03b.md`](../reviews/codex-review-03b.md) (not clear: one P2; findings 2 and 3 resolved; the band
 failure judged intermittent automation timing, unrelated — a testing follow-up should address idle synchronization,
 not only the wait length).
 
@@ -202,7 +202,7 @@ Known flaky: FloodlightLiveUITests.testMakingAFreshBestAWarmupTakesTheBandAway �
 
 ## Review result and merge
 
-Codex round 3: **clear** ([`codex-review-03c.md`](../codex-review-03c.md); its own build, Unit 1358/1358 and 5 focused
+Codex round 3: **clear** ([`codex-review-03c.md`](../reviews/codex-review-03c.md); its own build, Unit 1358/1358 and 5 focused
 UI tests). Merged into `main` by fast-forward, 2026-11-13. Open for the user (not blocking): the new strings above.
 Follow-up: the live "New best" band tests wait on timing (`testMakingAFreshBestAWarmupTakesTheBandAway` failed 2 of
 ~10 runs here, at two different waits; Codex: synchronise on idle, not only a longer wait) — propose a dev-speed ticket.

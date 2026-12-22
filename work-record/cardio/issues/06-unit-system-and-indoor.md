@@ -154,7 +154,7 @@ Tested full-UI code **cda7fd4**, current records **a262e77**; product and unit-t
 dc08ea8 only stabilize test menu/scroll navigation. Archived STATE, relative links and
 unchanged full-UI input checked. Await final independent artifact clearance, then merge/install.
 
-Final independent [Claude review](../claude-units-review.md), authored46ad211, is
+Final independent [Claude review](../reviews/claude-units-review.md), authored46ad211, is
 **CLEAR TO MERGE** after direct artifact inspection. Main fast-forward/push with this
 records-only checkpoint; user explicitly requested install once complete and confirmed
 phone unlocked/awake. Fresh signed build/install and launch verification follow.

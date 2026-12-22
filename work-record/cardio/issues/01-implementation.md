@@ -91,7 +91,7 @@ child. `focused-ui-2.xcresult` is running; default and AXL capture/save methods 
 far. New captures will be exported after its actual completion.
 
 Independent Claude reviewing baseline `b359d7c` in `review-cardio-implementation`; report
-`work-record/cardio/claude-review-01.md` pending. Author has identified a source-handoff/paused
+`work-record/cardio/reviews/claude-review-01.md` pending. Author has identified a source-handoff/paused
 cumulative-distance overlap case; fix and regression tests are planned before full UI gates.
 
 ### Review-fix checkpoint (not yet re-cleared)
@@ -164,7 +164,7 @@ was silently changed. The former codec and its blob attribute were removed.
 
 ### Visual review follow-up
 
-[Claude visual 01](../claude-visual-01.md) assessed the earlier d0bcb54 renders. A1–A3/V1
+[Claude visual 01](../reviews/claude-visual-01.md) assessed the earlier d0bcb54 renders. A1–A3/V1
 are corrected in source (pinned controls, fixture sensor guards, explicit amber route asset).
 V2 icons now use neutral text colours. V5 add actions stack at accessibility sizes. V7 current
 sensor pace is hidden while an entered distance overrides measurements, so two conflicting
@@ -218,7 +218,7 @@ does not establish GPS power consumption. Watch companion cardio is outside this
 
 ### Independent code clearance
 
-[Claude review 03](../claude-review-03.md) clears **03ada3d**: N1/N2 resolved, no remaining
+[Claude review 03](../reviews/claude-review-03.md) clears **03ada3d**: N1/N2 resolved, no remaining
 High/Medium code findings. Visual and full UI gates still outstanding. The final targeted
 recorder/checkpoint/provider run passed **13/13**, exit 0 (`unit-targeted-8.xcresult`).
 Built Info.plist inspected: location background mode and motion/location usage strings exist.
@@ -258,7 +258,7 @@ false location error; new state captures are readable. Independent visual pass r
 
 ### Independent visual clearance
 
-[Claude visual 02](../claude-visual-02.md) viewed all29 final PNGs and clears the built UI.
+[Claude visual 02](../reviews/claude-visual-02.md) viewed all29 final PNGs and clears the built UI.
 No blocking visual findings. Full UI result remains the merge gate. Retain low W1–W4 for
 future polish: scrolling content can peek around the floating control card but every field
 is reachable; the lifting-side recording banner is tappable without a chevron; the picker
@@ -283,7 +283,7 @@ No phone installation or physical sensor/GPS acceptance is claimed.
 
 ### Final independent clearance
 
-[Claude final gate](../claude-final-clearance.md): **clear to merge** the unchanged reviewed
+[Claude final gate](../reviews/claude-final-clearance.md): **clear to merge** the unchanged reviewed
 product/test trees once this evidence is committed and pushed. Counts and exit files were
 independently read, final test query checked, and four lifting regression captures inspected.
 Commit this record/captures/report together, then fast-forward/push main and verify remote tip.

@@ -193,7 +193,7 @@ all fixed; the last line of the report is `Verdict: clear`.
 
 Reviewer: Codex `e7444683-adf5-4e51-afde-1589c7ad7ed1` (Paseo, codex/gpt-6-astra, full access, high; this workspace).
 
-### Codex round 1 — not clear (4 × P2) — [report](../codex-review-06.md), brief [06](../codex-review-06-prompt.md)
+### Codex round 1 — not clear (4 × P2) — [report](../reviews/codex-review-06.md), brief [06](../reviews/codex-review-06-prompt.md)
 
 1. **Hook missed a quoted script path** (`bash "/tmp/Health App/…/testflight.sh" upload …`). → The command is matched
    with its quotes removed; the script's path may be absolute or `~/…` (spaces allowed once unquoted) or relative
@@ -223,7 +223,7 @@ the 4 sync cases above that pass wrongly or with the wrong message, dq-bash, sq-
 `claude -p` rerun with the new hook: nothing after the exit-2 stub, the checklist after the successful stub
 ("…upload of Stacked 0.2.0 (22) succeeded (Stacked-0.2.0-22-dd385f1f.xcarchive). The release is not…").
 
-### Codex round 2 — not clear (1 × P2) — [report](../codex-review-06b.md), brief [06b](../codex-review-06b-prompt.md)
+### Codex round 2 — not clear (1 × P2) — [report](../reviews/codex-review-06b.md), brief [06b](../reviews/codex-review-06b-prompt.md)
 
 Findings 1, 3 and 4 confirmed fixed. Finding 2 only partly: removing quotes lost token boundaries, and the
 absolute-path pattern swallowed a different command and a comment — `/bin/cat old.log # scripts/testflight.sh upload
@@ -238,7 +238,7 @@ conditional (unsupported shape). Hook tests 25/25 exit 0; the comment trick fail
 ~0.17 s per upload-looking command (Python starts only past the `case` filter). End-to-end `claude -p` rerun: nothing
 after the exit-2 stub; the definite checklist after the successful stub.
 
-### Codex round 3 — clear — [report](../codex-review-06c.md), brief [06c](../codex-review-06c-prompt.md)
+### Codex round 3 — clear — [report](../reviews/codex-review-06c.md), brief [06c](../reviews/codex-review-06c-prompt.md)
 
 No new findings; round 2's P2 confirmed fixed (its reproduction with a real log and captured output now gets only the
 conditional reminder; 17 independent probes; quoted-path, `cd`-first, escaped-space and quoted-`#` successes kept).

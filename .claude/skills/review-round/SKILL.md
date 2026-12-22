@@ -35,7 +35,7 @@ Write the brief as a file — the Write tool, or a heredoc with a quoted delimit
 
 | Round | Brief | Report |
 |---|---|---|
-| A ticket's first | `work-record/<feature>/codex-review-<NN>-prompt.md` | `…/codex-review-<NN>.md` |
+| A ticket's first | `work-record/<feature>/reviews/codex-review-<NN>-prompt.md` | `…/codex-review-<NN>.md` |
 | Fix rounds | `…/codex-review-<NN>b-prompt.md`, then `c`, `d` … | `…/codex-review-<NN>b.md` … |
 | A release | `work-record/release/codex-review-<version>-build-<build>-prompt.md` | `…/codex-review-<version>-build-<build>.md` |
 

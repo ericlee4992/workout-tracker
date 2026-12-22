@@ -125,7 +125,7 @@ N3: STATE now names 269498b. Start default/AXL capture links shown to the user.
 ## Clearance and delivery
 
 Claude independently read final build/focused/full artifacts and issued **CLEAR TO MERGE**
-in [review](../claude-ui-refinements-review.md). Required T1 resolved and re-reviewed;
+in [review](../reviews/claude-ui-refinements-review.md). Required T1 resolved and re-reviewed;
 L1/L2/V3/N3 addressed. Start default/AXL and automatic-distance capture links shown to user.
 Final branch is `ericlee4992/cardio-ui-refinements`; reviewed code **269498b**, evidence
 checkpoint **9c7d1b7**. Further commits are records only. Main is fast-forwarded with this

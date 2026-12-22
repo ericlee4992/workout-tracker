@@ -153,7 +153,7 @@ Known flaky: none seen
 
 ### Codex round 1 — not clear (four documentation findings, no code)
 
-Report: [codex-review-01](../codex-review-01.md). Codex's own runs: Unit 1578/1578, the five UI classes 79/79 and the
+Report: [codex-review-01](../reviews/codex-review-01.md). Codex's own runs: Unit 1578/1578, the five UI classes 79/79 and the
 server 365 + 21, all exit 0.
 
 1. **P2** `pages.ts` told people to reinstall to reset the routine permission, which would delete their data. Both
@@ -173,7 +173,7 @@ stand.
 
 ### Codex round 2 (01b) — clear
 
-[codex-review-01b](../codex-review-01b.md): all four round-1 findings were resolved and nothing new was found. Codex's
+[codex-review-01b](../reviews/codex-review-01b.md): all four round-1 findings were resolved and nothing new was found. Codex's
 checks:
 
 - `git diff --check` passed, exit 0.

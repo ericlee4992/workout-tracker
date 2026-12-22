@@ -83,7 +83,7 @@ loading, and wait for the user's next product choice. Do not re-run completed ti
 
 ## Checkpoint verification and review
 
-Source checkpoint `e8e5282`, reviewed against base `f89dcde`. [Claude review](../claude-review.md)
+Source checkpoint `e8e5282`, reviewed against base `f89dcde`. [Claude review](../reviews/claude-review.md)
 is **CLEAR**, no required changes. Original generated fence and both ignore files are preserved;
 the pre-checkpoint STATE is byte-exact (SHA-256
 `1f572b1bf6e922492a98a1ce2c464555d75fe572e1404e3466202b83095950ae`); the unresolved-work tail

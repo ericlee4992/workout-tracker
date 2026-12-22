@@ -139,7 +139,7 @@ approved prototype.
 
 ### Codex round 1 — not clear (1 × P2), fixed
 
-[Report](../codex-review-01.md): Codex reran build, Unit 1327/1327 and MySettingsUITests 9/9 (exit 0). **#1 (P2):** with
+[Report](../reviews/codex-review-01.md): Codex reran build, Unit 1327/1327 and MySettingsUITests 9/9 (exit 0). **#1 (P2):** with
 the clock moved back, saving the canonical row at an earlier `updatedAt` handed the canonical place to an older
 duplicate, so a cleared note resurfaced (or an edit looked lost). Fix: `MachineSettings.save` keeps
 `updatedAt = max(previous, date)` on the edited row (the id tie-break already favours it). Regressions:
@@ -149,7 +149,7 @@ Verified: MachineSettingsTests + MachineSettingsMigrationTests — 17/17, exit 0
 
 ### Codex round 2 — clear
 
-[Report](../codex-review-01b.md): the P2 is resolved, no new findings; Codex rebuilt and ran MachineSettingsTests +
+[Report](../reviews/codex-review-01b.md): the P2 is resolved, no new findings; Codex rebuilt and ran MachineSettingsTests +
 MachineSettingsMigrationTests 17/17 (exit 0), and inspected the round-1 UI result (9/9) rather than rerunning it (no
 UI change). Merged into `main` by fast-forward.
 

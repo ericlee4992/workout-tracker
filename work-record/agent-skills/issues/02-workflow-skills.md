@@ -33,7 +33,7 @@ project skills. The user: "build the release and review-round skills first" (the
 
 ### Codex round 1 — not clear (4 × P2), fixed
 
-[Report](../codex-review-02.md) (links 30/30, anchors 4/4, symlinks, frontmatter, secrets: clean).
+[Report](../reviews/codex-review-02.md) (links 30/30, anchors 4/4, symlinks, frontmatter, secrets: clean).
 1. *The T6 exception* (Codex as implementer, Claude reviews): review-round now names "the reviewer whoever T6 names",
    swaps the roles in that case, and says a reviewer with a brief follows the brief; testflight-release's ready check
    asks for "a clear verdict from its independent reviewer (T6)".
@@ -49,7 +49,7 @@ Verification: links re-checked (0 broken).
 
 ### Codex round 2 — clear
 
-[Report](../codex-review-02b.md): all four findings resolved, no new ones (links 30/30, anchors 4/4, symlinks,
+[Report](../reviews/codex-review-02b.md): all four findings resolved, no new ones (links 30/30, anchors 4/4, symlinks,
 frontmatter, whitespace, secrets clean). Merged into `main` by fast-forward.
 
 ## Comments

@@ -138,8 +138,8 @@ rows match the user's requested pairs. Chart and exercise section are recorded t
 fixture has no configured zones. Before/after gallery opened in Orca's embedded browser.
 
 Claude independently cleared code, default/AccessibilityL visuals and combined focused
-evidence on source `4d70d7d`; [follow-up report](../claude-review-17-final.md), with the
-[initial report](../claude-review-17-initial.md) preserved. No source findings remain. Merge
+evidence on source `4d70d7d`; [follow-up report](../reviews/claude-review-17-final.md), with the
+[initial report](../reviews/claude-review-17-initial.md) preserved. No source findings remain. Merge
 clearance is conditional on the still-running full UI suite. All five captures are listed
 with hashes in the follow-up. The original focus failure is resolved by one unchanged retry,
 not erased. No further product or test edits after the verified source.
@@ -167,7 +167,7 @@ had not yet been built/installed/launched; the subsequent installation is record
 ## Independent gate clearance
 
 Claude read the actual statuses, log, xcresult summary, source diff and binary timestamps, and
-reconciled all 72 declared methods with the passed log entries. [Gate addendum](../claude-review-17-gates.md):
+reconciled all 72 declared methods with the passed log entries. [Gate addendum](../reviews/claude-review-17-gates.md):
 **CLEAR to merge source `4d70d7d`; no open findings.** Final record changes are docs/captures
 only. App/test source remains exactly the reviewed and tested source. The gate addendum preceded
 the user’s later installation request.

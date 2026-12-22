@@ -103,7 +103,7 @@ Known flaky: the two FloodlightSystem tests — on iOS 27.3 XCTest sometimes wai
 
 ### Codex round 1 — not clear (2 × P1, 4 × P2, 2 × P3)
 
-[Report](../codex-review-02.md), on `c0f6e6e3`. All eight accepted and fixed:
+[Report](../reviews/codex-review-02.md), on `c0f6e6e3`. All eight accepted and fixed:
 
 1. **P1, Done (or a rebuilt row) put last time's bar back over the one the user picked.** The fill takes only drafts that hold nothing: no
    value, no bar, never edited. A row rebuilt over values it already inherited changes nothing (older than this ticket, but every fold
@@ -144,7 +144,7 @@ Known flaky: the two Lock Screen card tests (round 1's note), and that receipt c
 
 ### Codex round 2 — not clear (2 × P1, 2 × P2, 1 × P3)
 
-[Report](../codex-review-02b.md), on `3a2ee3c8`: round 1's findings 4–8 resolved, 1–3 narrowed to new cases. All five accepted and fixed:
+[Report](../reviews/codex-review-02b.md), on `3a2ee3c8`: round 1's findings 4–8 resolved, 1–3 narrowed to new cases. All five accepted and fixed:
 
 1. **P1, a picked bar and an inherited one were still confused.** The runtime remembers the bars (or none) the user picked, for the
    equipment they were picked on (`CardFolds.noteBarChosen`); the rows and the Lock Screen's fill keep those and leave a set empty when the
@@ -176,7 +176,7 @@ Known flaky: as in round 2
 
 ### Codex round 3 — not clear (1 × P1, 3 × P2)
 
-[Report](../codex-review-02c.md), on `9eae5a0d`: the folding, split, save and scroll fixes hold; four more cases of the picked bar and the unchanged field.
+[Report](../reviews/codex-review-02c.md), on `9eae5a0d`: the folding, split, save and scroll fixes hold; four more cases of the picked bar and the unchanged field.
 All accepted and fixed:
 
 1. **P1, a set changed to a type whose history the picked bar cannot carry kept the old type's numbers**, ready to log. It is emptied now (the bar and typed
@@ -201,7 +201,7 @@ Not verified, known flaky: as in round 3
 
 ### Codex round 4 — not clear (1 × P2)
 
-[Report](../codex-review-02d.md), on `fff3a819`: round 3's four fixes hold; the "no history keeps the numbers" choice kept, as older behaviour.
+[Report](../reviews/codex-review-02d.md), on `fff3a819`: round 3's four fixes hold; the "no history keeps the numbers" choice kept, as older behaviour.
 
 1. **P2, new in this ticket: a 15 lb bar inherited from history counted as the 15 kg bar picked earlier**, so a working set could be emptied. The pick now
    remembers the bar with its unit. Test: `anInheritedPoundBarIsNotThePickedKilogramBar` (fails without the fix, `t02-mut5.xcresult`).
@@ -230,7 +230,7 @@ Known flaky: the two real Lock Screen card tests on iOS 27.3, and the receipt ca
 
 ### Codex round 5 — clear
 
-[Report](../codex-review-02e.md), on `76062cf8`: round 4's finding resolved, nothing new; its own build and 285 unit tests passed, and it inspected the UI results.
+[Report](../reviews/codex-review-02e.md), on `76062cf8`: round 4's finding resolved, nothing new; its own build and 285 unit tests passed, and it inspected the UI results.
 
 ## Handoff
 

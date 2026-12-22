@@ -224,7 +224,7 @@ logs, `.exit` files and result bundles `/tmp/wt-floodlight/results/settings-*`.
 
 ## Codex review 09 — response (round 1)
 
-Report: [codex-review-09.md](../codex-review-09.md) — not clear; two medium, three low. All accepted.
+Report: [codex-review-09.md](../reviews/codex-review-09.md) — not clear; two medium, three low. All accepted.
 
 1. **Share could point at a deleted file after a tab round trip** (the tab keeps Export's state;
    `onDisappear` had deleted the file but kept the card). Leaving now drops the card with the file
@@ -269,7 +269,7 @@ Verification (round 2):
   `-uiTestExportFails`; `FloodlightSettingsUITests`; neighbours moved to the new controls. Shared with
   ticket 08: `exercisesInlineTitle`, `exercisesSheetChrome` (reused, unchanged).
 
-Codex review 09b (round 2): **clear** ([codex-review-09b.md](../codex-review-09b.md)); review terminal closed.
+Codex review 09b (round 2): **clear** ([codex-review-09b.md](../reviews/codex-review-09b.md)); review terminal closed.
 Noted there: the failed-replacement wiring and the task cancellation are verified by source inspection
 and the staging unit test, not by a dedicated end-to-end failure/cancellation UI test.
 

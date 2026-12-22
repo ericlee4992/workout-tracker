@@ -335,7 +335,7 @@ Phone `<phone hardware ID>` available (paired), unlocked since boot; installed a
 
 ## Codex review 01 — response (round 1)
 
-Review: [codex-review-01.md](../codex-review-01.md) — not clear (2 P2, 4 P1). All six accepted; fixes below,
+Review: [codex-review-01.md](../reviews/codex-review-01.md) — not clear (2 P2, 4 P1). All six accepted; fixes below,
 verified on Simulator/rehearsal copies (scratchpad `…/b01/rehearsal/`). No phone or Apple-account step was taken.
 
 1. **P2 installer writes a literal team** — `scripts/install-on-device.sh` `write_team_id` now upserts
@@ -374,7 +374,7 @@ verified on Simulator/rehearsal copies (scratchpad `…/b01/rehearsal/`). No pho
 
 ## Codex review 01b — response (round 2)
 
-Review: [codex-review-01b.md](../codex-review-01b.md) — 1–4 and 6 resolved, 5 partly; two new findings.
+Review: [codex-review-01b.md](../reviews/codex-review-01b.md) — 1–4 and 6 resolved, 5 partly; two new findings.
 
 - **R2.1 P1 — `--export` passes a lost edit.** Accepted; the response to finding 5 overclaimed. Added the value
   check Codex suggested second: `scripts/container-tools/simulator_export.sh` restores a capture into the disposable
@@ -402,7 +402,7 @@ Review: [codex-review-01b.md](../codex-review-01b.md) — 1–4 and 6 resolved, 
 
 ## Codex review 01c — response (round 3)
 
-Review: [codex-review-01c.md](../codex-review-01c.md) — R2.1 and R2.2 resolved (Codex reran its own lost-edit
+Review: [codex-review-01c.md](../reviews/codex-review-01c.md) — R2.1 and R2.2 resolved (Codex reran its own lost-edit
 case through WT-Backup-01: complete WAL equal, truncated WAL fails with reps 20 vs 120). One new P2.
 
 - **P2 — date-shaped user text was normalized.** Accepted. `compare_exports.py` no longer normalizes by string
@@ -418,7 +418,7 @@ case through WT-Backup-01: complete WAL equal, truncated WAL fails with reps 20 
 
 ## Codex review 01d — clear (round 4)
 
-[codex-review-01d.md](../codex-review-01d.md): all findings of 01, 01b and 01c resolved, no new ones; all 22
+[codex-review-01d.md](../reviews/codex-review-01d.md): all findings of 01, 01b and 01c resolved, no new ones; all 22
 timestamp paths checked against `ExportCollector.swift`/`ExportSnapshot.swift`; 63 targeted checks with the expected
 exit codes. The clearance covers Prepare and the reviewed procedure, not phases A–E. Afterwards: WT-Backup-01 erased
 (`xcrun simctl erase`, exit 0); the review terminal closed. Copies of the user's 09-29 data remain only in this

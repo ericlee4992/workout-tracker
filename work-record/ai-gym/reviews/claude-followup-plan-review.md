@@ -3,7 +3,7 @@
 Reviewer: Claude (independent, AGENTS T6). Date: 2026-09-22. Stage: **plan only**; the
 implementation is not ready and nothing was run. Final code/evidence review follows later.
 
-Reviewed against: [ticket 07](issues/07-template-visibility-and-scanning.md) as it stands in the
+Reviewed against: [ticket 07](../issues/07-template-visibility-and-scanning.md) as it stands in the
 implementation checkout (`ericlee4992/ai-template-followup`, uncommitted, base `5a894da`),
 D56–D58, SPEC line 64, the AI spec (`spec.md` lines 16–34, 45–46), ios-design `SKILL.md`,
 `REFERENCE.md` (Sheets, Captures) and `REVIEW.md`, and DEVELOPMENT — Verification scope.

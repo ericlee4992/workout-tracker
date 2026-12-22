@@ -47,7 +47,7 @@ Known flaky: none seen
 
 ### Codex round 1 — not clear (8 P2, 2 P3)
 
-[Report](../codex-review-01.md) on `8104837e`. All accepted and fixed:
+[Report](../reviews/codex-review-01.md) on `8104837e`. All accepted and fixed:
 
 1. Export: CSV described as a ledger, JSON as the fuller file with what it leaves out; formats point to the code.
 2. Safety copy: an attempt, with "continue without"; two kept, the latest offered.
@@ -68,7 +68,7 @@ Also fixed, from its notes: templates' planned rest, and the two user-made snaps
 
 ### Codex round 2 — not clear (4 P2, 2 P3)
 
-[Report](../codex-review-01b.md) on `c2616112`; round 1's other findings closed. All six accepted and fixed:
+[Report](../reviews/codex-review-01b.md) on `c2616112`; round 1's other findings closed. All six accepted and fixed:
 
 1. SPEC's Technical direction now has the same barcode rule as Nutrition (a known code opens offline after sign-in).
 2. The model correction applied to past workouts (D10) is named among the user's own snapshot changes.
@@ -81,5 +81,5 @@ Also added to tools-orca: what happened when round 2's message notice arrived cu
 
 ### Codex round 3 — clear
 
-[Report](../codex-review-01c.md) on `cfdb2be9`: all six round 2 findings closed, none open. Docs only, so no test rerun; it
+[Report](../reviews/codex-review-01c.md) on `cfdb2be9`: all six round 2 findings closed, none open. Docs only, so no test rerun; it
 inspected the Unit result above. Merged into `main` with `--ff-only`; branch `ericlee4992/docs-consistency` kept.

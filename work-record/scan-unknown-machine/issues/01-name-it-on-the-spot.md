@@ -279,7 +279,7 @@ Known flaky: ExercisePresetUITests.testChangingPresetClearsPrefilledInputsBefore
 
 ### Codex round 1 — not clear (3 × P2)
 
-Report: [codex-review-01.md](../codex-review-01.md) (reviewer `29bb162e`; its runs: Unit 1431/1431, UI 12/12, server 79/79).
+Report: [codex-review-01.md](../reviews/codex-review-01.md) (reviewer `29bb162e`; its runs: Unit 1431/1431, UI 12/12, server 79/79).
 
 1. **A failed workout log left a pending entry** (Add and Log: `WorkoutSession.addEntry` inserted entry + set, the
    save threw, nothing removed them; a retry logged twice). **Fix:** `addEntry` undoes exactly its own insertion on a
@@ -307,7 +307,7 @@ UI: NewMachineUITests + FloodlightScanUITests/testEditingTheScannedModelSavesItA
 
 ### Codex round 2 — clear
 
-Report: [codex-review-01b.md](../codex-review-01b.md) (reviewer `29bb162e`, round 1b brief). All three round-1
+Report: [codex-review-01b.md](../reviews/codex-review-01b.md) (reviewer `29bb162e`, round 1b brief). All three round-1
 findings cleared, no new findings. Its runs: build exit 0; Unit 1433/1433; NewMachineUITests 10/10; a real-catalog
 diagnostic (all 13 seven/eight-exercise models keep their list and link); and a failure-injection fixture outside the
 repo (throwing hooks before the workout save and in `MachineCreation.resolve`) — 4/4: a failed log closes the form(s)

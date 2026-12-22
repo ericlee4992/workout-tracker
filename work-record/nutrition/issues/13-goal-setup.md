@@ -184,7 +184,7 @@ Known flaky: none seen
 
 ### 2026-11-12 — Codex round 1: not clear (4 × P2, 1 × P3) → fixed
 
-Report `work-record/nutrition/codex-review-n13.md`. Fixes (`GoalSetupDraft` rewritten around **entered pairs**: height,
+Report `work-record/nutrition/reviews/codex-review-n13.md`. Fixes (`GoalSetupDraft` rewritten around **entered pairs**: height,
 current weight and desired weight are each kept as `(value, unit)` at full precision — the prefilled pair until the user
 changes that answer; Metric ⇄ Imperial changes only what is shown; the calculation, the bounds and the commit read the
 pairs):

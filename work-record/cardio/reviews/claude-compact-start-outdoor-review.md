@@ -2,7 +2,7 @@
 
 Independent review per T6. Reviewer made no product edits and ran no simulator operations.
 Range `0e16a8c..b0d29fa` (`ericlee4992/compact-start-outdoor`), reviewed 2026-09-19.
-Read: [ticket 05](issues/05-compact-start-and-outdoor.md), D15/D54 amendments, cardio spec,
+Read: [ticket 05](../issues/05-compact-start-and-outdoor.md), D15/D54 amendments, cardio spec,
 ios-design SKILL/REFERENCE/REVIEW, the diff, and the callers of everything it touches.
 
 **Verdict: code review NOT yet clear — one medium source-honesty defect (F1) and one

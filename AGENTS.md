@@ -18,7 +18,7 @@
 | Durable engineering and session rules | This file; `CLAUDE.md` imports it |
 | Current task, next action, live install, unresolved work | [STATE](docs/STATE.md) |
 | Product behavior and decision rationale | [SPEC](docs/SPEC.md), [DECISIONS](docs/DECISIONS.md) |
-| Acceptance criteria, progress, failed approaches, review findings, test evidence | The relevant ticket and review files in `work-record/` |
+| Acceptance criteria, progress, failed approaches, review findings, test evidence | The relevant ticket in `work-record/<feature>/issues/` and its review files in `work-record/<feature>/reviews/` (releases: `work-record/release/`) |
 | Build, test, install, and troubleshooting procedures | [DEVELOPMENT](docs/DEVELOPMENT.md) |
 | Previous handoffs | [Archive index](docs/archive/README.md); historical evidence, not current instructions |
 | Public overview: what the app does, its release status, build steps, folder layout | [README](README.md) (and [server/README](server/README.md) for the server) |

@@ -186,7 +186,7 @@ green with it; before/after loops on the Release simulator build. Not verified: 
 and AirPods heart rate); Codex review. Known flaky: `FloodlightLiveUITests.testACompletedSetCanBeCorrectedInPlace`
 (parallel only).
 
-**2026-11-12 — Codex round 1: clear** ([report](../codex-review-p1.md); reviewer's build, Unit 1,289/1,289 and focused
+**2026-11-12 — Codex round 1: clear** ([report](../reviews/codex-review-p1.md); reviewer's build, Unit 1,289/1,289 and focused
 UI 27/27 in `/tmp/codex-p1/`). One P3, resolved on the user's complaint list (Add Exercise): "Recent at <gym>" was
 read in `body` — twice per redraw in `ExercisePickerSheet`, once in the empty workout — and at a gym with fewer than
 five past exercises it walks the whole history; with heart rate every saved sample redraws. Now read once when the
@@ -201,7 +201,7 @@ Round-2 verification: Debug build exit 0; focused UI (2 workers) `AAAWarmUpUITes
 (`/tmp/p1/focused-r2.xcresult`). Unit plan not rerun: only view code and the test fixture changed since the green
 Unit run, and no unit test covers them (the reviewer reruns it).
 
-**2026-11-12 — Codex round 2: clear, no findings** ([report](../codex-review-p1-b.md)): reviewer build exit 0, Unit
+**2026-11-12 — Codex round 2: clear, no findings** ([report](../reviews/codex-review-p1-b.md)): reviewer build exit 0, Unit
 1,289/1,289 exit 0; focused UI 20/21 in parallel (exit 65: `CoreLoopUITests.testAddSetCarriesForwardTheLastCompletedSet`
 "kg" for "lb", the parallel-only flake in public-beta 22), CoreLoop alone 9/9 exit 0 (`/tmp/codex-p1-r2/`).
 **2026-11-12 — merged; phone check deferred (the user).** Asked how to test on the phone, the user chose to wait for

@@ -1,7 +1,7 @@
 # 05 — Keep a small photo of each scanned machine
 
 Type: feature
-Status: **done** — Codex clear in round 2 ([report](../codex-review-05b.md)); merged into `main` by fast-forward (branch `ericlee4992/machine-05-machine-photos`); the user's go 2026-12-20 ([overnight rules](../overnight.md)). In build 24 (2026-12-21); the privacy page's new words were deployed 2026-12-21 (effective December 21, 2026).
+Status: **done** — Codex clear in round 2 ([report](../reviews/codex-review-05b.md)); merged into `main` by fast-forward (branch `ericlee4992/machine-05-machine-photos`); the user's go 2026-12-20 ([overnight rules](../overnight.md)). In build 24 (2026-12-21); the privacy page's new words were deployed 2026-12-21 (effective December 21, 2026).
 Driver: Orca
 Implementer: Claude; Reviewer: Codex.
 Spec: [machine updates](../spec.md)
@@ -135,7 +135,7 @@ code too ([deferred work](../../deferred-work.md)).
 
 ### Codex round 1 — not clear (7 findings)
 
-[Report](../codex-review-05.md) (Codex ran: build, 126/126 unit, 19/19 UI, exit 0; inspected the author's bundles).
+[Report](../reviews/codex-review-05.md) (Codex ran: build, 126/126 unit, 19/19 UI, exit 0; inspected the author's bundles).
 
 1. **P1 — the camera and library permission prompts said "the app does not save it".** Both keys, both configurations, now:
    "Photograph equipment, a meal or a food label. With your permission, AI features send the photo through Stacked’s server
@@ -169,7 +169,7 @@ Verification of the round 1 fixes: the affected unit suites (`MachinePhoto*Tests
 
 ### Codex round 2 — clear
 
-[Report](../codex-review-05b.md): all seven round 1 findings resolved, no new ones. Codex ran: build, 58/58 unit, 10/10 UI
+[Report](../reviews/codex-review-05b.md): all seven round 1 findings resolved, no new ones. Codex ran: build, 58/58 unit, 10/10 UI
 (`MachinePhotoUITests`, the two AccessibilityL row captures), exit 0, and repeated its on-disk failure probes (no row keeps a
 removed photo's bytes; the sweep removes one empty orphan and never a row with bytes). It noted an "Invalid frame dimension"
 runtime warning in one passing test (also seen in ticket 04; deferred work).

@@ -69,7 +69,7 @@ Known flaky: none seen
 
 ### Codex round 1 — not clear (1 × P2, 1 × P3), fixed
 
-[Report](../codex-review-03.md).
+[Report](../reviews/codex-review-03.md).
 1. **P2 — a reused daemon escaped the opt-out and the pin.** Stateful tools run in a per-workspace daemon the CLI
    reuses with its original environment. `scripts/sim-ui.sh` now runs a tool only through a daemon it started itself:
    a marker `~/Library/Developer/MobileBuildMCP/sim-ui-<socket dir>.pid` holds its pid and version, and the process's
@@ -85,7 +85,7 @@ Known flaky: none seen
 
 ### Codex round 2 — not clear (2 × P2), redesigned
 
-[Report](../codex-review-03b.md): (1) a `--socket` argument could send the call to a daemon the script never checked;
+[Report](../reviews/codex-review-03b.md): (1) a `--socket` argument could send the call to a daemon the script never checked;
 (2) the round-1 marker trusted whatever answered "already running" and could not prove a daemon's version.
 
 Rather than harden the per-process checks further, telemetry is now off **by the tool's own configuration**: it reads
@@ -108,7 +108,7 @@ config's reach: it is read from the working directory, not "every process in the
 
 ### Codex round 3 — not clear (3 × P2, 1 × P3), fixed
 
-[Report](../codex-review-03c.md).
+[Report](../reviews/codex-review-03c.md).
 1. *`MOBILEBUILDMCP_SOCKET` (an environment socket override)*: the script now unsets every `MOBILEBUILDMCP_`,
    `XCODEBUILDMCP_` and `XCODEBUILDCLI_` variable before re-exporting only the opt-out, and requires the daemon status
    to name this root.
@@ -128,7 +128,7 @@ a failed stop → exit 4 (I); the whole flow: 0 failures, 170 s (J).
 
 ### Codex round 4 — clear
 
-[Report](../codex-review-03d.md): all four round-3 findings resolved, no new ones; Codex checked the override removal
+[Report](../reviews/codex-review-03d.md): all four round-3 findings resolved, no new ones; Codex checked the override removal
 with foreign socket/log variables on a status call, the registry layout against the package's own helpers, and the
 root config loading. The accepted residual stays documented. README's layout table names `.mobilebuildmcp/`,
 `scripts/sim-ui.sh` and the agent skills. Merged into `main` by fast-forward.

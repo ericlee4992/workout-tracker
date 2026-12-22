@@ -308,7 +308,7 @@ whole-redesign release candidate (ticket 01 step 4). Simulator WT-Floodlight (iO
 
 ## Codex review 08 — response (round 1)
 
-Report: [codex-review-08.md](../codex-review-08.md) — not clear; five medium, two low. All accepted.
+Report: [codex-review-08.md](../reviews/codex-review-08.md) — not clear; five medium, two low. All accepted.
 
 1. **Recent sessions used the first entry's context for every set.** `ExerciseOverview.Session` now
    holds `groups` — one per entry context (equipment · preset, snapshot load type), adjacent entries
@@ -338,7 +338,7 @@ Verification (round 2): `exercises-build-12` exit 0; `exercises-unit-4` **exit 0
 - Captures `../captures/08/` refreshed from `-ui-13` (default ×2, light AXL) and `-ui-14` (dark AXL):
   91 PNGs, adding E03 pages to the Equipment chips and E05's full ledger.
 
-Codex review 08b (round 2): **clear** ([codex-review-08b.md](../codex-review-08b.md)).
+Codex review 08b (round 2): **clear** ([codex-review-08b.md](../reviews/codex-review-08b.md)).
 
 Open items handed on (not ticket 08's): VoiceOver by a person, Reduce Motion at runtime and the
 drag-reorder gesture remain for the release-candidate pass (ticket 01 step 4); record user decisions

@@ -104,7 +104,7 @@ WT-Floodlight (iPhone 15 Pro Max, iOS 27.0). Logs and result bundles: `/tmp/wt-f
 
 ## Codex review 02 — response (round 1)
 
-[Report](../codex-review-02.md): not clear, 1 high, 4 medium, 4 low. All accepted and fixed:
+[Report](../reviews/codex-review-02.md): not clear, 1 high, 4 medium, 4 low. All accepted and fixed:
 
 1. **High — reorder unlinked supersets.** Drag and the VoiceOver Move up/down actions now share
    `TemplateEditorSheet.moving(_:from:to:)`: a card that lands beside a member of its own group
@@ -138,7 +138,7 @@ the stored setting — fixed; re-run `area1-ui-4` passed. Captures `area1-captur
 
 ## Codex review 02b — response (round 2)
 
-[Report](../codex-review-02b.md): not clear, 3 medium + 1 low. All addressed:
+[Report](../reviews/codex-review-02b.md): not clear, 3 medium + 1 low. All addressed:
 
 1. **Moved card joining another run.** `moving` now normalizes runs FIRST (separated runs that
    share an id become distinct), then: beside a member of its own run → stays; dropped between
@@ -170,5 +170,5 @@ heart-rate section).
 
 ## Codex review 02c — round 3
 
-[Report](../codex-review-02c.md): **clear**. Flagged design decision (for the user): a card dropped
+[Report](../reviews/codex-review-02c.md): **clear**. Flagged design decision (for the user): a card dropped
 between two members of a superset joins that superset.

@@ -66,6 +66,6 @@ Known flaky: none seen.
 
 ## Review
 
-Codex round 1 clear, 0 findings ([report](../codex-review-07.md)): independent build, the 26 affected unit tests and
+Codex round 1 clear, 0 findings ([report](../reviews/codex-review-07.md)): independent build, the 26 affected unit tests and
 the 3 UI tests all exit 0; parser equivalence traced for every result `AIServerClient.complete` can return; the
 LabelCrop tests moved with all 13 assertions.

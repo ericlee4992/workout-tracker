@@ -136,7 +136,7 @@ Known flaky: the four Workout-plan tests above failed only with 2 parallel worke
 
 ### Codex round 1 — not clear (3 findings, all P2)
 
-[Report](../codex-review-05.md), on `61aa8385`. Its own runs: build exit 0; the three unit suites 48/48; the five UI
+[Report](../reviews/codex-review-05.md), on `61aa8385`. Its own runs: build exit 0; the three unit suites 48/48; the five UI
 classes 53/55 with 2 workers, the 2 failures (the folded-card reorder, the dark AccessibilityL finish receipt) 1/1
 each serially.
 
@@ -183,7 +183,7 @@ Known flaky (parallel load only, none in fold code): testCaptureReceiptDarkAcces
 
 ### Codex round 2 — not clear (2 × P2, 1 × P3)
 
-[Report](../codex-review-05b.md), on `14c6c268`. Its own runs: build exit 0; the three unit suites 52/52; the five UI
+[Report](../reviews/codex-review-05b.md), on `14c6c268`. Its own runs: build exit 0; the three unit suites 52/52; the five UI
 classes 42/42 with 2 workers. Round 1's findings are confirmed fixed.
 
 1. **P2 — a failed first field save could discard another pending edit** (one catch rolled back everything in the
@@ -218,7 +218,7 @@ Known flaky: as above; testAddSetCarriesForwardTheLastCompletedSet under 2 worke
 
 ### Codex round 3 — not clear (1 × P3)
 
-[Report](../codex-review-05c.md), on `fd959773`. Its own runs: build exit 0; the three unit suites 54/54; the five UI
+[Report](../reviews/codex-review-05c.md), on `fd959773`. Its own runs: build exit 0; the three unit suites 54/54; the five UI
 classes 42/42 with 2 workers. Round 2's fixes confirmed (the reviewer repeated its read-only SwiftData probe).
 
 1. **P3 — an earlier auto-fold kept a later unfinished reopen exempt** (the auto-fold's own mark stayed when the
@@ -239,7 +239,7 @@ Known flaky: as above; the unit runner's launch hang on WT-iPhone27 (three times
 
 ### Codex round 4 — clear
 
-[Report](../codex-review-05d.md), on `2edccb4b`: no open findings. Its own runs: build exit 0; the three unit suites
+[Report](../reviews/codex-review-05d.md), on `2edccb4b`: no open findings. Its own runs: build exit 0; the three unit suites
 55/55; it inspected the author's Unit plan (1389/1389). UI tests were not rerun in round 4 (a Domain-only fix); its
 last UI run is round 3's 42/42 on `fd959773`.
 

@@ -151,7 +151,7 @@ test). The xcresult step timeline of `testIndoorPhoneMotionDefaultCapture` (39 s
 
 ## Comments
 
-### 4. Codex round 1 — [not clear](../codex-review-01.md) (4 × P2, 2 × P3), all accepted and fixed
+### 4. Codex round 1 — [not clear](../reviews/codex-review-01.md) (4 × P2, 2 × P3), all accepted and fixed
 
 Codex confirmed: the 85-loop rewrite reverses byte-for-byte to the originals; the hang diagnosis (both spindumps);
 queue ordering; plan coverage; and repeated the fixed half of the paused-daemon check on WT-iPhone27 (pass). Its own
@@ -178,7 +178,7 @@ runs: Unit plan 1112/1112, focused UI 11/11, all exit 0.
 (`unit-r2.xcresult`; +4 new tests); paused-daemon `CardioUITests/testSavedDistanceEditor…` **passed, exit 0**
 (`stop-fixed2.xcresult`), daemon resumed.
 
-### 5. Codex round 2 — [not clear](../codex-review-01b.md) (1 × P2, both axes), fixed
+### 5. Codex round 2 — [not clear](../reviews/codex-review-01b.md) (1 × P2, both axes), fixed
 
 All six round-1 fixes confirmed (its own Unit plan 1116/1116, exit 0; nested-class, explore and progress replays).
 **P2:** two of the new scheduler tests used wall-clock limits (100 ms / 200 ms) — a busy machine could fail them
@@ -190,7 +190,7 @@ Evidence (WT-Floodlight): build exit 0, no warnings in the changed files; `RestN
 `-test-iterations 25` → **100/100 runs passed, exit 0** (`sched-x25.xcresult`); Unit plan **1116/1116, exit 0**, 103 s
 (`unit-r3.xcresult`).
 
-### 6. Codex round 3 — [clear](../codex-review-01c.md); README; merge
+### 6. Codex round 3 — [clear](../reviews/codex-review-01c.md); README; merge
 
 0 findings on both axes; its own `RestNotificationSchedulerTests` × 25: 100/100, exit 0. README: the Unit-plan
 command, the test plans, `prepare-test-simulator.sh` / `explore.sh`, `TestPlans/` in the layout. Fast-forwarded into

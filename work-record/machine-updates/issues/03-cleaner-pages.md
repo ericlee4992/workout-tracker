@@ -102,7 +102,7 @@ left-aligned above its offers, and existing names have no line).
 
 ### Codex round 1 — not clear (5 findings)
 
-[codex-review-03.md](../codex-review-03.md), on `ecfb3cd3`. Codex ran: build, MachineDraftTests 25/25, NewMachine +
+[codex-review-03.md](../reviews/codex-review-03.md), on `ecfb3cd3`. Codex ran: build, MachineDraftTests 25/25, NewMachine +
 FloodlightScan 35/35, AskAI's routine scans 2/2 — all exit 0.
 
 1. **P2 — a pick among exercises sharing a name came back after clearing and retyping it.** Fix: `MachineDraft.rename`
@@ -146,7 +146,7 @@ Known flaky: none seen
 
 ### Codex round 2 — not clear (2 findings)
 
-[codex-review-03b.md](../codex-review-03b.md), on `3171c8c8`. Round 1's five fixes confirmed (Codex measured the rows at
+[codex-review-03b.md](../reviews/codex-review-03b.md), on `3171c8c8`. Round 1's five fixes confirmed (Codex measured the rows at
 44 pt from Extra Small up). Codex ran: build, MachineDraft + MachineRowText 40/40, NewMachineUITests 16/16 — exit 0.
 
 1. **P2 — rows sharing an id *and* a name with different body parts still showed whichever the fetch returned first.**
@@ -162,6 +162,6 @@ plan 1499/1499, exit 0, `t03-unit3.xcresult`.
 
 ### Codex round 3 — clear
 
-[codex-review-03c.md](../codex-review-03c.md), on `c950389c`: both round 2 findings resolved, no new ones. Codex ran:
+[codex-review-03c.md](../reviews/codex-review-03c.md), on `c950389c`: both round 2 findings resolved, no new ones. Codex ran:
 build, MachineDraft + MachineRowText 41/41, exit 0, and inspected `t03-fix2` and `t03-unit3`. The full UI scope was then
 run once on that code: 64/64, exit 0 (`t03-ui3.xcresult`).

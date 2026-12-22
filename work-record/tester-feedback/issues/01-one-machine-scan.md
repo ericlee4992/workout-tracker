@@ -142,7 +142,7 @@ is unchanged); the privacy page live (not deployed — the user's go). **Known f
 ### Review round 3 (Codex): **clear**
 
 Codex built and ran the 13 affected unit tests (13/13) and inspected the author's 17/17 UI xcresult. Report:
-`work-record/tester-feedback/codex-review-01.md`. Merged into `main` by fast-forward.
+`work-record/tester-feedback/reviews/codex-review-01.md`. Merged into `main` by fast-forward.
 
 **Left for the user:** deploy the privacy page (set `POLICY_EFFECTIVE_DATE` to the deploy day, then `npm run deploy`
 per DEVELOPMENT's server steps) — before or with the TestFlight build that ships this. **Follow-up to propose:** the

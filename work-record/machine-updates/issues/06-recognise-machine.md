@@ -148,7 +148,7 @@ Workout (no change to their paths).
   CoreLoop, LiveRecent, MachineRowOrder, MachineLink, FoldCard **40/40**, exit 0 (`t06-scope-ui2-r0.xcresult`). Server
   `npm test`: 364/364 vitest + 21 script tests, exit 0.
 
-### Codex round 1 — not clear (13 findings), [report](../codex-review-06.md)
+### Codex round 1 — not clear (13 findings), [report](../reviews/codex-review-06.md)
 
 Fixed in `7280652f`, each with its regression test (`MachineRecognitionTests`, `MachineRecognitionStoreTests`,
 `MachineRecognitionMeasurementScoringTests`, `server/test/scan-match.test.ts`, `MachineRecognitionUITests`):
@@ -196,7 +196,7 @@ scan modifiers moved to `ScanWiring` (the compiler could no longer type-check `b
 (`t06-scope-ui2-r1.xcresult`); server 365/365 vitest, exit 0 (`t06-server2.log`). Captures in `captures/06/` re-taken from
 this run (the AccessibilityL consent now shows the machine-list fact above the button).
 
-### Codex round 2 — not clear (7 findings), [report](../codex-review-06b.md)
+### Codex round 2 — not clear (7 findings), [report](../reviews/codex-review-06b.md)
 
 Fixed in `594b8d3b`, each with its regression test:
 
@@ -228,7 +228,7 @@ on `594b8d3b`.
 `testMachinePageExerciseRowOpensTheExercise` (`t06-scope-ui.xcresult`; `MachineRecognitionUITests` 13/13 in it,
 including the new Add and Log test); Workout classes **40/40**, exit 0 (`t06-scope-ui2.xcresult`).
 
-### Codex round 3 — clear, [report](../codex-review-06c.md)
+### Codex round 3 — clear, [report](../reviews/codex-review-06c.md)
 
 No new findings; every round 2 fix confirmed with its own probes (cross-context Add and Log, the 23 makers over 1,877
 catalog models, a 151-row duplicate-id case, rescore with a changed vocabulary, the shared-id exercise rows), 177 + 65 unit

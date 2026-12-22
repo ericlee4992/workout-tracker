@@ -298,7 +298,7 @@ candidate (ticket 01 step 4). Simulator WT-Floodlight (iOS 27.0); logs, exits an
 
 ## Codex review 05 — response (round 1)
 
-Report: [codex-review-05.md](../codex-review-05.md) — not clear; 1 high, 5 medium, 3 low. All
+Report: [codex-review-05.md](../reviews/codex-review-05.md) — not clear; 1 high, 5 medium, 3 low. All
 accepted.
 
 1. **High — an abandoned Add Set / Add Exercise survived.** `.sheet(item:onDismiss:)` clears the
@@ -348,7 +348,7 @@ Verification (round 2): `history-build-5` exit 0.
 
 ## Codex review 05b — response (round 2)
 
-Report: [codex-review-05b.md](../codex-review-05b.md) — not clear; one medium (all round-1
+Report: [codex-review-05b.md](../reviews/codex-review-05b.md) — not clear; one medium (all round-1
 findings resolved).
 
 - **Abandoned exercise left its family in the open detail's hero (medium).** The prune is
@@ -359,4 +359,4 @@ findings resolved).
 
 Verification (round 3): `history-ui-8` **exit 0** — HistoryEditFlows 5/5 (build included).
 
-Codex review 05c (round 3): **clear** ([codex-review-05c.md](../codex-review-05c.md)).
+Codex review 05c (round 3): **clear** ([codex-review-05c.md](../reviews/codex-review-05c.md)).

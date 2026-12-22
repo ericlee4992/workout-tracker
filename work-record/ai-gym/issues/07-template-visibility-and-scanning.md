@@ -71,7 +71,7 @@ Claude review required; no phone installation claimed. No schema change planned.
 
 ### Plan review resolutions
 
-Independent [Claude plan review](../claude-followup-plan-review.md) identified ambiguity and
+Independent [Claude plan review](../reviews/claude-followup-plan-review.md) identified ambiguity and
 coverage gaps. Resolutions (user approval of the proposed flow already supplied):
 
 1. Baseline was honestly recorded as not reproduced. User further confirms **empty spaces**
@@ -139,7 +139,7 @@ had no iOS 27 simulator runtime installed. Downloading the matching-major runtim
 
 ### Preliminary code-review resolutions
 
-[Claude static review](../claude-followup-code-review.md) clears the architecture/copy choices;
+[Claude static review](../reviews/claude-followup-code-review.md) clears the architecture/copy choices;
 final evidence pending. F1: added `testRoutineGymPickerRemembersExistingGymAndNoGym` covering
 existing gym selection, no-gym hiding, and both remembered Workout selections. Scan tests also
 check Add Gym's callback and independently saved machines surviving routine cancellation.
@@ -294,7 +294,7 @@ both scan tests. No product change. Focused capture retry PID 16252,
 
 ### Independent clearance
 
-[Claude final review](../claude-followup-final-review.md) is **CLEAR** for product **9f733a2**,
+[Claude final review](../reviews/claude-followup-final-review.md) is **CLEAR** for product **9f733a2**,
 tested capture/evidence **dcf445f**, documentation **1ff72d1**. All earlier review items closed.
 The review explicitly accepts the bounded verification/capture scope and permits fast-forward
 main under the established workflow. This record imports the reviewer-authored clearance;

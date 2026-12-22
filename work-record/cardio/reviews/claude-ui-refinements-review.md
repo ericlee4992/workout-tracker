@@ -2,7 +2,7 @@
 
 Reviewer: Claude (T6 independent review; Codex/parent implemented and retains merge).
 Scope: `21ef98f..3020180` on `ericlee4992/cardio-ui-refinements`. Review only; no product,
-test or doc file changed by this review. Read: STATE, [ticket 03](issues/03-ui-refinements.md),
+test or doc file changed by this review. Read: STATE, [ticket 03](../issues/03-ui-refinements.md),
 D15/D54/T6, cardio spec, `ios-design` SKILL/REFERENCE/REVIEW, the full diff and its callers.
 
 ## Status

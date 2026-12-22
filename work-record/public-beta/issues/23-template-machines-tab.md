@@ -79,7 +79,7 @@ template as well. probably also use one exercise button with exercises/machines 
   `runs/shots23b/beta-23-editor-{default,axl}.png` (with the glyph).
 - Commits for review: `git diff 4ceefc7..74adb88` (pushed).
 
-### Codex round 1 (2026-10-23/24): not clear — [codex-review-23.md](../codex-review-23.md)
+### Codex round 1 (2026-10-23/24): not clear — [codex-review-23.md](../reviews/codex-review-23.md)
 
 Three **P2**, one **P3**: #1 a tab switch reset the Machines tab's gym and ✓ (state lived in the recreated tab); #2
 with the same exercise picked from two machines, Save replayed rows in display order, so a drag changed the winner
@@ -112,7 +112,7 @@ name, "Chest Fly (Pec Deck)". Codex's build exit 0; `TemplateMachineChoiceTests`
   never committed): `testAPickedStationMachineIsWhereTheTemplateStarts` **fails** at the equipment assertion — the row
   reads "Chest Fly (Pec Deck), 3 sets · 10, 10, 10 reps" with no equipment part. With the write it passes (`23-r1`).
 
-### Codex round 2 (2026-10-24): not clear — [codex-review-23b.md](../codex-review-23b.md)
+### Codex round 2 (2026-10-24): not clear — [codex-review-23b.md](../reviews/codex-review-23b.md)
 
 All four round-1 findings **closed**; Codex's build exit 0 and `TemplateMachineChoiceTests` + `EquipmentLifecycleTests`
 serial on warm WT-iPhone27 **16/0/0**. One new **P3**: the picker's `picked` was seeded only on appear, so a machine
@@ -127,7 +127,7 @@ navigation bar (at AccessibilityL a template tile half under the bar was "hittab
 `23-r4` (WT-iPhone27): `TemplateMachinesUITests` default + AccessibilityL and the warm-up — **3/3 passed**, exit 0;
 `23-r2/r3`: `TemplateMachineChoiceTests` 4/4 and `TemplateDetailUITests/testDeletingFromTheDetail…` passed.
 
-### Codex round 3 (2026-10-24): **clear** — [codex-review-23c.md](../codex-review-23c.md)
+### Codex round 3 (2026-10-24): **clear** — [codex-review-23c.md](../reviews/codex-review-23c.md)
 
 The superseded-✓ finding is closed; Codex's rebuild exit 0. Ticket 23 done on the branch; not merged.
 

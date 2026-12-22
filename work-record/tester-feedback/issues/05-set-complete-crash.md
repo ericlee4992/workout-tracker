@@ -219,7 +219,7 @@ Known flaky: the three UI tests above, under 2-worker parallel load only (they p
 
 ### Codex round 1 — clear (no findings)
 
-[Report](../codex-review-05.md), reviewed `4b14df26..8b355803`. No P0–P3 findings. Codex ran its own build (exit 0), the
+[Report](../reviews/codex-review-05.md), reviewed `4b14df26..8b355803`. No P0–P3 findings. Codex ran its own build (exit 0), the
 Unit plan 1350/1350 exit 0 (`build/results/tf05-codex-unit.xcresult`) and the five UI classes with 2 workers 47/47
 exit 0 (`build/results/tf05-codex-ui.xcresult`); the author's three parallel flakes did not recur. Its exit files and
 xcresult counts were checked by Claude. Notes it raised, not blockers: `entries` filters after `orderedEntries` sorts
@@ -230,8 +230,8 @@ with planned rest for a real full-screen tap.
 
 Sent:
 
-Brief `work-record/tester-feedback/codex-review-05-prompt.md`, branch tip `5388b430`; reviewer: Paseo Codex agent
-`1bb959ae-b99d-47ad-b8d8-16a67a749043` in this workspace. Report: `work-record/tester-feedback/codex-review-05.md`.
+Brief `work-record/tester-feedback/reviews/codex-review-05-prompt.md`, branch tip `5388b430`; reviewer: Paseo Codex agent
+`1bb959ae-b99d-47ad-b8d8-16a67a749043` in this workspace. Report: `work-record/tester-feedback/reviews/codex-review-05.md`.
 
 ### Merge (2026-11-29)
 

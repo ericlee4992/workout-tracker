@@ -83,7 +83,7 @@ render results. A failed render already correctly leaves the grid.
 
 The AccessibilityL ring centre is fixed to approximately 40 pt (`190 * 0.212`), while the table
 defaults to the Dynamic-Type-scaled `bigNumber`. In
-[`C02-p2-light-axl.png`](captures/12/C02-p2-light-axl.png), the `2.44`, `6:59`, calories and heart
+[`C02-p2-light-axl.png`](../captures/12/C02-p2-light-axl.png), the `2.44`, `6:59`, calories and heart
 figure are larger than the ring's `13:27`; the initial dark/light AccessibilityL captures show the
 same reversal. Ticket 12 calls the ring centre the bold element and explicitly demotes the table
 to smaller stat numbers. Keeping the approved compact ring requires scaling/demoting its
