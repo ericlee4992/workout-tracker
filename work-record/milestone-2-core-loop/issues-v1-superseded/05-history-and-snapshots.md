@@ -4,7 +4,7 @@
 
 **Blocked by:** 04.
 
-**Status:** ready-for-agent
+**Status:** superseded by the tickets in `../issues/` (v2, 2026-08-08)
 
 - [ ] History groups persisted workouts by month with gym + unit badge + stats, as in the prototype
 - [ ] Workout detail shows sets as entered (unit per set, W/F markers) and snapshot equipment labels

@@ -1,7 +1,7 @@
 # N16 — Pick a day on Today: see it and log food to it
 
 Type: feature
-Status: **done — Codex clear (round 2), merged into `main`** (2026-11-20); branch `ericlee4992/today-pick-day` kept. Not yet in TestFlight; no stored-format change (no Gate S).
+Status: **done — Codex clear (round 2), merged into `main`** (2026-11-20); branch `ericlee4992/today-pick-day` kept. In 0.2.0 (18); no stored-format change.
 Implementer: Claude; Reviewer: Codex (a Paseo Codex agent in this workspace), to "clear".
 Branch: `ericlee4992/today-pick-day` off `main` `cb364043` (Paseo worktree `~/.paseo/worktrees/1qmeipq9/today-pick-day`).
 Decision: **D92** (approved 2026-11-20). Builds on D68 (Today), D70 (dated goals), D77 (Up next), N5 (Today's food), N10 (a day's

@@ -12,4 +12,5 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
-Edit the right-hand column to match whatever vocabulary you actually use.
+These five say who acts next on a ticket nobody has started. The words for a ticket's progress are in
+[issue-tracker](issue-tracker.md#status-words).

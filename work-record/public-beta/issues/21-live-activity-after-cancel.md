@@ -1,7 +1,7 @@
 # 21 — The Live Activity stays after cancelling a workout
 
 Type: bug
-Status: **review clear** (Codex round 2, 2026-10-23) — on the branch; phone check by the user with build 9; merge after the user's go-ahead
+Status: **done** — Codex clear (round 2, 2026-10-23), merged; in build 9 (2026-10-24). The phone check is still open ([deferred work](../../deferred-work.md))
 Blocked by: —
 Implementer: Claude; Reviewer: Codex.
 Branch: `ericlee4992/beta-19-bug-fixes` off `main` `1f0e040` (tickets 19–22 together).

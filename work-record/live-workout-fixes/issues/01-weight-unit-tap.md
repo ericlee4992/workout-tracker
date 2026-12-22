@@ -1,7 +1,7 @@
 # 01 — The weight box's unit switch steals taps
 
 Type: task
-Status: **Codex clear (round 2, 2026-10-10)**; its advisory test tweak applied after clearance (below) — confirmation asked in review 02; waiting for the user's go-ahead to merge
+Status: **Codex clear (round 2, 2026-10-10)**; its advisory test tweak applied after clearance (below) — confirmation asked in review 02; **done**, merged into `main` 2026-10-10
 Blocked by: —
 Implementer: Claude; Reviewer: Codex (visible Orca terminal), to "clear".
 Branch: `ericlee4992/live-01-weight-unit` off `main`.

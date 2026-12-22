@@ -8,11 +8,29 @@ Issues and specs for this repo live as markdown files in `work-record/`.
 - The spec is `work-record/<feature-slug>/spec.md`
 - Implementation issues are one file per ticket at `work-record/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01` — never a single combined tickets file
 - Triage state is recorded as a `Status:` line near the top of each issue file (see `triage-labels.md` for the role strings)
+- Review briefs and reports are in `work-record/<feature-slug>/reviews/` (names: the `review-round` skill). Releases are the exception: everything stays in `work-record/release/`
+- Screenshots for a ticket go in `work-record/<feature-slug>/captures/` (older folders say `screenshots/`)
+- A number may be missing where a ticket moved or was dropped; the folder's spec says so
 - Comments and conversation history append to the bottom of the file under a `## Comments` heading
+
+## Status words
+
+A ticket nobody has started carries a [triage label](triage-labels.md). After that:
+
+| Word | Meaning |
+|---|---|
+| `claimed`, `in progress` | Being worked on |
+| `review clear` | The reviewer cleared it; not merged yet |
+| `done`, `resolved` | Finished and merged (`resolved` in older tickets) |
+| `superseded` | Replaced by another ticket or plan; do not pick it up |
+| `wontfix`, `closed` | Decided against |
+
+The status line decides, not the checkboxes: older finished tickets have unticked ones. When a ticket closes with a check still open, that check
+goes in [deferred work](../../work-record/deferred-work.md). Update the line when the branch merges.
 
 ## When a skill says "publish to the issue tracker"
 
-Create a new file under `work-record/<feature-slug>/` (creating the directory if needed).
+A spec: `work-record/<feature-slug>/spec.md`. A ticket: `work-record/<feature-slug>/issues/<NN>-<slug>.md`. Create the folders if needed.
 
 ## When a skill says "fetch the relevant ticket"
 

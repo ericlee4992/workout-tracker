@@ -4,7 +4,7 @@
 
 **Blocked by:** 06.
 
-**Status:** ready-for-agent
+**Status:** superseded by the tickets in `../issues/` (v2, 2026-08-08)
 
 - [ ] Pure functions in Domain/, unit-tested: rep-count bests, Brzycki e1RM (`weight / (1.0278 − 0.0278 × reps)`), 12-rep cap
 - [ ] Assisted exercises invert comparison (lower normalizedKg wins); bodyweight+added compares added weight

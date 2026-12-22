@@ -3,7 +3,8 @@
 Type: task
 Status: **server half** Codex clear (round 4, 2026-10-03), deployed 2026-10-13. **App half Codex clear (round 4,
 2026-10-14), merged to `main` `507c1dd` (the user's go-ahead).** Deployed CPU and adversarial checks done (the user keeps
-Workers Free for now; revisit before 08). **Left: the phone's live smoke of each flow with TestFlight build 3.**
+Workers Free for now; revisit before 08). **Done:** the user confirmed Scan Machine and Ask AI for Templates
+working on the phone, 2026-12-21 (build 3 itself was never installed).
 Blocked by: — (03 done 2026-10-13)
 Implementer: Claude (server half, the user's order 2026-10-03); Reviewer: Codex.
 Branch: `ericlee4992/beta-06-ai-proxy` off `main`.

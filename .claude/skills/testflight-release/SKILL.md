@@ -46,7 +46,7 @@ one value of each across all targets.
 
 With a What's New: append a `WhatsNewEntry` to `WhatsNew.entries` (`WorkoutTracker/Domain/WhatsNew.swift`) with
 **this build's number** and the user's approved title and lines. It shows once to people updating to this build or
-later — not on a fresh install, not over a workout in progress — and stays in Settings → What's New.
+later — not on a fresh install, not over a workout in progress — and stays in Profile → Help → What's New.
 
 Done when: the uniq count shows a single build and version.
 

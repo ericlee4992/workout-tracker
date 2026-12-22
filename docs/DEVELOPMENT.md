@@ -95,15 +95,16 @@ xcodebuild -project WorkoutTracker.xcodeproj -scheme WorkoutTracker \
   -sdk iphonesimulator -configuration Debug build
 
 xcodebuild test -project WorkoutTracker.xcodeproj -scheme WorkoutTracker \
-  -sdk iphonesimulator -destination 'platform=iOS Simulator,name=WT-iPhone' \
+  -sdk iphonesimulator -destination 'platform=iOS Simulator,name=WT-iPhone27' \
   -only-testing:WorkoutTrackerTests
 
 xcodebuild test -project WorkoutTracker.xcodeproj -scheme WorkoutTracker \
-  -sdk iphonesimulator -destination 'platform=iOS Simulator,name=WT-iPhone' \
+  -sdk iphonesimulator -destination 'platform=iOS Simulator,name=WT-iPhone27' \
   -only-testing:WorkoutTrackerUITests
 ```
 
-**Before a session's first run:** `scripts/prepare-test-simulator.sh [udid]` (default WT-Floodlight). It boots the
+**Before a session's first run:** `scripts/prepare-test-simulator.sh [udid]` (default WT-Floodlight; give it the ID of the
+simulator the test command names — STATE lists them). It boots the
 simulator and leaves it booted — when xcodebuild boots one itself it shuts it down after the run, so every later run
 pays ~35 s again (measured: a 3-test run 8 s booted, 41–49 s otherwise) — and turns off iOS's keyboard minimisation so
 parallel clones show the software keyboard. Then `build-for-testing` after **any** edit to app or test source, and
@@ -115,12 +116,13 @@ For targeted checks, narrow `-only-testing` to `WorkoutTrackerTests/<Suite>` or
 `WorkoutTrackerUITests/<Class>/<testMethod>`, using names from the actual tests. The commands
 above show whole-target runs for when that scope is selected. The shared scheme includes both
 targets; omitting `-only-testing` runs both and should be deliberate. Source and test
-files auto-register through Xcode's synchronized folders. If `WT-iPhone` is absent, inspect
+files auto-register through Xcode's synchronized folders. If `WT-iPhone27` is absent, inspect
 `xcrun simctl list devices available` and available device types/runtimes; create an available
-iPhone (for example `xcrun simctl create WT-iPhone 'iPhone 17 Pro'`) or use an existing one.
+iPhone (for example `xcrun simctl create WT-iPhone27 'iPhone 17 Pro'`) or use an existing one.
 Screenshot launch environment `PROTO_SCREEN=gyms|exercises` selects the corresponding tab.
 
-The full UI suite took about 51 minutes for 85 tests on 2026-09-20. Launch long tests detached
+The full UI suite took about 51 minutes for 85 tests on 2026-09-20; there were 514 UI test functions on 2026-12-21, so
+expect far longer (T8) and ask the user first. Launch long tests detached
 so a tool timeout does not kill them. Write a script with the complete command, redirect its
 output, and append the actual exit code to a status file. Launch it via Python
 `subprocess.Popen([script_path], start_new_session=True, stdin=subprocess.DEVNULL,
@@ -162,8 +164,8 @@ rerun before diagnosis.
 - Match the simulator runtime to the phone OS in STATE when investigating device-only UI bugs.
   `xcodebuild -showsdks` reports SDKs, not installed runtimes; use `xcrun simctl list runtimes`.
   AI ticket 07's blank template row reproduced on iOS 27 but passed on iOS 26.5. The added
-  `WT-iPhone27` simulator provides that regression gate; keep older runtimes for bounded
-  compatibility checks. Do not infer phone behavior from an older runtime's green result.
+  `WT-iPhone27` simulator provides that regression gate. Only the iOS 27.3 runtime is installed now
+  (2026-12-21), so nothing older is checked here. Do not infer phone behavior from an older runtime's green result.
 - If a completed test suite stalls while Xcode collects optional `simctl diagnose` output,
   inspect that exact child process separately from xcodebuild. Ticket 07 retained all test
   evidence, stopped only the identified diagnostic child, and used
@@ -214,8 +216,6 @@ rerun before diagnosis.
   and accessibility frames disagree (keyboard missing from frames, a focused field drawn behind the number pad while
   its frame is above it, keyboard `minY` reported below the screen after typing); the keyboard's frame starts below
   its ~44 pt suggestion strip. Read keyboard frames once settled, and confirm visual keyboard questions on the phone.
-- A stalled `simctl diagnose` child after a failing UI run can hang `xcodebuild test`; pass
-  `-collect-test-diagnostics never` for focused runs.
 
 ## Simulator screen control
 
@@ -259,7 +259,9 @@ The interactive `scripts/install-on-device.sh` is for first-time human setup. Fo
 configured phone, use the direct path below. Reinstalling the same bundle ID preserves the
 container; say so before installing. Confirm an appropriate export backup before a schema or
 history migration. Run `LegacyStoreMigrationTests` for schema changes before touching the
-phone; check STATE for whether the fixture matches the installed schema.
+phone. The fixtures are `WorkoutTrackerTests/Fixtures/*.store`; one must be in the format of the build installed on the phone
+(STATE names both). `StoreFormatGuardTests` holds each format's fingerprint and says which test opens which fixture; if none
+matches, make one from the installed build's commit first.
 
 ```sh
 xcrun devicectl list devices
@@ -373,8 +375,10 @@ only on temporary copies: opening a store in place can checkpoint its WAL and ch
   Simulator named `WT-Backup*` (it refuses any other) from a `build-for-testing` with the real bundle ID, and runs
   `BackupExportUITests` (skipped unless `WT_BACKUP_EXPORT=1`) so the app exports it as JSON.
   `compare_exports.py <phone export> <round-trip export>` then requires the two exports to be equal (every value;
-  `exportedAt` ignored, timestamps compared as instants, `appVersion`/`schemaVersion` must match). This is the
-  check that a capture holds the history the phone showed.
+  `exportedAt` ignored, `appVersion`/`schemaVersion` must match). Timestamps that existed in export version 11 are compared
+  as instants; newer ones (goals, body weights, machine links) are compared as text, so a different time zone on the
+  simulator can fail the check with nothing wrong. This is the check that a capture holds the history the phone showed —
+  but not the photos: an export says only that an entry or a machine has one (`compare_stores.py` covers them).
 - `compare_stores.py <old dir> <new dir>` — every entity table row by row by `Z_PK` (`Z_OPT` ignored, `Z_ENT` by
   entity name, persistent-history `A*` tables skipped) and the preferences plist key by key; exit 1 if an old row
   is missing or changed, a table or column vanished, or a preference was removed or changed. Added rows, columns
@@ -395,7 +399,7 @@ export, 27 in a capture with its WAL cut off) while the same capture passed ever
 altogether: Keychain items (the sign-in session; team-scoped — the OpenAI key is gone since public beta 06), Health permissions (granted again) and the workouts the
 app saved to Health (they stay in Health; check them by eye before and after).
 
-**Stable backup (Gate S).** No workout in progress; a JSON export (Settings → Export → JSON) **sent to the Mac**
+**Stable backup (Gate S).** No workout in progress; a JSON export (Profile → Export & backup → JSON) **sent to the Mac**
 by AirDrop or Files — the app deletes its own copy when the Export screen closes (`ExportView.swift:95`), so it is
 never inside a capture; the app swiped away and absent from a **successful**
 `devicectl device info processes` query (a failed query proves nothing); two captures; capture 2 passes `--expect`
@@ -434,7 +438,7 @@ against the installed build's commit and record the finding in the ticket. Teste
 comes from the app: migrations tested against a copy of real data, the developer installing each build first, iOS's
 own backup, and the automatic in-app safety copy (**nutrition N1, built 2026-11-09**: before a build first opens a
 store whose metadata no longer matches the model it copies the store's files to Application Support/`SafetyCopies`,
-keeps the newest 2, and Profile → Safety copy restores one at the next launch; rehearse it on the Simulator with the
+keeps the newest 2, and Profile → Export & backup → Safety copy restores one at the next launch; rehearse it on the Simulator with the
 Debug-only `-safetyCopyRehearsal` launch argument and `compare_stores.py`). `StoreFormatGuardTests` pins the shipped format's fingerprint
 (Core Data's entity version hashes plus indexes), every stored enum's raw values and samples of the JSON payloads kept in
 `Data` attributes, and fails on a change, pointing to ticket 11. It cannot see code that rewrites existing rows on first
@@ -448,7 +452,8 @@ fails, fall back to the bridge below. In-app JSON Export remains the routine bac
 commit of the installed TestFlight build** (recorded per upload in the ticket and STATE) — never the new code, whose
 first launch could migrate or repair the store before the backup; with the app closed, install it over the
 TestFlight build **without launching**; if installation demands a delete, stop; take Gate S's captures with
-`--export`; then install the new build. Proven once in ticket 01 phase E; until then, unproven.
+`--export`; then install the new build. **The bridge has never been tried**: ticket 01 skipped it because the direct copy above
+worked (once, 2026-10-13). Try the direct copy first, and treat the bridge as untested.
 
 ## Plists and extensions
 
@@ -474,7 +479,7 @@ TestFlight build **without launching**; if installation demands a delete, stop; 
 ## CI, tooling, and time-based behavior
 
 - CI (`.github/workflows/tests.yml`) runs the Unit plan on GitHub's `xcode-27` image (a public preview; move to its GA
-  label when there is one), selecting the local Xcode (27.2). Local tests are the pre-merge gate. History: `macos-15`
+  label when there is one), selecting Xcode 27.2 when the image has it, else its newest 27 (this Mac has 27.3). Local tests are the pre-merge gate. History: `macos-15`
   could not build iOS 26; `macos-26`'s Xcode 26.6 failed to compile `LiveSetRow.swift`; on the virtual Mac
   `VNRecognizeTextRequest` never returns (the test host's stack sample showed it), which is why the unit run "hung" —
   the text-recognition tests were skipped there (`STACKED_CI=1`) until they were removed with the machine form's
@@ -487,7 +492,7 @@ TestFlight build **without launching**; if installation demands a delete, stop; 
 - For agent reviews, follow the active agent tooling file ([Orca](agents/tools-orca.md) now; [Buzz](agents/tools-buzz.md)
   for a task driven from Buzz). A report file's
   completion/content is stronger evidence than an idle or finished signal from the agent.
-- Read the archived background-alarm incident before changing timed background behavior.
+- Read [the background rest alarm](../work-record/rest-alarm-background/) and D46 before changing timed background behavior.
   A scheduled notification does not prove app code executed. The working rest alarm queues
   a pre-rendered silence-plus-beep track; it avoids needing CPU at a chosen future instant.
   Ducking is deliberately absent from that queued beep; early recovery plays live when the
@@ -505,7 +510,7 @@ inspect the current model metadata before changing the window or switching model
 
 ## Vendored agent skills
 
-Two third-party skills are copied into `.claude/skills/` unchanged, with their MIT licence.
+Two third-party Swift skills are copied into `.claude/skills/` unchanged, with their MIT licence.
 `.agents/skills/` symlinks to them, so Claude and Codex read the same files. Project overrides
 live in AGENTS (Task-specific guides), not in the skill files, so an update stays a clean copy.
 
@@ -520,12 +525,10 @@ the folder contents (keep `LICENSE`), recheck the AGENTS overrides against the n
 update this table. Rejected alternatives and why are in
 [the skills ticket](../work-record/agent-skills/issues/01-vendor-swift-skills.md).
 
+Another 33, from `mattpocock/skills`, have their files in `.agents/skills/` and links in `.claude/skills/`;
+`skills-lock.json` records their source. `setup-pre-commit` and `scaffold-exercises` were removed 2026-12-21: do not add the
+first back, because Husky would take over the Git hooks path that runs the secret scan.
+
 ## Graft (removed 2026-12-04)
 
-Graft, a code-map tool added 2026-09-17 ([setup ticket](../work-record/graft-setup/issues/01-graft-handoff.md)), was
-removed on the user's call (agent-skills 07): text search (`rg`) found the same code here, its static map misses
-SwiftUI/SwiftData wiring, every checkout needed its own index, and without one it answered from another folder with an
-exit of 0. Removed: AGENTS.md's Graft sections, `opencode.json` (its only entry), `.ignore` and the `.gitignore` line,
-the user-level install (`npm uninstall -g @nanonets/graft`), Codex's Graft MCP server and hooks (backup in
-`~/.codex/backup-before-graft-removal-2026-12-04/`), `~/graft` and every checkout's `graft/` index. Older tickets and
-STATE history that mention `graft` describe that period.
+A code-map tool, used from 2026-09-17; why it went is in [agent-skills 07](../work-record/agent-skills/issues/07-agents-md-trim.md). Older tickets that mention `graft` describe that time.

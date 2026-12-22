@@ -228,7 +228,7 @@ new app/widget profiles expire 2026-10-06. Open: the user's visual acceptance on
   user must add their Apple ID in Xcode → Settings → Accounts before any phone build.
 - The real app's app/widget profiles **expired 2026-09-24 03:16 EDT**, so the installed app
   (product 9f733a2) likely won't launch. Renewal and backup follow DEVELOPMENT.
-- The phone is paired and available: `00008130-001E10C01E62001C`.
+- The phone is paired and available: `<phone hardware ID>`.
 
 ## Other sessions' state (do not touch)
 

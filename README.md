@@ -13,7 +13,8 @@ and nothing was comparable. Stacked anchors machine sets to a specific machine a
 gym (free weights and bodyweight work are logged too). Previous performance and records are per
 machine first, per equipment model second, and per exercise only as a last resort — each layer
 labelled so you know what you're comparing against. Sets are prefilled only from that same
-machine. During a workout, an exercise's chart icon opens its progress chart with last time's sets on top, and a
+machine (or, for an exercise logged without one, from its own earlier sets).
+During a workout, an exercise's chart icon opens its progress chart with last time's sets on top, and a
 machine exercise can switch between each machine it was logged on (or all of them). A workout started from a template
 opens on its first exercise with the rest folded to a name and a set count; finishing one opens the next, and any card
 folds or opens with a tap, so a long workout scrolls less.
@@ -58,14 +59,14 @@ taken 2026-11-08 (Today and Log food added with nutrition, 2026-11-11; Today ret
   own or in the same workout as lifting.
 - **Templates.** Save a workout as a plan and start it at any gym (Today suggests the one that comes next; My Split sets
   the order or the weekdays); each exercise resolves to
-  the machine you last used or picked for it there (a template's Add Exercise can pick, add or scan a machine).
+  the machine you last used or picked for it there, or for a template Ask AI made for that gym, the only one that fits (a template's Add Exercise can pick, add or scan a machine).
 - **Heart rate and Apple Health.** Live bpm from AirPods Pro 3 or a paired heart-rate monitor,
   zones, calories and a heart-rate rest timer; workouts are saved to Apple Health. (An Apple
-  Watch companion is written but not yet built or shipped.)
+  Watch companion is written, but has never run on a watch and is not in the beta.)
 - **History.** A journal by day (Today, Yesterday, then each date) under a month summary, a calendar, per-session detail with editing (down to removing one set, exercise or
   cardio activity), records, progress charts per exercise and variation, and export of your
   workouts as JSON (the fullest record, with heart-rate series and routes) or CSV (a table of
-  sets and cardio). The JSON (format 18) also carries the nutrition data — food log, saved
+  sets and cardio). The JSON (format 19) also carries the nutrition data — food log, saved
   foods, My meals, nutrition goals, body weights and Personal details — and the exercises you added to a machine; the CSV
   stays sets and cardio.
 - **Progress.** A tab of the charts you pin — lifts per machine or weight (best set, volume,
@@ -93,7 +94,8 @@ taken 2026-11-08 (Today and Log food added with nutrition, 2026-11-11; Today ret
   copy of the numbers, so editing or deleting a food or meal never changes a day already logged.
   **Scan food** (signed in; the camera beside Log food, or in Log food's bar) has three modes. *Scan food*: the camera
   closes at once and Today's log shows the photo with a progress ring; the estimate is logged as one entry named for
-  the meal, its photo kept on the iPhone with it (a photo chosen from the library is logged when it was taken). Tap it
+  the meal, its photo kept on the iPhone with it (a photo chosen from the
+  library is logged when it was taken, or on the past day you picked on Today). Tap it
   to edit the name, meal or any item, or delete it with Undo; its bookmark saves the whole meal to My meals, and each
   item's bookmark saves that item to Saved foods. *Food label*: the label inside the box is read and opens
   as a food to name and log, saved to My foods if you like. *Barcode*: a product's barcode is read as soon as it is in
@@ -179,13 +181,13 @@ in this repository.
 | `WorkoutTracker/` | The app: `App/`, `Domain/` (SwiftData models and pure logic), `Features/` (one folder per area: today, train and start, the active workout, cardio, gyms, exercises, templates, history, progress, food, nutrition, goal setup, settings, account, onboarding, and the shared design), `Resources/` (the seeded catalog) |
 | `WorkoutTrackerTests/`, `WorkoutTrackerUITests/` | Unit tests (Swift Testing) and end-to-end UI tests (XCTest) |
 | `WorkoutTrackerWidget/` | The Live Activity: the running workout and its rest timer on the Lock Screen |
-| `WorkoutTrackerWatch/` | An Apple Watch companion (workout session, heart rate, phone link) — written, never built or run, not in the beta |
+| `WorkoutTrackerWatch/` | An Apple Watch companion (workout session, heart rate, phone link) — built for the simulator in milestone 7, never run on a watch, not in the beta |
 | `server/` | The backend: accounts (Apple, Google), the AI proxy with daily limits, food database lookups (barcodes, search), feedback, the privacy and support pages |
 | `TestPlans/` | The named test groups (Xcode test plans), written by `scripts/test-plans.py` |
 | `Config/`, `scripts/` | Build settings (`Local.xcconfig` is yours and git-ignored), catalog generation, device install, the secret scanner, test helpers, simulator screen control for agents (`sim-ui.sh`), the TestFlight archive/upload script (it signs in with an App Store Connect API key kept outside the repository, when one is set up) and the after-upload sync check (`release-sync-check.sh`) |
-| `.claude/skills/` (`.agents/skills/` links to it), `.claude/settings.json`, `.mobilebuildmcp/` | Agent skills — vendored ones and the project's own (`review-round`, `testflight-release`); the project's Claude Code hook that adds the after-upload checklist when a TestFlight upload succeeds (`scripts/hooks/`); the config of the simulator-control tool (telemetry off) |
+| `.claude/skills/` and `.agents/skills/` (each skill's files are in one, with a link in the other), `.claude/settings.json`, `.mobilebuildmcp/` | Agent skills — vendored ones and the project's own (`review-round`, `testflight-release`); the project's Claude Code hook that adds the after-upload checklist when a TestFlight upload succeeds (`scripts/hooks/`); the config of the simulator-control tool (telemetry off) |
 | `AGENTS.md`, `CLAUDE.md`, `CONTEXT.md` | Shared agent workflow, Claude's import of it, the domain glossary |
-| `docs/` | `SPEC.md` (product), `DECISIONS.md` (why), `STATE.md` (current work), `DEVELOPMENT.md` (runbook), `archive/` (preserved handoffs) |
+| `docs/` | `SPEC.md` (product), `DECISIONS.md` (why), `STATE.md` (current work), `DEVELOPMENT.md` (runbook), `agents/` (guides for the agents), `adr/` (two early cardio records), `catalog-sources/` (where the machine names come from), `archive/` (preserved handoffs), `readme/` (the pictures above) |
 | `work-record/` | Every ticket with its acceptance criteria and resolution, every cross-review, and the screenshots each ticket was judged on |
 
 ## How it was built

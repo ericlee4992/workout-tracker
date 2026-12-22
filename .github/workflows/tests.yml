@@ -45,7 +45,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The image's default Xcode may lag the one the app is built with; pick the same one (27.2), else the newest 27.
+      # The image's default Xcode may lag the one the app is built with; prefer 27.2, else the newest 27.
       - name: Select Xcode
         run: |
           set -euo pipefail
@@ -168,8 +168,8 @@ jobs:
             -maximum-test-execution-time-allowance 600 \
             CODE_SIGNING_ALLOWED=NO \
             | tee xcodebuild.log \
-            `# xcodebuild's exit code decides pass/fail (set -o pipefail); the` \
-            `# grep only decides what is worth printing. A clean simulator logs` \
+            `# xcodebuild's exit code decides pass/fail (set -o pipefail), and a` \
+            `# grep that matches nothing fails the step too. A clean simulator logs` \
             `# CoreData "error:" lines while creating the store on first launch,` \
             `# which are noise, not failures.` \
             | grep -E --line-buffered '✘|Test run with|TEST (SUCCEEDED|FAILED)' \

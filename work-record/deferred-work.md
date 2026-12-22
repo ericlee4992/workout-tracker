@@ -9,24 +9,26 @@ reproduction and scope before implementation; detailed history is in the linked 
 
 | Area | Remaining work or evidence | Record |
 |---|---|---|
-| AI device trial | Post-update template visibility, scan-in-setup, preserved preferences, actual label/whole-machine recognition and exercise proposals; visual history acceptance. AI routine creation already works (through the server since build 3) | [AI acceptance](ai-gym/issues/06-device-acceptance.md), [delivered follow-up](ai-gym/issues/07-template-visibility-and-scanning.md) |
+| AI device trial | The user confirmed Scan Machine and Ask AI for Templates working on the phone (2026-12-21). Left: scanning from inside Ask AI's setup, answers kept after it, and a look that old history is intact | [AI acceptance](ai-gym/issues/06-device-acceptance.md), [delivered follow-up](ai-gym/issues/07-template-visibility-and-scanning.md) |
 | Cardio hardware | Pause and reconnect, accuracy by phone position, background GPS, mixed sessions and real sensors on a phone | [Cardio acceptance](cardio/issues/02-device-acceptance.md) |
 | Scanner | The on-device label reader, its matcher and New Model's suggestions were removed (D88), so the old read-quality, brand-prior, alias and exercise-proposal items are closed. Open: framing, sharpness and speed feedback on Scan Machine from a real gym | [Scanner record](scanner-accuracy/) |
 | Machine picker | Model-less machine did not push an exercise picker in the simulator; confirm on the phone before opening a fix. Get delete/restore feedback at the gym | [Machine deletion](machine-deletion/issues/01-delete-machines.md) |
-| Real-workout UX | Bar plates-per-side vs total, PREVIOUS total vs plate input, missing bar presets, preset-chip reachability; export correctness over real history | [Archived questions](../docs/archive/STATE-2026-09-17-before-codex-setup.md#what-to-do-next-in-priority-order) |
+| Real-workout UX | Questions only gym use answers. While loading a bar, does the user think in plates per side or in total? In bar mode, does the "= 135 lb" caption make PREVIOUS (a total) and the field (plates) read as one number? Is a bar the user owns missing from `BarbellMath.presets`? Can the preset chips be reached one-handed mid-set? Does the export look right over the real history in a spreadsheet? | Asked 2026-08-22; [original](../docs/archive/STATE-2026-09-17-before-codex-setup.md#what-to-do-next-in-priority-order) |
 | Real history / summary | Real hour-long heart-rate graph density/range, variation naming, history edits/deletes, load-type correction, calendar, workout naming, and the moved session’s “Reclassified from …” line; new summary/zone/template flows on the phone | [Milestone 9](milestone-9-history-and-summary/), [finish graph](finish-graph-and-plain-numbers/) |
 | Bar/stack calculation | Milestone 6's plate loading math and selectorized stack increments | [SPEC](../docs/SPEC.md) |
 | Supersets | Deliberate within-group reordering; grouping in History; stronger D48 invariant test derived through production operations | [Supersets ticket](milestone-8-history-and-charts/issues/04-supersets.md) |
 | Coverage / catalog | Drag is confirmed on phone but lacks a drag UI test; milestone-8 load-type catalog audit remains undone | [History ticket](milestone-8-history-and-charts/issues/03-edit-history.md), [load-type ticket](milestone-8-history-and-charts/issues/02-load-type-editable.md) |
 | Picked bar after a relaunch | A bar the user picks (or no bar) is remembered while the app runs (D100). After the app is closed it is kept only while last time's numbers are still the ones in the set; keeping it longer needs a stored field (a stored-format change) | [machine-updates 02](machine-updates/issues/02-fold-at-start.md) |
-| Weight precision | `Format.weight` rounds to one decimal; a prefilled 62.25 kg row can commit 62.3. Known, deliberately deferred; bar mode seeds via `WeightMath.displayNumber` | [Archived bug](../docs/archive/STATE-2026-09-17-before-codex-setup.md) |
+| Weight precision | A logged weight can change though nobody edited it: in History's set editor (one decimal), in bar mode (62.25 kg on a 20 kg bar becomes 62.26), and for a plain weight with more than two decimals. Found by reading the code | [Ticket](weight-precision/issues/01-keep-unedited-weights.md) |
 | Migration / restore | Prior legacy and installed-era synthetic migrations passed; September 18 actual-store migration passed 10 checks across 13 tables. September 22 on-phone comparison preserved all existing values across 15 tables. Future schema changes need a fixture matching the then-installed schema. Visual history confirmation and backup restore remain unverified | [Cardio acceptance](cardio/issues/02-device-acceptance.md), [AI verification](ai-gym/issues/05-verification-review.md), [AI acceptance](ai-gym/issues/06-device-acceptance.md) |
-| Heart-rate verification | DOB setup toggle lacks UI coverage; revised zone boundaries need current gym feedback; recovery-vs-cap sound distinction and background early-recovery behavior remain unverified. Live AirPods HR, zones, screen-off timed beep, and HR rest timer have been confirmed | [Archived verification](../docs/archive/STATE-2026-09-17-before-codex-setup.md#what-to-do-next-in-priority-order) |
+| Heart-rate verification | DOB setup toggle lacks UI coverage; revised zone boundaries need current gym feedback; recovery-vs-cap sound distinction and background early-recovery behavior remain unverified. Live AirPods HR, zones, screen-off timed beep, and HR rest timer have been confirmed | Rest rule: D43; zones: D45; what was confirmed 2026-08-24/25: [original](../docs/archive/STATE-2026-09-17-before-codex-setup.md#what-to-do-next-in-priority-order) |
 | Watch experiment | Wear the watch with no companion installed and inspect the source label before investing in it. Pairing, streaming, rest mirroring, and phone-triggered wake remain unverified; revisit D41 only with evidence | [Watch ticket](milestone-7-heart-rate/issues/04-watch-companion.md) |
 | Catalog gaps | Atlantis dealer-only coverage; Titan/Sorinex gaps; Life Fitness Signature Series | [Catalog sources](../docs/catalog-sources/README.md) |
 | App Store / collaborators | The paid program, privacy policy, usage strings and uploads are in place since the beta. Left: the App Store launch itself ([ticket 09](public-beta/issues/09-app-store-launch.md)). Reopen D5/T6 deliberately if a human collaborator joins; branch protection and review policy then need a decision | [DECISIONS](../docs/DECISIONS.md) |
 | Scan Food camera | A camera session that stops by itself while focusing gives no message; the sheet may have to be closed and opened again (older than D99; Scan Machine gives up after ten seconds) | [machine-updates 01](machine-updates/issues/01-quick-fixes.md) |
 | CI | The hosted unit run works (first green 2026-11-14). Left: move off the `xcode-27` preview label once GitHub ships a GA image with Xcode 27; timing tests can fail on a slow runner (three on 2026-12-05, green on the rerun) | [DEVELOPMENT](../docs/DEVELOPMENT.md#ci-tooling-and-time-based-behavior) |
+| Product, not planned | Assisted machines: is a belt weight or bodyweight input needed? Reading our own JSON export back in (it is written to allow it). iCloud sync. Sets timed by duration outside cardio. RPE. Merging duplicate catalog entries. A set way to curate the catalog | [Old list in DECISIONS](../docs/archive/DECISIONS-2026-12-21-deferred-and-reviews.md) |
+| Agents' tools | The backup export comparison treats newer dates as text; the secret scanner does not know the food keys | [Tool fixes](tool-fixes/issues/) |
 
 ## Phone checks nobody has reported yet
 
@@ -37,7 +39,7 @@ Covered by tests only, or not at all. Any of them can be tried on build 24 (uplo
 | **Machine recognition (D104), once turned on:** scan a machine you have in a workout (logged, "Scanned · …" with Not this one), one you don't (the new-machine page), and from a gym's page (Already at …) — only after the measuring, the words and the deploy below | [machine-updates 06](machine-updates/issues/06-recognise-machine.md) |
 | A workout with no lag while typing, scrolling and adding exercises (P1 acceptance 1–2) | [P1](performance/issues/01-workout-lag.md) |
 | Completing sets in a workout from a template with rest times, then Finish / Delete Exercise / Cancel: no crash | [tester feedback 05](tester-feedback/issues/05-set-complete-crash.md) |
-| A real signed-in Scan Machine on New Machine (the three answers filled in) | [scan-unknown-machine 01](scan-unknown-machine/issues/01-name-it-on-the-spot.md) |
+| **Apple Health with body weight and food (since build 10):** the permission sheets; an edited entry is replaced in Health, not doubled; a deleted one disappears there | [N9](nutrition/issues/09-body-weight-health.md) |
 | Presets added mid-workout; folding a card; the Lock Screen's Done finishing an exercise | [presets 05](exercise-presets/issues/05-presets-in-the-workout.md), [live-workout 05](live-workout-fixes/issues/05-fold-exercise-card.md), [04](live-workout-fixes/issues/04-log-set-from-lock-screen.md) |
 | The live chart by machine; saving a food from Today's log; picking a day on Today | [live-workout 03](live-workout-fixes/issues/03-chart-from-workout.md), [N15](nutrition/issues/15-save-any-food.md), [N16](nutrition/issues/16-pick-a-day-on-today.md) |
 | The first signed-in Generate Goals; a Korean search (김치찌개) and a Korean barcode | [N14](nutrition/issues/14-ai-goals.md), [N12](nutrition/issues/12-korean-food-database.md) |
@@ -49,6 +51,9 @@ Covered by tests only, or not at all. Any of them can be tried on build 24 (uplo
 | Add Gym… from Train; Add Exercise's Machines / Exercises tabs in a workout and in a template; the rest of build 9's checks | [tester feedback 02](tester-feedback/issues/02-add-gym-from-train.md), [beta 22](public-beta/issues/22-one-add-exercise-button.md), [23](public-beta/issues/23-template-machines-tab.md) |
 | Deleting an account: that Apple's "Apps using Apple ID" list drops the app (never separately confirmed) | [beta 03](public-beta/issues/03-server-and-apple-sign-in.md) |
 | VoiceOver by ear and Reduce Motion anywhere; real GPS on the cardio screens; a restore from a backup on a phone; a non-US region | old STATE |
+
+**Confirmed working by the user, 2026-12-21** (on the phone, signed in; no date or build given): online food search, a new barcode, a food scan, a machine scan, Ask AI for
+Templates.
 
 App Store Connect → App Privacy: confirm sex, age and weight are declared for App Functionality (N14 sends them).
 
@@ -150,8 +155,6 @@ For DEVELOPMENT (or tools-buzz), as one agent-skills ticket:
 - **Buzz:** the implementer cannot read the reviewer's session scope (the user or dispatcher confirms it); posts can fail
   for minutes (retry); a release needs its own worktree; re-ping a reviewer that has not started in ~15 minutes.
 
-Other deferred product decisions (including our JSON restore path) remain in
-[DECISIONS — Deferred / open](../docs/DECISIONS.md#deferred--open). The archive also preserves their
-original context. Resolved items must not be revived from old handoffs: chart preset scoping
+Resolved items must not be revived from old handoffs: chart preset scoping
 was fixed, the template caption was accepted, the rest-bar wrap was fixed in ticket 16, and
 App Store icon groundwork is already shipped. Queued-alarm ducking is deliberately absent.

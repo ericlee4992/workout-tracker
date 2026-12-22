@@ -102,7 +102,7 @@ Commit: see Progress. Test and fixture code only; no app behaviour changes.
   WT_BUNDLE_ID_BASE=com.ericlee4992.workouttracker build` (the Local.xcconfig values on the command line, so the
   scratch checkout's simulator builds are unchanged). Run during `rc-ui-1` (load ~15). The profile directory had been
   empty since 2026-09-24 03:57, so nothing needed moving aside. New profiles, both with the phone
-  `00008130-001E10C01E62001C`:
+  `<phone hardware ID>`:
   - app `com.ericlee4992.workouttracker` — `9919493b-3fcd-4956-a418-880cfb7df595`, expires **2026-10-06 08:45:50 UTC**;
   - widget `….widget` — `ba4e9c29-50ac-4fa2-9979-a5ccd3951f39`, expires **2026-10-06 08:45:48 UTC**.
 - **Freshness:** product `/tmp/wt-floodlight/dd-device/Build/Products/Debug-iphoneos/WorkoutTracker.app`, dylib
@@ -113,7 +113,7 @@ Commit: see Progress. Test and fixture code only; no app behaviour changes.
   same derived data and command; `WorkoutCalendar.o` recompiled 09:23, dylib 09:24; the ticket-13 string
   `uiTestChartHistoryOlderMonth` and ticket 12's `startSelectedCardio` present; `codesign --verify --deep --strict` ok;
   the same two profiles (to 2026-10-06 08:45 UTC). **This is the binary to install.**
-- **User's go-ahead 2026-09-29:** install, then merge. Pre-checks: phone `00008130-001E10C01E62001C` available (paired),
+- **User's go-ahead 2026-09-29:** install, then merge. Pre-checks: phone `<phone hardware ID>` available (paired),
   unlocked since boot, the app not running.
 - **Backup** `~/WorkoutTracker-Backups/2026-09-29-before-floodlight/` (mode 0700): `devicectl device copy from
   --domain-type appDataContainer` exit 0 → `app-container/`, **27 files, 26,725,362 bytes**; SHA-256 manifest

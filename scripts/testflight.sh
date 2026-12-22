@@ -7,8 +7,8 @@
 #   scripts/testflight.sh auth                 say how archive and upload sign in (API key or the Xcode account)
 #
 # Why a script: the export options file used to live in /tmp and was lost twice between builds, breaking the upload.
-# It is now written fresh on every upload from the team ID in Config/Local.xcconfig (gitignored — the team ID stays out
-# of this public repository), so nothing has to survive between runs.
+# It is now written fresh on every upload from the team ID in Config/Local.xcconfig (gitignored, one per
+# developer; the ID itself is not a secret), so nothing has to survive between runs.
 #
 # Signing in (agent-skills 08): with an App Store Connect API key when one is set up — `uploadKeyId` (and the team's
 # `issuerId`) in ~/.appstoreconnect/stacked.json, the key itself at ~/.appstoreconnect/private_keys/AuthKey_<id>.p8,

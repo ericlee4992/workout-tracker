@@ -25,7 +25,8 @@
 
 The repository is public and its README is the front page: when a ticket changes what the app does, its release
 status, the build/test steps or the folder layout, update README (and its screenshots when screens changed visibly) on
-the same branch before merging. Keep personal details, tester data and secrets out of it.
+the same branch before merging. Keep personal details, tester data and secrets out of it —
+the phone's hardware ID and the user's real workout totals too: write "counts matched" (the user, 2026-12-21).
 
 Keep STATE as a short current handoff: update existing facts instead of prepending another session transcript. **Its
 top says the newest state:** whenever STATE changes, rewrite the "Updated …" line under the title and the first RESUME
@@ -49,7 +50,7 @@ on a branch in another worktree keeps its STATE there, not in the main checkout.
 - SwiftData stays CloudKit-compatible: UUID IDs, optional relationships, no `@Attribute(.unique)`.
 - **Delete rules** — keep each relationship's rule in `Domain/Models.swift` and `Domain/Nutrition.swift`: catalog and
   context links into history (exercise, preset, machine, gym; a saved food behind an entry or a meal item) `.nullify`,
-  so history survives; owned rows (workout → entries, cardio, sensor samples; machine → its own exercise links;
+  so history survives; owned rows (workout → entries, cardio, sensor samples; machine → its own exercise links and photo;
   entry → sets; template → items; exercise → presets; food entry → items, photo; saved meal → items)
   `.cascade`.
 - Stored weights retain the entered `(value, unit)` plus `normalizedKg`. Display conversions are plain numbers (D52);
@@ -133,5 +134,5 @@ on a branch in another worktree keeps its STATE there, not in the main checkout.
   → [Simulator screen control](docs/DEVELOPMENT.md#simulator-screen-control); builds and tests stay `xcodebuild`.
 - **Ticket creation or updates:** [issue tracker](docs/agents/issue-tracker.md); **triage:**
   [triage labels](docs/agents/triage-labels.md).
-- **Domain terminology or architectural decisions:** [domain guide](docs/agents/domain.md); the glossary is
-  `CONTEXT.md` and the decision records are in `docs/adr/`.
+- **Domain terminology or architectural decisions:** [domain guide](docs/agents/domain.md). Decisions go in
+  [DECISIONS](docs/DECISIONS.md) and nowhere else (the user, 2026-12-21).

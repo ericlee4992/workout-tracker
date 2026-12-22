@@ -4,7 +4,7 @@
 
 **Blocked by:** None — can start immediately.
 
-**Status:** ready-for-agent
+**Status:** superseded by the tickets in `../issues/` (v2, 2026-08-08)
 
 - [ ] App launches with a SwiftData ModelContainer; prototype value types in `Domain/PrototypeModels.swift` are removed or reduced to enums shared with the schema (WeightUnit, SetType, LoadType, EquipmentTag)
 - [ ] SetRecord stores weight as entered (`weightValue`, `weightUnit`) plus `normalizedKg`

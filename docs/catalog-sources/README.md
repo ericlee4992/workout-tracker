@@ -19,7 +19,7 @@ stale). Catalog UUID allocation rules are documented in that script's docstring.
 
 ## What "verified" means here
 
-Every seeded model name is read off **either the manufacturer's own listing or
+Every seeded model name, except the six listed below, is read off **either the manufacturer's own listing or
 an authorised dealer's listing carrying the manufacturer's SKU codes** — not off
 the manufacturer alone. Dealer-sourced brands: **Atlantis Strength** (all 68
 models — atlantisstrength.com refused every fetch), **Arsenal Strength**,

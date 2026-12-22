@@ -1,6 +1,6 @@
 # 01 — One machine scan: remove "Read label on device"
 
-Status: **done — Codex clear (round 3), merged into `main`**; branch `ericlee4992/one-machine-scan` kept. Privacy page not deployed (the user's go).
+Status: **done — Codex clear (round 3), merged into `main`**; branch `ericlee4992/one-machine-scan` kept. Privacy page deployed with build 15, effective 2026-11-15.
 Type: task
 
 ## The user's request (2026-11-14)

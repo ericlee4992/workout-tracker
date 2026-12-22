@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 — SwiftData schema & persistent store.
 
-**Status:** ready-for-agent
+**Status:** superseded by the tickets in `../issues/` (v2, 2026-08-08)
 
 - [ ] First launch seeds exercises and equipment models exactly once; relaunch does not duplicate
 - [ ] Each catalog model links to one or more exercises (multi-exercise stations link to several)

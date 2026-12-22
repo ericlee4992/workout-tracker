@@ -2,7 +2,8 @@
 
 Type: feature
 Status: **done** (2026-11-11) — Codex clear (round 5, `codex-review-n8-e.md`), merged into `main`; branch
-`ericlee4992/nutrition-08-barcode`. Deploy (migration 0008, `USDA_API_KEY` secret) at R.
+`ericlee4992/nutrition-08-barcode`. Deployed 2026-11-11 with release R (migration 0008, `USDA_API_KEY`); online search and a new
+barcode confirmed on the phone by the user, 2026-12-21.
 Blocked by: N7
 Implementer: Claude; Reviewer: Codex (visible Orca terminal), to "clear".
 Branch (when built): `ericlee4992/nutrition-08-barcode` off `main`.

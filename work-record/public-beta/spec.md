@@ -1,5 +1,7 @@
 # Public beta — Stacked
 
+Tickets: 18 (exercise media) is only on the parked branch `ericlee4992/beta-18-exercise-media`.
+
 Planning session 2026-10-01/02 (Claude with the user; nothing implemented). The starting brief is
 [kickoff.md](kickoff.md); the decision is **D60** in [DECISIONS](../../docs/DECISIONS.md). This spec is the
 product and engineering contract for the tickets under [issues/](issues/).

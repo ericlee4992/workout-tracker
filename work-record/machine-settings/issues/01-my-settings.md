@@ -1,8 +1,7 @@
 # 01 — My settings: a setup note per machine and exercise
 
 Status: **done — Codex clear (round 2), merged into `main`**; branch `ericlee4992/my-settings` kept. The user approved
-the prototype 2026-11-17 ("looks good. get started"). **Stored-format change: Gate S before the phone installs the build
-that carries it.**
+the prototype 2026-11-17 ("looks good. get started"). Removed again by [02](02-remove-my-settings.md).
 Type: task (prototype done; tag `design/my-settings-prototype`)
 Decision: [D91](../../../docs/DECISIONS.md) (approved).
 

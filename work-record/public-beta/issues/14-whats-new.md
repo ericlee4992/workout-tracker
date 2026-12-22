@@ -1,7 +1,7 @@
 # 14 — In-app "What's New" for big changes
 
 Type: feature
-Status: Codex clear (2026-10-17, round 2); ships with ticket 16 in build 7
+Status: **done** — Codex clear (2026-10-17, round 2); in build 7 (2026-10-17)
 Blocked by: —
 Spec: [spec.md](../spec.md). Decision: [D62](../../../docs/DECISIONS.md). Related: [DEVELOPMENT → TestFlight build
 checklist](../../../docs/DEVELOPMENT.md#testflight-build-checklist); onboarding (ticket 02) for the existing first-launch flow.

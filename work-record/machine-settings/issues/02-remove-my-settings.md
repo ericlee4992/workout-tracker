@@ -1,6 +1,6 @@
 # 02 — Remove My Settings (feature and stored data)
 
-Status: **done** — Claude implemented; Codex (`codex/gpt-6.2-astra`, agent `417ed00b`) clear in round 3; merged into `main` 2026-12-04. **Gate S** before the phone installs the build that carries it.
+Status: **done** — Claude implemented; Codex (`codex/gpt-6.2-astra`, agent `417ed00b`) clear in round 3; merged into `main` 2026-12-04. In 0.2.0 (23), which the phone has.
 Type: task (removal; **stored-format change → Gate S**)
 Driver: Paseo
 Worktree: `~/.paseo/worktrees/1qmeipq9/remove-my-settings` (Paseo workspace `wks_ada8d733d3c546b6`), branch

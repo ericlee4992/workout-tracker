@@ -172,8 +172,8 @@ Branch `ericlee4992/beta-01-paid-team` from `main` `bab270b`. Derived data and l
   iOS 27.0); launched and stayed running (PID 71448); empty Workout tab rendered. The AI fixtures need two launch
   arguments together (`WorkoutTrackerStore.fixtureIsEnabled`), which a TestFlight install cannot pass.
 - **Scripts** `scripts/container-tools/verify_container.py` and `compare_stores.py` (DEVELOPMENT → *Container
-  backup and restore*). Validated on the 09-29 backup: 27 files, 26,725,362 bytes, 24 workouts / 0 unfinished /
-  343 sets / 2 templates, 15 tables — as recorded on 09-29; backup vs after-launch reports exactly the known
+  backup and restore*). Validated on the 09-29 backup: 27 files, 26,725,362 bytes, counts matched, none unfinished,
+  15 tables — as recorded on 09-29; backup vs after-launch reports exactly the known
   `ZAPPPREFERENCES` gym pick (exit 1, correctly). The original store's SHA-256 was unchanged afterwards.
 - **Restore rehearsal R1** (Debug Simulator build with the real bundle ID, installed, never launched; the 09-29
   backup's restore set copied in): pre-launch `--expect` check exit 0 (4 files, none mismatched or extra);
@@ -190,20 +190,20 @@ Branch `ericlee4992/beta-01-paid-team` from `main` `bab270b`. Derived data and l
 
 ### Phase A — 2026-10-02 ~02:40–03:50 EDT (Claude, with the user at the phone)
 
-Phone `00008130-001E10C01E62001C` available (paired), unlocked since boot; installed app 0.1.0 (1) = `522c157`'s code
+Phone `<phone hardware ID>` available (paired), unlocked since boot; installed app 0.1.0 (1) = `522c157`'s code
 (its app code is identical to `main`'s; only the name, team setting and compliance key differ). Backup folder
 `~/WorkoutTracker-Backups/2026-10-02-phase-a/` (0700; JSON reports 0600).
 
-- **Gate S — passed.** Export card: **25 workouts · 355 sets**. First process query: query exit 0 but the app
+- **Gate S — passed.** Export card: **counts matched**. First process query: query exit 0 but the app
   **was running** → the user swiped it away → query exit 0, only the widget extension. Captures 1–2 taken (exit 0
   each), but the app's export was not in `tmp/` (it is deleted when the Export screen closes) → **procedure
   corrected** (send the export to the Mac); those captures moved to `superseded/`. The user AirDropped a new export
   (`workout-tracker-2026-10-02-0342.json`) and closed the app; one process query **failed** (CoreDevice 4000,
   connection) and was not counted; the retry succeeded with no app process. Fresh captures 1–2 (exit 0):
-  27 files, 25,393,815 bytes, integrity `ok` ×3, **25 workouts / 0 unfinished / 355 sets / 2 templates**;
+  27 files, 25,393,815 bytes, integrity `ok` ×3, **counts matched, none unfinished**;
   `--export` exit 0 (0 missing workouts or sets, counts equal); capture 2 `--expect` capture 1 exit 0 (4 files
   identical). Superseded vs fresh capture: `compare_stores.py` exit 0 (sharing changed no row or preference).
-  **Round trip** on WT-Backup-01: `simulator_export.sh` exit 0, card "25 workouts · 355 sets";
+  **Round trip** on WT-Backup-01: `simulator_export.sh` exit 0, card: counts matched;
   `compare_exports.py` **exit 0, equal**. Simulator erased afterwards (exit 0).
 - **Gate P — passed.** Directory form to `tmp/gateP/Library/Application Support`, file form to
   `tmp/gateP/Library/Preferences/probe.plist`, `copy from --source tmp/gateP` — all exit 0; `compare_trees.py` exit 0
@@ -243,7 +243,7 @@ Phone `00008130-001E10C01E62001C` available (paired), unlocked since boot; insta
   already this team's.
 - The signed build (B4): app `application-identifier` **`X68M8SR6NA.com.ericlee4992.workouttracker`**, widget
   `X68M8SR6NA.com.ericlee4992.workouttracker.widget` — **identical to the installed free-team build's**; HealthKit
-  (+ background delivery) present; `get-task-allow` true; the profile lists the phone (`00008130-001E10C01E62001C`);
+  (+ background delivery) present; `get-task-allow` true; the profile lists the phone (`<phone hardware ID>`);
   the signing identity is the same Apple Development certificate (D8VDZ3SN79).
 - **Consequence for the plan:** iOS's upgrade check compares the application identifier, which did not change, so a
   paid-team build installs **over** the current app and keeps its container, like every weekly renewal did. Phase D
@@ -275,7 +275,7 @@ Phone `00008130-001E10C01E62001C` available (paired), unlocked since boot; insta
   launch exit 0 (no trust prompt this time). Next: the user checks their data and closes the app; capture and
   `compare_stores.py capture-2 <after>`.
 
-- **After the user's check (2026-10-13):** the user confirmed their data was all there (30 workouts) and closed the
+- **After the user's check (2026-10-13):** the user confirmed their data was all there and closed the
   app. Successful process query, no app process (`processes-after.json`); capture `after-install` (`after-install.log`
   "File received from Device", `after-install-verify.txt` ok); `compare_stores.py capture-2 after-install`
   (`after-install-compare.txt`): 15 tables, **every old row preserved**, no differences, preferences identical.
@@ -305,9 +305,8 @@ Phone `00008130-001E10C01E62001C` available (paired), unlocked since boot; insta
   process query, 434 processes, only the widget extension (`processes-before.json`); `capture-1`/`capture-2` exit 0;
   `verify_container.py` ok on both, capture 2 `--expect` capture 1 ok, capture 1 `--export phone-export.json` ok (no
   workout or set missing, no count mismatch); round trip of capture 1 on WT-Backup-01 (build-for-testing of
-  `936b18f`, exit 0): 31 workouts · 411 sets, `compare_exports.py phone-export.json roundtrip-export.json` **exit 0**
-  (4 gyms, 25 machines, 2 templates). **WT-Backup-01 erased.** Against `2026-10-13-paid-team/after-install`
-  (`since-after-install.txt`): no row missing; added 1 workout, 6 entries, 18 sets, 1 rest override, 2 gym memories;
+  `936b18f`, exit 0): counts matched, `compare_exports.py phone-export.json roundtrip-export.json` **exit 0**. **WT-Backup-01 erased.** Against `2026-10-13-paid-team/after-install`
+  (`since-after-install.txt`): no row missing; only rows added by using the app since;
   changed: selected gym, 5 gym-memory timestamps (one machine), the `onboarding.welcomeSeen.v1` preference — ordinary
   use (exit 1 only for those).
 - **Build 1 added to "Developer"** by hand (status "Testing"); the tester status became "Invited"; the user accepted
@@ -317,7 +316,7 @@ Phone `00008130-001E10C01E62001C` available (paired), unlocked since boot; insta
   `6C62F28F-…`, ticket 01b's `fd88791`). The user confirmed the TestFlight markers: the orange dot before the
   home-screen name "Stacked", TestFlight shows **Open**; **Automatic Updates turned off** (the user). After launch,
   the app's JSON export (`tf-export.json`, 04:37) vs Gate S's (`phone-export.json`): `compare_exports.py` **exit 0**
-  — 31 workouts, 411 sets, 122 entries, 62 exercises, 23 models, 25 machines, 4 gyms, 2 templates.
+  — every count matched.
 - **Finding: this TestFlight build's container can be copied over USB** (contradicts DEVELOPMENT's "TestFlight and
   App Store builds cannot be copied from"; devicectl reports `containerAccessible: true`). The app closed (successful
   process query, 530 processes, only the widget; `processes-tf-closed.json`): `copy from --source /` exit 0
@@ -361,7 +360,7 @@ verified on Simulator/rehearsal copies (scratchpad `…/b01/rehearsal/`). No pho
    new `verify_container.py --export` cross-check against the app's own export (every workout and set ID present,
    counts equal). DEVELOPMENT states what integrity/comparison cannot prove. Evidence with a **real export written
    by the app** (a throwaway UI test, deleted, never committed, tapped Export → JSON on the rehearsal store; the card
-   read "24 workouts · 343 sets"): capture passes `--export` (exit 0; IDs matched, so the UUID byte order is right);
+   showed the same counts): capture passes `--export` (exit 0; IDs matched, so the UUID byte order is right);
    a second capture passes `--expect` the first (exit 0); a capture missing one set fails (exit 1, names set
    `954C5A24-…`, sets 343 vs 342) — the shape of Codex's truncated-WAL case; an empty store fails cleanly (exit 1,
    no traceback).
@@ -394,7 +393,7 @@ Review: [codex-review-01b.md](../codex-review-01b.md) — 1–4 and 6 resolved, 
   | full WAL | exit 0 | exit 0, equal (the app reads the WAL on restore) |
   | WAL cut off | **exit 0** (the blind spot) | **exit 1**: `workouts[F6A7AB07…].entries[12CDF0DA…].sets[CE7203A7…].reps` phone 20, round trip 27 |
 
-  Every round trip: `simulator_export.sh` exit 0, the card "24 workouts · 343 sets". The guard refused
+  Every round trip: `simulator_export.sh` exit 0, the card with the same counts. The guard refused
   WT-Floodlight (exit 2). Without the variable the test reports "skipped" (`xcodebuild` exit 0), which the script
   treats as a failure. `build-for-testing` exit 0.
 - **R2.2 P2 — phase A captured a running app.** A now reads launch and inspect → the user closes the app → a

@@ -1,7 +1,7 @@
 # N6 — Server: food-photo, food-label, food-describe flows, limits, privacy text
 
 Type: feature
-Status: **code done — Codex clear (round 1), merged; live check, cost and deploy wait for the user** (2026-11-10) — the user's go-ahead (2026-11-10: "for N6 I give you the go-ahead")
+Status: **done** — Codex clear (round 1), merged; live check 2026-11-10 (below), deployed 2026-11-11 with release R — the user's go-ahead (2026-11-10: "for N6 I give you the go-ahead")
 Blocked by: N2
 Implementer: Claude; Reviewer: Codex (visible Orca terminal), to "clear".
 Branch (when built): `ericlee4992/nutrition-06-server-ai` off `main`.

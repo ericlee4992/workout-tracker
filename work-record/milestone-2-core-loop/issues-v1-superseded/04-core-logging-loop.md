@@ -4,7 +4,7 @@
 
 **Blocked by:** 01, 02, 03.
 
-**Status:** ready-for-agent
+**Status:** superseded by the tickets in `../issues/` (v2, 2026-08-08)
 
 - [ ] Sets persist as entered: value + unit + normalizedKg; per-set unit toggle works against real records
 - [ ] Set types (warmup/working/failure) and completion state persist

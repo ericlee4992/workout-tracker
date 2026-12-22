@@ -4,7 +4,7 @@
 
 **Blocked by:** 04.
 
-**Status:** ready-for-agent
+**Status:** superseded by the tickets in `../issues/` (v2, 2026-08-08)
 
 - [ ] Per-exercise warmup/working rest durations persist and are editable from the exercise's entry in the active workout
 - [ ] Global defaults used when no per-exercise value is set

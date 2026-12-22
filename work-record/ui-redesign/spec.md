@@ -1,5 +1,7 @@
 # UI redesign — bold, dark, card-based
 
+Tickets: 04 and 05 share one file; 13 and 14 are in [history-templates-and-zones](../history-templates-and-zones/issues/).
+
 ## Context
 
 The user (2026-09-10): "the app seems a bit boring, with mostly texts and it essentially doesn't

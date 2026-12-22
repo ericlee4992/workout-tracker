@@ -7,10 +7,11 @@ with daily limits (ticket 06), in-app feedback (ticket 07), and the privacy poli
 
 **This repository is public.** Secrets live only in Cloudflare (`wrangler secret put`) and, for local runs, in the
 git-ignored `.dev.vars`. `scripts/check-secrets.sh` (repository root) rejects key-shaped text — PEM keys (also escaped
-in strings), `sk-…`, AWS, GitHub and Google key shapes, and this project's secret names assigned a value — reporting
+in strings), `sk-…`, AWS, GitHub and Google key shapes, and five of this project's secret names (Apple's two, the token key, Cloudflare's, OpenAI's) with a value of 16 characters or more — reporting
 only file, line and detector, never the text. `scripts/test-check-secrets.sh` is its regression test. CI runs both on
 every push to `main` (after publication, in this no-PR workflow), so turn on the pre-commit hook:
-`git config core.hooksPath scripts/git-hooks`. It cannot catch every possible secret format; review what you commit.
+`git config core.hooksPath scripts/git-hooks`. It cannot catch every possible secret: it does not know the food keys
+(`USDA_API_KEY`, `MFDS_API_KEY`, `FOODSAFETY_API_KEY`) and skips binary files. Review what you commit.
 
 ## Endpoints
 
@@ -24,9 +25,9 @@ every push to `main` (after publication, in this no-PR workflow), so turn on the
 | `POST /v1/ai/scan-machine` | `{ exercises: [{ id, name, loadType }], jpeg: <base64 of a JPEG ≤ 2 MB, ≤ 4096 px a side>, machines?: [{ number, name, model, category, exercises }] }` → `{ result }` (the model's JSON). Machine updates 06 (D104): the optional `machines` (≤ 200, `number` = position, one-line `name` ≤ 100, `model` ≤ 150, an app category or "", ≤ 12 exercise names) adds `machineNumber` (0 = none), `matchCertainty` (certain / likely / none) and `alternativeNumbers` (≤ 3) to the result, made consistent by `cleanMatch`; without it the request and result are exactly as before |
 | `POST /v1/ai/routine-week` | the app's routine request `{ goals, experience, days, minutes, heightCm?, weightKg?, exercises, cardioActivities }` → `{ result }` |
 | `POST /v1/ai/model-exercises` | `{ plate: { brand, model, lines }, candidates: [{ id, name, muscleGroup? }] }` → `{ result }` — called only by app builds before tester feedback 01 (D88), which removed New Model's Suggest exercises; kept while those builds are installed |
-| `POST /v1/ai/food-photo` | nutrition N6: `{ jpeg, note? }` (a meal photo, as scan-machine's; a one-line note ≤ 300 characters) → `{ result: { items: [{ name, portion, grams, calories, protein, carbs, fat, confidence }] } }` (≤ 15 items; none when no food) |
+| `POST /v1/ai/food-photo` | nutrition N6: `{ jpeg, note? }` (a meal photo, as scan-machine's; a one-line note ≤ 300 characters) → `{ result: { mealName, items: [{ name, portion, grams, calories, protein, carbs, fat, confidence }] } }` (≤ 15 items; none when no food) |
 | `POST /v1/ai/food-label` | `{ jpeg }` (a nutrition facts panel) → `{ result: { found, servingSize, servingGrams, servingsPerContainer, calories, protein, carbs, fat, saturatedFat, fiber, sugar, sodiumMg } }` — numbers only as printed, null when not |
-| `POST /v1/ai/food-describe` | `{ text }` (≤ 500 characters, line breaks allowed) → `{ result: { items: [...] } }` as food-photo |
+| `POST /v1/ai/food-describe` | `{ text }` (≤ 500 characters, line breaks allowed) → `{ result: { mealName, items: [...] } }` as food-photo |
 | `POST /v1/ai/nutrition-goals` | nutrition N14: `{ sex, ageYears, heightCm, weightKg, activity, goal, desiredWeightKg?, paceKgPerWeek? }` (the goal setup's answers; desired and pace unless maintain) → `{ result: { calories, protein, carbs, fat } }` (whole numbers; 500–10,000 cal, 0–1,000 g); 20 a day; migration 0009 |
 | `GET /v1/food/barcode/:code` | nutrition N8: a scanned GTIN (8, 12, 13 or 14 digits, valid check digit; the app expands UPC-E) → `{ found: true, food }` or `{ found: false, name? }`. Open Food Facts first, then USDA FoodData Central branded foods; a Korean code (880…) is also asked of Food QR and C005, whose report numbers lead to 식품영양성분DB (N12). `name`: what a source calls the product, for the app's "Is this it?" search |
 | `GET /v1/food/search?q=` | nutrition N8: 2–100 characters (1 in Korean) → `{ foods: [...] }`, at most 10: USDA generic foods (Foundation, SR Legacy, FNDDS), the food itself before dishes with it; a query in Korean searches 식품영양성분DB instead (N12) |
@@ -73,12 +74,12 @@ is stored. Apple's refresh token (kept to revoke on deletion, as Apple requires)
   limited number of times a day. Text a tester types into an allowed field (goals, a plate, an exercise name) still
   reaches the model as data and could steer an answer within those bounds; that is accepted for the beta, with the
   adversarial check in ticket 06's acceptance run against the deployed server before external testers. Limits per account per New York day: 60 scans, 10 routine weeks, 60
-  exercise suggestions — successes count; attempts stop at twice that; requests in flight hold a slot. Errors:
+  exercise suggestions, 30 meal photos, 30 food labels, 60 food descriptions, 20 goal plans — successes count; attempts stop at twice that; requests in flight hold a slot. Errors:
   `429 ai_limit | ai_attempts | ai_busy`, `503 ai_paused | ai_unavailable | ai_timeout | server_not_configured`,
   `502 ai_refused | ai_invalid`. Kept per request: account, flow, time, status, latency and token counts (90 days) —
   never the input, photo or reply, and nothing of them is logged. Account deletion deletes all of it.
-- **Food databases** (nutrition N8, D72; signed in only): one food shape from both sources — `{ id ("off:<code>" |
-  "usda:<fdcId>"), source, name, brand, barcode, per100g, per100Unit ("g" | "ml": a drink's numbers are per 100 ml,
+- **Food databases** (nutrition N8, D72; signed in only): one food shape from every source — `{ id ("off:<code>" |
+  "usda:<fdcId>", and the Korean "mfds:…" and "foodqr:…" below), source, name, brand, barcode, per100g, per100Unit ("g" | "ml": a drink's numbers are per 100 ml,
   never converted to grams), serving: { text, grams, nutrients }, measures: [{ text, grams }] }`, nutrients `{ calories,
   protein, carbs, fat, saturatedFat, fiber, sugar, sodiumMg }` (macros 0 when the source omits them, the rest null; a
   drink's serving in millilitres claims no grams). A supplied value that is negative, not a number or impossible for
@@ -89,7 +90,8 @@ is stored. Apple's refresh token (kept to revoke on deletion, as Apple requires)
   barcode 30 days, a miss 1 day, a search 7 days (1 when empty). A miss is not cached while `USDA_API_KEY` is unset
   (USDA was not asked) or when a source failed (`502 food_unavailable`). Limits per account per New York day: 200
   barcodes, 500 searches, cache hits included (`429 food_limit`; `food_limits`, deleted with the account). Without
-  `USDA_API_KEY`, barcodes use Open Food Facts only and search is `503 server_not_configured`. Upstream calls time out
+  `USDA_API_KEY`, a non-Korean barcode uses Open Food Facts only and a non-Korean search is `503 server_not_configured`; Korean
+  requests still use the Korean sources below. Upstream calls time out
   after 8 s and send `FOOD_USER_AGENT` (the support page's URL, no address); USDA's key goes in the `X-Api-Key` header,
   never a URL. Logs name only the source and its status — never the code, the query or the key. Open Food Facts data is
   ODbL: the app shows "Food data from Open Food Facts" wherever it shows it. The hourly cron prunes expired cache rows
@@ -203,7 +205,7 @@ failure to report:
 ```sh
 T=$(grep -E '^oauth_token' ~/Library/Preferences/.wrangler/config/default.toml | cut -d'"' -f2)
 curl -s -A curl/8 https://api.cloudflare.com/client/v4/graphql -H "Authorization: Bearer $T" -H 'content-type: application/json' \
-  -d '{"query":"query{viewer{accounts(filter:{accountTag:\"d4c369014a3ec67425d0914615bc02ff\"}){workersInvocationsAdaptive(limit:100,filter:{scriptName:\"stacked-server\",datetime_geq:\"<ISO start>\"}){sum{requests errors}quantiles{cpuTimeP50 cpuTimeP99}dimensions{status scriptVersion}}}}}"}'
+  -d '{"query":"query{viewer{accounts(filter:{accountTag:\"<account id: npx wrangler whoami>\"}){workersInvocationsAdaptive(limit:100,filter:{scriptName:\"stacked-server\",datetime_geq:\"<ISO start>\"}){sum{requests errors}quantiles{cpuTimeP50 cpuTimeP99}dimensions{status scriptVersion}}}}}"}'
 ```
 
 `cpuTime*` is in microseconds (Free's limit is 10 ms = 10,000).

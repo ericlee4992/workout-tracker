@@ -1,7 +1,7 @@
 # N13 — Goal setup: current and desired weight, pace, then the nutrition goals
 
 Type: feature
-Status: **done — Codex clear (round 3), merged into `main` 2026-11-12; ships in 0.2.1 with P1** (Gate S before the user's phone installs it)
+Status: **done — Codex clear (round 3), merged into `main` 2026-11-12; in 0.2.0 (11) with P1**
 Implementer: Claude; Reviewer: Codex (a Paseo Codex agent), to "clear".
 Branch (when built): `ericlee4992/nutrition-13-goal-setup` off `main`.
 Spec: [nutrition](../spec.md). Decisions: D70 (goals calculated, every number editable), D80 (Profile), D52 (units).

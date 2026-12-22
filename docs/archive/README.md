@@ -25,8 +25,10 @@ Stable decisions remain in [DECISIONS](../DECISIONS.md), detailed ticket records
 | [STATE before cardio design](STATE-2026-09-17-before-cardio-design.md) | Byte-for-byte copy at `e51695b`, before the user requested gym/outdoor cardio designs and confirmed the sets ring works |
 | [STATE before Graft handoff](STATE-2026-09-17-before-graft-handoff.md) | Byte-for-byte copy at `f89dcde`, after ticket 17 was installed and launched, before the Graft/new-session checkpoint |
 | [STATE before Codex setup](STATE-2026-09-17-before-codex-setup.md) | Byte-for-byte copy of `docs/STATE.md` at `9b9feef`, before the 2026-09-17 documentation reorganization; includes handoffs through ticket 16 and historical environment notes |
+| [DECISIONS' old lists](DECISIONS-2026-12-21-deferred-and-reviews.md) | "Deferred / open" and the August 2026 "Reviews", moved out of `docs/DECISIONS.md` word for word 2026-12-21 |
 | [CLAUDE before Codex setup](CLAUDE-2026-09-17-before-codex-setup.md) | Byte-for-byte copy of `CLAUDE.md` at `9b9feef`; the shared guide has moved to root `AGENTS.md` |
 
 Snapshots keep their original text. Backtick paths inside them are relative to the repository
-root, as they were before archival. Record new decisions and status in their current source
+root, as they were before archival. Links inside them were written for `docs/` and do not work from here; review files they name are
+now in each feature's `reviews/` folder. Record new decisions and status in their current source
 of truth rather than editing a snapshot to look current. Git retains the earlier revisions too.

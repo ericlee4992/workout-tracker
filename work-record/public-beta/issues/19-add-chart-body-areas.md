@@ -1,7 +1,7 @@
 # 19 — Add Chart: logged exercises grouped by body area
 
 Type: bug / change
-Status: **review clear** (Codex round 2, 2026-10-18) — on the branch; merge with tickets 19–22 after the user's go-ahead
+Status: **done** — Codex clear (round 2, 2026-10-18), merged; in build 9 (2026-10-24)
 Blocked by: —
 Implementer: Claude; Reviewer: Codex.
 Branch: `ericlee4992/beta-19-bug-fixes` off `main` `1f0e040` (tickets 19–22 together).

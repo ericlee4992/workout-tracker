@@ -1,6 +1,6 @@
 # 01 — Graft setup and fresh-session checkpoint
 
-Status: resolved — handoff reviewed and ready for fresh-session use; live Codex tool/hook loading remains the next-session check
+Status: resolved — handoff reviewed and ready for fresh-session use; Graft was removed 2026-12-04, so the last check (Codex loading it) no longer applies
 
 ## User intent
 

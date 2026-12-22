@@ -1,7 +1,7 @@
 # 06 — App unit system and clean automatic indoor metrics
 
 Type: task
-Status: resolved — merged and installed; launch confirmation pending
+Status: resolved — merged and installed. That install's launch was never confirmed; later builds have replaced it
 
 User request 2026-09-19: remove the Phone motion estimate section during device-tracked indoor
 runs; show no such source/estimate detail. Rename app unit choices to Metric / U.S. customary

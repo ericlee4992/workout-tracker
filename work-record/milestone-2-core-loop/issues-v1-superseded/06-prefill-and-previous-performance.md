@@ -4,7 +4,7 @@
 
 **Blocked by:** 04, 05.
 
-**Status:** ready-for-agent
+**Status:** superseded by the tickets in `../issues/` (v2, 2026-08-08)
 
 - [ ] Prefill draws only from the same MachineInstance's history; a machine with no history prefills nothing
 - [ ] The "previous" column shows same-index sets from the last workout containing this exercise on this machine

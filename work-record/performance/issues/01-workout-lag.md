@@ -1,7 +1,7 @@
 # P1 — The app lags during a workout
 
 Type: bug (performance)
-Status: **merged to `main` 2026-11-12; the phone check waits for the 0.2.1 TestFlight build** (was: approved — for 0.2.1 (the user, 2026-11-11; first in order: lag → goal setup → Korean DB))
+Status: **done** — merged to `main` 2026-11-12, in 0.2.0 (11). The phone check is still open ([deferred work](../../deferred-work.md)) (was: approved — for 0.2.1 (the user, 2026-11-11; first in order: lag → goal setup → Korean DB))
 Implementer: Claude; Reviewer: Codex (a Paseo Codex agent, [tools-paseo](../../../docs/agents/tools-paseo.md)), to "clear".
 Branch (when built): `ericlee4992/perf-01-workout-lag` off `main`.
 Release: **0.2.1** together with [N13 goal setup](../../nutrition/issues/13-goal-setup.md).

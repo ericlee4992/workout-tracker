@@ -1,7 +1,7 @@
 # N14 — Nutrition goals: one "Generate Goals" button; AI-generated goals; no Ask AI section
 
 Type: feature
-Status: **done — Codex clear (round 3), merged into `main` 2026-11-12; server deployed** (Worker `4c9d03db`). Next build carrying it: the user's call (Gate S first).
+Status: **done — Codex clear (round 3), merged into `main` 2026-11-12; server deployed** (Worker `4c9d03db`). In 0.2.0 (12).
 Implementer: Claude; Reviewer: Codex (Paseo agent `edd217f6-…`), to "clear".
 Branch: `ericlee4992/nutrition-14-ai-goals` off `main` `99bafefd` (worktree `~/.paseo/worktrees/1qmeipq9/nutrition-13-goal-setup`).
 Decisions: reopens **D84** ("calculated on the phone only") and D80's Nutrition goals rows; extends D83(7)/(8) (no

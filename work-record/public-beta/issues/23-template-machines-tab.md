@@ -1,7 +1,7 @@
 # 23 — New/Edit Template: Exercises | Machines, with Add Machine and Scan
 
 Type: change
-Status: **review clear** (Codex round 3, 2026-10-24) — on the branch; merge after the user's go-ahead
+Status: **done** — Codex clear (round 3, 2026-10-24), merged; in build 9 (2026-10-24)
 Blocked by: 22 (shares its Exercises | Machines switch and the machine list)
 Implementer: Claude; Reviewer: Codex.
 Branch: `ericlee4992/beta-19-bug-fixes` (tickets 19–23 together).

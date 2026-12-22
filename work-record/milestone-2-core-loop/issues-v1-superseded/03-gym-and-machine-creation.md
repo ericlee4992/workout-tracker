@@ -4,7 +4,7 @@
 
 **Blocked by:** 01, 02.
 
-**Status:** ready-for-agent
+**Status:** superseded by the tickets in `../issues/` (v2, 2026-08-08)
 
 - [ ] Add Gym flow creates a persisted Gym with name and default unit; appears in Gyms tab and gym picker
 - [ ] Add Machine flow creates a persisted MachineInstance linked to the gym, optionally to a catalog model

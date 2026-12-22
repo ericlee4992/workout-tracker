@@ -4,7 +4,7 @@
 
 **Blocked by:** 03, 04.
 
-**Status:** ready-for-agent
+**Status:** superseded by the tickets in `../issues/` (v2, 2026-08-08)
 
 - [ ] Templates persist (name, ordered exercises, target sets/reps)
 - [ ] Starting "Push Day" at gym A picks gym-A machines; at gym B picks gym-B machines — same template

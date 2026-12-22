@@ -9,4 +9,4 @@ backup (`docs/STATE.md`). Everything else in the backlog is an improvement; this
 
 ## Status legend
 
-Each ticket carries `Status: ready-for-agent | claimed | resolved` per `docs/agents/issue-tracker.md`.
+Each ticket carries a `Status:` line; the words are in [issue-tracker](../../docs/agents/issue-tracker.md#status-words).

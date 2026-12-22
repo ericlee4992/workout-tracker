@@ -46,7 +46,7 @@ user).** The state before the 2026-12-20 rewrite is kept byte for byte:
 
 ## Phone facts
 
-- iPhone 15 Pro Max, iOS 27.2.1 (2026-12-03), UDID `00008130-001E10C01E62001C`, bundle `com.ericlee4992.workouttracker`.
+- iPhone 15 Pro Max, iOS 27.2.1 (2026-12-03), hardware ID in `~/.config/workouttracker/phone.env` on this Mac (not in the repository), bundle `com.ericlee4992.workouttracker`.
 - **Installed: TestFlight 0.2.0 (23)**, commit `6534e3ae`, stored format `7084bb11…`
   (`StoreFormatGuardTests.build23Fingerprint`). **Build 24** (`8889ed13`, `3ce4f926…`, additive, plus a launch sweep
   that deletes only emptied machine-photo rows) **needs Gate S, and the user skipped it** for installing 24 (2026-12-21:
@@ -54,7 +54,7 @@ user).** The state before the 2026-12-20 rewrite is kept byte for byte:
   this line becomes 24 / `3ce4f926…`, the next release's Gate S baseline. Build 23 came from build 20 (`7dc623f3`,
   `802d4257…`); the user backed up before installing 23 (said 2026-12-20; how and where was not).
 - Latest backup of the app's data with a recorded place on this Mac: `~/WorkoutTracker-Backups/2026-10-13-testflight/`
-  (the app's container, 31 workouts, 411 sets). The later ones the user reported (before builds 17 and 23) have no
+  (the app's container; its counts matched the phone's). The later ones the user reported (before builds 17 and 23) have no
   recorded location.
 
 ## Server

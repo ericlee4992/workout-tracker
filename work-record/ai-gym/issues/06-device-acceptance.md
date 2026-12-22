@@ -39,8 +39,8 @@ Actual logs/JSON/exits: main's ignored `work-record/ai-gym/results/device-instal
 
 Copied the phone container again after launch. Store integrity passed; every pre-existing row,
 attribute and relationship across all 15 app tables matches the fresh backup, ignoring internal
-Z_OPT counters and normalizing Z_ENT numeric tags through entity names. All 23 workouts and
-335 sets preserved. Comparison report and private stores remain beside the backup outside Git.
+Z_OPT counters and normalizing Z_ENT numeric tags through entity names. Every workout and
+set preserved (counts matched). Comparison report and private stores remain beside the backup outside Git.
 This establishes on-phone migration preservation, not visual acceptance or tested restore.
 
 ## Physical acceptance
@@ -115,7 +115,7 @@ the newly installed bundle. This verifies launch, not subsequent manual UI accep
 
 After-launch container copy/integrity passed. Comparison of **all 15 app tables** found every
 pre-existing row, attribute and relationship unchanged (ignore Z_OPT; normalize Z_ENT via entity
-names): **24 workouts, 343 sets, 2 templates** preserved. Original backup hashes remain unchanged.
+names): **counts matched**, all preserved. Original backup hashes remain unchanged.
 Private verification copies and full preservation report stay beside the backup outside Git.
 Build/install/launch/check logs, JSON and actual exits are in main's ignored
 `work-record/ai-gym/results/device-install-20260922/`. Existing reviewed source and passing

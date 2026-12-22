@@ -1,5 +1,7 @@
 # Scanner accuracy
 
+Tickets: there is no 04. `issues/llm-reader-experiment.md` is a finished experiment, not a numbered ticket.
+
 User, 2026-09-05, after the finish-graph work: "for scanning machine it sometimes feels slow and
 inaccurate … It sometimes captures symbols or logos as a text and misreads the machine brand/name.
 How can we make this very accurate."
