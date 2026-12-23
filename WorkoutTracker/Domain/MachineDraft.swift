@@ -192,6 +192,28 @@ extension MachineDraft {
         return draft
     }
 
+    /// The scan's answer (`self`) with what New Machine already had (`seed`). A gap in the answer is always filled from
+    /// it. `openedWith` (a workout's New Machine, D106): what the form started with — an answer the user changed from
+    /// that is theirs and wins over the scan's, so a scan never undoes typing; one only filled in by a search does not.
+    /// The catalog link stays with the scan's Model and exercises: `linkHolds` judges it against the answers as they
+    /// are at the save (D96), so a typed Model or list drops it.
+    func filling(from seed: MachineDraft, openedWith start: MachineDraft? = nil) -> MachineDraft {
+        func rows(_ draft: MachineDraft) -> [[String]] {
+            draft.filledRows.map { [$0.name.trimmingCharacters(in: .whitespacesAndNewlines), $0.chosenID?.uuidString ?? ""] }
+        }
+        var filled = self
+        if !seed.trimmedModel.isEmpty, trimmedModel.isEmpty || start.map({ $0.trimmedModel != seed.trimmedModel }) ?? false {
+            filled.model = seed.model
+        }
+        if !seed.filledRows.isEmpty, filledRows.isEmpty || start.map({ rows($0) != rows(seed) }) ?? false {
+            filled.exercises = seed.filledRows
+        }
+        if let type = seed.equipmentType, equipmentType == nil || start.map({ $0.equipmentType != type }) ?? false {
+            filled.equipmentType = type
+        }
+        return filled
+    }
+
     /// The one seeded catalog model an answer names exactly, or nil (no match, several, a user-made model, a
     /// movement-only name — `EquipmentIdentityResolution.resolve`'s rules).
     static func catalogMatch(for answer: EquipmentIdentification, among models: [EquipmentModel],
@@ -208,6 +230,8 @@ enum MachineCreationError: Error, LocalizedError, Equatable {
     case incomplete
     case chooseExercise(String)
     case missing
+    /// The gym is gone, or two gyms share its id and the one meant is not known: nothing is saved.
+    case gymMissing
     /// D103 (codex-review-05 #3): the scan's photo could not be made into the copy kept with the machine. Nothing is
     /// saved, so Add can be tried again — never a scanned machine silently without its photo.
     case photoUnreadable
@@ -217,6 +241,7 @@ enum MachineCreationError: Error, LocalizedError, Equatable {
         case .incomplete: "Name the exercise and the model."
         case .chooseExercise(let name): "Choose which “\(name)” you mean."
         case .missing: "The new machine could not be found."
+        case .gymMissing: "The gym could not be found. Nothing was saved."
         case .photoUnreadable: "The photo couldn’t be kept. Try again, or retake it."
         }
     }
@@ -233,17 +258,18 @@ enum MachineCreation {
     }
 
     /// `photo` (D103): the scan's small JPEG (`EquipmentPhoto.keepable`), kept with the machine in this same save; nil
-    /// for a machine typed in.
-    static func create(_ draft: MachineDraft, at gymID: UUID, defaultUnit: WeightUnit? = nil, photo: Data? = nil,
+    /// for a machine typed in. `gymRow`: the gym on screen, so that of two gyms sharing an id the machine goes to the
+    /// one meant; without it such an id is refused before anything is saved (gym logging 01, codex-review-01 #2).
+    static func create(_ draft: MachineDraft, at gymID: UUID, gymRow: PersistentIdentifier? = nil, defaultUnit: WeightUnit? = nil, photo: Data? = nil,
                        in container: ModelContainer,
                        save: (ModelContext) throws -> Void = { try $0.save() }) throws -> Created {
         guard draft.canSave else { throw MachineCreationError.incomplete }
         let context = ModelContext(container)
         context.autosaveEnabled = false
         do {
-            guard let gym = try context.fetch(FetchDescriptor<Gym>(predicate: #Predicate { $0.id == gymID })).first else {
-                throw MachineCreationError.missing
-            }
+            let gyms = try context.fetch(FetchDescriptor<Gym>(predicate: #Predicate { $0.id == gymID }))
+            guard let gym = gyms.first(where: { $0.persistentModelID == gymRow }) ?? (gyms.count == 1 ? gyms[0] : nil)
+            else { throw MachineCreationError.gymMissing }
             let all = try context.fetch(FetchDescriptor<Exercise>()).filter { !$0.isDeleted }
             let options = all.map { ExerciseNameOption(id: $0.id, name: $0.name, muscleGroup: $0.muscleGroup) }
             var ids: [UUID] = []

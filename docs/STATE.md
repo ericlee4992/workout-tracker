@@ -65,8 +65,8 @@ The state before the 2026-12-20 rewrite is kept byte for byte:
 
 - https://stacked-server.stacked-server.workers.dev, version `debd2262` (deployed 2026-12-21 from `8889ed13`, before
   build 24's upload): 05's and D105's privacy words, effective **December 21, 2026** (approved by the user, checked live
-  2026-12-21), and 06's optional machine list for the scan (D104; inert while the app sends none). `server/src` differs from
-  the deployed code only in a comment (`env.ts`); migrations to 0009. D104's privacy words for the machine list are drafted, not in `pages.ts`.
+  2026-12-21), and 06's optional machine list for the scan (D104; no released app sends one yet). Migrations to 0009. **Waiting to deploy** (on
+  gym logging 01's branch, after Codex clears it and before the merge): the privacy words for the machine list in `pages.ts`, D106.
 - **Database exports on this Mac: none.** The five past their 30 days were deleted 2026-12-20 on the user's go (D61):
   `2026-10-15-rehearsal`, `2026-10-15-pre-08-deploy`, `2026-10-17-pre-15-migration`, `2026-11-11-release-r`,
   `2026-11-12-n14-ai-goals`. They were 8–36 days late. A new export gets its delete-by date **in this section**, and a

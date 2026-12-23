@@ -44,8 +44,9 @@ taken 2026-11-08 (Today and Log food added with nutrition, 2026-11-11; Today ret
   by Scan Machine from a photo for you to check. In a workout, **Add and Log** saves it and starts logging on it.
   Signed in, scan a machine the gym already has (the camera beside Add Exercise): it is logged when the app is sure
   which one it is, with **Not this one** to undo until a set is done; when it isn't sure, you pick from the closest few
-  (in the source, in no released build yet). A scanned machine whose model is in the seeded catalog (1,877 equipment models from 23 manufacturers) is linked to it.
-  A scanned machine keeps a small copy of its photo on the iPhone, shown in its lists and on its page (replace or
+  (in the source, in no released build yet). A station asks which exercise, and a machine already in the workout opens
+  its card. A machine added from a scan is linked to the seeded catalog (1,877 equipment models from 23 manufacturers)
+  when its model is there, and keeps a small copy of its photo on the iPhone, shown in its lists and on its page (replace or
   remove it there); it is never sent anywhere or exported. Machines typed in show their category's symbol.
   A machine can take an exercise its model doesn't list: type the name in New Exercise there ("Use “Face Pull” at
   Cable Station") or use Add Exercise… on its page. Added at a cable station, every cable station offers it.
@@ -78,7 +79,7 @@ taken 2026-11-08 (Today and Log food added with nutrition, 2026-11-11; Today ret
   Add Chart lists the exercises you've logged by body area.
 - **Optional account and AI.** Sign in with Apple or Google to identify a machine from a
   photo (Scan Machine) or have Ask AI build a week of templates from your training profile;
-  signed out, pick the machine's model from the catalog yourself. A scan's photo goes to OpenAI when you take or choose it — with the list of that gym's machines (names, models, categories, exercises) when the scan looks for one you have; Ask AI asks first; every AI feature has a daily limit.
+  signed out, type a new machine in, or pick one the gym already has. A scan's photo goes to OpenAI when you take or choose it — with the list of that gym's machines (names, models, categories, exercises) when the scan looks for one you have; Ask AI asks first; every AI feature has a daily limit.
 - **Food logging**. On Today each day's ring fills toward that day's calorie goal
   in protein · carbs · fat colours; the fuel card shows what's left (or over), what you ate and burned — burned never
   changes the goal — and protein to go; without goals it offers to set them. Today's log lists the food by meal; tap an

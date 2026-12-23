@@ -648,8 +648,10 @@ struct LiveAddBlock: View {
     }
 
     /// A circle as tall as the button beside it, outlined like the secondary capsules.
-    private func scanButton(_ action: @escaping () -> Void, size: CGFloat) -> some View {
-        Button(action: action) {
+    /// Never under 44 pt (the outlined capsule's own floor): the smallest text sizes scale both below it.
+    private func scanButton(_ action: @escaping () -> Void, size scaled: CGFloat) -> some View {
+        let size = max(44, scaled)
+        return Button(action: action) {
             Image(systemName: "camera.viewfinder")
                 .font(.system(size: size * 0.4, weight: .semibold))
                 .foregroundStyle(look.textPrimary)

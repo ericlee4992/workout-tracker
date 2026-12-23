@@ -30,6 +30,8 @@ struct NewMachineForm: View {
     var workoutScan: WorkoutMachineScan? = nil
     @Query(sort: \Exercise.name) private var exercises: [Exercise]
     @State private var draft = MachineDraft()
+    /// The answers the form opened with (a search's or the card's), to tell them from what the user typed (D106).
+    @State private var start = MachineDraft()
     @State private var defaultUnit: WeightUnit?
     @State private var attempt = MachineAddAttempt()
     @State private var saveFailure: String?
@@ -101,8 +103,8 @@ struct NewMachineForm: View {
             if let workoutScan {
                 // D106: the scan logs by itself — a machine the gym has, or the new one — checking again that this
                 // workout still runs at this gym. Typing it in stays the way out when the scan cannot help.
-                IdentifyEquipmentSheet(addingTo: gym, seed: draft, defaultUnit: defaultUnit, commitTitle: commitTitle,
-                                       onManual: {}, sharedAttempt: $attempt, matching: .log(workoutScan.workout),
+                IdentifyEquipmentSheet(addingTo: gym, seed: draft, seedStart: start, defaultUnit: defaultUnit,
+                                       commitTitle: commitTitle, onManual: {}, sharedAttempt: $attempt, matching: .log(workoutScan.workout),
                                        onLogged: { entry, note in
                                            workoutScan.onLogged(entry, note)
                                            closeAfterScan = true
@@ -111,7 +113,10 @@ struct NewMachineForm: View {
                                            workoutScan.onRevealEntry(entry)
                                            closeAfterScan = true
                                        },
-                                       onPickFromList: { _ in closeAfterScan = true })
+                                       onPickFromList: { _ in
+                                           workoutScan.onAllMachines()
+                                           closeAfterScan = true
+                                       })
             } else {
                 IdentifyEquipmentSheet(addingTo: gym, seed: draft, defaultUnit: defaultUnit, commitTitle: commitTitle,
                                        onAdded: { machine, exercises in
@@ -134,17 +139,20 @@ struct NewMachineForm: View {
         loaded = true
         if let initialExercise { draft.exercises = [MachineDraft.ExerciseRow(name: initialExercise)] }
         if let initialModel { draft.model = initialModel }
+        start = draft
     }
 
     private func add() {
         guard draft.canSave else { return }
         focus = nil
         let gymID = gym.id
+        let gymRow = gym.persistentModelID
         let unit = defaultUnit
         let draft = draft
         do {
             try attempt.run(
-                create: { try MachineCreation.create(draft, at: gymID, defaultUnit: unit, in: modelContext.container) },
+                create: { try MachineCreation.create(draft, at: gymID, gymRow: gymRow, defaultUnit: unit,
+                                                     in: modelContext.container) },
                 then: { created in
                     let (machine, exercises) = try MachineCreation.resolve(created, in: modelContext)
                     onAdded?(machine, exercises)

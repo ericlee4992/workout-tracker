@@ -69,12 +69,13 @@ enum MachineRecognition {
         static let empty = Request(machines: [], machineIDs: [:])
 
         /// The gym's machines, cleaned to the server's limits (a field it would refuse would fail the whole scan):
-        /// one line each, capped; a machine with no name left is not sent. Order kept.
-        static func make(from candidates: [Candidate]) -> Request {
+        /// one line each, capped; a machine with no name left is not sent. Order kept. `sharedIDs`: ids another row of
+        /// the store has too (`MachineRecognition.sharedIDs`), as ambiguous as two in the list.
+        static func make(from candidates: [Candidate], sharedIDs: Set<UUID> = []) -> Request {
             var machines: [SentMachine] = []
             var ids: [Int: UUID] = [:]
             let counts = Dictionary(candidates.map { ($0.machineID, 1) }, uniquingKeysWith: +)
-            let ambiguous = Set(counts.filter { $0.value > 1 }.keys)
+            let ambiguous = Set(counts.filter { $0.value > 1 }.keys).union(sharedIDs)
             for candidate in candidates where !ambiguous.contains(candidate.machineID) {
                 guard machines.count < MachineRecognition.maxMachines else { break }
                 let name = cleaned(candidate.name, max: maxNameLength)

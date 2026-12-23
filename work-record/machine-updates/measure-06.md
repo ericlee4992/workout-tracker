@@ -64,4 +64,5 @@ AI's own text) and keeps every raw reply in `replies/`. To try another rule with
 ## 6. Decide
 
 - **Wrong > 0 for the strict rule:** look at each wrong row (what was read, which machines share words) and tighten the rule, then rescore.
-- **Wrong = 0:** record the counts in the ticket (not the photos). The privacy words and the deploy were done with D106.
+- **Wrong = 0:** record the counts in the ticket (not the photos). The privacy words and their deploy belong to
+  [gym logging 01](../gym-logging/issues/01-turn-on-recognition.md) (D106), not to this measurement.

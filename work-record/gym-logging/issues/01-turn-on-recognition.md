@@ -120,6 +120,33 @@ Not verified: accuracy on real machines (never measured; the user's gym check st
 Known flaky: testMachinePageExerciseRowOpensTheExercise, a possible hang (deferred work)
 ```
 
-**Next, in order:** Codex round 1 ([brief](../reviews/codex-review-01-prompt.md)); after clear, deploy (the date = that
-day) and check the live page, **then** merge to `main`; records; start ticket 02 as the spec says; tell the user what logs by itself and
-what asks (*Tell the user*, above), and that scanning the same machine twice opens its card.
+### Codex round 1 — not clear (7 findings), [report](../reviews/codex-review-01.md)
+
+1. **P1 a scan could open a deleted machine's card** (two machine rows sharing an id) → `cardToOpen` compares the rows themselves;
+   `MachineRecognition.sharedIDs` makes an id any other row has, deleted ones too, never sure and never a choice, when sent and when
+   answered. `aDeletedTwinsCardNeverOpens`.
+2. **P2 Add and Log could save at another gym sharing the id** → `MachineCreation.create(…, gymRow:)` saves at the gym on screen, or
+   refuses before anything is saved; `workoutStillHolds` (now used by every check) and `logNew` compare the gym row.
+   `aSharedGymIDNeverSavesAtTheOtherGym`, `aSharedGymIDIsNotTheWorkoutsGym` (both insertion orders).
+3. **P2 a scan could undo typing** → `MachineDraft.filling(from:openedWith:)`: in a workout's New Machine an answer the user changed wins
+   over the scan's, the scan fills the rest; the catalog link is judged at the save as before. The card's note keeps what the form
+   opened with. `whatTheUserTypedWinsOverTheScan`, `testTypedAnswersWinOverTheScans` (new page and after Not this one).
+   Own decision: an answer only a search filled in is the scan's to improve ("Life Fitness" → the full model). Outside a workout
+   the scan still wins over the form, as before this ticket.
+4. **P3 All machines could show an empty search** → going to the list from a scan clears the search; Cancel and tab switches keep it.
+   `testAllMachinesClearsTheSearch` (both ways in).
+5. **P3 the camera was 43 pt at the smallest text** → never under 44, and neither is the outlined capsule beside it
+   (`SecondaryButtonStyle`, app-wide; only the smallest sizes change). `testTheCameraIsNeverUnder44PointsWhileResting`.
+6. **P3 STATE and `measure-06.md` contradicted the pending deploy** → both say it is waiting.
+7. **P3 SPEC and README described the old flow** → a match's outcomes, the one retry without the list, the station and open-card cases,
+   and what a signed-out user does.
+
+Also from the report: `testAMachineAlreadyOnACardIsNotLoggedTwice` now starts with the card folded and checks that it opens.
+
+Focused run before the scope: `MachineDraftTests`, `MachineRecognitionTests`, `MachineRecognitionStoreTests` 69/69, exit 0
+(`/tmp/gym01/fu-r1.xcresult`); the four new or changed UI tests 4/4, exit 0 (`/tmp/gym01/fui-r1.xcresult`), before the unit check was
+added to `testTypedAnswersWinOverTheScans`. The whole scope runs again on the fixes (`/tmp/gym01/scope.sh r2`).
+
+**Next, in order:** the scope's results; Codex round 2; after clear, deploy (the date = that day) and check the live page,
+**then** merge to `main`; records; start ticket 02 as the spec says; tell the user what logs by itself and what asks (*Tell the user*,
+above), and that scanning the same machine twice opens its card.

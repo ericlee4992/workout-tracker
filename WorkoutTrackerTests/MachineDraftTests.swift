@@ -259,6 +259,63 @@ struct MachineDraftTests {
         #expect(!draft.linkHolds(resolvedIDs: [pressID]), "an edited model drops it")
     }
 
+    /// Gym logging 01 (codex-review-01 #3): in a workout's New Machine what the user changed wins over the scan's
+    /// answers, in their order and with their choice; what only a search filled in, or nobody did, is the scan's.
+    @Test func whatTheUserTypedWinsOverTheScan() throws {
+        let world = try world()
+        let answer = answer(exercises: [flyID], type: "selectorized")
+        let match = try #require(MachineDraft.catalogMatch(for: answer, among: [world.insignia], exerciseNames: []))
+        let scanned = MachineDraft.from(answer, catalogMatch: match, exerciseNames: names)
+        var typed = draft(["Cable Crossover", "Chest Fly (Pec Deck)"], model: "Fresh Press", type: .plateLoaded)
+        typed.exercises[1].chosenID = flyID
+        typed.exercises.append(.init())
+        let merged = scanned.filling(from: typed, openedWith: MachineDraft())
+        #expect(merged.model == "Fresh Press" && merged.equipmentType == .plateLoaded)
+        #expect(merged.exercises.map(\.name) == ["Cable Crossover", "Chest Fly (Pec Deck)"], "their order, no empty row")
+        #expect(merged.exercises[1].chosenID == flyID)
+        #expect(!merged.linkHolds(resolvedIDs: [crossoverID, flyID]), "no longer the catalog's model")
+
+        // Only the exercises typed: the scan's Model and category stay, but the model's own exercise is not listed.
+        let some = scanned.filling(from: draft(["Cable Crossover"], model: ""), openedWith: MachineDraft())
+        #expect(some.model == scanned.model && some.equipmentType == .selectorized)
+        #expect(!some.linkHolds(resolvedIDs: [crossoverID]))
+        // Nothing typed: the scan's answers, linked.
+        #expect(scanned.filling(from: MachineDraft(), openedWith: MachineDraft()).linkHolds(resolvedIDs: [pressID]))
+
+        // A search filled Model in and the user left it: the scan read more.
+        let searched = draft([], model: "Life Fitness")
+        #expect(scanned.filling(from: searched, openedWith: searched).model == scanned.model)
+        // Outside a workout the form only fills gaps, as before.
+        #expect(scanned.filling(from: typed).model == scanned.model)
+        #expect(scanned.filling(from: typed).exercises.map(\.name) == ["Seated Chest Press"])
+        #expect(MachineDraft().filling(from: typed).model == "Fresh Press")
+    }
+
+    /// Gym logging 01 (codex-review-01 #2): of two gyms sharing an id the machine goes to the one on screen; when that
+    /// is not known nothing is saved.
+    @Test func aSharedGymIDNeverSavesAtTheOtherGym() throws {
+        let world = try world()
+        let twin = Gym(name: "Neighbor")
+        twin.id = world.gym.id
+        world.context.insert(twin)
+        try world.context.save()
+        let new = draft(["Brand New Move"], model: "Panatta")
+        for gym in [world.gym, twin] {
+            let created = try MachineCreation.create(new, at: gym.id, gymRow: gym.persistentModelID, in: world.container)
+            let id = created.machineID
+            let machine = try #require(try ModelContext(world.container).fetch(
+                FetchDescriptor<MachineInstance>(predicate: #Predicate { $0.id == id })).first)
+            #expect(machine.gym?.persistentModelID == gym.persistentModelID)
+        }
+        let counts = { (try ModelContext(world.container).fetchCount(FetchDescriptor<MachineInstance>()),
+                        try ModelContext(world.container).fetchCount(FetchDescriptor<Exercise>())) }
+        let before = try counts()
+        #expect(throws: MachineCreationError.gymMissing) {
+            try MachineCreation.create(self.draft(["Another New Move"], model: "Panatta"), at: twin.id, in: world.container)
+        }
+        #expect(try counts() == before, "no stray machine or exercise")
+    }
+
     // MARK: Saving
 
     @Test func savesTheMachineAndANewExerciseTogether() throws {

@@ -20,6 +20,8 @@ struct ScanMatchNote: Equatable {
     var fromCamera: Bool
     /// What New Machine already had when its scan logged this (D106): It's new after Not this one still starts from it.
     var seed = MachineDraft()
+    /// What that New Machine opened with: a changed answer is the user's and wins (`MachineDraft.filling`).
+    var seedStart: MachineDraft?
     var defaultUnit: WeightUnit?
 }
 

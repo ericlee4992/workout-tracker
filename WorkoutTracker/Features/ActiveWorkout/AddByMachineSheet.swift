@@ -175,7 +175,8 @@ struct AddByMachineSheet: View {
                         onRevealEntry: { entry in
                             onRevealEntry?(entry)
                             loggedFromNewMachine = true
-                        }))
+                        },
+                        onAllMachines: { query = "" }))
                 }
             }
             .sheet(isPresented: $scanning, onDismiss: { if closeAfterScan { dismiss() } }) {
@@ -189,7 +190,11 @@ struct AddByMachineSheet: View {
                                                onRevealEntry?(entry)
                                                closeAfterScan = true
                                            },
-                                           onPickFromList: { line in scanNotice = line })
+                                           onPickFromList: { line in
+                                               // Sent to the list: all of it, not what a search left (codex-review-01 #4).
+                                               query = ""
+                                               scanNotice = line
+                                           })
                 }
             }
             .alert("Couldn’t Add to the Workout", isPresented: Binding(get: { logFailure != nil },

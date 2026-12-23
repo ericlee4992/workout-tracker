@@ -415,13 +415,87 @@ struct MachineRecognitionStoreTests {
     @Test func onlyAnUnambiguousCardOpens() throws {
         let (context, _, workout, machine, press) = try running()
         let session = WorkoutSession(context: context)
-        #expect(MachineRecognition.cardToOpen(in: [], machineID: machine.id, exerciseID: press.id) == nil)
+        #expect(MachineRecognition.cardToOpen(in: [], machine: machine, exercise: press) == nil)
         let first = try session.addEntry(machine: machine, exercise: press, to: workout)
-        #expect(MachineRecognition.cardToOpen(in: WorkoutSession.orderedEntries(of: workout), machineID: machine.id,
-                                            exerciseID: press.id) === first)
+        #expect(MachineRecognition.cardToOpen(in: WorkoutSession.orderedEntries(of: workout), machine: machine,
+                                            exercise: press) === first)
         _ = try session.addEntry(machine: machine, exercise: press, to: workout)
-        #expect(MachineRecognition.cardToOpen(in: WorkoutSession.orderedEntries(of: workout), machineID: machine.id,
-                                            exerciseID: press.id) == nil, "two: which one would be a guess")
+        #expect(MachineRecognition.cardToOpen(in: WorkoutSession.orderedEntries(of: workout), machine: machine,
+                                            exercise: press) == nil, "two: which one would be a guess")
+    }
+
+    /// Gym logging 01 (codex-review-01 #1): a deleted machine sharing the id has a card; the scanned machine's own card is
+    /// the only one that opens, and an id two rows share is never sure and never a choice.
+    @Test func aDeletedTwinsCardNeverOpens() throws {
+        let (context, gym, workout, old, press) = try running()
+        let session = WorkoutSession(context: context)
+        let oldCard = try session.addEntry(machine: old, exercise: press, to: workout)
+        old.archived = true
+        let live = MachineInstance(label: "Life Fitness", gym: gym)
+        live.id = old.id
+        live.recognizedExerciseIDs = [press.id]
+        context.insert(live)
+        try context.save()
+        let entries = { WorkoutSession.orderedEntries(of: workout) }
+        #expect(MachineRecognition.cardToOpen(in: entries(), machine: live, exercise: press) == nil)
+        #expect(MachineRecognition.cardToOpen(in: entries(), machine: old, exercise: press) === oldCard)
+        let own = try session.addEntry(machine: live, exercise: press, to: workout)
+        #expect(MachineRecognition.cardToOpen(in: entries(), machine: live, exercise: press) === own)
+
+        let candidates = try MachineRecognition.candidates(at: gym, in: context)
+        #expect(candidates.map(\.name) == ["Life Fitness"], "the deleted one is not offered")
+        let shared = try MachineRecognition.sharedIDs(among: candidates, in: context)
+        #expect(shared == [live.id])
+        let request = MachineRecognition.Request.make(from: candidates, sharedIDs: shared)
+        #expect(request.machines.isEmpty && request.ambiguousIDs == [live.id])
+        // Shared only since it was sent: the same reply that is sure alone is not sure then.
+        var sent = MachineRecognition.Request.make(from: candidates)
+        let answer = EquipmentIdentification(identity: "generic", label: "x", manufacturer: "", modelName: "", visibleText: "",
+                                             exerciseIDs: [press.id], equipmentType: nil, machineNumber: 1,
+                                             matchCertainty: "certain", alternativeNumbers: [])
+        func decide() -> MachineRecognition.Outcome {
+            MachineRecognition.decide(answer, request: sent, current: candidates,
+                                      readWords: MachineRecognition.words("LIFE FITNESS"), fromCamera: true,
+                                      genericWords: MachineRecognition.genericWords(exerciseNames: [press.name]))
+        }
+        #expect(decide() == .sure(live.id))
+        sent.ambiguousIDs.formUnion(shared)
+        #expect(decide() == .new)
+    }
+
+    /// Gym logging 01 (codex-review-01 #2): two gyms sharing an id are not one gym, at the check before the save, at a
+    /// match and at the log — whichever was added first.
+    @Test(arguments: [true, false]) func aSharedGymIDIsNotTheWorkoutsGym(twinFirst: Bool) throws {
+        let context = try makeContext()
+        let id = UUID()
+        let gyms = ["Sample", "Neighbor"].map { name in let gym = Gym(name: name); gym.id = id; return gym }
+        for gym in twinFirst ? gyms.reversed() : gyms { context.insert(gym); try context.save() }
+        let (sample, neighbor) = (gyms[0], gyms[1])
+        let press = Exercise(name: "Seated Chest Press")
+        let machine = MachineInstance(label: "Panatta", gym: sample)
+        machine.recognizedExerciseIDs = [press.id]
+        let workout = Workout(startedAt: .now)
+        workout.gym = neighbor
+        context.insert(press); context.insert(machine); context.insert(workout)
+        try context.save()
+        let scope = MachineRecognition.Scope(gymID: id, workoutID: workout.id)
+        #expect(!MachineRecognition.workoutStillHolds(scope, workout: workout, gym: sample))
+        #expect(MachineRecognition.workoutStillHolds(scope, workout: workout, gym: neighbor))
+        #expect(MachineRecognition.usableMachine(machine.id, scope: scope, workout: workout, gym: sample) == nil)
+        let stray = MachineCreation.Created(machineID: machine.id, exerciseIDs: [press.id])
+        for gym in gyms {
+            #expect(throws: ScanLogError.workoutChanged) {
+                try MachineRecognition.logNew(stray, scope: scope, workout: workout, gym: gym, in: context)
+            }
+        }
+        #expect(WorkoutSession.orderedEntries(of: workout).isEmpty)
+        // Saved for the workout's own gym: there, and logged; Try Again's second log finds the same machine.
+        var draft = MachineDraft()
+        draft.model = "Fresh Press"
+        draft.exercises = [.init(name: press.name)]
+        let created = try MachineCreation.create(draft, at: id, gymRow: neighbor.persistentModelID, in: context.container)
+        let (saved, entry) = try MachineRecognition.logNew(created, scope: scope, workout: workout, gym: neighbor, in: context)
+        #expect(saved.gym === neighbor && entry.machine === saved)
     }
 
     /// #7: Not this one's delete changes nothing when its save fails, and other pending edits are saved first.

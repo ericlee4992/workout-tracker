@@ -261,7 +261,7 @@ struct SecondaryButtonStyle: ButtonStyle {
             .font(look.font.button)
             .foregroundStyle(look.textPrimary)
             .padding(.horizontal, 20)
-            .frame(maxWidth: .infinity, minHeight: height)
+            .frame(maxWidth: .infinity, minHeight: max(44, height))  // the smallest text sizes scale 50 to 43
         switch look.id {
         case .floodlight:
             label

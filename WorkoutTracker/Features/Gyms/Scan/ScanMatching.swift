@@ -41,7 +41,7 @@ enum ScanFallbackLine {
 /// `-uiTestTerraMatchLikely <name>`: likely, the gym's first other machine as the alternative; `-uiTestTerraMatchNone`:
 /// none of them; `-uiTestTerraNoMatchFields`: no match fields at all (the server as deployed before 06). The photo's
 /// text the phone "reads" is the named machine's maker and model (what its plate would say), or nothing with
-/// `-uiTestTerraReadNothing`.
+/// `-uiTestTerraReadNothing`. `-uiTestTerraMaker <maker>`: the AI also reads that maker on it.
 enum ScanMatchFixture {
     private static var arguments: [String] { ProcessInfo.processInfo.arguments }
 
@@ -72,6 +72,11 @@ enum ScanMatchFixture {
             "exerciseIDs": machine.map { Array($0.exerciseIDs.prefix(1)).map(\.uuidString) }
                 ?? fallbackExercise.map { [$0.uuidString] } ?? [],
             "equipmentType": machine?.category.isEmpty == false ? machine!.category : "unknown"]
+        if let maker = value(after: "-uiTestTerraMaker") {
+            json["identity"] = "specific"
+            json["manufacturer"] = maker
+            json["visibleText"] = maker
+        }
         if !bare {
             let likely = value(after: "-uiTestTerraMatchLikely") != nil
             let other = request.machineIDs.keys.sorted().first { $0 != number }
@@ -91,6 +96,8 @@ struct WorkoutMachineScan {
     var onLogged: (ExerciseEntry, ScanMatchNote?) -> Void
     /// The machine is already on a card in this workout.
     var onRevealEntry: (ExerciseEntry) -> Void
+    /// "All machines at <gym>": the gym's whole list, whatever search opened New Machine.
+    var onAllMachines: () -> Void
 }
 
 /// One opening of Scan Machine from a workout; `resume` after Not this one on a card.

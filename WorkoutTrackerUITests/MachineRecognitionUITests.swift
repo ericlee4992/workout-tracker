@@ -153,15 +153,34 @@ final class MachineRecognitionUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Fresh Press"].exists || any("Fresh Press").exists)
     }
 
-    /// A machine already on a card: its card, not a second one.
+    /// A machine already on a card: its card, not a second one — and the folded card opens.
     func testAMachineAlreadyOnACardIsNotLoggedTwice() {
-        launch(["-uiTestDesignLiveEmpty", "-uiTestTerraMatch", "Chest Press 2"])
+        launch(["-uiTestDesignLive", "-uiTestTerraMatch", "Chest Press 2"])
+        let folded = any("entryFolded.Seated Chest Press")
+        XCTAssertTrue(any("entryTitle.Seated Chest Press").waitForExistence(timeout: 15))
+        app.buttons.matching(identifier: "entryFold").firstMatch.tap()
+        XCTAssertTrue(folded.waitForExistence(timeout: 5), "folded first")
         scanInWorkout()
-        XCTAssertTrue(any("entryTitle.Seated Chest Press").waitForExistence(timeout: 10))
-        scanInWorkout()
-        XCTAssertTrue(scanButton.waitForExistence(timeout: 10), "back on the workout")
-        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(app.buttons["scanShutter"].waitForNonExistence(timeout: 10), "back on the workout")
+        for _ in 0..<12 where !any("entryTitle.Seated Chest Press").exists { app.swipeDown() }
+        XCTAssertTrue(any("entryTitle.Seated Chest Press").waitForExistence(timeout: 5))
+        XCTAssertFalse(folded.exists, "its card is open")
+        XCTAssertTrue(app.buttons["setRow.complete"].firstMatch.exists, "with its sets")
         XCTAssertEqual(cardCount("Seated Chest Press"), 1)
+    }
+
+    /// Gym logging 01 (codex-review-01 #5): at the smallest text size, while resting (the outlined row), the camera is
+    /// still a 44 pt target, level with Add Exercise.
+    func testTheCameraIsNeverUnder44PointsWhileResting() {
+        launch(["-uiTestDesignLive", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXS"])
+        XCTAssertTrue(any("entryTitle.Seated Chest Press").waitForExistence(timeout: 15))
+        reach(scanButton)
+        let camera = scanButton.frame, add = app.buttons["addExercise"].frame
+        XCTAssertGreaterThanOrEqual(camera.width, 43.9)
+        XCTAssertGreaterThanOrEqual(camera.height, 43.9)
+        XCTAssertLessThan(camera.height, 50, "the resting row, not the filled one")
+        XCTAssertEqual(camera.midY, add.midY, accuracy: 1)
+        XCTAssertEqual(camera.height, add.height, accuracy: 1)
     }
 
     /// Offline: the machine list, with the line saying why.
@@ -332,6 +351,76 @@ final class MachineRecognitionUITests: XCTestCase {
         app.buttons["scanItsNew"].tap()
         XCTAssertTrue(app.buttons["scanUseCandidate"].waitForExistence(timeout: 5))
         XCTAssertEqual(any("scannedModel").value as? String, "Fresh Press")
+    }
+
+    /// Typed answers the scan disagrees with (codex-review-01 #3): Model, exercise, category and unit all stay the user's, on
+    /// the new-machine page and after Not this one, and the typed exercise is the one logged.
+    func testTypedAnswersWinOverTheScans() {
+        for match in [["-uiTestTerraMatchNone"], ["-uiTestTerraMatch", "Chest Press 2"]] {
+            launch(["-uiTestDesignLiveEmpty", "-uiTestTerraMaker", "Life Fitness"] + match)
+            openNewMachine()
+            type("Leg Press", into: "machineExercise.0", done: "dismissMachineKeyboard")
+            type("Fresh Press", into: "machineModel", done: "dismissMachineKeyboard")
+            let plates = app.buttons["machineCategory.plateLoaded"]
+            for _ in 0..<6 { guard !plates.isHittable else { break }; app.swipeUp() }
+            plates.tap()
+            let unit = any("machineUnitPicker")
+            for _ in 0..<6 { guard !unit.isHittable else { break }; app.swipeUp() }
+            unit.tap()
+            let kg = app.buttons["kg"].firstMatch  // the gym's own unit is lb
+            XCTAssertTrue(kg.waitForExistence(timeout: 5))
+            kg.tap()
+            for _ in 0..<6 { guard !app.buttons["scanMachineLabel"].isHittable else { break }; app.swipeDown() }
+            app.buttons["scanMachineLabel"].tap()
+            XCTAssertTrue(app.buttons["scanShutter"].waitForExistence(timeout: 10))
+            app.buttons["scanShutter"].tap()
+            if match.count == 2 {
+                XCTAssertTrue(app.buttons["scanNotThisOne"].waitForExistence(timeout: 10), "a wrong match, logged")
+                assertBackOnTheWorkout()
+                app.buttons["scanNotThisOne"].tap()
+                XCTAssertTrue(app.buttons["scanItsNew"].waitForExistence(timeout: 5))
+                app.buttons["scanItsNew"].tap()
+            }
+            let use = app.buttons["scanUseCandidate"]
+            XCTAssertTrue(use.waitForExistence(timeout: 10))
+            XCTAssertEqual(any("scannedModel").value as? String, "Fresh Press")
+            XCTAssertEqual(any("scannedExercise.0").value as? String, "Leg Press")
+            XCTAssertFalse(any("scannedExercise.1").exists, "only the typed exercise")
+            XCTAssertTrue(app.buttons["scannedCategory.plateLoaded"].isSelected, "Plates, as picked")
+            use.tap()
+            XCTAssertTrue(any("entryTitle.Leg Press").waitForExistence(timeout: 10), "the typed exercise is logged")
+            assertBackOnTheWorkout()
+            XCTAssertEqual(cardCount("Seated Chest Press"), 0)
+            XCTAssertEqual(app.staticTexts["setRow.unit"].firstMatch.label, "kg", "New Machine's unit")
+        }
+    }
+
+    /// All machines after a search that found nothing: the gym's whole list, not the empty search (codex-review-01 #4).
+    func testAllMachinesClearsTheSearch() {
+        launch(["-uiTestDesignGyms", "-uiTestDesignLiveEmpty", "-uiTestTerraMatch", "Chest Press 2"])
+        for button in ["addMachineHere", "scanMachineHere"] {
+            let addExercise = app.buttons["addExercise"]
+            XCTAssertTrue(addExercise.waitForExistence(timeout: 15))
+            reach(addExercise)
+            addExercise.tap()
+            let search = any("machineSearch")
+            XCTAssertTrue(search.waitForExistence(timeout: 5))
+            search.tap()
+            search.typeText("Panatta\n")
+            XCTAssertTrue(app.buttons["machineOption.Chest Press 2"].waitForNonExistence(timeout: 5), "nothing found")
+            app.buttons[button].tap()
+            if button == "addMachineHere" {
+                XCTAssertTrue(app.buttons["scanMachineLabel"].waitForExistence(timeout: 5))
+                app.buttons["scanMachineLabel"].tap()
+            }
+            XCTAssertTrue(app.buttons["scanShutter"].waitForExistence(timeout: 10))
+            app.buttons["scanShutter"].tap()
+            XCTAssertTrue(app.buttons["scanAllMachines"].waitForExistence(timeout: 10), "not sure")
+            app.buttons["scanAllMachines"].tap()
+            XCTAssertTrue(app.buttons["scanAllMachines"].waitForNonExistence(timeout: 8))
+            XCTAssertTrue(app.buttons["machineOption.Chest Press 2"].waitForExistence(timeout: 5), "the whole list")
+            app.buttons["Cancel"].firstMatch.tap()
+        }
     }
 
     /// Offline from New Machine: back to typing, with what was typed.

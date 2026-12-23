@@ -25,6 +25,9 @@ struct IdentifyEquipmentSheet: View {
     var gym: Gym
     /// What New Machine already had (typed answers, its unit): the scan fills only what it left empty.
     var seed: MachineDraft
+    /// What a workout's New Machine opened with: answers changed since are the user's and win over the scan's (D106). Nil
+    /// elsewhere: `seed` only fills what the scan left empty.
+    var seedStart: MachineDraft?
     var defaultUnit: WeightUnit?
     var commitTitle: String
     /// From New Machine: the saved machine and its exercises (the first is the one a workout logs, reporting its own
@@ -88,7 +91,8 @@ struct IdentifyEquipmentSheet: View {
     @FocusState private var focusedField: MachineDraftField?
 
     /// Saves the machine at `gym`. `onAdded` nil (the gym page, AI routine setup): the Added step follows.
-    init(addingTo gym: Gym, seed: MachineDraft = MachineDraft(), defaultUnit: WeightUnit? = nil,
+    init(addingTo gym: Gym, seed: MachineDraft = MachineDraft(), seedStart: MachineDraft? = nil,
+         defaultUnit: WeightUnit? = nil,
          commitTitle: String? = nil, onAdded: ((MachineInstance, [Exercise]) -> Void)? = nil,
          onManual: (() -> Void)? = nil, sharedAttempt: Binding<MachineAddAttempt>? = nil,
          matching: ScanMatching = .off, resume: ScanMatchNote? = nil,
@@ -97,6 +101,7 @@ struct IdentifyEquipmentSheet: View {
         self.gym = gym
         // A resumed scan has what its New Machine had, not this opening's (D106).
         self.seed = resume?.seed ?? seed
+        self.seedStart = resume.map(\.seedStart) ?? seedStart
         self.defaultUnit = resume.map(\.defaultUnit) ?? defaultUnit
         self.commitTitle = commitTitle ?? (matching.workout != nil ? "Add and Log" : "Add to \(gym.name)")
         self.onAdded = onAdded
@@ -275,15 +280,13 @@ struct IdentifyEquipmentSheet: View {
 
     private var exerciseOptions: [ExerciseNameOption] { ExerciseNameOption.options(from: exercises) }
 
-    /// The AI's answer as the screen's answers, then what New Machine already had for anything the scan left empty.
+    /// The AI's answer as the screen's answers, with what New Machine already had: for anything the scan left empty and,
+    /// in a workout, whatever the user typed there (D106).
     private func filledDraft(from answer: EquipmentIdentification) -> MachineDraft {
         let match = MachineDraft.catalogMatch(for: answer, among: models, exerciseNames: seededNames)
         let names = Dictionary(exercises.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
-        var filled = MachineDraft.from(answer, catalogMatch: match, exerciseNames: names)
-        if filled.trimmedModel.isEmpty { filled.model = seed.model }
-        if filled.filledRows.isEmpty, !seed.filledRows.isEmpty { filled.exercises = seed.exercises }
-        if filled.equipmentType == nil { filled.equipmentType = seed.equipmentType }
-        return filled
+        return MachineDraft.from(answer, catalogMatch: match, exerciseNames: names)
+            .filling(from: seed, openedWith: seedStart)
     }
 
     // MARK: Actions
@@ -327,6 +330,7 @@ struct IdentifyEquipmentSheet: View {
             return
         }
         let gymID = gym.id
+        let gymRow = gym.persistentModelID
         let unit = defaultUnit
         let draft = draft
         // D103: the photo on screen now (after any Retake) is the one kept; a machine already saved (Try Again) keeps
@@ -337,7 +341,7 @@ struct IdentifyEquipmentSheet: View {
         defer { if let sharedAttempt { sharedAttempt.wrappedValue = attempt } else { ownAttempt = attempt } }
         do {
             let machine = try attempt.run(
-                create: { try MachineCreation.create(draft, at: gymID, defaultUnit: unit,
+                create: { try MachineCreation.create(draft, at: gymID, gymRow: gymRow, defaultUnit: unit,
                                                   photo: try EquipmentPhoto.keptData(for: shown),
                                                   in: modelContext.container) },
                 then: { created -> MachineInstance in
@@ -404,10 +408,13 @@ struct IdentifyEquipmentSheet: View {
         // D104: the gym's machines, numbered for this request only, and where it was asked. A store that cannot be read
         // sends none, and the answer then goes to the choices (empty: All machines, It's new) — never read as "no
         // machines here", which would offer the machine as new.
-        let listed = recognising ? Result { try MachineRecognition.candidates(at: gym, in: modelContext) } : .success([])
-        let candidates = (try? listed.get()) ?? []
+        let listed: Result<([MachineRecognition.Candidate], Set<UUID>), Error> = recognising ? Result {
+            let machines = try MachineRecognition.candidates(at: gym, in: modelContext)
+            return (machines, try MachineRecognition.sharedIDs(among: machines, in: modelContext))
+        } : .success(([], []))
+        let (candidates, sharedIDs) = (try? listed.get()) ?? ([], [])
         let listUnreadable = (try? listed.get()) == nil
-        let request = MachineRecognition.Request.make(from: candidates)
+        let request = MachineRecognition.Request.make(from: candidates, sharedIDs: sharedIDs)
         scanRequest = request
         scope = MachineRecognition.Scope(gymID: gym.id, workoutID: matching.workout?.id)
         self.fromCamera = fromCamera
@@ -525,9 +532,12 @@ struct IdentifyEquipmentSheet: View {
     /// to. A store that cannot be read is no decision: the choices, empty, with the way to the list — never "new".
     private func outcome(for answer: EquipmentIdentification) -> MachineRecognition.Outcome? {
         guard let current = try? MachineRecognition.candidates(at: gym, in: modelContext),
+              let shared = try? MachineRecognition.sharedIDs(among: current, in: modelContext),
               let generic = try? MachineRecognition.genericWords(in: modelContext),
               let makers = try? MachineRecognition.makers(in: modelContext, genericWords: generic) else { return nil }
-        return MachineRecognition.decide(answer, request: scanRequest,
+        var request = scanRequest
+        request.ambiguousIDs.formUnion(shared)
+        return MachineRecognition.decide(answer, request: request,
                                          current: current.filter { !excluded.contains($0.machineID) },
                                          readWords: readWords, fromCamera: fromCamera, genericWords: generic,
                                          makers: makers)
@@ -574,7 +584,7 @@ struct IdentifyEquipmentSheet: View {
         // Already on exactly one card in this workout (its one exercise): that card opens, no second entry.
         if offered.count == 1,
            let entry = MachineRecognition.cardToOpen(in: WorkoutSession.orderedEntries(of: workout),
-                                                     machineID: machine.id, exerciseID: offered[0].id) {
+                                                     machine: machine, exercise: offered[0]) {
             leave { onRevealEntry?(entry) }
             return
         }
@@ -602,7 +612,7 @@ struct IdentifyEquipmentSheet: View {
                 entryID: entry.id, workoutID: workout.id, machineID: machine.id, machineName: machine.label,
                 photoJPEG: photo.flatMap(EquipmentPhoto.jpeg), answer: answer ?? draftAnswer, request: scanRequest,
                 scope: scope ?? .init(gymID: gym.id, workoutID: workout.id), readWords: readWords,
-                fromCamera: fromCamera, seed: seed, defaultUnit: defaultUnit) : nil
+                fromCamera: fromCamera, seed: seed, seedStart: seedStart, defaultUnit: defaultUnit) : nil
             leave { onLogged?(entry, note) }
         } catch {
             logFailure = "\(exercise.name) couldn’t be added to the workout. Try again."
