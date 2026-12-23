@@ -81,13 +81,15 @@ ticket with those cases as its evidence.
   typed answers kept, Not this one, offline, a gym's page, no gym; captures split into four tests, named `gym01-…`.
 
 **Test tools:** `/tmp/gym01/run.sh <name> <sim id> <tests…>` runs built tests (`-derivedDataPath /tmp/wt-gym01`; `build-for-testing` first
-after any edit) and writes `/tmp/gym01/<name>.{log,status,xcresult}`. First run of the new tests (`new1`,
-`new2`): started, result not yet recorded.
+after any edit) and writes `/tmp/gym01/<name>.{log,status,xcresult}`. First run on `9ece4d33`'s code:
+`new1` 5/5 and `new2` 6/6, both exit 0 (the nine new tests and the two light captures). **Not run yet:** the class's older tests, the dark
+captures, unit tests and every other class.
 
 **Next, in order:**
 
-1. Get the new tests green; show the user the captures (workout add block, the no-gym line) and ask about the no-gym line. **They have
-   seen no screens yet.**
+1. Go through the screens with the user: `captures/01/sheet-workout-and-no-gym.png` was opened in Preview at the end of session 1, with
+   no answer yet on the no-gym line. **Seen in it:** at the default size "Add Exercise" wraps to two lines beside Scan Machine and
+   the two buttons differ in height (`LiveAddBlock`); fix it and capture again.
 2. `server/src/pages.ts`: D104's approved words exactly (overnight log, *Privacy page (06), drafted*), in the diff Codex reviews. Not started.
 3. D106 in DECISIONS (code comments already cite it; check it is free): reopens D104's "OFF until measured" and "New Machine's own scan
    still adds", amends D105's "New Machine's own scan never does". Then SPEC, README, deferred work (turn-on item, the flag), `measure-06.md`.
