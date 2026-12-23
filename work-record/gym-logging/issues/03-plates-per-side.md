@@ -1,0 +1,51 @@
+# 03 — Plate-loaded machines: type one side
+
+Status: ready-for-agent
+Type: feature
+Driver: Orca
+Implementer: Claude; Reviewer: Codex.
+Spec: [gym logging](../spec.md) (request 2). Decisions: D11, D19, D23, D25, D39, D40, D96.
+Blocked by: 02 (both change `LiveSetRow`).
+
+## What changes
+
+- On a machine whose category is **Plate-loaded** (`shownEquipmentType == .plateLoaded`), the weight box takes the plates on **one
+  side** by default, as with a bar: the column says PER SIDE and the line under it says "= 90 lb".
+- **"Or you can choose":** the card has a switch between one side and total weight (for a machine with one peg, or one arm at a time), and the
+  machine's next workout starts as it was last used.
+- **Plates only:** 45 a side logs 90 lb. No starting or empty weight (the user's choice).
+- The stored weight stays the **total** (D39's rule), so records, volume, 1RM and the export's weight need no change.
+
+## Old sets
+
+The user has typed a mix of one side and totals on these machines, and chose to leave every old set as it is. So an old number has no
+known meaning, and halving it into the per-side box could suggest a wrong weight ("45" that meant one side would read 22.5).
+Proposed: PREVIOUS still shows it as logged, but it is not suggested as a per-side weight; suggestions start with the first set logged after this
+change. Show the user this on a real screen. Never rewrite or relabel an old set.
+
+## Decide first, with the advisor: where the choice is stored
+
+- `barWeightValue = 0` is not allowed: `BarbellMath.isValidBarWeight` refuses 0 on purpose (a "bar" of nothing).
+- Proposed: one optional field on `SetRecord` for how the weight was entered (nil = before this change; per side; total). It tells old sets
+  from new, travels with the prefill and carry-forward as the bar does, lets history show "45 × 2 = 90 lb", and needs no separate setting on
+  the machine.
+- That changes the stored format: additive, no `@Attribute(.unique)`, the store fingerprint test, the export version and its CSV, a
+  migration test, and Gate S before the phone gets it (DEVELOPMENT). The last backup was skipped by the user, so ask again at the release.
+
+## Care
+
+- Every reader of bar mode is a place to check: `applyPrefill` / `fill`, `addSet`'s carry-forward, `clearUntouchedDrafts` and `clearBars` on a machine change, `isLoggable`,
+  `commitPerSide`, the unit switch (allowed here: there is no bar to fix the unit; the number is re-read, never converted, D25),
+  `EditLoggedSetSheet`, `HistoryEditing`, `WorkoutDetailPieces`, the Lock Screen, both exports.
+- Switching one side ↔ total with a number in the box: the stored total stays and the box is re-read, as clearing a bar does.
+- Changing the machine or its category mid-workout: untouched suggestions go (D11); logged sets keep how they were entered.
+- Rack and Smith machines keep the bar picker. Assisted machines, and exercises without a weight, get no per-side mode.
+- An odd total halves to 23.75: an untouched value must log exactly (02's weights-saved-unchanged rule).
+
+## Done when
+
+- The user has seen real captures (per side, total, the switch, an old set beside a new one; default and AccessibilityL) before the logic is finished.
+- Unit tests for the maths, the stored total, prefill from old, per-side and total sets, and the migration; UI tests for the switch and its memory.
+- Codex clear; merged; the decision recorded; README, SPEC and STATE current, STATE saying the next release needs Gate S.
+
+## Progress

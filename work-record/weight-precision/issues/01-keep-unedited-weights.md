@@ -1,6 +1,6 @@
 # 01 — A weight nobody edited must be saved unchanged
 
-Status: ready-for-agent
+Status: ready-for-agent — built first in [gym logging 02](../../gym-logging/issues/02-grey-prefill.md)'s session
 Type: bug (app; no stored-format change expected)
 Driver: Orca
 Implementer: Claude; Reviewer: Codex.

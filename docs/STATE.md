@@ -1,19 +1,21 @@
 # Current project state
 
-Updated **2026-12-21: the [documentation audit](../work-record/docs-review/audit-2026-12-21.md) and its
-[corrections](../work-record/docs-review/issues/03-corrections.md) are done and on `main`; no app or server change, no ticket running. TestFlight [0.2.0 (24)](../work-record/release/0.2.0-build-24.md) uploaded 11:50 PST from
-`main` `8889ed13` — machine updates 01–05, 06 built but OFF, and scan-no-consent 01 (D105: no scan permission page);
-the server was deployed first (`debd2262`, privacy page effective December 21, 2026). Next: the user's App Store
-Connect steps; the phone still has 0.2.0 (23) and installs 24 without a separate backup (Gate S skipped by the
-user).** The state before the 2026-12-20 rewrite is kept byte for byte:
+Updated **2026-12-23: the user's four requests after build 24 are ticketed in [gym logging](../work-record/gym-logging/spec.md);
+[01, turning scan recognition on](../work-record/gym-logging/issues/01-turn-on-recognition.md), is next; no code written yet.** TestFlight
+[0.2.0 (24)](../work-record/release/0.2.0-build-24.md) was uploaded 2026-12-21 from `main` `8889ed13` (server `debd2262`), with recognition OFF.
+The state before the 2026-12-20 rewrite is kept byte for byte:
 [STATE 2026-12-20](archive/STATE-2026-12-20-before-docs-consistency.md). Verify Git on resume.
 
-## RESUME HERE (2026-12-21)
+## RESUME HERE (2026-12-23)
+
+- **Now: [gym logging](../work-record/gym-logging/spec.md)**, worktree `~/orca/workspaces/Health App/gym-logging`, three tickets in
+  order: 01 recognition on (D104's words approved to publish and deploy, 2026-12-23), 02 grey prefill (with
+  [weights saved unchanged](../work-record/weight-precision/issues/01-keep-unedited-weights.md) first), 03 plates per side.
+  **Build 25 goes to the Developer group only** until the user says recognition works at the gym.
 
 - **Documentation corrections done** ([docs-review 03](../work-record/docs-review/issues/03-corrections.md), Codex clear in round 3). New places: review
   files are in each feature's `reviews/` folder; the Floodlight pictures are under the tag `design/floodlight-reference-2026-12-21`.
-- **Ready to start, the user's call:** [weights saved unchanged](../work-record/weight-precision/issues/01-keep-unedited-weights.md) (a bug in the app,
-  first), [export dates](../work-record/tool-fixes/issues/01-export-comparison-dates.md), [secret scanner](../work-record/tool-fixes/issues/02-secret-scanner-food-keys.md).
+- **Ready to start, the user's call:** [export dates](../work-record/tool-fixes/issues/01-export-comparison-dates.md), [secret scanner](../work-record/tool-fixes/issues/02-secret-scanner-food-keys.md).
 - **Shipped: [0.2.0 (24)](../work-record/release/0.2.0-build-24.md)** — uploaded 2026-12-21 11:50 PST from `main`
   `8889ed13` (archive `/tmp/stacked-release-0.2.0-24/Stacked-0.2.0-24-8889ed13.xcarchive`), the first upload with the
   App Store Connect API key; Codex release review clear in round 2; no What's New. **Stored format changes**
@@ -34,9 +36,8 @@ user).** The state before the 2026-12-20 rewrite is kept byte for byte:
   lists by body part, with search), [05](../work-record/machine-updates/issues/05-machine-photos.md) (D103: a scanned machine
   keeps a small photo), and [scan-no-consent 01](../work-record/scan-no-consent/issues/01-remove-scan-permission-page.md)
   (D105). **[06](../work-record/machine-updates/issues/06-recognise-machine.md)** (D104: a scan recognises a machine the gym has)
-  is in the build but **OFF** (`MachineRecognition.isOn = false`); the server's inert match input is now deployed. Next
-  for the user: [measure with gym photos](../work-record/machine-updates/measure-06.md), approve D104's privacy words (the
-  machine list), deploy them, turn it on. [Morning report](../work-record/machine-updates/report-2026-12-20.md);
+  is in the build but **OFF** (`MachineRecognition.isOn = false`); the user chose to turn it on without the photo test
+  (gym logging 01). [Morning report](../work-record/machine-updates/report-2026-12-20.md);
   [overnight log](../work-record/machine-updates/overnight.md). Phone checks for 01–05 are open in their tickets.
 - **Previous: [0.2.0 (23)](../work-record/release/0.2.0-build-23.md)** — uploaded 2026-12-05 from `6534e3ae`; installed
   on the user's phone (the user, 2026-12-20); never given to Friends (build 24 replaces that step).
