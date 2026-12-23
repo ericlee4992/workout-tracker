@@ -3,7 +3,7 @@
 Status: **in progress** — app, privacy words, docs and tests written on `ericlee4992/gym-01-turn-on-recognition`; in review; not deployed, not merged
 Type: feature (turn-on)
 Driver: Orca
-Implementer: Claude; Reviewer: Codex.
+Implementer: Claude; Reviewer: Codex, `term_c3c1869e-3d8e-44f6-b504-d082e1d6f4c0` (one session for all the gym-logging tickets).
 Spec: [gym logging](../spec.md) (requests 3 and 4). Built in [machine-updates 06](../../machine-updates/issues/06-recognise-machine.md). Decisions: D101, D104, D105.
 
 ## The problem
@@ -108,8 +108,18 @@ every other class.
 
 - Unit plan **1578/1578**, exit 0 (`/tmp/gym01/unit-r0.xcresult`).
 - Server: 365/365 vitest and 21 script tests, exit 0; `tsc --noEmit` exit 0 (`/tmp/gym01/server.log`).
-- GymsExercises and the workout classes: running (`/tmp/gym01/gyms-r0.*`, `/tmp/gym01/workout-r0.*`).
+- GymsExercises plan **108/109**, exit 65 (`/tmp/gym01/gyms-r0.xcresult`): the one failure is the known
+  `FloodlightExercisesUITests/testMachinePageExerciseRowOpensTheExercise` ("Timed out while evaluating UI query"), which fails on
+  build 23's code too (deferred work).
+- Workout classes, `FloodlightAIRoutineUITests` and `TemplateMachinesUITests` **94/94**, exit 0 (`/tmp/gym01/workout-r0.xcresult`).
 
-**Next, in order:** the UI results here; Codex round 1 ([brief](../reviews/codex-review-01-prompt.md)); after clear, deploy (the date = that
+```
+Verified: Unit plan 1578/1578, exit 0; GymsExercises 108/109, exit 65 (the known failure only); the nine named classes 94/94, exit 0;
+  server 365/365 + 21, exit 0 (paths above)
+Not verified: accuracy on real machines (never measured; the user's gym check stands in for it), the phone, the live privacy page
+Known flaky: testMachinePageExerciseRowOpensTheExercise, a possible hang (deferred work)
+```
+
+**Next, in order:** Codex round 1 ([brief](../reviews/codex-review-01-prompt.md)); after clear, deploy (the date = that
 day) and check the live page, **then** merge to `main`; records; start ticket 02 as the spec says; tell the user what logs by itself and
 what asks (*Tell the user*, above), and that scanning the same machine twice opens its card.
