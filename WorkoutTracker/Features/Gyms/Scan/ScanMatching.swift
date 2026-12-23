@@ -2,9 +2,11 @@ import Foundation
 
 /// Machine updates 06 (D104): what a scan does with a machine the gym already has.
 enum ScanMatching: Equatable {
-    /// Always a new machine, as before 06: New Machine's own scan (also from a template and the Equipment sheet).
+    /// Always a new machine, as before 06: New Machine's own scan from a gym's page, a template, Ask AI or the
+    /// Equipment sheet.
     case off
-    /// A workout's Scan Machine (beside Add Exercise, and on Add Exercise → Machines): a sure match is logged.
+    /// A workout's Scan Machine (beside Add Exercise, on Add Exercise → Machines, and in the New Machine opened there:
+    /// D106): a sure match is logged.
     case log(Workout)
     /// A gym's page and Ask AI's equipment step: a match is shown ("Already at <gym>"), never added twice.
     case find
@@ -79,6 +81,16 @@ enum ScanMatchFixture {
         }
         return try? JSONSerialization.data(withJSONObject: json)
     }
+}
+
+/// New Machine opened from a workout's Add Exercise → Machines (D106): its scan recognises the gym's machines as the
+/// workout's Scan Machine does. Each closure is called before the scan closes; New Machine then closes too.
+struct WorkoutMachineScan {
+    var workout: Workout
+    /// The scan logged an entry: a machine the gym has (with the card's note when it logged by itself), or a new one.
+    var onLogged: (ExerciseEntry, ScanMatchNote?) -> Void
+    /// The machine is already on a card in this workout.
+    var onRevealEntry: (ExerciseEntry) -> Void
 }
 
 /// One opening of Scan Machine from a workout; `resume` after Not this one on a card.

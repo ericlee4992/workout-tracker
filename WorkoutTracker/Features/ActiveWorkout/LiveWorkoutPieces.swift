@@ -597,6 +597,8 @@ struct LiveAddBlock: View {
     /// Machine updates 06 (D104): Scan Machine beside Add Exercise — nil when the workout has no gym (nothing to find a
     /// machine in or add one to) or recognition is off.
     var scanMachine: (() -> Void)? = nil
+    /// D106: an empty workout with no gym says why there is no Scan Machine (the gym is picked before the workout starts).
+    var saysWhyNoScan = false
     var addCardio: () -> Void
     @Environment(\.look) private var look
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -620,6 +622,16 @@ struct LiveAddBlock: View {
             Button(action: addCardio) { peerLabel("Add Cardio", symbol: "figure.run") }
                 .buttonStyle(.lookSecondary)
                 .accessibilityIdentifier("addCardio")
+            if saysWhyNoScan {
+                Text("To scan machines, pick your gym before you start a workout.")
+                    .font(look.font.footnote)
+                    .foregroundStyle(look.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 4)
+                    .accessibilityIdentifier("scanNeedsGym")
+            }
         }
     }
 

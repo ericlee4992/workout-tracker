@@ -33,7 +33,8 @@ struct AddByMachineSheet: View {
     @Query private var namedExercises: [Exercise]
     /// D93: the exercises every cable station offers — a machine's group and search words include them (D102).
     @Query(filter: #Predicate<MachineExerciseLink> { $0.everyCableStation }) private var stationLinks: [MachineExerciseLink]
-    /// D96: New Machine's "Add and Log" logged the new machine's exercise — closing the form closes this sheet too.
+    /// D96: New Machine's "Add and Log" logged the new machine's exercise, or its scan logged or found one the gym has
+    /// (D106) — closing the form closes this sheet too.
     @State private var loggedFromNewMachine = false
     /// The new machine was saved but its exercise could not be added to the workout: said once the form has closed
     /// (an alert set while a sheet is still up is lost), with the machine in the list to tap (codex-review-01 #2).
@@ -90,7 +91,7 @@ struct AddByMachineSheet: View {
                     MachineListEntry($0, exercisesByID: byID, stationWide: stationWide)
                 }, query: query)
                 if !machines.isEmpty { MachineSearchRow(text: $query) }
-                AddMachineRow(onScan: tab != nil && MachineRecognition.isEnabled ? { scanning = true } : nil) {
+                AddMachineRow(onScan: tab != nil && MachineRecognition.isOn ? { scanning = true } : nil) {
                     // Only a search the user can see fills New Machine (codex-review-04 #1).
                     addingMachine = MachineFormPrefill.make(query: query, foundNothing: !machines.isEmpty && sections.isEmpty,
                                                             exerciseKnown: false, in: modelContext)
@@ -165,7 +166,16 @@ struct AddByMachineSheet: View {
                         } catch {
                             pendingLogFailure = "“\(machine.label)” was saved, but \(first.name) couldn’t be added to the workout. Tap the machine to add it."
                         }
-                    })
+                    }, workoutScan: WorkoutMachineScan(
+                        workout: workout,
+                        onLogged: { entry, note in
+                            onScanLogged?(entry, note)
+                            loggedFromNewMachine = true
+                        },
+                        onRevealEntry: { entry in
+                            onRevealEntry?(entry)
+                            loggedFromNewMachine = true
+                        }))
                 }
             }
             .sheet(isPresented: $scanning, onDismiss: { if closeAfterScan { dismiss() } }) {

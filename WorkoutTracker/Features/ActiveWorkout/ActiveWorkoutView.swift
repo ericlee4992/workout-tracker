@@ -215,10 +215,12 @@ struct ActiveWorkoutView: View {
                         cardioFocus = false
                         addingExercise = AddExerciseLaunch()
                     },
-                    scanMachine: workout.gymForMachines != nil && MachineRecognition.isEnabled ? {
+                    scanMachine: workout.gymForMachines != nil && MachineRecognition.isOn ? {
                         cardioFocus = false
                         scanning = ScanLaunch()
                     } : nil,
+                    saysWhyNoScan: MachineRecognition.isOn && workout.isLive && workout.gymForMachines == nil
+                        && entries.isEmpty && !cardioFocus,
                     addCardio: { showCardioPicker = true })
                 // The list now ends here (Discard moved to the toolbar): the end spacing it had.
                 .liveRow(top: entries.isEmpty ? 10 : 18, bottom: 28)

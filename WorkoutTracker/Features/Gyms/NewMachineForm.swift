@@ -13,6 +13,9 @@ import SwiftUI
 /// Add saves the machine and any new exercise in one save (`MachineCreation`); in a workout (`onAdded`) the first
 /// exercise is then logged on it ("Add and Log"). Scan Machine saves from its own screen and closes this form too.
 /// Cancel — here or in the scan — saves nothing.
+///
+/// Gym logging 01 (D106): opened from a workout's Add Exercise (`workoutScan`), its scan recognises a machine the gym
+/// already has, as the workout's own Scan Machine does; anywhere else it always adds.
 struct NewMachineForm: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
@@ -24,14 +27,15 @@ struct NewMachineForm: View {
     var initialModel: String? = nil
     var commitTitle: String
     var onAdded: ((MachineInstance, [Exercise]) -> Void)?
+    var workoutScan: WorkoutMachineScan? = nil
     @Query(sort: \Exercise.name) private var exercises: [Exercise]
     @State private var draft = MachineDraft()
     @State private var defaultUnit: WeightUnit?
     @State private var attempt = MachineAddAttempt()
     @State private var saveFailure: String?
     @State private var scanning = false
-    /// Set when the scan saved the machine: closing the scan then closes this form.
-    @State private var savedByScan = false
+    /// The scan saved, logged or found the machine (or the user went to the gym's list): closing it closes this form.
+    @State private var closeAfterScan = false
     @State private var loaded = false
     @FocusState private var focus: MachineDraftField?
 
@@ -93,13 +97,29 @@ struct NewMachineForm: View {
         .onAppear(perform: load)
         // A machine the scan saved closes this form too — logged, or saved but not opened (its answers are the scan's,
         // not this form's, so the form never retries it with different ones: codex-review-01 #2).
-        .sheet(isPresented: $scanning, onDismiss: { if savedByScan || saved { dismiss() } }) {
-            IdentifyEquipmentSheet(addingTo: gym, seed: draft, defaultUnit: defaultUnit, commitTitle: commitTitle,
-                                   onAdded: { machine, exercises in
-                                       onAdded?(machine, exercises)
-                                       savedByScan = true
-                                   },
-                                   onManual: {}, sharedAttempt: $attempt)
+        .sheet(isPresented: $scanning, onDismiss: { if closeAfterScan || saved { dismiss() } }) {
+            if let workoutScan {
+                // D106: the scan logs by itself — a machine the gym has, or the new one — checking again that this
+                // workout still runs at this gym. Typing it in stays the way out when the scan cannot help.
+                IdentifyEquipmentSheet(addingTo: gym, seed: draft, defaultUnit: defaultUnit, commitTitle: commitTitle,
+                                       onManual: {}, sharedAttempt: $attempt, matching: .log(workoutScan.workout),
+                                       onLogged: { entry, note in
+                                           workoutScan.onLogged(entry, note)
+                                           closeAfterScan = true
+                                       },
+                                       onRevealEntry: { entry in
+                                           workoutScan.onRevealEntry(entry)
+                                           closeAfterScan = true
+                                       },
+                                       onPickFromList: { _ in closeAfterScan = true })
+            } else {
+                IdentifyEquipmentSheet(addingTo: gym, seed: draft, defaultUnit: defaultUnit, commitTitle: commitTitle,
+                                       onAdded: { machine, exercises in
+                                           onAdded?(machine, exercises)
+                                           closeAfterScan = true
+                                       },
+                                       onManual: {}, sharedAttempt: $attempt)
+            }
         }
     }
 

@@ -1,6 +1,6 @@
 # 01 — Scan a machine you already have, from the workout page: turn it on
 
-Status: ready-for-agent
+Status: **in progress** — app code and its UI tests written on `ericlee4992/gym-01-turn-on-recognition`; not reviewed, not deployed, not merged
 Type: feature (turn-on)
 Driver: Orca
 Implementer: Claude; Reviewer: Codex.
@@ -59,3 +59,40 @@ ticket with those cases as its evidence.
 - Codex clear; merged; STATE current.
 
 ## Progress
+
+### Session 1 (2026-12-23), stopped at the user's request (context filling up)
+
+**Written (app and UI tests; builds):**
+
+- `MachineRecognition.isOn = true`; `isEnabled` and `-machineRecognition` are gone (nothing reads the flag any more).
+- New Machine opened from a workout's Add Exercise → Machines passes a `WorkoutMachineScan` (`ScanMatching.swift`) through
+  `MachineEditorSheet` → `NewMachineForm`; its scan runs with `matching: .log(workout)`. Logged, found on a card, or "All machines":
+  the scan and the form close (`closeAfterScan`); logged or found closes Add Exercise too. A new machine is logged by the scan itself
+  (`logNew`, which re-checks the workout and gym), not by the form's `onAdded`, so it is logged once.
+- When that scan cannot help (signed out, offline, limit, failed) the way out stays "Type it in instead", back to the form
+  (`picksFromList` in `IdentifyEquipmentSheet`); the workout's own Scan Machine still goes to the machine list.
+- `ScanMatchNote` carries `seed` and `defaultUnit`: It's new after Not this one keeps what was typed in New Machine.
+- A gym's page, a template, Ask AI's manual form and the Equipment sheet are unchanged: New Machine's scan there still adds.
+- No gym: a workout's gym is only picked before it starts, so there is no Scan Machine. **Proposed, not yet shown to the user:** an empty
+  workout with no gym says "To scan machines, pick your gym before you start a workout." until it has an exercise (`saysWhyNoScan`).
+- The same machine scanned again while it is already on a card **opens that card**, no second entry (D104, `cardToOpen`): tell the user,
+  since "twice in a row" is exactly that case.
+- `MachineRecognitionUITests`: the "off" test replaced; new tests for the user's path from both places, a station, not sure, new with
+  typed answers kept, Not this one, offline, a gym's page, no gym; captures split into four tests, named `gym01-…`.
+
+**Test tools:** `/tmp/gym01/run.sh <name> <sim id> <tests…>` runs built tests (`-derivedDataPath /tmp/wt-gym01`; `build-for-testing` first
+after any edit) and writes `/tmp/gym01/<name>.{log,status,xcresult}`. First run of the new tests (`new1`,
+`new2`): started, result not yet recorded.
+
+**Next, in order:**
+
+1. Get the new tests green; show the user the captures (workout add block, the no-gym line) and ask about the no-gym line. **They have
+   seen no screens yet.**
+2. `server/src/pages.ts`: D104's approved words exactly (overnight log, *Privacy page (06), drafted*), in the diff Codex reviews. Not started.
+3. D106 in DECISIONS (code comments already cite it; check it is free): reopens D104's "OFF until measured" and "New Machine's own scan
+   still adds", amends D105's "New Machine's own scan never does". Then SPEC, README, deferred work (turn-on item, the flag), `measure-06.md`.
+4. Scope: Unit plan, GymsExercises plan, `FloodlightAIRoutineUITests`, `TemplateMachinesUITests`, and Workout classes using the add block
+   (06's five, `FloodlightLiveUITests`, `NoMachineNotesUITests`); at most two UI workers.
+5. Self-check, then Codex: no session exists in this worktree, so launch one and record its handle here.
+6. After clear: deploy with `POLICY_EFFECTIVE_DATE` = that day, check the live page, **then** merge to `main`.
+7. Records, then start ticket 02 as the spec says. Tell the user what logs by itself and what asks (*Tell the user*, above).

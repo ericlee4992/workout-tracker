@@ -11,7 +11,7 @@ import UIKit
 /// always saves the machine itself (one save, `MachineCreation`). From the gym page and AI routine setup it then shows
 /// the Added step; from New Machine (`onAdded`) it hands the machine back — in a workout, to be logged — and closes.
 ///
-/// Machine updates 06 (D104): with `matching` (and `MachineRecognition.isEnabled`) the gym's machines go with the photo
+/// Machine updates 06 (D104): with `matching` (and `MachineRecognition.isOn`) the gym's machines go with the photo
 /// and the answer may be one of them — sure (logged in a workout, shown on a gym's page), a few choices, or new (the
 /// result page, as before). See `MachineRecognition` for when it is sure.
 struct IdentifyEquipmentSheet: View {
@@ -43,7 +43,8 @@ struct IdentifyEquipmentSheet: View {
     var onLogged: ((ExerciseEntry, ScanMatchNote?) -> Void)?
     /// The machine is already on a card in this workout: open that card rather than a second one.
     var onRevealEntry: ((ExerciseEntry) -> Void)?
-    /// The way out to the gym's machine list, with the line saying why (nil: just the list).
+    /// The way out to the gym's machine list, with the line saying why (nil: just the list). With `onManual` too (New
+    /// Machine in a workout), a scan that cannot help goes back to typing, and only the choices offer the list.
     var onPickFromList: ((String?) -> Void)?
     /// A gym's page: open the machine found (nil: Ask AI's step, where "Done" closes).
     var onOpenMachine: ((MachineInstance) -> Void)?
@@ -94,8 +95,9 @@ struct IdentifyEquipmentSheet: View {
          onLogged: ((ExerciseEntry, ScanMatchNote?) -> Void)? = nil, onRevealEntry: ((ExerciseEntry) -> Void)? = nil,
          onPickFromList: ((String?) -> Void)? = nil, onOpenMachine: ((MachineInstance) -> Void)? = nil) {
         self.gym = gym
-        self.seed = seed
-        self.defaultUnit = defaultUnit
+        // A resumed scan has what its New Machine had, not this opening's (D106).
+        self.seed = resume?.seed ?? seed
+        self.defaultUnit = resume.map(\.defaultUnit) ?? defaultUnit
         self.commitTitle = commitTitle ?? (matching.workout != nil ? "Add and Log" : "Add to \(gym.name)")
         self.onAdded = onAdded
         self.onManual = onManual
@@ -111,7 +113,7 @@ struct IdentifyEquipmentSheet: View {
     enum Step: Hashable { case signIn, camera, identifying, error, result, added, choices, found }
 
     /// D104: this scan sends the gym's machines and may find one (off until the user turns recognition on).
-    private var recognising: Bool { matching != .off && MachineRecognition.isEnabled }
+    private var recognising: Bool { matching != .off && MachineRecognition.isOn }
 
     private var step: Step {
         // Not this one from a card: the choices need no AI or account (nothing is sent again).
@@ -294,13 +296,15 @@ struct IdentifyEquipmentSheet: View {
     /// The way out when the scan cannot help: in a workout the machine list (with the line saying why), elsewhere New
     /// Machine.
     private func chooseManually(line: String) {
-        if let onPickFromList { leave { onPickFromList(line) }; return }
+        if picksFromList, let onPickFromList { leave { onPickFromList(line) }; return }
         cancel()
         dismiss()
         onManual?()
     }
 
-    private var manualTitle: String { onPickFromList != nil ? "Pick from Machines" : "Type it in instead" }
+    private var picksFromList: Bool { onPickFromList != nil && onManual == nil }
+
+    private var manualTitle: String { picksFromList ? "Pick from Machines" : "Type it in instead" }
 
     /// Hands over and closes: the caller records what to do and does it once this sheet is gone (its `onDismiss` —
     /// a sheet or alert presented while this one is still up is lost).
@@ -483,7 +487,7 @@ struct IdentifyEquipmentSheet: View {
                     return
                 }
                 // D104: offline or out of scans in a workout — the machine list, with the line saying why.
-                if onPickFromList != nil, let line = ScanFallbackLine.direct(for: error) {
+                if picksFromList, let line = ScanFallbackLine.direct(for: error) {
                     busy = false
                     chooseManually(line: line)
                     return
@@ -598,7 +602,7 @@ struct IdentifyEquipmentSheet: View {
                 entryID: entry.id, workoutID: workout.id, machineID: machine.id, machineName: machine.label,
                 photoJPEG: photo.flatMap(EquipmentPhoto.jpeg), answer: answer ?? draftAnswer, request: scanRequest,
                 scope: scope ?? .init(gymID: gym.id, workoutID: workout.id), readWords: readWords,
-                fromCamera: fromCamera) : nil
+                fromCamera: fromCamera, seed: seed, defaultUnit: defaultUnit) : nil
             leave { onLogged?(entry, note) }
         } catch {
             logFailure = "\(exercise.name) couldn’t be added to the workout. Try again."

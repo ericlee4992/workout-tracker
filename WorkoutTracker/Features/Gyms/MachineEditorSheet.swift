@@ -25,6 +25,8 @@ struct MachineEditorSheet: View {
     /// New machine only: the saved machine and its exercises, as the form closes (a workout logs the first and reports
     /// its own failure — the machine is saved either way).
     var onAdded: ((MachineInstance, [Exercise]) -> Void)? = nil
+    /// New machine only, from a workout's Add Exercise: its scan recognises the gym's machines and logs (D106).
+    var workoutScan: WorkoutMachineScan? = nil
     @Query(sort: \Exercise.name) private var allExercises: [Exercise]
     @State private var recognizedIDs: Set<UUID> = []
     @State private var saveFailure: String?
@@ -38,7 +40,8 @@ struct MachineEditorSheet: View {
         if let machine {
             editForm(machine)
         } else {
-            NewMachineForm(gym: gym, initialExercise: initialExercise, initialModel: initialModel, commitTitle: addTitle, onAdded: onAdded)
+            NewMachineForm(gym: gym, initialExercise: initialExercise, initialModel: initialModel, commitTitle: addTitle, onAdded: onAdded,
+                           workoutScan: workoutScan)
         }
     }
 

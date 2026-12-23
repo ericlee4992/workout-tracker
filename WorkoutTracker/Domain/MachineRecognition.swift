@@ -19,11 +19,10 @@ import Foundation
 ///
 /// A reply without match fields (the server as deployed before this ticket) is `.new`: every scan behaves as before.
 enum MachineRecognition {
-    /// Off until the user has approved the privacy words and deployed the server (D104; D105 removed its consent page):
-    /// off, no machine list is sent and nothing is logged by itself — every scan is as before 06. UI tests and
-    /// the measuring test turn it on with `-machineRecognition`.
-    static let isOn = false
-    static var isEnabled: Bool { isOn || ProcessInfo.processInfo.arguments.contains("-machineRecognition") }
+    /// On since gym logging 01 (D106; D104 built it off). The one switch: off, no machine list is sent, nothing is logged
+    /// by itself and the workout's Scan buttons are gone — every scan is as before machine updates 06. The privacy page
+    /// (`server/src/pages.ts`) says the list is sent, so a build with this on must not go out before that page is live.
+    static let isOn = true
 
     /// At most this many machines go with a scan (the server takes 200); a gym with more sends the first ones.
     static let maxMachines = 150
