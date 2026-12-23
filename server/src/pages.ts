@@ -15,7 +15,10 @@
 // Release 0.2.0 (24), 2026-12-21: machine updates 05's words (a scanned machine keeps a small photo on the phone, D103)
 // and scan-no-consent 01's (the scan asks no permission; only the routine planner's switch does, D105). The user
 // approved the words and this date, the deploy day ("Publish, Dec 21"), and the deploy before the upload.
-export const POLICY_EFFECTIVE_DATE = "December 21, 2026";
+// Gym logging 01, 2026-12-23: a scan sends the gym's machine list too (D104's words, D106). The user approved the words
+// and the deploy on 2026-12-23 ("Yes, publish it"), then the same day the second exception under What stays on your
+// iPhone ("Yes, publish both"); the date is the deploy day. Live before the app that sends the list.
+export const POLICY_EFFECTIVE_DATE = "December 23, 2026";
 export const DEVELOPER_NAME = "Eunchan Lee";
 export const SUPPORT_EMAIL = "ericlee4992@gmail.com";
 
@@ -44,9 +47,11 @@ with me too. I don’t sell data, show ads, or track you across other companies�
 <p>What you log — workouts, sets, weights, gyms, machines, templates, history, records, cardio sessions and their
 routes, the food you log, your foods and meals, nutrition goals, body weight, personal details (height, date of birth,
 sex) and your settings — is stored in the app on your iPhone. I don’t receive it, and nothing uploads it
-automatically. The one exception is the goal setup: signed in, the answers you give there (sex, age, height, your
-current weight as entered in Stacked, how often you work out, your goal, and the weight and pace you chose) are sent
-to make your nutrition goals, as described under AI features below.</p>
+automatically. There are two exceptions. The first is the goal setup: signed in, the answers you give there (sex, age,
+height, your current weight as entered in Stacked, how often you work out, your goal, and the weight and pace you
+chose) are sent to make your nutrition goals, as described under AI features below. The second is Scan Machine: when a
+scan looks for a machine you already have, the list of machines at that gym is sent with the photo, also described
+there.</p>
 <ul>
 <li><strong>Apple Health.</strong> With your permission, Stacked reads during a workout your heart rate, active and
 resting energy, and distance for walking, running, cycling or rowing where your devices record it, and shows them
@@ -113,9 +118,11 @@ goals: your goal-setup answers are sent when you reach the plan in the goal setu
 my server cannot answer, your goals are calculated on your iPhone instead.</p>
 <ul>
 <li><strong>What is sent:</strong> for machine identification, the photo (re-encoded on your iPhone without its
-location or camera details) and the app’s list of exercises; for exercise suggestions for a new machine (earlier
-versions of the app only), the machine’s manufacturer and model as you typed them, any text read from its label, and
-the list of exercises; for templates, your goals,
+location or camera details), the app’s list of exercises and, so that a machine you already have can be recognised, the
+machines at that gym — each one’s name, model, category and exercises, whether you typed them or they came from the
+app’s catalog; not the gym’s name, the machines’ photos or your history on them; for exercise suggestions for a new
+machine (earlier versions of the app only), the machine’s manufacturer and model as you typed them, any text read from
+its label, and the list of exercises; for templates, your goals,
 experience, schedule, optional height and weight, and the exercises and cardio available to you; for food, the meal
 or label photo (re-encoded the same way) with any note you add, or the words you typed to describe what you ate; for
 nutrition goals, your goal-setup answers — sex, age, height, your current weight as you entered it in Stacked, how

@@ -252,7 +252,7 @@ Resume prompt, in any session on this Mac: "You are the coordinator of the overn
   again."; "<machine>’s exercises couldn’t be read. Try again."; "The workout changed meanwhile. Nothing was saved.";
   "The machine was saved, but its exercise is gone, so it wasn’t logged."; "The machine was saved but couldn’t be added
   to the workout. Try again."
-- **Privacy page (06), drafted — not in `pages.ts`; add with the turn-on:** in *What is sent*, replace "for machine
+- **Privacy page (06), drafted — approved by the user 2026-12-23 and added by [gym logging 01](../gym-logging/issues/01-turn-on-recognition.md):** in *What is sent*, replace "for machine
   identification, the photo (re-encoded on your iPhone without its location or camera details) and the app’s list of
   exercises;" with "for machine identification, the photo (re-encoded on your iPhone without its location or camera
   details), the app’s list of exercises and, so that a machine you already have can be recognised, the machines at that

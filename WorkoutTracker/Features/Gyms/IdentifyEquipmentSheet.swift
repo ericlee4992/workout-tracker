@@ -112,7 +112,7 @@ struct IdentifyEquipmentSheet: View {
 
     enum Step: Hashable { case signIn, camera, identifying, error, result, added, choices, found }
 
-    /// D104: this scan sends the gym's machines and may find one (off until the user turns recognition on).
+    /// D104: this scan sends the gym's machines and may find one (on since D106; `.off` for New Machine outside a workout).
     private var recognising: Bool { matching != .off && MachineRecognition.isOn }
 
     private var step: Step {

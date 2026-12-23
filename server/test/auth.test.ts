@@ -217,6 +217,14 @@ describe("Pages and routing", () => {
       // Ticket 08: no draft placeholder other than the effective date, which `npm run deploy` refuses to publish.
       expect(text.replaceAll("[effective date]", "")).not.toMatch(/\[[^\]]*\]/);
     }
+    // Gym logging 01 (D106): the app sends the gym's machine list with a scan, so the policy says so in both places —
+    // what is sent, and the exceptions to "stays on your iPhone". Words approved by the user, 2026-12-23.
+    const policy = (await (await h.call("GET", "/privacy")).text()).replace(/\s+/g, " ");
+    expect(policy).toContain("the machines at that gym — each one’s name, model, category and exercises, whether you typed "
+      + "them or they came from the app’s catalog; not the gym’s name, the machines’ photos or your history on them;");
+    expect(policy).toContain("There are two exceptions. The first is the goal setup:");
+    expect(policy).toContain("The second is Scan Machine: when a scan looks for a machine you already have, the list of "
+      + "machines at that gym is sent with the photo, also described there.");
     expect((await h.call("GET", "/nope")).status).toBe(404);
     expect((await h.call("GET", "/v1/auth/apple")).status).toBe(404);
   });

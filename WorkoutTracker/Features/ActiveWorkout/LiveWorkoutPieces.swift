@@ -594,8 +594,8 @@ struct LiveAddBlock: View {
     var isResting: Bool
     var cardioFocus: Bool
     var addExercise: () -> Void
-    /// Machine updates 06 (D104): Scan Machine beside Add Exercise, a camera with no text (D106, the user) — nil when the workout has no gym (nothing to find a
-    /// machine in or add one to) or recognition is off.
+    /// Machine updates 06 (D104): Scan Machine beside Add Exercise, a camera with no text (D106, the user) — nil when the
+    /// workout has no gym (nothing to find a machine in or add one to) or recognition is off.
     var scanMachine: (() -> Void)? = nil
     /// D106: an empty workout with no gym says why there is no Scan Machine (the gym is picked before the workout starts).
     var saysWhyNoScan = false

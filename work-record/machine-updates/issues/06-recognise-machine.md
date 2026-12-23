@@ -1,7 +1,7 @@
 # 06 — Scan a machine you already have: it logs
 
 Type: feature
-Status: **built — measure before deploy** (merged into `main`, recognition OFF: `MachineRecognition.isOn = false`; in build 24,
+Status: **built; turned on by [gym logging 01](../../gym-logging/issues/01-turn-on-recognition.md) (D106, 2026-12-23) without the measuring** — what follows is the state before that (merged into `main`, recognition OFF: `MachineRecognition.isOn = false`; in build 24,
 OFF; the server's input deployed 2026-12-21, inert; no accuracy measured; left: measuring, D104's privacy words and their deploy, turning it on). Branch `ericlee4992/machine-06-recognise-machine` (from `origin/main` `8d336f53`), the
 user's go 2026-12-20 ([overnight rules](../overnight.md)). Left for the user: [measuring](../measure-06.md) with their gym
 photos, the privacy words (the consent page was removed 2026-12-21, D105, [scan-no-consent 01](../../scan-no-consent/issues/01-remove-scan-permission-page.md)), the deploy, then turning it on (overnight log → *For the user*). Codex reviewer: `term_d43be881-4545-4046-95f2-3b641f26c6ab`.

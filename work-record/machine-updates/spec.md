@@ -1,6 +1,6 @@
 # Machine updates (after build 23)
 
-Status: **done 2026-12-21** — 01–05 merged and on, 06 merged and off until measured ([report](report-2026-12-20.md), [log](overnight.md)).
+Status: **done 2026-12-21** — 01–05 merged and on, 06 merged and off, then turned on by [gym logging 01](../gym-logging/issues/01-turn-on-recognition.md) (D106) ([report](report-2026-12-20.md), [log](overnight.md)).
 Branch with these tickets: `ericlee4992/machine-updates` (worktree `~/orca/workspaces/Health App/machine-updates`).
 
 ## What the user asked for (2026-12-20)
@@ -32,7 +32,7 @@ Branch with these tickets: `ericlee4992/machine-updates` (worktree `~/orca/works
 | [03](issues/03-cleaner-pages.md) ✓ merged | The scan result and Add Machine pages redrawn | — | — |
 | [04](issues/04-machine-list.md) ✓ merged | Machine lists by body part, with search | — | — |
 | [05](issues/05-machine-photos.md) ✓ merged | Keep a small photo of each scanned machine | **changes** (backup waived) | privacy text (deployed 2026-12-21) |
-| [06](issues/06-recognise-machine.md) ✓ merged, OFF | Scan a machine you already have: it logs — built; measure, approve, deploy, then turn on | — | input deployed 2026-12-21 (inert); D104's privacy words not yet |
+| [06](issues/06-recognise-machine.md) ✓ merged, OFF in build 24 | Scan a machine you already have: it logs — turned on by [gym logging 01](../gym-logging/issues/01-turn-on-recognition.md) (D106) | — | input deployed 2026-12-21; the privacy words with gym logging 01 |
 
 Each: screens shown to the user before the logic, built by Claude, reviewed by Codex to clear, merged before the next
 (T6). Decisions get their D-number when the ticket is built. Releases are the user's call; 01–04 could ship before 05–06.

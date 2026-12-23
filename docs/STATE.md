@@ -1,7 +1,7 @@
 # Current project state
 
 Updated **2026-12-23: the user's four requests after build 24 are ticketed in [gym logging](../work-record/gym-logging/spec.md);
-[01, turning scan recognition on](../work-record/gym-logging/issues/01-turn-on-recognition.md), is in progress on its branch: app code written, not reviewed, deployed or merged.** TestFlight
+[01, turning scan recognition on](../work-record/gym-logging/issues/01-turn-on-recognition.md), is in Codex review on its branch: written and tested, not deployed or merged.** TestFlight
 [0.2.0 (24)](../work-record/release/0.2.0-build-24.md) was uploaded 2026-12-21 from `main` `8889ed13` (server `debd2262`), with recognition OFF.
 The state before the 2026-12-20 rewrite is kept byte for byte:
 [STATE 2026-12-20](archive/STATE-2026-12-20-before-docs-consistency.md). Verify Git on resume.

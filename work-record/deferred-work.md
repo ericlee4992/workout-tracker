@@ -36,7 +36,7 @@ Covered by tests only, or not at all. Any of them can be tried on build 24 (uplo
 
 | Check | From |
 |---|---|
-| **Machine recognition (D104), once turned on:** scan a machine you have in a workout (logged, "Scanned · …" with Not this one), one you don't (the new-machine page), and from a gym's page (Already at …) — only after the measuring, the words and the deploy below | [machine-updates 06](machine-updates/issues/06-recognise-machine.md) |
+| **Machine recognition (D104, on since D106; build 25, Developer group only until the user says it works):** at the gym, scan machines you have from the workout's camera button and from Add Exercise → Add Machine… (logged, "Scanned · …" with Not this one), one you don't (the new-machine page), and from a gym's page (Already at …). Note which **logged**, which **asked** and which were **wrong**; too many that ask is a follow-up ticket with those cases | [gym logging 01](gym-logging/issues/01-turn-on-recognition.md) |
 | A workout with no lag while typing, scrolling and adding exercises (P1 acceptance 1–2) | [P1](performance/issues/01-workout-lag.md) |
 | Completing sets in a workout from a template with rest times, then Finish / Delete Exercise / Cancel: no crash | [tester feedback 05](tester-feedback/issues/05-set-complete-crash.md) |
 | Scan Machine started from New Machine, signed in: all three answers filled in (the user confirmed "a machine scan", not where it was started) | [scan-unknown-machine 01](scan-unknown-machine/issues/01-name-it-on-the-spot.md) |
@@ -61,7 +61,7 @@ App Store Connect → App Privacy: confirm sex, age and weight are declared for 
 ## New wording the user has not looked at
 
 Not blocking; each ticket lists its strings and the decisions its author made: N1 (4 strings), N5, N7, N8, N9/N9b, N10,
-N13, N14 ([nutrition tickets](nutrition/issues/)), live-workout 03 (VoiceOver strings), [machine-updates 03](machine-updates/issues/03-cleaner-pages.md) (the redrawn pages' words; the overnight log lists them), [machine-updates 04](machine-updates/issues/04-machine-list.md) (the machine lists' search and group words), [machine-updates 05](machine-updates/issues/05-machine-photos.md) (the consent fact, the Photo row and its alerts, the new camera and library prompts; and two questions: may a machine without a photo add one, and a one-time line for testers who agreed to the old consent — moot since D105 removed that page), [machine-updates 06](machine-updates/issues/06-recognise-machine.md) (every recognition string, shown only once it is on — the overnight log lists them, and drafts the privacy page's words), and the camera/photo permission
+N13, N14 ([nutrition tickets](nutrition/issues/)), live-workout 03 (VoiceOver strings), [machine-updates 03](machine-updates/issues/03-cleaner-pages.md) (the redrawn pages' words; the overnight log lists them), [machine-updates 04](machine-updates/issues/04-machine-list.md) (the machine lists' search and group words), [machine-updates 05](machine-updates/issues/05-machine-photos.md) (the consent fact, the Photo row and its alerts, the new camera and library prompts; and two questions: may a machine without a photo add one, and a one-time line for testers who agreed to the old consent — moot since D105 removed that page), [machine-updates 06](machine-updates/issues/06-recognise-machine.md) (every recognition string, shown since D106 — the overnight log lists them), and the camera/photo permission
 wording in [copy 01](copy/issues/01-no-ai-wording.md).
 
 ## Tests known to flake or fail
@@ -100,12 +100,9 @@ As last recorded; on iOS 27.3 only the classes named in [machine-updates 01](mac
 
 ## Release and server tooling not yet seen working
 
-- **Machine recognition (D104) is built and OFF.** To turn it on: measure with the user's gym photos
-  ([measure-06](machine-updates/measure-06.md); the tool has run only on synthetic inputs), approve the privacy
-  words (overnight log → *For the user*; D105 removed the consent page), set `POLICY_EFFECTIVE_DATE` and deploy the server, set
-  `MachineRecognition.isOn = true`, add a line to README, then the phone check above. Consider then putting the
-  `-machineRecognition` launch flag behind `WorkoutTrackerStore.fixtureIsEnabled` like the other fixture flags (a
-  TestFlight user cannot pass launch arguments, so it is not a hole today).
+- **Machine recognition's accuracy has not been measured.** It was turned on without the photo test (D106, the user's
+  choice); the gym check above stands in for it. The tool ([measure-06](machine-updates/measure-06.md)) has run only on
+  synthetic inputs.
 
 - `server/scripts/feedback.mjs` against the production database since its refactor (tester feedback 03).
 - Orca putting a workspace to sleep with a real session in it.

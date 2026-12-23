@@ -1,7 +1,9 @@
-# Measuring machine recognition (ticket 06, D104) — before the deploy
+# Measuring machine recognition (ticket 06, D104)
 
-Recognition is off in the app (`MachineRecognition.isOn = false`) until this is done. The bar (the ticket's): **zero
-wrong automatic matches** on the user's own photos; more "not sure" is the acceptable cost. Nothing here has been
+**Not a gate any more (D106, 2026-12-23):** the user turned recognition on without this measurement; their gym check stands
+in for it. The tool still works, for tightening the rule if the gym check finds wrong or too many unsure matches.
+
+The bar (the ticket's): **zero wrong automatic matches** on the user's own photos; more "not sure" is the acceptable cost. Nothing here has been
 measured yet — no accuracy is claimed until `report.md` exists for real photos.
 
 ## 1. The photos (the user)
@@ -59,9 +61,7 @@ It writes `report.md` (right / **wrong** / unsure for the strict rule as built, 
 AI's own text) and keeps every raw reply in `replies/`. To try another rule without asking OpenAI again, add
 `"rescore": true` and run it again.
 
-## 6. Decide, then turn it on
+## 6. Decide
 
-- **Wrong > 0 for the strict rule:** do not turn it on; look at each wrong row (what was read, which machines share
-  words) and tighten the rule, then rescore.
-- **Wrong = 0:** record the counts in the ticket (not the photos), approve the privacy words (overnight log,
-  *For the user*; the consent page is gone, D105), set `POLICY_EFFECTIVE_DATE`, deploy the server, then set `MachineRecognition.isOn = true` in a build.
+- **Wrong > 0 for the strict rule:** look at each wrong row (what was read, which machines share words) and tighten the rule, then rescore.
+- **Wrong = 0:** record the counts in the ticket (not the photos). The privacy words and the deploy were done with D106.

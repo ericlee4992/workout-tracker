@@ -1,6 +1,6 @@
 # 01 — Scan a machine you already have, from the workout page: turn it on
 
-Status: **in progress** — app code and its UI tests written on `ericlee4992/gym-01-turn-on-recognition`; not reviewed, not deployed, not merged
+Status: **in progress** — app, privacy words, docs and tests written on `ericlee4992/gym-01-turn-on-recognition`; in review; not deployed, not merged
 Type: feature (turn-on)
 Driver: Orca
 Implementer: Claude; Reviewer: Codex.
@@ -88,14 +88,28 @@ after any edit) and writes `/tmp/gym01/<name>.{log,status,xcresult}`. `MachineRe
 the camera button (`all1` 12/12, `all2` 12/12, both exit 0), all four capture looks in it (`captures/01/`). **Not run yet:** unit tests and
 every other class.
 
-**Next, in order:**
+### Session 2 (2026-12-23)
 
-1. ~~Screens~~: shown; both of the user's answers are above and built. The camera button and the no-gym line belong in D106 and SPEC.
-2. `server/src/pages.ts`: D104's approved words exactly (overnight log, *Privacy page (06), drafted*), in the diff Codex reviews. Not started.
-3. D106 in DECISIONS (code comments already cite it; check it is free): reopens D104's "OFF until measured" and "New Machine's own scan
-   still adds", amends D105's "New Machine's own scan never does". Then SPEC, README, deferred work (turn-on item, the flag), `measure-06.md`.
-4. Scope: Unit plan, GymsExercises plan, `FloodlightAIRoutineUITests`, `TemplateMachinesUITests`, and Workout classes using the add block
-   (06's five, `FloodlightLiveUITests`, `NoMachineNotesUITests`); at most two UI workers.
-5. Self-check, then Codex: no session exists in this worktree, so launch one and record its handle here.
-6. After clear: deploy with `POLICY_EFFECTIVE_DATE` = that day, check the live page, **then** merge to `main`.
-7. Records, then start ticket 02 as the spec says. Tell the user what logs by itself and what asks (*Tell the user*, above).
+- **Privacy page** (`server/src/pages.ts`): D104's approved words exactly, checked against the overnight log with line wrapping aside.
+  They contradicted *What stays on your iPhone* ("machines … I don't receive it"; "The one exception is the goal setup"), so the user
+  was asked and approved a second change the same day ("Yes, publish both"): "There are two exceptions. The first is …" and "The
+  second is Scan Machine: when a scan looks for a machine you already have, the list of machines at that gym is sent with the photo,
+  also described there." Date: December 23, 2026, the planned deploy day. `server/test/auth.test.ts` holds both. **Not deployed yet.**
+- **Docs:** D106 (D104 and D105 point to it), SPEC, README (says it is in no released build yet; its pictures do not show the changed
+  row), deferred work (the turn-on item, the flag, the gym check), `measure-06.md` (no longer a gate), machine updates' spec and 06.
+- **Self-check:** two comments corrected (`recognising` still said "off until the user turns recognition on"); no behaviour changed.
+
+**Test scope** (DEVELOPMENT → Verification scope: a feature turned on, reached from several screens): the Unit plan; the GymsExercises plan
+(every scan and machine-list class); and, for the workout's add block, Add Exercise and Ask AI's scan, `FloodlightAIRoutineUITests`,
+`TemplateMachinesUITests`, `FloodlightLiveUITests`, `NoMachineNotesUITests`, `CoreLoopUITests`, `LiveRecentUITests`, `MachineRowOrderUITests`,
+`MachineLinkUITests`, `FoldCardUITests`; the server's tests whole. Script: `/tmp/gym01/scope.sh <tag>`.
+
+**Evidence:**
+
+- Unit plan **1578/1578**, exit 0 (`/tmp/gym01/unit-r0.xcresult`).
+- Server: 365/365 vitest and 21 script tests, exit 0; `tsc --noEmit` exit 0 (`/tmp/gym01/server.log`).
+- GymsExercises and the workout classes: running (`/tmp/gym01/gyms-r0.*`, `/tmp/gym01/workout-r0.*`).
+
+**Next, in order:** the UI results here; Codex round 1 ([brief](../reviews/codex-review-01-prompt.md)); after clear, deploy (the date = that
+day) and check the live page, **then** merge to `main`; records; start ticket 02 as the spec says; tell the user what logs by itself and
+what asks (*Tell the user*, above), and that scanning the same machine twice opens its card.
