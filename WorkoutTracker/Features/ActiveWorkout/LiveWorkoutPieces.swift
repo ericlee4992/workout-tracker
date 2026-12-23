@@ -594,7 +594,7 @@ struct LiveAddBlock: View {
     var isResting: Bool
     var cardioFocus: Bool
     var addExercise: () -> Void
-    /// Machine updates 06 (D104): Scan Machine beside Add Exercise — nil when the workout has no gym (nothing to find a
+    /// Machine updates 06 (D104): Scan Machine beside Add Exercise, a camera with no text (D106, the user) — nil when the workout has no gym (nothing to find a
     /// machine in or add one to) or recognition is off.
     var scanMachine: (() -> Void)? = nil
     /// D106: an empty workout with no gym says why there is no Scan Machine (the gym is picked before the workout starts).
@@ -602,26 +602,26 @@ struct LiveAddBlock: View {
     var addCardio: () -> Void
     @Environment(\.look) private var look
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// The filled Add Exercise's height (`PrimaryButton`) and the outlined one's (`SecondaryButtonStyle`).
+    @ScaledMetric(relativeTo: .headline) private var filledHeight: CGFloat = 56
+    @ScaledMetric(relativeTo: .headline) private var outlinedHeight: CGFloat = 50
 
     var body: some View {
         VStack(spacing: 10) {
-            if let scanMachine {
-                // One row, Add Exercise the wider; stacked at accessibility sizes.
-                if typeSize.isAccessibilitySize {
-                    addExerciseButton
-                    scanButton(scanMachine)
-                } else {
-                    HStack(spacing: 10) {
-                        addExerciseButton.layoutPriority(1)
-                        scanButton(scanMachine)
-                    }
-                }
-            } else {
+            // At the accessibility sizes the camera sits beside Add Cardio: Add Exercise's words need the whole row.
+            HStack(spacing: 10) {
                 addExerciseButton
+                if let scanMachine, !typeSize.isAccessibilitySize {
+                    scanButton(scanMachine, size: isResting || cardioFocus ? outlinedHeight
+                                                : filledHeight + (look.id.isPaperClub ? 6 : 0))
+                }
             }
-            Button(action: addCardio) { peerLabel("Add Cardio", symbol: "figure.run") }
-                .buttonStyle(.lookSecondary)
-                .accessibilityIdentifier("addCardio")
+            HStack(spacing: 10) {
+                Button(action: addCardio) { peerLabel("Add Cardio", symbol: "figure.run") }
+                    .buttonStyle(.lookSecondary)
+                    .accessibilityIdentifier("addCardio")
+                if let scanMachine, typeSize.isAccessibilitySize { scanButton(scanMachine, size: 64) }
+            }
             if saysWhyNoScan {
                 Text("To scan machines, pick your gym before you start a workout.")
                     .font(look.font.footnote)
@@ -647,10 +647,20 @@ struct LiveAddBlock: View {
         .accessibilityIdentifier("addExercise")
     }
 
-    private func scanButton(_ action: @escaping () -> Void) -> some View {
-        Button(action: action) { peerLabel("Scan Machine", symbol: "camera.viewfinder") }
-            .buttonStyle(.lookSecondary)
-            .accessibilityIdentifier("scanMachineInWorkout")
+    /// A circle as tall as the button beside it, outlined like the secondary capsules.
+    private func scanButton(_ action: @escaping () -> Void, size: CGFloat) -> some View {
+        Button(action: action) {
+            Image(systemName: "camera.viewfinder")
+                .font(.system(size: size * 0.4, weight: .semibold))
+                .foregroundStyle(look.textPrimary)
+                .frame(width: size, height: size)
+                .background(look.surface, in: Circle())
+                .overlay { Circle().strokeBorder(look.outline, lineWidth: look.stroke.pressable) }
+                .contentShape(Circle())
+        }
+        .buttonStyle(.lookPressable)
+        .accessibilityLabel("Scan Machine")
+        .accessibilityIdentifier("scanMachineInWorkout")
     }
 
     private func peerLabel(_ title: String, symbol: String) -> some View {

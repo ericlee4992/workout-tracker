@@ -73,23 +73,24 @@ ticket with those cases as its evidence.
   (`picksFromList` in `IdentifyEquipmentSheet`); the workout's own Scan Machine still goes to the machine list.
 - `ScanMatchNote` carries `seed` and `defaultUnit`: It's new after Not this one keeps what was typed in New Machine.
 - A gym's page, a template, Ask AI's manual form and the Equipment sheet are unchanged: New Machine's scan there still adds.
-- No gym: a workout's gym is only picked before it starts, so there is no Scan Machine. **Proposed, not yet shown to the user:** an empty
-  workout with no gym says "To scan machines, pick your gym before you start a workout." until it has an exercise (`saysWhyNoScan`).
+- No gym: a workout's gym is only picked before it starts, so there is no Scan Machine. An empty workout with no gym says "To scan
+  machines, pick your gym before you start a workout." until it has an exercise (`saysWhyNoScan`). **The user, 2026-12-23: "keep it".**
+- **The workout's Scan Machine is a round camera button with no text** (the user, 2026-12-23: "can we just make it a small camera button with
+  no text"): beside Add Exercise and as tall, like Today's Scan food; VoiceOver says "Scan Machine". At the accessibility sizes it sits
+  beside Add Cardio, since Add Exercise's words need the whole row. Add Exercise → Machines keeps its "Scan Machine" words.
 - The same machine scanned again while it is already on a card **opens that card**, no second entry (D104, `cardToOpen`): tell the user,
   since "twice in a row" is exactly that case.
 - `MachineRecognitionUITests`: the "off" test replaced; new tests for the user's path from both places, a station, not sure, new with
   typed answers kept, Not this one, offline, a gym's page, no gym; captures split into four tests, named `gym01-…`.
 
 **Test tools:** `/tmp/gym01/run.sh <name> <sim id> <tests…>` runs built tests (`-derivedDataPath /tmp/wt-gym01`; `build-for-testing` first
-after any edit) and writes `/tmp/gym01/<name>.{log,status,xcresult}`. First run on `9ece4d33`'s code:
-`new1` 5/5 and `new2` 6/6, both exit 0 (the nine new tests and the two light captures). **Not run yet:** the class's older tests, the dark
-captures, unit tests and every other class.
+after any edit) and writes `/tmp/gym01/<name>.{log,status,xcresult}`. `MachineRecognitionUITests` **24/24** with
+the camera button (`all1` 12/12, `all2` 12/12, both exit 0), all four capture looks in it (`captures/01/`). **Not run yet:** unit tests and
+every other class.
 
 **Next, in order:**
 
-1. Go through the screens with the user: `captures/01/sheet-workout-and-no-gym.png` was opened in Preview at the end of session 1, with
-   no answer yet on the no-gym line. **Seen in it:** at the default size "Add Exercise" wraps to two lines beside Scan Machine and
-   the two buttons differ in height (`LiveAddBlock`); fix it and capture again.
+1. ~~Screens~~: shown; both of the user's answers are above and built. The camera button and the no-gym line belong in D106 and SPEC.
 2. `server/src/pages.ts`: D104's approved words exactly (overnight log, *Privacy page (06), drafted*), in the diff Codex reviews. Not started.
 3. D106 in DECISIONS (code comments already cite it; check it is free): reopens D104's "OFF until measured" and "New Machine's own scan
    still adds", amends D105's "New Machine's own scan never does". Then SPEC, README, deferred work (turn-on item, the flag), `measure-06.md`.
