@@ -108,6 +108,81 @@ struct DraftSaveTests {
         #expect(reopened.allSatisfy { $0.completedAt == nil })
     }
 
+    /// codex-review-02d #1: a draft filled by build 24 says nothing about where its numbers came from. The logged set above it is
+    /// deleted, and last time's set for its new place is too light for the picked bar, or fits. The store holds the outcome at once, the
+    /// old card is refused, and the row's own refresh afterwards has nothing left to change.
+    @Test(arguments: [false, true]) func anOlderDraftFollowsItsPlaceInTheSameSave(barPicked: Bool) throws {
+        let disk = try Disk()
+        try seed(disk, logged: [(40, 10), (55, 8)])
+        let context = try disk.open().mainContext
+        let entry = try today(context)
+        let sets = WorkoutSession.orderedSets(of: entry), draft = sets[1]
+        var session = WorkoutSession(context: context)
+        try session.toggleCompletion(of: sets[0])
+        if barPicked { try session.chooseBar(weight: 45, unit: draft.weightUnit, for: entry) }
+        (draft.weightSource, draft.repsSource) = (nil, nil)
+        try context.save()
+        #expect(draft.weightValue == 55 && draft.reps == 8 && draft.prefilledAt != nil)
+        let card = try shown(draft)
+
+        var saves = 0
+        session.persist = { saves += 1; try $0.save() }
+        try session.deleteSet(sets[0], keepsBar: { _ in barPicked })
+        let after = try storedValues(disk)
+        #expect(saves == 1 && draft.reps == (barPicked ? nil : 10) && draft.weightValue == (barPicked ? nil : 40))
+        #expect(!commands(try disk.open()).performLogSet(card))
+
+        var history = PerformanceHistory(context: context)
+        history.persist = { _ in Issue.record("the row saved again") }
+        try history.applyPrefill(try #require(try history.reference(for: draft)), to: draft, isDirty: false, keepsBar: barPicked)
+        #expect(try storedValues(disk) == after && !context.hasChanges)
+    }
+
+    /// Last time's workout is gone since the drafts were filled: there is nothing for the old place nor the new one, and the numbers
+    /// go with the type, not when the row is next drawn.
+    @Test func numbersWhoseHistoryIsGoneGoWithTheType() throws {
+        let disk = try Disk()
+        try seed(disk)
+        let context = try disk.open().mainContext
+        let set = try #require(WorkoutSession.orderedSets(of: try today(context)).first)
+        for past in try context.fetch(FetchDescriptor<Workout>()) where past.finishedAt != nil { context.delete(past) }
+        try context.save()
+        #expect(set.reps == 10)
+        try WorkoutSession(context: context).setType(.warmup, of: set)
+        #expect(set.reps == nil && set.weightValue == nil)
+    }
+
+    /// codex-review-02d #3: on the real card, a type change is one save; its rows show the new numbers without writing them again.
+    @Test func theRowsOnScreenDoNotSaveAgain() async throws {
+        let disk = try Disk()
+        try seed(disk, drafts: 4, logged: [(55, 10), (55, 8), (55, 6), (55, 4)])
+        let container = try disk.open(), context = container.mainContext
+        let entry = try today(context)
+        let sets = WorkoutSession.orderedSets(of: entry)
+        let window = try window(showing: entry, in: container)
+        defer { window.isHidden = true }
+        try await Task.sleep(for: .milliseconds(700))
+        var saves = 0
+        let observer = NotificationCenter.default.addObserver(forName: ModelContext.didSave, object: context, queue: nil) { _ in saves += 1 }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        try WorkoutSession(context: context).setType(.warmup, of: sets[0])
+        try await Task.sleep(for: .milliseconds(700))
+        #expect(saves == 1 && sets.map(\.reps) == [nil, 10, 8, 6])
+        try WorkoutSession(context: context).setType(.working, of: sets[0])
+        try await Task.sleep(for: .milliseconds(700))
+        #expect(saves == 2 && sets.map(\.reps) == [10, 8, 6, 4])
+    }
+
+    private func window(showing entry: ExerciseEntry, in container: ModelContainer) throws -> UIWindow {
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(
+            rootView: ScrollView { ExerciseEntryCard(entry: entry, showMachinePicker: {}, showPerformance: {},
+                                                    completionChanged: { _, _ in }) }.modelContainer(container))
+        window.makeKeyAndVisible()
+        return window
+    }
+
     // MARK: A failed save (findings 1 and 4)
 
     private static let changes = ["bar", "bar, every set logged", "add set", "fill", "fill off screen", "clear", "type", "delete"]
@@ -201,12 +276,7 @@ struct DraftSaveTests {
         }
         let container = try disk.open(readOnly: true)
         let entry = try today(container.mainContext)
-        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene)
-        window.rootViewController = UIHostingController(
-            rootView: ScrollView { ExerciseEntryCard(entry: entry, showMachinePicker: {}, showPerformance: {},
-                                                    completionChanged: { _, _ in }) }.modelContainer(container))
-        window.makeKeyAndVisible()
+        let window = try window(showing: entry, in: container)
         defer { window.isHidden = true }
         for _ in 0..<50 where window.rootViewController?.presentedViewController == nil {
             try await Task.sleep(for: .milliseconds(100))

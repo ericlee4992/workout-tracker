@@ -166,15 +166,36 @@ struct PerformanceHistory {
            target.weightUnit == value.weightUnit {
             return true
         }
-        return try context.saveWhole(by: persist) {
-            guard fill(target, with: value, keepsBar: keepsBar) else {
-                // The set now stands for something else (its type or place changed) and the picked bar cannot carry that
-                // history: the numbers it had inherited before are not this set's (codex-review-02c #1).
-                if target.prefilledAt != nil { target.emptyNumbers() }
-                return false
-            }
-            return true
+        // A type change or a delete has already brought the set along (`updatingDrafts`): nothing to write again.
+        if holds(target, value, keepsBar: keepsBar) { return true }
+        return try context.saveWhole(by: persist) { follow(target, to: value, keepsBar: keepsBar) }
+    }
+
+    /// What becomes of a draft's numbers nobody typed (`canPrefill`) when `reference` is what last time has for its type and place:
+    /// they are replaced by it, or go when the picked bar cannot carry it. With nothing there, last time's go; numbers from an
+    /// older build, which do not say whose they are, stay. The one rule for the set's row and for `updatingDrafts`: where the two
+    /// differed, the store held numbers the row was about to take away (codex-review-02d #1, gym logging 02).
+    ///
+    /// Returns whether the draft now holds `reference`.
+    @discardableResult
+    private func follow(_ target: SetRecord, to reference: PreviousSetValue?, keepsBar: Bool) -> Bool {
+        guard let reference else {
+            if target.isFilledFromLastTime { target.emptyNumbers() }
+            return false
         }
+        if fill(target, with: reference, keepsBar: keepsBar) { return true }
+        if target.prefilledAt != nil { target.emptyNumbers() }
+        return false
+    }
+
+    /// Whether the draft is just as `fill` would leave it, sources and bar included.
+    private func holds(_ target: SetRecord, _ value: PreviousSetValue, keepsBar: Bool) -> Bool {
+        target.prefilledAt != nil && target.repsSource == .lastTime
+            && target.weightSource == (value.weightValue == nil ? nil : .lastTime)
+            && target.reps == value.reps && target.weightValue == value.weightValue && target.weightUnit == value.weightUnit
+            && target.normalizedKg == value.normalizedKg
+            && (keepsBar || (target.barWeightValue == value.barWeight?.value
+                             && target.barNormalizedKg == value.barWeight?.normalizedKg))
     }
 
     /// Last time has nothing for this set any more — its type or place changed, or there never was such a set: the numbers it was
@@ -182,7 +203,7 @@ struct PerformanceHistory {
     /// numbers stay, and so do the ones carried from a set logged in the card (B1).
     func clearObsoletePrefill(of target: SetRecord, isDirty: Bool) throws {
         guard canPrefill(target, isDirty: isDirty), target.isFilledFromLastTime else { return }
-        try context.saveWhole(by: persist) { target.emptyNumbers() }
+        try context.saveWhole(by: persist) { follow(target, to: nil, keepsBar: false) }
     }
 
     /// Runs `change`, which can give the card's drafts another place among the sets of their type (a type changed, a set
@@ -192,15 +213,13 @@ struct PerformanceHistory {
     /// Saves nothing: `WorkoutSession.setType` and `deleteSet` save the change and the drafts together. Between two saves, a draft
     /// still held its old place's reps, and an old Lock Screen card could log them (codex-review-02c #1).
     func updatingDrafts(of entry: ExerciseEntry, keepsBar: (SetRecord) -> Bool = { _ in false }, _ change: () throws -> Void) throws {
-        let before = try WorkoutSession.orderedSets(of: entry).filter { $0.completedAt == nil }
-            .map { ($0, try reference(for: $0)) }
+        let before = WorkoutSession.orderedSets(of: entry).filter { $0.completedAt == nil }
+            .map { ($0, $0.type, Self.place(of: $0, in: entry)) }
         try change()
-        for (set, old) in before where set.isLive {
-            let now = try reference(for: set)
-            guard now != old else { continue }
+        for (set, type, place) in before where set.isLive {
+            guard set.type != type || Self.place(of: set, in: entry) != place else { continue }
             if canPrefill(set, isDirty: false) {
-                if let now, fill(set, with: now, keepsBar: keepsBar(set)) { continue }
-                if set.isFilledFromLastTime { set.emptyNumbers() }
+                follow(set, to: try reference(for: set), keepsBar: keepsBar(set))
             } else if set.isTouched {
                 set.forgetWhereFrom(.lastTime)
             }

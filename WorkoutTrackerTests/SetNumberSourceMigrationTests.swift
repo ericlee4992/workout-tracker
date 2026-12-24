@@ -63,8 +63,26 @@ struct SetNumberSourceMigrationTests {
         #expect(carried.weightSource == .own && carried.suggestions == [.reps: .other])
     }
 
-    /// Where such a draft's numbers came from is not known, so they are never taken for last time's and cleared: they stay until
-    /// something replaces them, as in build 24.
+    /// codex-review-02d #2, on build 24's own data, once no set of the card is logged: made a warmup, a grey draft takes last time's
+    /// warmup where there was one (the chest press), and keeps its numbers where there was none (the incline press).
+    @Test func anOldGreyDraftTakesLastTimesWarmupOrKeepsItsNumbers() throws {
+        let fixture = try StoreFixture.copy(try fixtureURL(), named: "build-24-retag")
+        defer { fixture.cleanup() }
+        let context = ModelContext(try WorkoutTrackerStore.makeContainer(url: fixture.url))
+        let session = WorkoutSession(context: context)
+        let grey = try context.fetch(FetchDescriptor<SetRecord>()).filter { !$0.suggestions.isEmpty }
+        let carried = try #require(grey.first { $0.weightValue == 110 })
+        let incline = try #require(grey.first { $0.weightValue != 110 })
+        for set in carried.entry?.sets ?? [] where set.completedAt != nil { try session.toggleCompletion(of: set) }
+        try session.setType(.warmup, of: carried)
+        #expect(carried.weightValue == 22.5 && carried.reps == 12 && carried.weightSource == .lastTime)
+        let before = (incline.weightValue, incline.reps)
+        try session.setType(.warmup, of: incline)
+        #expect(incline.weightValue == before.0 && incline.reps == before.1 && incline.suggestions == [.weight: .other, .reps: .other])
+    }
+
+    /// Where such a draft's numbers came from is not known, so they are not cleared when last time has nothing for the set: they
+    /// stay until something replaces them, as in build 24.
     @Test func anOldGreyDraftIsNotCleared() throws {
         let context = ModelContext(try ModelContainer(
             for: WorkoutTrackerStore.schema, configurations: [ModelConfiguration(isStoredInMemoryOnly: true)]))
