@@ -122,6 +122,29 @@ Also: a real bodyweight exercise with reps-only history (`aBodyweightSetHasOneSu
 **Decided here:** a planned set made a warmup and then a working set again below a logged one stays empty (B1: once a set is logged, empty
 drafts are not filled); an older build's grey draft has no source, so it is never cleared as last time's, as before.
 
+### Codex round 3 — not clear (5 findings), [report](../reviews/codex-review-02c.md)
+
+Reviewed `10a06896`. Round 2's five are closed but for the edges below; the stored format and the Build24 fixture are confirmed. **None of the five is
+fixed yet; no code for them is written.** Plan, from reading the code (check it as you go):
+
+1. **P1 a type change or delete saves twice** (the change, then the drafts), so an interruption between leaves old reps that a stale Lock Screen Done
+   logs → stage everything, save once. One helper: save what is already pending first (if that fails, nothing changes), run the change, save; on
+   failure `rollback()`, as `LiveSetRow.toggleCompletion` does. Replace `updatingDrafts { try session.setType… }` with
+   `PerformanceHistory.setType` / `deleteSet` built on it. `place(of:in:)` and `entryHasOtherCompletedSet` must skip a pending deletion (`isLive`).
+2. **P2 logged, both boxes emptied, then un-checked: comes back after a relaunch** → un-completing marks both boxes `own` in the same save
+   (`WorkoutSession.toggleCompletion`).
+3. **P2 shared ids, two places left** → `WorkoutActivityContent.nextSet` and `ActiveWorkoutView.nextLabel` number by `===`; no Done (`setID` nil) when another
+   set of the workout has the same id; `completedSetIDs`, `PresetChange.adopt` and `AdoptQuestion` use `PersistentIdentifier`.
+4. **P2 failed saves leave changes pending** (bar, prefill, clear, Add Set, the bar's automatic Add Set) → the same helper in `addSet`, `applyBar` (its Add Set
+   staged, not saved apart), `applyPrefill`, `clearObsoletePrefill`; the card and row show "Couldn't Save" (`setTyping.saveFailed`) instead of only
+   asserting. Test: failed save, then an unrelated good one, then a fresh read. Verify that `rollback()` really takes back an insert and a delete.
+   In `ExerciseEntryCard.deleteSet`, leave the deleted row out of the flush rather than removing it first, so a failed delete keeps its typing.
+5. **P3 the reason for leaving the sources out of the exports is wrong** (drafts are exported, D30) → say in D107 and SPEC → Export that it is an exception for
+   draft state: a reader cannot tell grey from typed, or emptied from untouched.
+
+Also: D107 says what an older build's grey draft does after a type change (stays loggable); the "reference label only" comment above `applyPrefill` tells
+planned history from a carry. Reproduce 1–4 red on `10a06896` first. Then the Unit plan, the UI classes, and round 4 (`codex-review-02d-prompt.md`).
+
 ### Evidence
 
 | Line of the ticket | Tests |
@@ -145,3 +168,7 @@ Verified: after the round 2 fixes — Unit plan, whole, in two halves at once �
 Not verified: on the phone; the grey under Increase Contrast on screen; VoiceOver by ear
 Known flaky: none seen
 ```
+
+**For the next session.** Scripts (copies in `/tmp/wt-gym02-tools/`): `/tmp/wt-gym02-build.sh`; `/tmp/wt-gym02-unit.sh <name>` (whole Unit plan, two halves at
+once, ~75 s); `/tmp/wt-gym02-ui.sh <name> "<classes>" "<classes>"` (two simulators at once; the 17 other classes take ~40 min); `/tmp/wt-gym02-test.sh
+<name> <xcodebuild args>`. Codex's one session: `term_c3c1869e-3d8e-44f6-b504-d082e1d6f4c0` (20% context used); never build while it reviews.
