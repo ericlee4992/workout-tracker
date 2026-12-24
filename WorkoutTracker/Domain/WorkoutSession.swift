@@ -499,7 +499,7 @@ struct WorkoutSession {
     /// adopted while the store says otherwise, and a later unrelated save cannot persist half of it (codex-review-05 #8).
     @discardableResult
     func adoptPreset(
-        _ preset: ExercisePreset, forLoggedSetsOf entry: ExerciseEntry, confirmedSetIDs: Set<UUID>? = nil
+        _ preset: ExercisePreset, forLoggedSetsOf entry: ExerciseEntry, confirmedSetIDs: Set<PersistentIdentifier>? = nil
     ) throws -> Bool {
         guard Self.asksToAdoptLoggedSets(entry), let preset = Self.usablePreset(preset, for: entry) else { return false }
         // The user answered about the sets the question named. A set completed since — the Lock Screen's Done while
@@ -548,9 +548,10 @@ struct WorkoutSession {
         return true
     }
 
-    /// The completed sets of `entry` — what the "already logged" question is about.
-    static func completedSetIDs(of entry: ExerciseEntry) -> Set<UUID> {
-        Set(orderedSets(of: entry).filter { $0.completedAt != nil }.map(\.id))
+    /// The completed sets of `entry` — what the "already logged" question is about. The rows themselves: two sets can share an
+    /// `id`, and one logged since must count as another (codex-review-02c #3, gym logging 02).
+    static func completedSetIDs(of entry: ExerciseEntry) -> Set<PersistentIdentifier> {
+        Set(orderedSets(of: entry).filter { $0.completedAt != nil }.map(\.persistentModelID))
     }
 
     /// The inheritable fields of a set row, for re-seeding and restoring drafts.
@@ -620,18 +621,19 @@ struct WorkoutSession {
         guard let exercise = ExerciseByID.resolve(try context.fetch(descriptor))[targetID] else { return nil }
         let tag: EquipmentTag? = .dumbbell
         guard entry.snapshotCapturedAt != nil else {
-            entry.exercise = exercise
-            entry.machine = nil
-            entry.freeWeightTag = tag
-            entry.preset = nil
-            // Provisional snapshot, exactly as `addEntry` sets it; the
-            // authoritative capture still happens at first completion (D23).
-            entry.snapshotExerciseID = exercise.id
-            entry.snapshotLoadType = exercise.loadType
-            entry.snapshotExerciseName = exercise.name
-            clearBars(of: entry)
-            clearUntouchedDrafts(of: entry)
-            try context.save()
+            try context.saveWhole(by: persist) {
+                entry.exercise = exercise
+                entry.machine = nil
+                entry.freeWeightTag = tag
+                entry.preset = nil
+                // Provisional snapshot, exactly as `addEntry` sets it; the
+                // authoritative capture still happens at first completion (D23).
+                entry.snapshotExerciseID = exercise.id
+                entry.snapshotLoadType = exercise.loadType
+                entry.snapshotExerciseName = exercise.name
+                clearBars(of: entry)
+                clearUntouchedDrafts(of: entry)
+            }
             return entry
         }
         return try split(entry, machine: nil, freeWeightTag: tag, preset: nil, exercise: exercise)
@@ -750,6 +752,11 @@ struct WorkoutSession {
     /// row from previous workouts.
     @discardableResult
     func addSet(to entry: ExerciseEntry) throws -> SetRecord {
+        try context.saveWhole(by: persist) { stageSet(in: entry) }
+    }
+
+    /// Add Set's new row, not saved.
+    private func stageSet(in entry: ExerciseEntry) -> SetRecord {
         let existing = Self.orderedSets(of: entry)
         let carryForward = existing.last { $0.completedAt != nil }
         // Every inherited field comes from one row. Falling back only the bar
@@ -776,38 +783,48 @@ struct WorkoutSession {
             entry: entry)
         if carryForward != nil { set.markFilled(from: .setBefore) }
         context.insert(set)
-        try context.save()
         return set
     }
 
-    func deleteSet(_ set: SetRecord) throws {
-        let entry = set.entry
-        context.delete(set)
-        if let entry {
-            renumber(sets: Self.orderedSets(of: entry).filter { $0 !== set })
+    /// Deletes `set`. The drafts after it move up a place and take last time's numbers for it, in the same save
+    /// (`PerformanceHistory.updatingDrafts`). `history`: the caller's, when it already holds the finished entries.
+    func deleteSet(_ set: SetRecord, history: PerformanceHistory? = nil,
+                   keepsBar: (SetRecord) -> Bool = { _ in false }) throws {
+        try context.saveWhole(by: persist) {
+            guard let entry = set.entry else { return context.delete(set) }
+            try (history ?? PerformanceHistory(context: context)).updatingDrafts(of: entry, keepsBar: keepsBar) {
+                context.delete(set)
+                renumber(sets: Self.orderedSets(of: entry).filter { $0 !== set })
+            }
         }
-        try context.save()
     }
 
     /// Set-type cycle: working → warmup → failure → drop → working. The row's
     /// marker is a menu now (E5), so this is the keep-it-honest fallback path
     /// rather than the primary control — it still has to visit every type.
     func cycleSetType(_ set: SetRecord) throws {
-        switch set.type {
-        case .working: set.type = .warmup
-        case .warmup: set.type = .failure
-        case .failure: set.type = .drop
-        case .drop: set.type = .working
+        let next: SetType = switch set.type {
+        case .working: .warmup
+        case .warmup: .failure
+        case .failure: .drop
+        case .drop: .working
         }
-        try context.save()
+        try setType(next, of: set)
     }
 
     /// Direct set-type pick (E5, ticket 17): the row's marker is a menu with
     /// named options, so the type can be chosen instead of cycled blindly.
-    func setType(_ type: SetType, of set: SetRecord) throws {
+    /// Another type changes which of last time's sets this one and the card's other drafts stand for: they follow in the same save,
+    /// as for `deleteSet`.
+    func setType(_ type: SetType, of set: SetRecord, history: PerformanceHistory? = nil,
+                 keepsBar: (SetRecord) -> Bool = { _ in false }) throws {
         guard set.type != type else { return }
-        set.type = type
-        try context.save()
+        try context.saveWhole(by: persist) {
+            guard let entry = set.entry else { return set.type = type }
+            try (history ?? PerformanceHistory(context: context)).updatingDrafts(of: entry, keepsBar: keepsBar) {
+                set.type = type
+            }
+        }
     }
 
     /// Weight-field commit (end-editing). Empty or unparseable input clears
@@ -926,13 +943,17 @@ struct WorkoutSession {
     /// entered value, unit, and normalized value together before any row is
     /// touched, so they are written and carried as one fact.
     private func applyBar(_ bar: BarWeight?, for entry: ExerciseEntry) throws {
+        try context.saveWhole(by: persist) { stageBar(bar, for: entry) }
+    }
+
+    private func stageBar(_ bar: BarWeight?, for entry: ExerciseEntry) {
         // With every row already logged — the ordinary state after finishing a
         // set, since rows are only ever added deliberately — the pick has
         // nothing to land on, and a control that silently does nothing is the
         // failure mode this codebase keeps rediscovering. Picking a bar is a
         // statement about the next set, so make one.
         if Self.orderedSets(of: entry).allSatisfy({ $0.completedAt != nil }) {
-            try addSet(to: entry)
+            _ = stageSet(in: entry)
         }
         for set in Self.orderedSets(of: entry) where set.completedAt == nil {
             guard let bar else {
@@ -958,7 +979,6 @@ struct WorkoutSession {
             set.barWeightValue = bar.value
             set.barNormalizedKg = bar.normalizedKg
         }
-        try context.save()
     }
 
     /// Plates-per-side commit (end-editing) for a bar-mode row. The text is
@@ -1073,8 +1093,8 @@ struct WorkoutSession {
 
     /// Completion toggle. Completing stamps `completedAt`, captures the
     /// entry's context snapshot when it is the first-ever completion (D23),
-    /// and upserts GymExerciseMemory. Un-completing clears the stamp only —
-    /// the equipment freeze survives (D19).
+    /// and upserts GymExerciseMemory. Un-completing clears the stamp and marks
+    /// both boxes the user's own (D107); the equipment freeze survives (D19).
     ///
     /// A1: completing an empty (or under-specified) row throws
     /// `WorkoutSessionError.setNotLoggable` — an unlogged set is honest, a set
@@ -1098,6 +1118,10 @@ struct WorkoutSession {
             }
         } else {
             set.completedAt = nil
+            // What the draft holds now is the user's: logged or corrected, and also emptied, which would otherwise pass for a new
+            // set and be filled again after a relaunch (codex-review-02c #2, gym logging 02).
+            set.markOwn(.weight)
+            set.markOwn(.reps)
         }
         try persist(context)
     }
@@ -1209,6 +1233,11 @@ struct WorkoutSession {
 
     static func orderedSets(of entry: ExerciseEntry) -> [SetRecord] {
         (entry.sets ?? []).sorted { $0.order < $1.order }
+    }
+
+    /// The number a set has in its card: warmups are not counted (D26). By the row itself, since two sets can share an `id`.
+    static func number(of set: SetRecord, in entry: ExerciseEntry) -> Int {
+        orderedSets(of: entry).prefix { $0 !== set }.filter { $0.type != .warmup }.count + 1
     }
 
     private func renumber(_ entries: [ExerciseEntry]) {

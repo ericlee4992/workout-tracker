@@ -76,7 +76,7 @@ struct SetNumberSourceMigrationTests {
         (set.weightValue, set.normalizedKg, set.reps, set.prefilledAt) = (60, 60, 10, .now)
         let history = PerformanceHistory(context: context)
         try history.clearObsoletePrefill(of: set, isDirty: false)
-        try history.updatingDrafts(of: entry) { try session.setType(.warmup, of: set) }
+        try session.setType(.warmup, of: set)
         #expect(set.weightValue == 60 && set.reps == 10 && set.suggestions == [.weight: .other, .reps: .other])
     }
 }

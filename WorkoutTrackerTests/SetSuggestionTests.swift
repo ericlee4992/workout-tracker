@@ -289,7 +289,7 @@ struct SetSuggestionTests {
         try rig.session.toggleCompletion(of: rig.set)
         if undone { try rig.session.toggleCompletion(of: rig.set) }
         #expect(second.suggestions == Self.bothLastTime)
-        try rig.history.updatingDrafts(of: rig.entry) { try rig.session.setType(.warmup, of: second) }
+        try rig.session.setType(.warmup, of: second)
         #expect(second.weightValue == nil && second.reps == nil && !WorkoutSession.isLoggable(second))
         #expect(rig.set.weightValue == 60 && rig.set.reps == 10)
     }
@@ -300,7 +300,7 @@ struct SetSuggestionTests {
         let rig = try makeRig(logged: [(.warmup, 20, 12), (.working, 55, 10)], drafts: 1)
         let next = try addSet(rig, "110", "8")
         if undone { try rig.session.toggleCompletion(of: rig.set) }
-        try rig.history.updatingDrafts(of: rig.entry) { try rig.session.setType(type, of: next) }
+        try rig.session.setType(type, of: next)
         // And as the row then reads it.
         if let reference = try rig.history.reference(for: next) {
             #expect(try !rig.history.applyPrefill(reference, to: next, isDirty: false))
@@ -318,16 +318,14 @@ struct SetSuggestionTests {
         let rig = try makeRig(logged: Self.threeLogged, drafts: 4)
         let sets = rig.sets
         #expect(sets.map(\.reps) == [10, 8, 6, nil])
-        try rig.history.updatingDrafts(of: rig.entry) {
-            if deleted { try rig.session.deleteSet(sets[0]) } else { try rig.session.setType(.warmup, of: sets[0]) }
-        }
+        if deleted { try rig.session.deleteSet(sets[0]) } else { try rig.session.setType(.warmup, of: sets[0]) }
         // Without any row on screen, and saved.
         #expect(try sets[1...].map { try rig.stored($0).reps } == [10, 8, 6])
         #expect(sets[1...].map(\.weightValue) == [55, 57.5, 60])
         #expect(sets[1...].allSatisfy { $0.suggestions == Self.bothLastTime })
         if !deleted {
             #expect(sets[0].weightValue == nil && sets[0].reps == nil, "no warmup last time")
-            try rig.history.updatingDrafts(of: rig.entry) { try rig.session.setType(.working, of: sets[0]) }
+            try rig.session.setType(.working, of: sets[0])
             #expect(sets.map(\.reps) == [10, 8, 6, nil], "back, and the fourth has nothing again")
         }
     }
@@ -340,9 +338,7 @@ struct SetSuggestionTests {
         sets[2].barWeightValue = 10
         sets[2].barNormalizedKg = WeightMath.normalizedKg(value: 10, unit: sets[2].weightUnit)
         try rig.context.save()
-        try rig.history.updatingDrafts(of: rig.entry, keepsBar: { $0 === sets[2] }) {
-            try rig.session.setType(.warmup, of: sets[0])
-        }
+        try rig.session.setType(.warmup, of: sets[0], keepsBar: { $0 === sets[2] })
         #expect(sets[1].weightValue == 70 && sets[1].reps == 8 && sets[1].suggestions == [.reps: .other])
         #expect(sets[2].weightValue == 57.5 && sets[2].reps == 8 && sets[2].barWeightValue == 10)
     }

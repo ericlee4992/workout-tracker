@@ -97,6 +97,8 @@ struct PerformanceHistory {
     /// by `latestEntry(matching:)`, which picks a maximum over a total order, so the list's order cannot change
     /// the result.
     let finishedEntries: [ExerciseEntry]?
+    /// The fills' save. Tests and the Lock Screen's commands inject theirs.
+    var persist: (ModelContext) throws -> Void = { try $0.save() }
 
     init(context: ModelContext, finishedEntries: [ExerciseEntry]? = nil) {
         self.context = context
@@ -115,9 +117,9 @@ struct PerformanceHistory {
     }
 
     /// The set's zero-based place among the sets of its type in the card. The row itself, not its id: two sets can share one
-    /// (codex-review-02 #6).
+    /// (codex-review-02 #6). A deleted set has no place, also before the delete is saved.
     static func place(of set: SetRecord, in entry: ExerciseEntry) -> Int? {
-        WorkoutSession.orderedSets(of: entry).filter { $0.type == set.type }.firstIndex { $0 === set }
+        WorkoutSession.orderedSets(of: entry).filter { $0.isLive && $0.type == set.type }.firstIndex { $0 === set }
     }
 
     /// The same historical row for any set, completed or not: the live row's PREVIOUS label
@@ -137,11 +139,12 @@ struct PerformanceHistory {
     /// Callers pass their dirty state at the last possible moment; a dirty
     /// row is never overwritten by a delayed result.
     ///
-    /// B1 (ticket 17): once the entry has a completed set, its draft rows are
-    /// seeded by within-session carry-forward (`WorkoutSession.addSet`) and
-    /// the cross-workout candidate stays a reference label only — today's
-    /// numbers outrank last week's, and clobbering them would undo the
-    /// carry-forward the moment the row appeared.
+    /// B1 (ticket 17): once the entry has a completed set, an empty draft is not
+    /// filled from last time, and numbers Add Set carried from today's set are
+    /// never replaced: today's outrank last week's. For those the candidate is a
+    /// reference label only. A planned draft that already holds last time's
+    /// numbers is not a carry: they stay last time's below a logged set, and
+    /// follow the set's type and place (D107).
     ///
     /// `isRebuilt`: the row has only just been made (unfolded, back from minimise, the app opened again), so nothing
     /// about its set changed. Over the very values it already inherited it then writes nothing, bar included: a bar the
@@ -157,22 +160,21 @@ struct PerformanceHistory {
         isRebuilt: Bool = false,
         keepsBar: Bool = false
     ) throws -> Bool {
+        // Read before anything is saved, so a row with nothing to fill saves nothing.
         guard canPrefill(target, isDirty: isDirty) else { return false }
         if isRebuilt, target.prefilledAt != nil, target.reps == value.reps, target.weightValue == value.weightValue,
            target.weightUnit == value.weightUnit {
             return true
         }
-        guard fill(target, with: value, keepsBar: keepsBar) else {
-            // The set now stands for something else (its type or place changed) and the picked bar cannot carry that
-            // history: the numbers it had inherited before are not this set's (codex-review-02c #1).
-            if target.prefilledAt != nil {
-                target.emptyNumbers()
-                try context.save()
+        return try context.saveWhole(by: persist) {
+            guard fill(target, with: value, keepsBar: keepsBar) else {
+                // The set now stands for something else (its type or place changed) and the picked bar cannot carry that
+                // history: the numbers it had inherited before are not this set's (codex-review-02c #1).
+                if target.prefilledAt != nil { target.emptyNumbers() }
+                return false
             }
-            return false
+            return true
         }
-        try context.save()
-        return true
     }
 
     /// Last time has nothing for this set any more — its type or place changed, or there never was such a set: the numbers it was
@@ -180,22 +182,22 @@ struct PerformanceHistory {
     /// numbers stay, and so do the ones carried from a set logged in the card (B1).
     func clearObsoletePrefill(of target: SetRecord, isDirty: Bool) throws {
         guard canPrefill(target, isDirty: isDirty), target.isFilledFromLastTime else { return }
-        target.emptyNumbers()
-        try context.save()
+        try context.saveWhole(by: persist) { target.emptyNumbers() }
     }
 
     /// Runs `change`, which can give the card's drafts another place among the sets of their type (a type changed, a set
     /// deleted), and brings those to the set last time has for their new place, on screen or not (codex-review-02b #3). A draft whose
     /// place is the same is not touched: its bar can be one the user picked.
+    ///
+    /// Saves nothing: `WorkoutSession.setType` and `deleteSet` save the change and the drafts together. Between two saves, a draft
+    /// still held its old place's reps, and an old Lock Screen card could log them (codex-review-02c #1).
     func updatingDrafts(of entry: ExerciseEntry, keepsBar: (SetRecord) -> Bool = { _ in false }, _ change: () throws -> Void) throws {
         let before = try WorkoutSession.orderedSets(of: entry).filter { $0.completedAt == nil }
             .map { ($0, try reference(for: $0)) }
         try change()
-        var changed = false
         for (set, old) in before where set.isLive {
             let now = try reference(for: set)
             guard now != old else { continue }
-            changed = true
             if canPrefill(set, isDirty: false) {
                 if let now, fill(set, with: now, keepsBar: keepsBar(set)) { continue }
                 if set.isFilledFromLastTime { set.emptyNumbers() }
@@ -203,7 +205,6 @@ struct PerformanceHistory {
                 set.forgetWhereFrom(.lastTime)
             }
         }
-        if changed { try context.save() }
     }
 
     /// Where the set's numbers came from decides (codex-review-02b #2), not whether another set is logged: last time's may be
@@ -251,16 +252,14 @@ struct PerformanceHistory {
 
     /// Last time's values in the empty drafts of `entry`, as its rows put them there when they appear. For a card whose
     /// rows are not on screen: it opened while the phone was locked, or is still folded (D100). One save for all of
-    /// them, so a failed one can be rolled back whole (codex-review-02 #4).
-    func prefillDrafts(of entry: ExerciseEntry, keepsBar: (SetRecord) -> Bool = { _ in false },
-                       save: (ModelContext) throws -> Void = { try $0.save() }) throws {
-        var changed = false
-        for set in Self.emptyDrafts(of: entry) {
-            guard let candidate = try prefill(for: set), canPrefill(set, isDirty: false),
-                  fill(set, with: candidate, keepsBar: keepsBar(set)) else { continue }
-            changed = true
+    /// them, and a failed one fills none (codex-review-02 #4).
+    func prefillDrafts(of entry: ExerciseEntry, keepsBar: (SetRecord) -> Bool = { _ in false }) throws {
+        try context.saveWhole(by: persist) {
+            for set in Self.emptyDrafts(of: entry) {
+                guard let candidate = try prefill(for: set), canPrefill(set, isDirty: false) else { continue }
+                _ = fill(set, with: candidate, keepsBar: keepsBar(set))
+            }
         }
-        if changed { try save(context) }
     }
 
     /// Values the user typed: present without `prefilledAt` (every commit clears it; only prefill and
@@ -275,7 +274,7 @@ struct PerformanceHistory {
     private func entryHasOtherCompletedSet(than target: SetRecord) -> Bool {
         guard let entry = target.entry else { return false }
         return (entry.sets ?? []).contains {
-            $0 !== target && $0.completedAt != nil
+            $0 !== target && $0.isLive && $0.completedAt != nil
         }
     }
 

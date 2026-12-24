@@ -508,10 +508,8 @@ struct LiveSetRow: View {
         // What is still being typed, in any row of the card, is saved first: it must not be taken for last time's.
         guard !set.isDeleted, setTyping?.flush() ?? true else { return }
         do {
-            guard let entry = set.entry else { return try session.setType(type, of: set) }
-            // The other drafts of the card can be another "first working set" now.
-            try history.updatingDrafts(of: entry, keepsBar: keepsBar) { try session.setType(type, of: set) }
-        } catch { assertionFailure("Failed to set the set type: \(error)") }
+            try session.setType(type, of: set, history: history, keepsBar: keepsBar)
+        } catch { setTyping?.saveFailed = true }
     }
 
     private func toggleCompletion() {
@@ -590,28 +588,31 @@ struct LiveSetRow: View {
         guard !set.isDeleted else { return }
         // Also when the row only scrolled away and back: the same set, type and equipment as last read.
         let isRebuilt = loadedFor == nil || loadedFor == prefillTaskID
-        loadedFor = prefillTaskID
+        let history = history
+        let candidate: PreviousSetValue?
+        do { candidate = try history.reference(for: set) } catch {
+            return assertionFailure("Failed to load previous performance: \(error)")
+        }
+        previous = candidate
         do {
-            let history = history
             // Typed and not saved yet; what was saved, the set itself knows (`SetRecord.isTouched`).
             let isDirty = weightBox.isTyped || repsBox.isTyped
             // PREVIOUS stays beside a completed set; `applyPrefill` never touches one.
-            guard let candidate = try history.reference(for: set) else {
-                previous = nil
+            if let candidate {
+                try history.applyPrefill(candidate, to: set, isDirty: isDirty, isRebuilt: isRebuilt, keepsBar: keepsBar(set))
+            } else {
                 try history.clearObsoletePrefill(of: set, isDirty: isDirty)
-                showStoredValues()
-                return
             }
-            previous = candidate
-            try history.applyPrefill(candidate, to: set, isDirty: isDirty, isRebuilt: isRebuilt, keepsBar: keepsBar(set))
-            // Filled, or emptied because the picked bar cannot carry it: the boxes show what the set holds, and which of it
-            // is last time's.
-            // Read the field back off the row: the prefill carries the bar too, so in bar mode
-            // the field must show the plates it implies, not last session's total.
-            showStoredValues()
+            loadedFor = prefillTaskID
         } catch {
-            assertionFailure("Failed to load previous performance: \(error)")
+            // Not filled or cleared: the set holds what it held, and is read again when the row next appears.
+            setTyping?.saveFailed = true
         }
+        // Filled, or emptied because the picked bar cannot carry it: the boxes show what the set holds, and which of it
+        // is last time's.
+        // Read the field back off the row: the prefill carries the bar too, so in bar mode
+        // the field must show the plates it implies, not last session's total.
+        showStoredValues()
     }
 
     /// Changing equipment, preset, set type, or the place among the sets of that type (an earlier set retyped or deleted,

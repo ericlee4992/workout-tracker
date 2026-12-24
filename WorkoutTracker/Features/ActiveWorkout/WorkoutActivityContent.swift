@@ -104,8 +104,7 @@ enum WorkoutActivityContent {
     static func nextSet(in workout: Workout, restEntryID: UUID?) -> WorkoutActivityAttributes.NextSet? {
         guard let next = WorkoutSession.nextSet(in: workout), let entry = next.entry else { return nil }
         let name = entry.exercise?.name ?? entry.snapshotExerciseName
-        let sets = WorkoutSession.orderedSets(of: entry)
-        let number = sets.prefix { $0.id != next.id }.filter { $0.type != .warmup }.count + 1
+        let number = WorkoutSession.number(of: next, in: entry)
         let loadType = entry.effectiveLoadType
         var value: SetValue?
         if let reps = next.reps, !loadType.takesWeight || next.weightValue != nil {
@@ -121,6 +120,12 @@ enum WorkoutActivityContent {
         } else {
             line = look.nextSetLabel(number: number, value: value, rowUnit: next.weightUnit, loadType: loadType)
         }
+        // The card names its set by `id`. When another set of the workout has the same one, a card shown before could log either
+        // (codex-review-02c #3, gym logging 02): such a set has no Done; it is logged in the app.
+        let isOnlyOne = !(workout.entries ?? []).contains { entry in
+            (entry.sets ?? []).contains { $0 !== next && $0.isLive && $0.id == next.id }
+        }
+        let hasDone = isOnlyOne && WorkoutSession.isLoggable(next)
         let showsWeight = loadType.takesWeight && next.weightValue != nil
         return WorkoutActivityAttributes.NextSet(
             marker: next.type.marker ?? "\(number)",
@@ -131,8 +136,8 @@ enum WorkoutActivityContent {
             unit: showsWeight ? next.weightUnit.rawValue : nil,
             reps: next.reps,
             // Only a set the row's check could log gets Done (a weight without reps cannot be logged, A1).
-            setID: WorkoutSession.isLoggable(next) ? next.id : nil,
-            fingerprint: WorkoutSession.isLoggable(next) ? logFingerprint(of: next) : nil)
+            setID: hasDone ? next.id : nil,
+            fingerprint: hasDone ? logFingerprint(of: next) : nil)
     }
 
     /// Everything that decides what logging `set` records (codex-review-04 #3): the set and its type, the exact stored

@@ -568,8 +568,7 @@ struct ActiveWorkoutView: View {
         guard startingEntryID == entry.id else {
             return screenLook.nextExerciseLabel(entry.exercise?.name ?? entry.snapshotExerciseName)
         }
-        let sets = WorkoutSession.orderedSets(of: entry)
-        let number = sets.prefix { $0.id != next.id }.filter { $0.type != .warmup }.count + 1
+        let number = WorkoutSession.number(of: next, in: entry)
         let loadType = entry.effectiveLoadType
         var value: SetValue?
         if let reps = next.reps, !loadType.takesWeight || next.weightValue != nil {

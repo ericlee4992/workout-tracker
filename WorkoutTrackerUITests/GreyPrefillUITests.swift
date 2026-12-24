@@ -162,6 +162,28 @@ final class GreyPrefillUITests: XCTestCase {
         XCTAssertFalse(check(3).isEnabled, "nothing to log")
     }
 
+    /// codex-review-02c #2: logged, then emptied as a correction, then un-completed: "Stay empty" holds here too.
+    func testALoggedSetEmptiedAndUncompletedStaysEmptyAfterARelaunch() {
+        launch()
+        app.openCard("Incline Chest Press")
+        check(3).tap()
+        let skip = app.buttons["Skip"].firstMatch
+        XCTAssertTrue(skip.waitForExistence(timeout: 5))
+        skip.tap()
+        type(Self.deletes(3), in: weight(3))
+        type(Self.deletes(3), in: reps(3))
+        check(3).tap()
+        XCTAssertEqual(check(3).value as? String, "Not completed")
+        expect(weight(3), "", "Weight", "emptied")
+        reopenTheApp()
+        app.openCard("Seated Chest Press")
+        app.openCard("Incline Chest Press")
+        expect(weight(4), "55", "Weight, last time's", "the untouched set below is offered as before")
+        expect(weight(3), "", "Weight", "still empty")
+        expect(reps(3), "", "Reps", "still empty")
+        XCTAssertFalse(check(3).isEnabled, "nothing to log")
+    }
+
     /// codex-review-02 #4: last time had no warmup, so a warmup is offered nothing.
     func testAWarmupIsNotOfferedTheWorkingSetsNumbers() {
         launch()

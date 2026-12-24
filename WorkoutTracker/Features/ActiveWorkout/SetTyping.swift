@@ -32,8 +32,9 @@ final class SetTyping {
     }
 
     /// Saves everything typed. False when some of it could not be, which the user is told: nothing may change under it.
-    func flush() -> Bool {
-        for (id, save) in saves {
+    /// `deleting`: the row about to be deleted. Its typing goes with it, and is still there when the delete fails.
+    func flush(deleting deleted: SetRecord? = nil) -> Bool {
+        for (id, save) in saves where id != deleted.map(ObjectIdentifier.init) {
             if !save() { saveFailed = true; return false }
             if id != typing { saves[id] = nil }
         }

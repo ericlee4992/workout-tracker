@@ -15,7 +15,7 @@ extension ExerciseEntry {
 enum PresetChange {
     case choose(ExercisePreset?)
     /// The completed sets the user was asked about: Yes covers those and no others (codex-review-05c #4).
-    case adopt(ExercisePreset, confirmedSetIDs: Set<UUID>)
+    case adopt(ExercisePreset, confirmedSetIDs: Set<PersistentIdentifier>)
 }
 
 /// What the card asks after a preset change: the "already logged" question, or "Couldn't Save" with Try Again.
@@ -27,7 +27,7 @@ enum PresetPrompt {
 /// The "were the sets already logged also <preset>?" question, with the sets it is about.
 struct AdoptQuestion {
     var preset: ExercisePreset
-    var setIDs: Set<UUID>
+    var setIDs: Set<PersistentIdentifier>
 }
 
 struct ExerciseEntryCard: View {
@@ -46,6 +46,8 @@ struct ExerciseEntryCard: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showingRestSettings = false
     @State private var showingBarPicker = false
+    /// The picked bar was not saved: said once the picker has gone, since nothing can be presented over it.
+    @State private var barNotSaved = false
     /// The row being typed in, saved before the bar, the equipment or the preset changes under it.
     @State private var setTyping = SetTyping()
     /// Exercise-presets 05 (D95): the add sheet ("⋯" → Add Preset…), a preset it added (selected once the sheet is
@@ -159,9 +161,11 @@ struct ExerciseEntryCard: View {
             .alert("Couldn't Save", isPresented: $setTyping.saveFailed) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text("Your last change wasn't saved. A number you typed is still in its box. Try again.")
+                Text("The last change wasn't saved. Any number you typed is still in its box. Try again.")
             }
-            .sheet(isPresented: $showingBarPicker) {
+            .sheet(isPresented: $showingBarPicker, onDismiss: {
+                if barNotSaved { barNotSaved = false; setTyping.saveFailed = true }
+            }) {
                 BarPickerSheet(
                     barWeight: currentBar,
                     initialUnit: currentBar?.unit ?? draftUnit,
@@ -356,7 +360,7 @@ struct ExerciseEntryCard: View {
             }
             if let workoutID = entry.workout?.id { runtime?.cardFolds.noteBarChosen(for: entry, in: workoutID) }
         } catch {
-            assertionFailure("Failed to choose bar: \(error)")
+            barNotSaved = true
         }
     }
 
@@ -687,24 +691,23 @@ struct ExerciseEntryCard: View {
             let set = try session.addSet(to: entry)
             if let workoutID = entry.workout?.id { runtime?.cardFolds.noteAdded(set, in: workoutID) }
         } catch {
-            assertionFailure("Failed to add set: \(error)")
+            setTyping.saveFailed = true
         }
     }
 
     private func deleteSet(_ set: SetRecord) {
-        // The other rows' typing is saved first: the drafts after this one move up a place (`updatingDrafts`).
-        setTyping.remove(set)
-        guard setTyping.flush() else { return }
+        // The other rows' typing is saved first: the drafts after this one move up a place (`WorkoutSession.deleteSet`).
+        guard setTyping.flush(deleting: set) else { return }
         do {
             let folds = runtime?.cardFolds
             let workoutID = entry.workout?.id
-            try PerformanceHistory(
-                context: modelContext, finishedEntries: try? finishedHistory?.finishedEntries(in: modelContext)
-            ).updatingDrafts(
-                of: entry, keepsBar: { set in workoutID.map { folds?.choseBar(set, in: $0) ?? false } ?? false }
-            ) { try session.deleteSet(set) }
+            try session.deleteSet(
+                set, history: PerformanceHistory(
+                    context: modelContext, finishedEntries: try? finishedHistory?.finishedEntries(in: modelContext)),
+                keepsBar: { set in workoutID.map { folds?.choseBar(set, in: $0) ?? false } ?? false })
+            setTyping.remove(set)
         } catch {
-            assertionFailure("Failed to delete set: \(error)")
+            setTyping.saveFailed = true
         }
     }
 

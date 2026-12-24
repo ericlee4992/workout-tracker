@@ -230,10 +230,11 @@ struct MachinePickerSheet: View {
     private func switchToCounterpart() {
         do {
             guard try session.switchToDumbbellCounterpart(of: entry) != nil else { return }
+            dismiss()
         } catch {
-            assertionFailure("Failed to switch exercise: \(error)")
+            // As for the equipment (`choose`): nothing changed, and the sheet stays.
+            saveFailed = true
         }
-        dismiss()
     }
 
     /// Equipment choice boundary: the service edits the draft entry in place,

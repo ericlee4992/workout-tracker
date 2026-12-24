@@ -203,11 +203,10 @@ final class WorkoutActivityCommands {
               !PerformanceHistory.emptyDrafts(of: entry).isEmpty
         else { return }
         do {
-            try PerformanceHistory(context: context, finishedEntries: SetBadgeMath.finishedEntries(in: context))
-                .prefillDrafts(of: entry, keepsBar: { folds.choseBar($0, in: workout.id) }, save: save)
+            var history = PerformanceHistory(context: context, finishedEntries: try SetBadgeMath.finishedEntries(in: context))
+            history.persist = save
+            try history.prefillDrafts(of: entry, keepsBar: { folds.choseBar($0, in: workout.id) })
         } catch {
-            // The set and its rest are saved, so only the prefill is pending.
-            context.rollback()
             Self.log.error("logSet: the next exercise was not prefilled: \(String(describing: error), privacy: .public)")
         }
     }
