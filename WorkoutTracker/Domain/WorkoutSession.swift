@@ -952,6 +952,9 @@ struct WorkoutSession {
             }
             if set.weightUnit != bar.unit
                 || (set.weightValue.map { $0 < bar.value } ?? false) {
+                // Numbers nobody typed go together: the reps left behind would pass for the user's own, and keep the next
+                // preset's or machine's from being offered (codex-review-02 #2).
+                if set.prefilledAt != nil { set.reps = nil }
                 set.weightValue = nil
                 set.normalizedKg = nil
                 set.prefilledAt = nil

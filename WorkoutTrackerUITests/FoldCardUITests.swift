@@ -165,6 +165,7 @@ final class FoldCardUITests: XCTestCase {
         XCTAssertTrue(again.waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 1) // the row's prefill task runs as it appears
         XCTAssertEqual(again.value as? String, "125", "the typed weight survived the fold")
+        XCTAssertEqual(again.label, "Weight", "as typed, not as a suggestion")
     }
 
     /// Taps the field's trailing edge (the cursor after its text) until it has the keyboard.

@@ -26,7 +26,7 @@ import SwiftData
 
 @MainActor
 final class WorkoutActivityCommands {
-    static let shared = WorkoutActivityCommands()
+    static let shared = WorkoutActivityCommands(coordinator: WorkoutHeartRateCoordinator(boxNotesStore: SetBoxNotesStore()))
     private static let log = Logger(subsystem: "WorkoutTracker", category: "LiveActivity")
 
     /// Posted after a command changed a workout; `object` is the workout's id.
@@ -198,7 +198,7 @@ final class WorkoutActivityCommands {
     /// would (never over what the user typed or cleared). A failed save leaves the drafts empty: no Done, as before.
     private func prefillNext(in workout: Workout, context: ModelContext) {
         let folds = coordinator.cardFolds
-        let isDirty: (SetRecord) -> Bool = { folds.wasEdited($0.id, in: workout.id) }
+        let isDirty: (SetRecord) -> Bool = { folds.wasEdited($0, in: workout.id) }
         // The whole history is read only when there is something to fill.
         guard let entry = WorkoutSession.nextSet(in: workout)?.entry, entry.isLive,
               !PerformanceHistory.emptyDrafts(of: entry, isDirty: isDirty).isEmpty

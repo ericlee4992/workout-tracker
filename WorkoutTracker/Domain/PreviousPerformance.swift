@@ -120,7 +120,8 @@ struct PerformanceHistory {
         guard let entry = target.entry else { return nil }
         let peers = WorkoutSession.orderedSets(of: entry)
             .filter { $0.type == target.type }
-        guard let ordinal = peers.firstIndex(where: { $0.id == target.id }),
+        // The row itself, not its id: two sets can share one (codex-review-02 #6).
+        guard let ordinal = peers.firstIndex(where: { $0 === target }),
               let source = try latestEntry(matching: layerOneMatch(for: entry)) else {
             return nil
         }
@@ -161,17 +162,28 @@ struct PerformanceHistory {
         guard fill(target, with: value, keepsBar: keepsBar) else {
             // The set now stands for something else (its type or place changed) and the picked bar cannot carry that
             // history: the numbers it had inherited before are not this set's (codex-review-02c #1).
-            if target.prefilledAt != nil {
-                target.reps = nil
-                target.weightValue = nil
-                target.normalizedKg = nil
-                target.prefilledAt = nil
-                try context.save()
-            }
+            try emptyInherited(target)
             return false
         }
         try context.save()
         return true
+    }
+
+    /// The set's type, place or equipment changed and last time has nothing for it now: the numbers it was filled with belong to
+    /// what it was, and must not be one tap from being logged as this (codex-review-02 #4). The user's own numbers stay, and so do
+    /// the ones carried from a set logged in the card (B1).
+    func clearObsoletePrefill(of target: SetRecord, isDirty: Bool) throws {
+        guard canPrefill(target, isDirty: isDirty) else { return }
+        try emptyInherited(target)
+    }
+
+    private func emptyInherited(_ target: SetRecord) throws {
+        guard target.prefilledAt != nil else { return }
+        target.reps = nil
+        target.weightValue = nil
+        target.normalizedKg = nil
+        target.prefilledAt = nil
+        try context.save()
     }
 
     private func canPrefill(_ target: SetRecord, isDirty: Bool) -> Bool {
@@ -237,7 +249,7 @@ struct PerformanceHistory {
     private func entryHasOtherCompletedSet(than target: SetRecord) -> Bool {
         guard let entry = target.entry else { return false }
         return (entry.sets ?? []).contains {
-            $0.id != target.id && $0.completedAt != nil
+            $0 !== target && $0.completedAt != nil
         }
     }
 

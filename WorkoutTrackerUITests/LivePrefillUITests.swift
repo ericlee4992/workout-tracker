@@ -31,6 +31,7 @@ final class LivePrefillUITests: XCTestCase {
         incline.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
         incline.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "77")
         XCTAssertEqual(incline.value as? String, "77")
+        XCTAssertEqual(incline.label, "Weight", "typed, not suggested")
         app.buttons["keyboardDone"].firstMatch.tap()
 
         app.buttons["minimizeWorkout"].tap()
@@ -43,6 +44,7 @@ final class LivePrefillUITests: XCTestCase {
         XCTAssertTrue(again.waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 1) // the row's prefill task runs as it appears
         XCTAssertEqual(again.value as? String, "77", "the typed weight must survive the rows being rebuilt")
+        XCTAssertEqual(again.label, "Weight", "as typed, not as a suggestion")
     }
 
     /// Machine updates 02, codex-review-02b #2: a field tapped and left without typing is still last time's, so another
@@ -77,6 +79,7 @@ final class LivePrefillUITests: XCTestCase {
         XCTAssertNotEqual(reps.element(boundBy: 3).value as? String, "10")
         XCTAssertEqual(first.label, "Weight", "an empty box suggests nothing")
         XCTAssertEqual(second.value as? String, "77", "the typed weight stays")
+        XCTAssertEqual(second.label, "Weight", "as typed, not as a suggestion")
         XCTAssertFalse(app.buttons.matching(identifier: "setRow.complete").element(boundBy: 3).isEnabled, "nothing to log")
     }
 }

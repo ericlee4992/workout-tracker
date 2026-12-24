@@ -112,8 +112,13 @@ final class WorkoutHeartRateCoordinator {
     private var restFactsWorkoutID: UUID?
     /// Live-workout 05 (D94): which exercise cards are folded. On the runtime, not the screen, so the folds survive
     /// minimise and resume; never stored, so closing the app forgets them. Not cleared when the runtime ends, since a
-    /// finish can fail and leave the workout running; another workout replaces them.
-    var cardFolds = CardFolds()
+    /// finish can fail and leave the workout running; another workout replaces them. What the user typed or emptied in the
+    /// boxes is kept over a relaunch too (`boxNotesStore`, D107).
+    var cardFolds: CardFolds {
+        didSet { if cardFolds.savedNotes != oldValue.savedNotes { boxNotesStore?.save(cardFolds.savedNotes) } }
+    }
+    /// Nil in tests and previews, which must not share the app's.
+    private let boxNotesStore: SetBoxNotesStore?
     /// Machine updates 06 (D104): the "Scanned · <machine>" lines on cards a scan logged by itself. View state of the
     /// running workout like `cardFolds`: never stored.
     var scanNotes = ScanMatchNotes()
@@ -133,7 +138,9 @@ final class WorkoutHeartRateCoordinator {
     private let makeProvider: (Workout) -> any HeartRateProviding
 
     init(alarm: (any RestAlarmSounding)? = nil, makeProvider: ((Workout) -> any HeartRateProviding)? = nil,
-         cardio: CardioRecorder? = nil) {
+         cardio: CardioRecorder? = nil, boxNotesStore: SetBoxNotesStore? = nil) {
+        self.boxNotesStore = boxNotesStore
+        cardFolds = CardFolds(restoring: boxNotesStore?.load())
         self.alarm = alarm ?? RestAlarms.make()
         self.cardio = cardio ?? CardioRecorder()
         self.makeProvider = makeProvider ?? { workout in

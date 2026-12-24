@@ -387,18 +387,18 @@ struct WorkoutActivityContentTests {
         #expect(draft.prefilledAt != nil && draft.weightValue == 40 && draft.reps == 12, "last time's, grey")
         if weightTyped {
             try WorkoutSession(context: rig.context).commitPerSide("45", for: draft)
-            c.commands.coordinator.cardFolds.noteEdited(draft.id, .weight, in: rig.workout.id)
+            c.commands.coordinator.cardFolds.noteEdited(draft, [.weight], in: rig.workout.id)
         }
         #expect(c.commands.performLogSet(try shown(rig)))
         #expect(draft.completedAt != nil && draft.weightValue == (weightTyped ? 45 : 40) && draft.reps == 12)
-        #expect(c.commands.coordinator.cardFolds.ownBoxes(of: draft.id, in: rig.workout.id) == [.weight, .reps])
+        #expect(c.commands.coordinator.cardFolds.notes(of: draft, in: rig.workout.id)?.own == [.weight, .reps])
     }
 
     /// Fields the user cleared in the app stay empty: no value is put back, and the card offers no Done.
     @Test func doneDoesNotFillASetTheUserCleared() throws {
         let (rig, draft) = try rigWithAnEmptyNextCard()
         let c = commands(rig)
-        c.commands.coordinator.cardFolds.noteEdited(draft.id, .weight, in: rig.workout.id)
+        c.commands.coordinator.cardFolds.noteEdited(draft, [.weight], in: rig.workout.id)
         #expect(c.commands.performLogSet(try shown(rig)))
         #expect(draft.weightValue == nil && draft.reps == nil)
         #expect(c.presenter.lastState?.next?.isLoggable == false)

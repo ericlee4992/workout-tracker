@@ -68,7 +68,7 @@ struct CardFoldsTests {
         let cleared = try #require(WorkoutSession.orderedSets(of: entries[2]).first)
         coordinator.cardFolds.begin(rig.workout)
         coordinator.cardFolds.setFolded(false, entry: entries[2], in: rig.workout.id)
-        coordinator.cardFolds.noteEdited(cleared.id, .weight, in: rig.workout.id)
+        coordinator.cardFolds.noteEdited(cleared, [.weight], in: rig.workout.id)
         let monitor = coordinator.monitor(for: rig.workout, maxHeartRate: nil)
         #expect(coordinator.monitor === monitor)
         coordinator.end(rig.workout)
@@ -77,12 +77,12 @@ struct CardFoldsTests {
         // The finish failed: the workout has no `finishedAt`, and the screen is shown again.
         coordinator.cardFolds.begin(rig.workout)
         #expect(open(entries, coordinator.cardFolds, rig) == [0, 2])
-        #expect(coordinator.cardFolds.wasEdited(cleared.id, in: rig.workout.id), "a cleared field is not filled again")
+        #expect(coordinator.cardFolds.wasEdited(cleared, in: rig.workout.id), "a cleared field is not filled again")
 
         let (next, nextEntries) = try started([1, 1])
         coordinator.cardFolds.begin(next.workout)
         #expect(open(nextEntries, coordinator.cardFolds, next) == [0])
-        #expect(!coordinator.cardFolds.wasEdited(cleared.id, in: rig.workout.id) && !coordinator.cardFolds.isFolded(entries[1].id, in: rig.workout.id))
+        #expect(!coordinator.cardFolds.wasEdited(cleared, in: rig.workout.id) && !coordinator.cardFolds.isFolded(entries[1].id, in: rig.workout.id))
     }
 
     // MARK: Auto-fold
@@ -241,13 +241,15 @@ struct CardFoldsTests {
 
     // MARK: Edited drafts (codex-review-05 #1)
 
-    @Test func anEditedDraftIsRememberedForItsWorkoutOnly() {
+    @Test func anEditedDraftIsRememberedForItsWorkoutOnly() throws {
+        let rig = try rig()
         var folds = CardFolds()
-        let workout = UUID(), other = UUID(), set = UUID()
+        let workout = UUID(), other = UUID(), set = rig.pressSets[1]
         #expect(!folds.wasEdited(set, in: workout))
-        folds.noteEdited(set, .weight, in: workout)
+        folds.noteEdited(set, [.weight], in: workout)
         #expect(folds.wasEdited(set, in: workout) && !folds.wasEdited(set, in: other))
-        folds.noteEdited(UUID(), .weight, in: other)
+        #expect(!folds.wasEdited(rig.pressSets[0], in: workout))
+        folds.noteEdited(rig.pressSets[0], [.weight], in: other)
         #expect(!folds.wasEdited(set, in: workout), "another workout took over")
     }
 

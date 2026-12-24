@@ -274,6 +274,69 @@ struct PreviousPerformanceTests {
         #expect(row.weightValue == 60 && row.reps == 8)
     }
 
+    /// Gym logging 02, codex-review-02 #2: a picked bar that cannot carry last time's total empties the reps with it, so the next
+    /// preset or equipment is offered its own history rather than 8 reps from this one.
+    @Test(arguments: [BarWeight(value: 45, unit: .lb), BarWeight(value: 70, unit: .kg)], [true, false])
+    func aBarThatCannotCarryLastTimesTotalLeavesNothingBehind(bar: BarWeight?, byPreset: Bool) throws {
+        let rig = try makeRig()
+        let bar = try #require(bar)
+        let narrow = ExercisePreset(name: "Narrow grip", order: 0, exercise: rig.exercise)
+        rig.context.insert(narrow)
+        try log(rig: rig, gym: rig.gymA, tag: .barbell, values: [(.working, 62.25, .kg, 8)], start: Date(timeIntervalSince1970: 100))
+        let other = try log(rig: rig, gym: rig.gymA, tag: byPreset ? .barbell : .smith,
+                            values: [(.working, 135, bar.unit, 6)], start: Date(timeIntervalSince1970: 300))
+        if byPreset { other.snapshotPresetID = narrow.id }
+        try rig.context.save()
+
+        let workout = try rig.session.startWorkout(at: rig.gymA, on: Date(timeIntervalSince1970: 500))
+        let entry = try rig.session.addEntry(for: rig.exercise, to: workout, freeWeightTag: .barbell)
+        let row = try #require(WorkoutSession.orderedSets(of: entry).first)
+        #expect(try rig.history.applyPrefill(try #require(try rig.history.reference(for: row)), to: row, isDirty: false))
+        #expect(row.weightValue == 62.25 && row.reps == 8)
+        try rig.session.chooseBar(bar, for: entry)
+        #expect(row.weightValue == nil && row.reps == nil && row.prefilledAt == nil && row.barWeightValue == bar.value)
+
+        let next = byPreset
+            ? try rig.session.choosePreset(narrow, for: entry)
+            : try rig.session.chooseEquipment(for: entry, machine: nil, freeWeightTag: .smith)
+        #expect(next === entry)
+        #expect(try rig.history.applyPrefill(try #require(try rig.history.reference(for: row)), to: row, isDirty: false, keepsBar: byPreset))
+        #expect(row.weightValue == 135 && row.reps == 6)
+    }
+
+    /// The same bar over reps the user typed: they are the user's and stay (D100).
+    @Test func aBarThatCannotCarryTheTotalKeepsTypedReps() throws {
+        let rig = try makeRig()
+        try log(rig: rig, gym: rig.gymA, tag: .barbell, values: [(.working, 62.25, .kg, 8)], start: Date(timeIntervalSince1970: 100))
+        let workout = try rig.session.startWorkout(at: rig.gymA, on: Date(timeIntervalSince1970: 500))
+        let entry = try rig.session.addEntry(for: rig.exercise, to: workout, freeWeightTag: .barbell)
+        let row = try #require(WorkoutSession.orderedSets(of: entry).first)
+        try rig.history.applyPrefill(try #require(try rig.history.reference(for: row)), to: row, isDirty: false)
+        try rig.session.commitReps("5", for: row)
+        try rig.session.chooseBar(weight: 45, unit: .lb, for: entry)
+        #expect(row.weightValue == nil && row.reps == 5)
+    }
+
+    /// codex-review-02 #6: two sets that share an id are still two sets, each with its own place in last time's.
+    @Test func aSetIsFoundByItselfNotByItsID() throws {
+        let rig = try makeRig()
+        try log(rig: rig, gym: rig.gymA, machine: rig.machineA,
+                values: [(.working, 40, .kg, 8), (.working, 55, .kg, 10)], start: Date(timeIntervalSince1970: 100))
+        let workout = try rig.session.startWorkout(at: rig.gymA, on: Date(timeIntervalSince1970: 300))
+        let entry = try rig.session.addEntry(for: rig.exercise, to: workout, machine: rig.machineA)
+        let first = try #require(WorkoutSession.orderedSets(of: entry).first)
+        let second = try rig.session.addSet(to: entry)
+        second.id = first.id
+        try rig.context.save()
+        #expect(try rig.history.reference(for: first)?.weightValue == 40)
+        #expect(try rig.history.reference(for: second)?.weightValue == 55)
+        try rig.session.commitWeight("41", for: first)
+        try rig.session.commitReps("8", for: first)
+        try rig.session.toggleCompletion(of: first)
+        #expect(try !rig.history.applyPrefill(try #require(try rig.history.reference(for: second)), to: second, isDirty: false),
+                "another set is logged in the card (B1), also one with the same id")
+    }
+
     /// codex-review-02d: a 15 kg bar picked, then another machine and back, and a warmup whose history has a 15 lb bar. That
     /// bar was inherited, not picked: back on a working set, last time's 50 kg on a 20 kg bar fills it, ready to log.
     @Test func anInheritedPoundBarIsNotThePickedKilogramBar() throws {

@@ -1,6 +1,6 @@
 # 01 — A weight nobody edited must be saved unchanged
 
-Status: done 2026-12-23 (Codex clear in round 4); merged with [gym logging 02](../../gym-logging/issues/02-grey-prefill.md), built on top of it
+Status: Codex clear in round 4 (2026-12-23); reaches `main` with [gym logging 02](../../gym-logging/issues/02-grey-prefill.md), which is built on top of it and still in review
 Type: bug (app; no stored-format change expected)
 Driver: Orca
 Implementer: Claude; Reviewer: Codex, `term_c3c1869e-3d8e-44f6-b504-d082e1d6f4c0` (the gym-logging tickets' session).

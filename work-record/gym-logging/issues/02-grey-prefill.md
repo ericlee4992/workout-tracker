@@ -56,16 +56,39 @@ Recorded as [D107](../../../docs/DECISIONS.md#december-23--last-times-numbers-in
 
 **How it works**
 
-- `SetSuggestion` (Domain): which boxes of a draft hold a suggestion. With `prefilledAt` set, both filled ones. Once a typed value has
-  cleared that mark, a box is grey if the user did not type in it (`CardFolds.ownBoxes`, while the app runs) and it still holds last time's
-  value or that of the card's last logged set. After a relaunch only the values can tell: one box matches, the other does not.
+- `SetSuggestion` (Domain): which boxes of a draft hold a suggestion, and where it came from. With `prefilledAt` set, both filled ones.
+  Once a typed value has cleared that mark, `SetBoxNotes` says it: which boxes are the user's, and the number the other still suggests,
+  noted at the moment the user types. Kept in `CardFolds`, and for a relaunch in UserDefaults (`SetBoxNotesStore`).
 - `SetBoxText`: a suggestion is the box's grey prompt, never its text, so nothing can read it back or save it.
 - `LiveSetRow` draws it; the check, the unit switch and the total caption read the store where nothing was typed. No stored-format change.
 - The field's label says "last time's" or "from the set before" (VoiceOver; also how UI tests tell a suggestion from typed text).
 - For tests: `-uiTestKeepStore`, beside `-uiTestReset`, keeps the test store so a test can open the app again.
 
-**Known limit (in D107):** after a relaunch, a number typed the same as the suggestion, beside a different one, shows grey; and with both
-typed the same it shows as the user's own. What is logged is the same either way.
+### Codex round 1 — not clear (7 findings), [report](../reviews/codex-review-02.md)
+
+Findings 1, 3 and 5 had one cause: once a number was typed, the row guessed from equal values which of the others were suggestions. It is
+recorded now. Each finding was first reproduced by a failing test (`/tmp/wt-g02red-ui.xcresult`, 4/4 red; `/tmp/wt-g02red-unit.xcresult`,
+2 of 21 red).
+
+1. **P1 the set before is corrected, and typing 7 logs 87** → the grey number is noted when the other box is typed in, with its value and
+   source (`testCorrectingTheSetBeforeLeavesTheReps`; `theSetBeforeChangesAndTheRepsStayGrey`: corrected, deleted, un-completed, another logged).
+2. **P1 a bar that cannot carry the total left last time's reps behind** → numbers nobody typed go together; typed reps stay
+   (`aBarThatCannotCarryLastTimesTotalLeavesNothingBehind`: other unit and heavier bar, preset and equipment; `…KeepsTypedReps`).
+3. **P2 both boxes emptied came back after a relaunch** (so did `main`, but D107 promises they do not) → the notes are kept over a relaunch,
+   outside the store, and read by the row and the Lock Screen's fill (`testBothBoxesEmptiedStayEmptyAfterARelaunch`,
+   `aSetEmptiedWholeStaysEmptyAfterARelaunch`, bodyweight too).
+4. **P2 a working set made a warmup kept last time's numbers, though last time had no warmup** → emptied
+   (`testAWarmupIsNotOfferedTheWorkingSetsNumbers`, `numbersOfAnotherTypeAreClearedNotOffered`, `typedAndCarriedNumbersAreNotCleared`).
+5. **P2 one equal number named the wrong source to VoiceOver** → a source is named only when every number is its own; otherwise "suggested"
+   (`testEqualRepsDoNotChangeWhereTheWeightCameFrom`, `oneEqualNumberDoesNotNameTheSource`).
+6. **P2 two sets sharing an id** → notes, picked bars, last time's place and "another set is logged" go by the row itself
+   (`aSetIsFoundByItselfNotByItsID`, `setsThatShareAnIDKeepTheirOwnBoxes`).
+7. **P3 checks for typed 77 and 125 also passed on a suggestion** → they read the label too, also after the fold and the machine change.
+
+**Not as suggested:** after another machine is chosen, reps nobody typed beside a typed weight stay grey ("suggested") instead of turning into
+the user's own text. They are kept (D100), but as text the 87 problem would be back. **Found on the way:** SwiftData's
+`PersistentIdentifier` read back from JSON equals the row's but hashes differently, so the notes are a list searched by equality
+(`everySetIsFoundAfterARelaunch`).
 
 ### Evidence
 
@@ -74,16 +97,16 @@ typed the same it shows as the user's own. What is logged is the same either way
 | Grey; typing replaces; the other stays grey; logged looks like any | `SetSuggestionTests`; `GreyPrefillUITests` captures ×4 and `testATypedWeightLeaves…` |
 | Tapped and left: still grey; the check logs the suggestion | `testABoxOnlyLookedAtStaysGreyAndTheCheckLogsIt`, `theCheckLogsTheGreyNumbersExactly` |
 | Typed weight + grey reps through fold, minimise, relaunch | `testATypedWeightLeavesTheRepsGreyThroughFoldMinimiseAndRelaunch`, `aTypedWeightLeavesTheRepsGreyAlsoAfterARelaunch` |
-| Emptied stays empty, dead check, also after a fold | `testATypedNumberDeletedLeavesTheBoxEmpty`, `anEmptiedBoxStaysEmpty`, `FoldCardUITests.testClearedFieldsStayClearedThroughAFold` |
+| Emptied stays empty, dead check, also after a fold and a relaunch | `testATypedNumberDeletedLeavesTheBoxEmpty`, `testBothBoxesEmptiedStayEmptyAfterARelaunch`, `anEmptiedBoxStaysEmpty`, `FoldCardUITests.testClearedFieldsStayClearedThroughAFold` |
 | Bar mode | `theGreyNumberInBarModeIsThePlatesOnOneSide`, `BarbellUITests`, `testCaptureBarMode` |
 | Un-completed or corrected: real values | `aLoggedSetAndAnUncompletedOneHoldRealValues`, the first UI test above |
 | Lock Screen's Done on a grey set | `doneLogsTheGreyNumbers` (all grey; one typed), `FloodlightSystemUITests` (the real button) |
 
 ```
-Verified: Unit plan, whole, in two halves at once — 826/826 and 804/804 = 1630/1630, exit 0 and 0, /tmp/wt-g02b-unit-A.xcresult, -B
-          Workout UI classes, on two simulators — GreyPrefillUITests 8/8; Barbell, LivePrefill, FoldCard 20/20
-          (/tmp/wt-g02b-ui-1.xcresult, -2); the other 17 classes 66/66 and 46/46 (/tmp/wt-g02c-ui-1.xcresult, -2) — all exit 0
-          After those runs only comments changed in the app's code (CardFolds, LiveSetRow)
+Verified: after the round 1 fixes — Unit plan, whole, in two halves at once — 826/826 and 816/816 = 1642/1642, exit 0 and 0,
+          /tmp/wt-g02e-unit-A.xcresult, -B
+          Workout UI classes, on two simulators — GreyPrefillUITests 12/12; Barbell, LivePrefill, FoldCard 20/20
+          (/tmp/wt-g02e-ui-1.xcresult, -2); the other 17 classes 66/66 and 46/46 (/tmp/wt-g02f-ui-1.xcresult, -2) — all exit 0
 Not verified: on the phone; the grey under Increase Contrast on screen; VoiceOver by ear
 Known flaky: none seen
 ```

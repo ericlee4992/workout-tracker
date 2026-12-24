@@ -48,6 +48,18 @@ final class GreyPrefillUITests: XCTestCase {
         XCTAssertTrue(app.buttons["finishWorkout"].waitForExistence(timeout: 5))
     }
 
+    /// Closes the app and opens it again on the same store, mid-workout.
+    private func reopenTheApp() {
+        app.terminate()
+        app.launchArguments = ["-uiTestReset", "-uiTestKeepStore"]
+        app.launch()
+        let finish = app.buttons["finishWorkout"], resume = app.buttons["resumeWorkout"].firstMatch
+        if !finish.waitForExistence(timeout: 8), resume.waitForExistence(timeout: 5) { resume.tap() }
+        XCTAssertTrue(finish.waitForExistence(timeout: 10))
+    }
+
+    private static func deletes(_ count: Int) -> String { String(repeating: XCUIKeyboardKey.delete.rawValue, count: count) }
+
     // MARK: Behaviour
 
     func testABoxOnlyLookedAtStaysGreyAndTheCheckLogsIt() {
@@ -91,15 +103,14 @@ final class GreyPrefillUITests: XCTestCase {
         minimiseAndResume()
         stillSo("after minimise and resume")
 
-        app.terminate()
-        app.launchArguments = ["-uiTestReset", "-uiTestKeepStore"]
-        app.launch()
-        let finish = app.buttons["finishWorkout"], resume = app.buttons["resumeWorkout"].firstMatch
-        if !finish.waitForExistence(timeout: 8), resume.waitForExistence(timeout: 5) { resume.tap() }
-        XCTAssertTrue(finish.waitForExistence(timeout: 10))
+        reopenTheApp()
         app.openCard("Seated Chest Press")
         app.openCard("Incline Chest Press")
         stillSo("after a relaunch")
+        type("55", in: weight(4)) // the very number suggested
+        minimiseAndResume()
+        expect(weight(4), "55", "Weight", "typed the same as suggested is typed")
+        expect(reps(4), "8", "Reps, last time's")
         check(3).tap()
         expect(weight(3), "60", "Weight", "logged together")
         expect(reps(3), "10", "Reps")
@@ -116,6 +127,67 @@ final class GreyPrefillUITests: XCTestCase {
         expect(weight(2), "", "Weight", "still empty")
         type("120", in: weight(2))
         XCTAssertTrue(check(2).isEnabled)
+    }
+
+    /// codex-review-02 #1: the set the numbers came from is corrected. The grey reps stay a suggestion, so typing 7 is 7, not 87.
+    func testCorrectingTheSetBeforeLeavesTheReps() {
+        launch()
+        type("115", in: weight(2))
+        type(Self.deletes(2) + "12", in: reps(1))
+        expect(reps(1), "12", "Reps", "the second set is corrected")
+        minimiseAndResume()
+        expect(weight(2), "115", "Weight")
+        expect(reps(2), "8", "Reps, from the set before", "still what Add Set carried")
+        type("7", in: reps(2))
+        expect(reps(2), "7", "Reps", "replaced")
+        check(2).tap()
+        expect(reps(2), "7", "Reps", "logged")
+    }
+
+    /// codex-review-02 #3: "Stay empty" also holds when the app is closed and opened again.
+    func testBothBoxesEmptiedStayEmptyAfterARelaunch() {
+        launch()
+        app.openCard("Incline Chest Press")
+        expect(weight(3), "55", "Weight, last time's")
+        type("7" + Self.deletes(1), in: weight(3))
+        type("7" + Self.deletes(1), in: reps(3))
+        expect(weight(3), "", "Weight", "emptied")
+        expect(reps(3), "", "Reps", "emptied")
+        reopenTheApp()
+        app.openCard("Seated Chest Press")
+        app.openCard("Incline Chest Press")
+        expect(weight(4), "55", "Weight, last time's", "the untouched set below is offered as before")
+        expect(weight(3), "", "Weight", "still empty")
+        expect(reps(3), "", "Reps", "still empty")
+        XCTAssertFalse(check(3).isEnabled, "nothing to log")
+    }
+
+    /// codex-review-02 #4: last time had no warmup, so a warmup is offered nothing.
+    func testAWarmupIsNotOfferedTheWorkingSetsNumbers() {
+        launch()
+        app.openCard("Incline Chest Press")
+        expect(weight(3), "55", "Weight, last time's")
+        app.buttons.matching(identifier: "setRow.setType").element(boundBy: 3).tap()
+        app.buttons["Warmup"].firstMatch.tap()
+        expect(weight(3), "", "Weight", "no such set last time")
+        expect(reps(3), "", "Reps")
+        XCTAssertFalse(check(3).isEnabled, "nothing to log")
+    }
+
+    /// codex-review-02 #5: the next set holds last time's 55 × 8. Logging 60 × 8 above it does not make it "the set before"'s.
+    func testEqualRepsDoNotChangeWhereTheWeightCameFrom() {
+        launch()
+        app.openCard("Incline Chest Press")
+        expect(weight(4), "55", "Weight, last time's")
+        type("60", in: weight(3))
+        type("8", in: reps(3))
+        check(3).tap()
+        let skip = app.buttons["Skip"].firstMatch
+        XCTAssertTrue(skip.waitForExistence(timeout: 5))
+        skip.tap()
+        minimiseAndResume()
+        expect(weight(4), "55", "Weight, last time's")
+        expect(reps(4), "8", "Reps, last time's")
     }
 
     // MARK: Captures
