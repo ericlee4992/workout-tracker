@@ -156,10 +156,9 @@ struct ExerciseEntryCard: View {
                 Text("The preset change wasn't saved. Your sets are as they were.")
             }
             .alert("Couldn't Save", isPresented: $setTyping.saveFailed) {
-                Button("Try Again") { setTyping.retry() }
-                Button("Discard Change", role: .destructive) { setTyping.discard() }
+                Button("OK", role: .cancel) {}
             } message: {
-                Text("What you typed wasn't saved. It's still in its box.")
+                Text("Your last change wasn't saved. A number you typed is still in its box. Try again.")
             }
             .sheet(isPresented: $showingBarPicker) {
                 BarPickerSheet(

@@ -206,7 +206,7 @@ struct UneditedWeightTests {
         let typing = SetTyping()
         var saved: [Int] = []
         func move(_ set: SetRecord, _ row: Int, isTyping: Bool) {
-            typing.focusMoved(in: set, isTyping: isTyping, saved: true, save: { saved.append(row); return true }, discard: {})
+            typing.update(set, isTyping: isTyping, isSaved: true, save: { saved.append(row); return true })
         }
         #expect(typing.flush() && !typing.saveFailed, "nobody is typing")
         move(first, 0, isTyping: true)
@@ -236,14 +236,14 @@ struct UneditedWeightTests {
         let save = { box.save({ try session.commitPerSide($0, for: rig.set) },
                               thenShow: { LiveSetRow.weightFieldText(for: rig.set) }) }
         let typing = SetTyping()
-        typing.focusMoved(in: rig.set, isTyping: false, saved: save(), save: save, discard: {})
+        typing.update(rig.set, isTyping: false, isSaved: save(), save: save)
         #expect(typing.saveFailed && box.typed == "77.5")
         #expect(rig.set.weightValue == 61.235 && rig.set.normalizedKg == 61.2 && rig.set.reps == 8)
         #expect(rig.set.prefilledAt == Date(timeIntervalSince1970: 150))
         #expect(rig.entry.plannedRestSeconds == 75)
 
         typing.saveFailed = false
-        typing.focusMoved(in: second, isTyping: true, saved: true, save: { true }, discard: {})
+        typing.update(second, isTyping: true, isSaved: true, save: { true })
         #expect(!typing.flush() && typing.saveFailed, "the bar may not change yet")
 
         fails = false
@@ -252,12 +252,43 @@ struct UneditedWeightTests {
         #expect(typing.flush() && rig.set.weightValue == 77.5, "saved, so no longer this row's to save")
     }
 
-    @MainActor @Test func aDiscardedNumberNoLongerHoldsAnythingBack() {
-        let typing = SetTyping()
-        var discarded = 0
-        typing.focusMoved(in: SetRecord(order: 0), isTyping: false, saved: false, save: { false }, discard: { discarded += 1 })
-        typing.discard()
-        #expect(discarded == 1 && typing.flush())
+    /// The number and its unit are one fact: a failed switch keeps neither, and switching again saves both.
+    @Test func aUnitSwitchSavesTheTypedNumberWithIt() throws {
+        let rig = try makeRig(weight: 61.235)
+        var session = rig.session, fails = true
+        session.persist = { if fails { throw SaveFailed() }; try $0.save() }
+        #expect(throws: SaveFailed.self) { try session.toggleUnit(of: rig.set, typed: "89.505") }
+        #expect(rig.set.weightValue == 61.235 && rig.set.weightUnit == .kg)
+        fails = false
+        try session.toggleUnit(of: rig.set, typed: "89.505")
+        let saved = try #require(try ModelContext(rig.context.container).fetch(FetchDescriptor<SetRecord>()).first)
+        #expect(saved.weightValue == 89.505 && saved.weightUnit == .lb)
+        #expect(saved.normalizedKg == WeightMath.normalizedKg(value: 89.505, unit: .lb))
+        try session.toggleUnit(of: rig.set, typed: "")
+        #expect(rig.set.weightValue == nil && rig.set.normalizedKg == nil && rig.set.weightUnit == .kg)
+    }
+
+    /// The check whose save fails, for the number typed or for the completion itself: not completed, and the same tap
+    /// works once saving does.
+    @Test(arguments: [1, 2]) func aFailedCheckCompletesNothingAndCanBeRepeated(failingSave: Int) throws {
+        let rig = try makeRig(weight: 61.235)
+        var session = rig.session, saves = 0
+        session.persist = { saves += 1; if saves == failingSave { throw SaveFailed() }; try $0.save() }
+        let first = LiveSetRow.toggleCompletion(of: rig.set, typedWeight: "77.5", typedReps: nil, session: session)
+        guard case .failed = first else { Issue.record("expected a failure, got \(first)"); return }
+        #expect(rig.set.completedAt == nil && rig.set.weightValue == (failingSave == 1 ? 61.235 : 77.5))
+        let second = LiveSetRow.toggleCompletion(of: rig.set, typedWeight: "77.5", typedReps: nil, session: session)
+        guard case .changed(true) = second else { Issue.record("expected a completion, got \(second)"); return }
+        #expect(rig.set.completedAt != nil && rig.set.weightValue == 77.5 && rig.set.reps == 8)
+    }
+
+    /// A row deleted or folded away while its save was failing holds nothing back.
+    @MainActor @Test func aRowThatIsGoneHoldsNothingBack() {
+        let typing = SetTyping(), set = SetRecord(order: 0)
+        typing.update(set, isTyping: false, isSaved: false, save: { false })
+        #expect(!typing.flush())
+        typing.remove(set)
+        #expect(typing.flush())
     }
 
     @Test func aFailedUnitSwitchOrRepsLeaveTheSetAsItWas() throws {

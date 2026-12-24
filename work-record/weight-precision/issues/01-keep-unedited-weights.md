@@ -88,18 +88,30 @@ a decimal point.
    (`aCardioTargetIsSavedAsItsBoxReads`; UI `testADistanceTargetIsSavedAsTypedWithTheKeyboardUp`). `PlannedDistanceField` is gone;
    `CardioPlanEditor`, which no screen uses, is back as it was on `main`.
 2. **P2 a failed save was forgotten once focus moved** → a failed save puts that set's own values back and leaves other pending edits
-   (`WorkoutSession.saveValues`); the number stays in its box, the card says "Couldn't Save" (Try Again, Discard Change), and the bar,
-   equipment, preset and fold wait until it is saved or discarded (`SetTyping`). Tests: `aFailedSaveHoldsTheTypedNumberUntilItIsSaved`
-   (blur, a second row, a blocked change, the retry), `aDiscardedNumberNoLongerHoldsAnythingBack`,
+   (`WorkoutSession.saveValues`); the number stays in its box, the card says "Couldn't Save", and the bar,
+   equipment, preset and fold wait until it is saved (`SetTyping`; its first form was simplified in round 3). Tests: `aFailedSaveHoldsTheTypedNumberUntilItIsSaved`
+   (blur, a second row, a blocked change, the retry), `aRowThatIsGoneHoldsNothingBack`,
    `aFailedUnitSwitchOrRepsLeaveTheSetAsItWas`. The alert itself is not covered by a UI test: the app has no way to make a save fail.
+
+### Codex round 3 — not clear (4 findings), [report](../reviews/codex-review-01c.md)
+
+All four were in the recovery added in round 2 (Try Again, Discard Change, a delayed retry). It is simpler now instead: a failed save is
+told with OK, the number stays in its box, and the next action tries again.
+
+1. **P1 Try Again could keep the number but lose the kg/lb switch** → the typed number and the unit are one save
+   (`toggleUnit(of:typed:)`); a failed switch keeps neither (`aUnitSwitchSavesTheTypedNumberWithIt`).
+2. **P2 Discard and the delayed retry touched another row** → both are gone.
+3. **P2 Discard left the set marked as edited** → gone with Discard; a failed unit switch no longer marks the set either.
+4. **P2 a failure inside the check trapped or was silent** → the same message, and the row waits like any other; the rest and the fold run
+   only after a saved completion (`aFailedCheckCompletesNothingAndCanBeRepeated`, both failure points). Repeating is the user's own tap.
 
 ### Evidence
 
 ```
-Verified: Unit plan, whole, in two halves at once (WT-Floodlight, WT-iPhone27) — 825/825 and 788/788 = 1613/1613, exit 0 and 0,
-          /tmp/wt-wp01d-unit-A.xcresult, -B.xcresult
+Verified: Unit plan, whole, in two halves at once (WT-Floodlight, WT-iPhone27) — 825/825 and 790/790 = 1615/1615, exit 0 and 0,
+          /tmp/wt-wp01f-unit-A.xcresult, -B.xcresult
           BarbellUITests, LivePrefillUITests, HistoryEditingUITests 7/7; FloodlightWorkoutTabUITests 11/11 — exit 0 and 0,
-          /tmp/wt-wp01d-ui-1.xcresult, -2
+          /tmp/wt-wp01f-ui-1.xcresult, -2
 Not verified: on the phone; the "Couldn't Save" alert on screen (nothing in the app can make a save fail); the rest of the Workout
           plan (runs with gym logging 02, which rebuilds the same row)
 Known flaky: none seen

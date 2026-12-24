@@ -859,10 +859,15 @@ struct WorkoutSession {
     /// 20 lb one — a different piece of equipment, chosen by a stray tap. The
     /// UI disables the badge, so reaching this is a programming error; the
     /// service is the honest boundary, not the view.
-    func toggleUnit(of set: SetRecord) throws {
+    ///
+    /// `typed`: text in the weight box not saved yet. It is saved with the switch or not at all — a number stored in the
+    /// unit the user has just left would be a wrong weight (weight precision 01, codex-review-01c #1).
+    func toggleUnit(of set: SetRecord, typed: String? = nil) throws {
         guard set.barWeightValue == nil else { return }
         try saveValues(of: set) {
             set.weightUnit = set.weightUnit.toggled
+            if let typed { set.weightValue = Self.weightValue(from: typed) }
+            if set.weightValue == nil { set.normalizedKg = nil }
             if let value = set.weightValue {
                 set.normalizedKg = StoredWeight(value: value, unit: set.weightUnit)?.normalizedKg
             }

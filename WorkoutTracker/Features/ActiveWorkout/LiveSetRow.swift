@@ -127,10 +127,7 @@ struct LiveSetRow: View {
                 .gesture(swipeToDelete)
         }
         // Field commit on end-editing (SPEC durability boundary).
-        .onChange(of: focusedField) { _, current in
-            let saved = saveTyped()
-            setTyping?.focusMoved(in: set, isTyping: current != nil, saved: saved, save: saveTyped, discard: showStoredValues)
-        }
+        .onChange(of: focusedField) { _, _ in focusMoved() }
         .onDisappear { setTyping?.remove(set) }
         .onChange(of: isDirty) { _, dirty in
             guard dirty, !set.isDeleted, let workoutID = set.entry?.workout?.id else { return }
@@ -460,18 +457,19 @@ struct LiveSetRow: View {
         return weight && reps
     }
 
+    private func focusMoved() {
+        let isSaved = saveTyped()
+        setTyping?.update(set, isTyping: focusedField != nil, isSaved: isSaved, save: saveTyped)
+    }
+
     private func toggleUnit() {
         guard !set.isDeleted else { return }
-        isDirty = true
         do {
-            // Commit what is being typed first, so the toggle applies to it. An untouched weight keeps its exact number.
-            if let typed = weightBox.typed { try session.commitPerSide(typed, for: set) }
-            try session.toggleUnit(of: set)
+            // What is being typed is saved in the new unit; an untouched weight keeps its exact number.
+            try session.toggleUnit(of: set, typed: weightBox.typed)
             weightBox.show(Self.weightFieldText(for: set))
-        } catch {
-            // The number is still typed in its box, in its old unit.
-            setTyping?.saveFailed = true
-        }
+            isDirty = true
+        } catch { reportFailure() }
     }
 
     private func apply(_ type: SetType) {
@@ -490,9 +488,14 @@ struct LiveSetRow: View {
         case .unchanged:
             // A1: the button is disabled until the row is loggable, so this is unreachable.
             break
-        case .failed(let error):
-            assertionFailure("Failed to toggle completion: \(error)")
+        case .failed:
+            reportFailure()
         }
+    }
+
+    /// Nothing of the action was kept; a number typed is still in its box, and waits there as after any failed save.
+    private func reportFailure() {
+        setTyping?.update(set, isTyping: focusedField != nil, isSaved: false, save: saveTyped)
     }
 
     enum CompletionOutcome {
