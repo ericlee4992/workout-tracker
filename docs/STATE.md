@@ -1,18 +1,17 @@
 # Current project state
 
-Updated **2026-12-23: the user's four requests after build 24 are ticketed in [gym logging](../work-record/gym-logging/spec.md);
-[01, turning scan recognition on](../work-record/gym-logging/issues/01-turn-on-recognition.md), is in Codex review on its branch: rounds 1 to 3 (7, 6 and 2 findings) fixed, round 4 next; not deployed or merged.** TestFlight
-[0.2.0 (24)](../work-record/release/0.2.0-build-24.md) was uploaded 2026-12-21 from `main` `8889ed13` (server `debd2262`), with recognition OFF.
+Updated **2026-12-23: [gym logging 01](../work-record/gym-logging/issues/01-turn-on-recognition.md), scan recognition on, is merged into `main` (Codex clear
+in round 4) and its privacy words are live; next is 02, grey prefill.** TestFlight
+[0.2.0 (24)](../work-record/release/0.2.0-build-24.md) was uploaded 2026-12-21 from `main` `8889ed13` (server then `debd2262`), with recognition OFF.
 The state before the 2026-12-20 rewrite is kept byte for byte:
 [STATE 2026-12-20](archive/STATE-2026-12-20-before-docs-consistency.md). Verify Git on resume.
 
 ## RESUME HERE (2026-12-23)
 
 - **Now: [gym logging](../work-record/gym-logging/spec.md)**, worktree `~/orca/workspaces/Health App/gym-logging`, three tickets in
-  order: 01 recognition on (D104's words approved to publish and deploy, 2026-12-23), 02 grey prefill (with
+  order: 01 recognition on, **done** (in no released build yet); **02 grey prefill, next** (with
   [weights saved unchanged](../work-record/weight-precision/issues/01-keep-unedited-weights.md) first), 03 plates per side.
   **Build 25 goes to the Developer group only** until the user says recognition works at the gym.
-  **01 is on `ericlee4992/gym-01-turn-on-recognition`;** next steps are in the ticket's Progress. Do not merge it before the server's privacy page is live.
 
 - **Documentation corrections done** ([docs-review 03](../work-record/docs-review/issues/03-corrections.md), Codex clear in round 3). New places: review
   files are in each feature's `reviews/` folder; the Floodlight pictures are under the tag `design/floodlight-reference-2026-12-21`.
@@ -63,10 +62,9 @@ The state before the 2026-12-20 rewrite is kept byte for byte:
 
 ## Server
 
-- https://stacked-server.stacked-server.workers.dev, version `debd2262` (deployed 2026-12-21 from `8889ed13`, before
-  build 24's upload): 05's and D105's privacy words, effective **December 21, 2026** (approved by the user, checked live
-  2026-12-21), and 06's optional machine list for the scan (D104; no released app sends one yet). Migrations to 0009. **Waiting to deploy** (on
-  gym logging 01's branch, after Codex clears it and before the merge): the privacy words for the machine list in `pages.ts`, D106.
+- https://stacked-server.stacked-server.workers.dev, version `2d6b03af` (deployed 2026-12-23 from `a895aae1`): the machine
+  list's privacy words (D104, D106), effective **December 23, 2026** (approved by the user, checked live the same day), on top of 05's
+  and D105's. It takes the scan's optional machine list; no released app sends one yet (build 25 will). Migrations to 0009.
 - **Database exports on this Mac: none.** The five past their 30 days were deleted 2026-12-20 on the user's go (D61):
   `2026-10-15-rehearsal`, `2026-10-15-pre-08-deploy`, `2026-10-17-pre-15-migration`, `2026-11-11-release-r`,
   `2026-11-12-n14-ai-goals`. They were 8–36 days late. A new export gets its delete-by date **in this section**, and a

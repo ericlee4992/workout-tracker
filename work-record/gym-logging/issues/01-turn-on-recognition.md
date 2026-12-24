@@ -1,6 +1,6 @@
 # 01 — Scan a machine you already have, from the workout page: turn it on
 
-Status: **in progress** — app, privacy words, docs and tests written on `ericlee4992/gym-01-turn-on-recognition`; in review; not deployed, not merged
+Status: **done 2026-12-23** — merged into `main`; Codex clear in round 4; server `2d6b03af` deployed and its privacy page checked live before the merge; in no released build yet (next: 25, Developer group only)
 Type: feature (turn-on)
 Driver: Orca
 Implementer: Claude; Reviewer: Codex, `term_c3c1869e-3d8e-44f6-b504-d082e1d6f4c0` (one session for all the gym-logging tickets).
@@ -94,7 +94,7 @@ every other class.
   They contradicted *What stays on your iPhone* ("machines … I don't receive it"; "The one exception is the goal setup"), so the user
   was asked and approved a second change the same day ("Yes, publish both"): "There are two exceptions. The first is …" and "The
   second is Scan Machine: when a scan looks for a machine you already have, the list of machines at that gym is sent with the photo,
-  also described there." Date: December 23, 2026, the planned deploy day. `server/test/auth.test.ts` holds both. **Not deployed yet.**
+  also described there." Date: December 23, 2026, the planned deploy day. `server/test/auth.test.ts` holds both. Deployed 2026-12-23 (below).
 - **Docs:** D106 (D104 and D105 point to it), SPEC, README (says it is in no released build yet; its pictures do not show the changed
   row), deferred work (the turn-on item, the flag, the gym check), `measure-06.md` (no longer a gate), machine updates' spec and 06.
 - **Self-check:** two comments corrected (`recognising` still said "off until the user turns recognition on"); no behaviour changed.
@@ -221,6 +221,14 @@ Known flaky: testThePickAtAccessibilitySize (looking for a row it swipes down pa
 
 No new findings. It asked for the template class to be rerun serially before the merge: done, above.
 
-**Next, in order:** deploy (the date = that day) and check the live page,
-**then** merge to `main`; records; start ticket 02 as the spec says; tell the user what logs by itself and what asks (*Tell the user*,
-above), and that scanning the same machine twice opens its card.
+### Deployed, then merged (2026-12-23)
+
+- `npm run deploy` from `a895aae1` (clean, pushed; `server/` as Codex reviewed it; no migrations): version
+  `2d6b03af-51f8-46a2-ba0f-15bd56649789`. Before it `tsc` 0, vitest 365/365 and 21 script tests.
+- **Live page checked** (https://stacked-server.stacked-server.workers.dev/privacy, 200): "Effective December 23, 2026"; D104's words about
+  the machine list; "There are two exceptions. … The second is Scan Machine: …"; the old "one exception" sentence gone. A scan
+  without a sign-in is still refused (401).
+- Then fast-forwarded into `main`.
+
+**Left for the user:** try it at the gym with build 25 (Developer group only) and note which machines logged, asked or were wrong.
+**Next:** [02 grey prefill](02-grey-prefill.md), in its own session.
