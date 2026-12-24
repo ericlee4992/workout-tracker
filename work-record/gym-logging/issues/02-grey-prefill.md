@@ -51,24 +51,31 @@ light and dark; default and AccessibilityL; bar mode; both answers for an emptie
 
 - "Make the grey lighter"; then, from three greys side by side, "Right: lightest".
 - Typed, then deleted: "Stay empty".
+- 2026-12-24, after Codex round 2: each set may store where its weight and reps came from, **a stored-format change this ticket had ruled out**
+  ("Yes, store it"). Told: two empty fields are added, nothing logged is changed, the app makes its own safety copy first, and a phone
+  backup (Gate S) is asked about before build 25.
 
 Recorded as [D107](../../../docs/DECISIONS.md#december-23--last-times-numbers-in-grey). The final screens are `captures/02/final-*.png`.
 
 **How it works**
 
-- `SetSuggestion` (Domain): which boxes of a draft hold a suggestion, and where it came from. With `prefilledAt` set, both filled ones.
-  Once a typed value has cleared that mark, `SetBoxNotes` says it: which boxes are the user's, and the number the other still suggests,
-  noted at the moment the user types. Kept in `CardFolds`, and for a relaunch in UserDefaults (`SetBoxNotesStore`).
+- `SetRecord.weightSource` / `repsSource` (`SetNumberSource`: `own`, `lastTime`, `setBefore`, `other`) say where each number of a draft came
+  from. `Domain/SetSuggestion.swift` holds the rules: `suggestions` (which boxes are grey), `markOwn`, `markFilled`, `leaveContext`. Written in the
+  same save as the number and put back with it when that fails. Nil once logged, and in drafts of older builds, whose grey numbers read "suggested".
+- `PerformanceHistory`: the source, not "is another set logged", decides what may be filled, replaced or cleared. `updatingDrafts` runs a type change
+  or a delete and gives the card's other drafts last time's numbers for their new place, on screen or not.
 - `SetBoxText`: a suggestion is the box's grey prompt, never its text, so nothing can read it back or save it.
-- `LiveSetRow` draws it; the check, the unit switch and the total caption read the store where nothing was typed. No stored-format change.
+- `LiveSetRow` draws it; the check, the unit switch and the total caption read the store where nothing was typed.
 - The field's label says "last time's" or "from the set before" (VoiceOver; also how UI tests tell a suggestion from typed text).
+- **Stored format:** `3ce4f926…` (build 24) → `3720bc50…`, two added optional columns; `Fixtures/Build24.store` was written by build 24 itself
+  and holds three grey drafts (`SetNumberSourceMigrationTests`). Not in the exports, like `prefilledAt`: a logged set has none.
 - For tests: `-uiTestKeepStore`, beside `-uiTestReset`, keeps the test store so a test can open the app again.
 
 ### Codex round 1 — not clear (7 findings), [report](../reviews/codex-review-02.md)
 
 Findings 1, 3 and 5 had one cause: once a number was typed, the row guessed from equal values which of the others were suggestions. It is
-recorded now. Each finding was first reproduced by a failing test (`/tmp/wt-g02red-ui.xcresult`, 4/4 red; `/tmp/wt-g02red-unit.xcresult`,
-2 of 21 red).
+recorded now. Findings 1–6 were first reproduced by failing tests (`/tmp/wt-g02red-ui.xcresult`, 4/4 red; `/tmp/wt-g02red-unit.xcresult`,
+2 of 21 red); 7 only made existing checks stricter. (Round 2 replaced this round's notes, and with them some of the tests named here.)
 
 1. **P1 the set before is corrected, and typing 7 logs 87** → the grey number is noted when the other box is typed in, with its value and
    source (`testCorrectingTheSetBeforeLeavesTheReps`; `theSetBeforeChangesAndTheRepsStayGrey`: corrected, deleted, un-completed, another logged).
@@ -76,7 +83,7 @@ recorded now. Each finding was first reproduced by a failing test (`/tmp/wt-g02r
    (`aBarThatCannotCarryLastTimesTotalLeavesNothingBehind`: other unit and heavier bar, preset and equipment; `…KeepsTypedReps`).
 3. **P2 both boxes emptied came back after a relaunch** (so did `main`, but D107 promises they do not) → the notes are kept over a relaunch,
    outside the store, and read by the row and the Lock Screen's fill (`testBothBoxesEmptiedStayEmptyAfterARelaunch`,
-   `aSetEmptiedWholeStaysEmptyAfterARelaunch`, bodyweight too).
+   `aSetEmptiedWholeStaysEmptyAfterARelaunch`).
 4. **P2 a working set made a warmup kept last time's numbers, though last time had no warmup** → emptied
    (`testAWarmupIsNotOfferedTheWorkingSetsNumbers`, `numbersOfAnotherTypeAreClearedNotOffered`, `typedAndCarriedNumbersAreNotCleared`).
 5. **P2 one equal number named the wrong source to VoiceOver** → a source is named only when every number is its own; otherwise "suggested"
@@ -92,10 +99,28 @@ the user's own text. They are kept (D100), but as text the 87 problem would be b
 
 ### Codex round 2 — not clear (5 findings), [report](../reviews/codex-review-02b.md)
 
-Findings 1, 2 and 5 are the round 1 design itself: notes kept beside the store cannot be saved together with the numbers they describe, do not
-say where a draft's numbers came from, and put workout numbers in preferences. **Open: the user's decision** whether each set may store where its
-two numbers came from (an added field, so a stored-format change this ticket had ruled out; 03 plans one for the same build). To fix either way:
-3 (a set's place changes when an earlier one changes type) and 4 (two rows sharing an id in the card's list).
+Findings 1, 2 and 5 were the round 1 design itself: notes beside the store cannot be saved together with the numbers they describe, did not say
+where a draft's numbers came from, and put workout numbers in preferences. With the user's go the sources are stored (above) and the notes, their
+UserDefaults key and all code for them are gone. Findings 1–4 were first reproduced on `bea4706e`: `/tmp/wt-g02cred-1.xcresult` (3/3 red) and
+`-2` (2/2 red, and the shared-id case of `SharedIDCardTests` red with its separate-id case green).
+
+1. **P1 a second edit interrupted or failed turned the saved 8 into text (87)** → a box is the user's only once its number is saved
+   (`testASecondEditInterruptedLeavesTheSavedRepsGrey`, `testAFirstEditInterruptedLeavesTheSetUntouched`,
+   `aFailedSaveChangesNeitherTheNumberNorItsSource`, `aFailedFirstSaveLeavesTheSetUntouched`, `aCheckThatFailsHalfWayKeepsWhatWasSaved`).
+2. **P1 a logged sibling protected last time's numbers as if carried, and an undone one unprotected carried ones** → the stored source decides
+   (`testAWarmupBelowALoggedSetIsNotOfferedTheWorkingSetsNumbers`, `testUncompletingTheSetsBeforeKeepsWhatAddSetCarried`,
+   `aPlannedDraftBelowALoggedSetIsStillLastTimes`, `aCarriedDraftKeepsItsNumbers`). The label uses it too: `equalNumbersDoNotNameTheSource` now
+   includes both numbers equal.
+3. **P2 retagging an earlier set left the later ones on the old place** → `updatingDrafts` for a type change and a delete, and the place in the row's
+   refresh key (`testRetaggingTheFirstSetMovesTheNextOneUp`, `aRetaggedOrDeletedSetMovesTheOthersUp`,
+   `theUsersOwnNumbersAndBarStayWhenTheirSetMovesUp`). What is being typed in another row is saved first, as for a bar or machine change.
+4. **P2 two rows sharing an id sent edits to the first** → the card's rows, their number and Next go by `persistentModelID`
+   (`SharedIDCardTests`, the real card typed into). The New best marks stay by id: they only mark, and History, the receipt and the charts share them.
+5. **P2 workout numbers in UserDefaults** → nothing is written there any more.
+
+Also: a real bodyweight exercise with reps-only history (`aBodyweightSetHasOneSuggestion`), and the "reproduced" claim above corrected.
+**Decided here:** a planned set made a warmup and then a working set again below a logged one stays empty (B1: once a set is logged, empty
+drafts are not filled); an older build's grey draft has no source, so it is never cleared as last time's, as before.
 
 ### Evidence
 
@@ -107,13 +132,16 @@ two numbers came from (an added field, so a stored-format change this ticket had
 | Emptied stays empty, dead check, also after a fold and a relaunch | `testATypedNumberDeletedLeavesTheBoxEmpty`, `testBothBoxesEmptiedStayEmptyAfterARelaunch`, `anEmptiedBoxStaysEmpty`, `FoldCardUITests.testClearedFieldsStayClearedThroughAFold` |
 | Bar mode | `theGreyNumberInBarModeIsThePlatesOnOneSide`, `BarbellUITests`, `testCaptureBarMode` |
 | Un-completed or corrected: real values | `aLoggedSetAndAnUncompletedOneHoldRealValues`, the first UI test above |
+| Stored with the number, or not at all; older data | `aFailedSaveChangesNeitherTheNumberNorItsSource`, the two `…Interrupted…` UI tests, `SetNumberSourceMigrationTests` |
 | Lock Screen's Done on a grey set | `doneLogsTheGreyNumbers` (all grey; one typed), `FloodlightSystemUITests` (the real button) |
 
 ```
-Verified: after the round 1 fixes — Unit plan, whole, in two halves at once — 826/826 and 816/816 = 1642/1642, exit 0 and 0,
-          /tmp/wt-g02e-unit-A.xcresult, -B
-          Workout UI classes, on two simulators — GreyPrefillUITests 12/12; Barbell, LivePrefill, FoldCard 20/20
-          (/tmp/wt-g02e-ui-1.xcresult, -2); the other 17 classes 66/66 and 46/46 (/tmp/wt-g02f-ui-1.xcresult, -2) — all exit 0
+Verified: after the round 2 fixes — Unit plan, whole, in two halves at once — 825/825 and 826/826 = 1651/1651, exit 0 and 0,
+          /tmp/wt-g02i-unit-A.xcresult, -B
+          Workout UI classes, on two simulators — GreyPrefillUITests 17/17; Barbell, LivePrefill, FoldCard 20/20
+          (/tmp/wt-g02g-ui-1.xcresult, -2); the other 17 classes 66/66 and 46/46 (/tmp/wt-g02h-ui-1.xcresult, -2) — all exit 0
+          A first Unit run (/tmp/wt-g02g-unit-B.xcresult) failed 1 of 826: the new Build24 fixture was still in SQLite's WAL mode, which the
+          read-only test bundle cannot always open. Converted as the older fixtures are (same content); no app code changed after it.
 Not verified: on the phone; the grey under Increase Contrast on screen; VoiceOver by ear
 Known flaky: none seen
 ```

@@ -250,13 +250,7 @@ struct WorkoutSession {
     /// grip does not put a different bar in the user's hands. Clearing it would
     /// mean re-picking the bar on every preset tap to log the same barbell.
     private func clearUntouchedDrafts(of entry: ExerciseEntry) {
-        for set in Self.orderedSets(of: entry)
-        where set.completedAt == nil && set.prefilledAt != nil {
-            set.weightValue = nil
-            set.normalizedKg = nil
-            set.reps = nil
-            set.prefilledAt = nil
-        }
+        for set in Self.orderedSets(of: entry) { set.leaveContext() }
     }
 
     /// Drops bar mode from an entry's uncompleted rows. Called when the
@@ -514,7 +508,7 @@ struct WorkoutSession {
         if let confirmedSetIDs, confirmedSetIDs != Self.completedSetIDs(of: entry) { return false }
         let sets = Self.orderedSets(of: entry)
         guard let source = sets.last(where: { $0.completedAt != nil }) else { return false }
-        let drafts = sets.filter { $0.completedAt == nil && $0.prefilledAt != nil }
+        let drafts = sets.filter { $0.completedAt == nil }
         let before = (preset: entry.preset, id: entry.snapshotPresetID, name: entry.snapshotPresetName,
                       drafts: drafts.map(DraftValues.init))
 
@@ -522,6 +516,10 @@ struct WorkoutSession {
         entry.snapshotPresetID = preset.id
         entry.snapshotPresetName = preset.name
         for draft in drafts {
+            guard draft.prefilledAt != nil else {
+                draft.forgetWhereFrom() // the set is the user's; what is still a suggestion in it is not this preset's
+                continue
+            }
             // The numbers come from the adopted set; the row's bar and unit stay its own. A bar the user picked or
             // cleared on this row keeps `prefilledAt` (the total did not change), and putting the source's bar back
             // would silently change the plates per side (codex-review-05b #1). A row in another unit cannot take the
@@ -533,12 +531,9 @@ struct WorkoutSession {
                 draft.reps = source.reps
                 draft.weightValue = source.weightValue
                 draft.normalizedKg = source.normalizedKg
-                draft.prefilledAt = .now
+                draft.markFilled(from: .setBefore)
             } else {
-                draft.reps = nil
-                draft.weightValue = nil
-                draft.normalizedKg = nil
-                draft.prefilledAt = nil
+                draft.emptyNumbers()
             }
         }
         do {
@@ -567,6 +562,8 @@ struct WorkoutSession {
         var barWeightValue: Double?
         var barNormalizedKg: Double?
         var prefilledAt: Date?
+        var weightSource: SetNumberSource?
+        var repsSource: SetNumberSource?
 
         init(reps: Int?, weightValue: Double?, weightUnit: WeightUnit, normalizedKg: Double?,
              barWeightValue: Double?, barNormalizedKg: Double?, prefilledAt: Date?) {
@@ -579,12 +576,14 @@ struct WorkoutSession {
             self.init(reps: set.reps, weightValue: set.weightValue, weightUnit: set.weightUnit,
                       normalizedKg: set.normalizedKg, barWeightValue: set.barWeightValue,
                       barNormalizedKg: set.barNormalizedKg, prefilledAt: set.prefilledAt)
+            (weightSource, repsSource) = (set.weightSource, set.repsSource)
         }
 
         func apply(to set: SetRecord) {
             set.reps = reps; set.weightValue = weightValue; set.weightUnit = weightUnit
             set.normalizedKg = normalizedKg; set.barWeightValue = barWeightValue
             set.barNormalizedKg = barNormalizedKg; set.prefilledAt = prefilledAt
+            (set.weightSource, set.repsSource) = (weightSource, repsSource)
         }
     }
 
@@ -702,12 +701,7 @@ struct WorkoutSession {
                 draft.barWeightValue = nil
                 draft.barNormalizedKg = nil
             }
-            if draft.prefilledAt != nil {
-                draft.weightValue = nil
-                draft.normalizedKg = nil
-                draft.reps = nil
-                draft.prefilledAt = nil
-            }
+            draft.leaveContext()
         }
         renumber(sets: Self.orderedSets(of: entry))
         if drafts.isEmpty {
@@ -779,8 +773,8 @@ struct WorkoutSession {
             // Carry-forward is inherited too: it comes from a completed set of
             // *this* entry, which is exactly the context a preset switch leaves
             // behind (D36).
-            prefilledAt: carryForward == nil ? nil : .now,
             entry: entry)
+        if carryForward != nil { set.markFilled(from: .setBefore) }
         context.insert(set)
         try context.save()
         return set
@@ -825,7 +819,7 @@ struct WorkoutSession {
             set.weightValue = stored?.value
             set.normalizedKg = stored?.normalizedKg
             // Typed, not inherited — a context change must not clear this.
-            set.prefilledAt = nil
+            set.markOwn(.weight)
         }
     }
 
@@ -833,7 +827,7 @@ struct WorkoutSession {
     func commitReps(_ text: String, for set: SetRecord) throws {
         try saveValues(of: set) {
             set.reps = Self.repsValue(from: text)
-            set.prefilledAt = nil
+            set.markOwn(.reps)
         }
     }
 
@@ -841,12 +835,10 @@ struct WorkoutSession {
     /// does not go on from a value the store never got, and no later save slips it in. Only this set's own values are put
     /// back: other edits waiting in the context are not this one's to undo (weight precision 01, codex-review-01b #2).
     private func saveValues(of set: SetRecord, _ change: () -> Void) throws {
-        let (reps, value, unit) = (set.reps, set.weightValue, set.weightUnit)
-        let (normalizedKg, prefilledAt) = (set.normalizedKg, set.prefilledAt)
+        let before = DraftValues(set)
         change()
         do { try persist(context) } catch {
-            (set.reps, set.weightValue, set.weightUnit) = (reps, value, unit)
-            (set.normalizedKg, set.prefilledAt) = (normalizedKg, prefilledAt)
+            before.apply(to: set)
             throw error
         }
     }
@@ -872,7 +864,7 @@ struct WorkoutSession {
                 set.normalizedKg = StoredWeight(value: value, unit: set.weightUnit)?.normalizedKg
             }
             // The user's own reading of the number: no longer last time's, so a change of machine must not empty it.
-            set.prefilledAt = nil
+            set.markOwn(.weight)
         }
     }
 
@@ -954,10 +946,13 @@ struct WorkoutSession {
                 || (set.weightValue.map { $0 < bar.value } ?? false) {
                 // Numbers nobody typed go together: the reps left behind would pass for the user's own, and keep the next
                 // preset's or machine's from being offered (codex-review-02 #2).
-                if set.prefilledAt != nil { set.reps = nil }
-                set.weightValue = nil
-                set.normalizedKg = nil
-                set.prefilledAt = nil
+                if set.prefilledAt != nil {
+                    set.emptyNumbers()
+                } else {
+                    set.weightValue = nil
+                    set.normalizedKg = nil
+                    if set.weightSource != .own { set.weightSource = nil }
+                }
             }
             set.weightUnit = bar.unit
             set.barWeightValue = bar.value
@@ -984,7 +979,7 @@ struct WorkoutSession {
             set.weightValue = stored?.value
             set.normalizedKg = stored?.normalizedKg
             // Typed, not inherited — a context change must not clear this.
-            set.prefilledAt = nil
+            set.markOwn(.weight)
         }
     }
 
@@ -1094,7 +1089,7 @@ struct WorkoutSession {
             set.completedAt = date
             // Logged as it stood: today's numbers now, also when the user typed none of them and also after an
             // un-complete, so a change of machine or preset no longer empties them.
-            set.prefilledAt = nil
+            set.clearSources()
             if let entry = set.entry {
                 if entry.snapshotCapturedAt == nil {
                     captureSnapshot(of: entry, at: date)

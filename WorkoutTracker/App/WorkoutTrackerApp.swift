@@ -26,10 +26,6 @@ struct WorkoutTrackerApp: App {
                 UserDefaults.standard.removeObject(forKey: MySplitStore.key)
                 UserDefaults.standard.removeObject(forKey: UpNextOverride.key)
             }
-            // Gym logging 02: what the last test typed in a running workout, unless this one opens the same store again.
-            if !ProcessInfo.processInfo.arguments.contains(WorkoutTrackerStore.uiTestKeepStoreArgument) {
-                UserDefaults.standard.removeObject(forKey: SetBoxNotesStore.key)
-            }
             // Public beta ticket 02: a welcome test starts unanswered only when it says so, so a relaunch can
             // check that an answered welcome stays away.
             if ProcessInfo.processInfo.arguments.contains("-uiTestOnboardingFresh") {

@@ -190,6 +190,91 @@ final class GreyPrefillUITests: XCTestCase {
         expect(reps(4), "8", "Reps, last time's")
     }
 
+    /// Types without leaving the box: the number is not saved.
+    private func typeWithoutLeaving(_ text: String, in field: XCUIElement) {
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["keyboardDone"].firstMatch.waitForExistence(timeout: 5))
+        field.typeText(text)
+    }
+
+    private func setType(_ index: Int, to name: String) {
+        app.buttons.matching(identifier: "setRow.setType").element(boundBy: index).tap()
+        app.buttons[name].firstMatch.tap()
+    }
+
+    /// codex-review-02b #1: the weight is saved, then the app is closed while the reps are being typed. The unsaved 9 is gone; the
+    /// saved 8 is still a suggestion, so typing 7 is 7, not 87.
+    func testASecondEditInterruptedLeavesTheSavedRepsGrey() {
+        launch()
+        type("115", in: weight(2))
+        typeWithoutLeaving("9", in: reps(2))
+        reopenTheApp()
+        expect(weight(2), "115", "Weight", "saved")
+        expect(reps(2), "8", "Reps, from the set before", "never saved over")
+        type("7", in: reps(2))
+        expect(reps(2), "7", "Reps", "replaced")
+        check(2).tap()
+        expect(weight(2), "115", "Weight", "logged")
+        expect(reps(2), "7", "Reps", "logged")
+    }
+
+    /// codex-review-02b #1: closed during the first edit, the set is as nobody had touched it: another type is offered nothing.
+    func testAFirstEditInterruptedLeavesTheSetUntouched() {
+        launch()
+        app.openCard("Incline Chest Press")
+        typeWithoutLeaving("9", in: weight(3))
+        reopenTheApp()
+        app.openCard("Seated Chest Press")
+        app.openCard("Incline Chest Press")
+        expect(weight(3), "55", "Weight, last time's")
+        expect(reps(3), "10", "Reps, last time's")
+        setType(3, to: "Warmup")
+        expect(weight(3), "", "Weight", "no such set last time")
+        XCTAssertFalse(check(3).isEnabled, "nothing to log")
+    }
+
+    /// codex-review-02b #2: a set logged above does not turn last time's numbers into today's.
+    func testAWarmupBelowALoggedSetIsNotOfferedTheWorkingSetsNumbers() {
+        launch()
+        app.openCard("Incline Chest Press")
+        type("60", in: weight(3))
+        check(3).tap()
+        let skip = app.buttons["Skip"].firstMatch
+        XCTAssertTrue(skip.waitForExistence(timeout: 5))
+        skip.tap()
+        expect(weight(4), "55", "Weight, last time's")
+        setType(4, to: "Warmup")
+        expect(weight(4), "", "Weight", "no such set last time")
+        expect(reps(4), "", "Reps")
+        XCTAssertFalse(check(4).isEnabled, "nothing to log")
+    }
+
+    /// codex-review-02b #2, the other way round: what Add Set carried is today's, also once the sets it came from are un-completed.
+    func testUncompletingTheSetsBeforeKeepsWhatAddSetCarried() {
+        launch()
+        for index in [1, 0] {
+            for _ in 0..<3 where !check(index).isHittable { app.swipeDown(velocity: .slow) }
+            check(index).tap()
+            XCTAssertEqual(check(index).value as? String, "Not completed")
+        }
+        setType(2, to: "Warmup")
+        expect(weight(2), "110", "Weight, from the set before")
+        expect(reps(2), "8", "Reps, from the set before")
+    }
+
+    /// codex-review-02b #3: with the first set a warmup, the second is the first working set: last time's first, 55 × 10.
+    func testRetaggingTheFirstSetMovesTheNextOneUp() {
+        launch()
+        app.openCard("Incline Chest Press")
+        expect(reps(4), "8", "Reps, last time's")
+        setType(3, to: "Warmup")
+        expect(weight(4), "55", "Weight, last time's")
+        expect(reps(4), "10", "Reps, last time's", "the first working set now")
+        setType(3, to: "Working")
+        expect(reps(4), "8", "Reps, last time's", "the second again")
+        expect(reps(3), "10", "Reps, last time's")
+    }
+
     // MARK: Captures
 
     private static let axl = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]

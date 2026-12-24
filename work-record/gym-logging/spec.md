@@ -28,7 +28,7 @@ Status: **in progress** — 01 done 2026-12-23, 02 next, then 03 (tickets writte
 | # | Ticket | Request | Stored format | Server |
 |---|---|---|---|---|
 | [01](issues/01-turn-on-recognition.md) | Scan a machine you have, from the workout page: on | 3, 4 | — | privacy words: deploy |
-| [02](issues/02-grey-prefill.md) | Last time's numbers in grey: type over them, or just log | 1 | — | — |
+| [02](issues/02-grey-prefill.md) | Last time's numbers in grey: type over them, or just log | 1 | two added fields on a set (the user, 2026-12-24) | — |
 | [03](issues/03-plates-per-side.md) | Plate-loaded machines: type one side | 2 | probably an added field | — |
 
 02 builds on [weights saved unchanged](../weight-precision/issues/01-keep-unedited-weights.md), done first in the same session.

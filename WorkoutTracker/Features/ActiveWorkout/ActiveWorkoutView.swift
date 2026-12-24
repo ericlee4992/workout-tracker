@@ -175,7 +175,7 @@ struct ActiveWorkoutView: View {
                         .liveRow(top: 2, bottom: 8)
                     }
 
-                    let nextID = WorkoutSession.nextSet(in: workout)?.id
+                    let nextID = WorkoutSession.nextSet(in: workout)?.persistentModelID
                     ForEach(entries) { entry in
                         ExerciseEntryCard(
                             entry: entry,
@@ -891,12 +891,10 @@ struct ActiveWorkoutView: View {
     // pending notification) themselves — call sites no longer skip first.
     private func finishWorkout() {
         var outcome = WorkoutFinishOutcome.discardedEmpty
-        let workoutID = workout.id // a discarded workout is gone afterwards
         do {
             stopHeartRate()
             outcome = try session.finish(workout)
             heartRateCoordinator.scanNotes.clear(workout.persistentModelID)
-            heartRateCoordinator.cardFolds.forgetBoxes(of: workoutID)
         } catch {
             reopenActivity()
             assertionFailure("Failed to finish workout: \(error)")
@@ -906,7 +904,6 @@ struct ActiveWorkoutView: View {
 
     private func finishTemplatedWorkout(using resolution: TemplateDriftResolution) {
         var outcome = WorkoutFinishOutcome.discardedEmpty
-        let workoutID = workout.id // a discarded workout is gone afterwards
         do {
             stopHeartRate()
             if let driftTemplate {
@@ -916,7 +913,6 @@ struct ActiveWorkoutView: View {
                 outcome = try session.finish(workout)
             }
             heartRateCoordinator.scanNotes.clear(workout.persistentModelID)
-            heartRateCoordinator.cardFolds.forgetBoxes(of: workoutID)
         } catch {
             reopenActivity()
             assertionFailure("Failed to finish templated workout: \(error)")
@@ -939,12 +935,10 @@ struct ActiveWorkoutView: View {
     }
 
     private func cancelWorkout() {
-        let workoutID = workout.id // a discarded workout is gone afterwards
         stopHeartRate()
         do {
             try session.cancel(workout)
             heartRateCoordinator.scanNotes.clear(workout.persistentModelID)
-            heartRateCoordinator.cardFolds.forgetBoxes(of: workoutID)
         } catch {
             reopenActivity()
             assertionFailure("Failed to cancel workout: \(error)")

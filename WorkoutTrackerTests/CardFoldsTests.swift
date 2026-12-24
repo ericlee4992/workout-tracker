@@ -33,9 +33,9 @@ struct CardFoldsTests {
         let rig = try rig()
         let next = try #require(WorkoutSession.nextSet(in: rig.workout))
         #expect(next.id == rig.pressSets[1].id)
-        #expect(FoldedCardSummary(entry: rig.press, nextSetID: next.id)
+        #expect(FoldedCardSummary(entry: rig.press, nextSetID: next.persistentModelID)
                 == FoldedCardSummary(completed: 1, total: 2, holdsNext: true))
-        #expect(FoldedCardSummary(entry: rig.row, nextSetID: next.id)
+        #expect(FoldedCardSummary(entry: rig.row, nextSetID: next.persistentModelID)
                 == FoldedCardSummary(completed: 0, total: 1, holdsNext: false), "the next set is another card's")
         #expect(FoldedCardSummary(entry: rig.row, nextSetID: nil)
                 == FoldedCardSummary(completed: 0, total: 1, holdsNext: false))
@@ -61,14 +61,14 @@ struct CardFoldsTests {
     }
 
     /// codex-review-02 #5: the runtime ends before a finish is saved, and the finish can fail: the workout is still
-    /// running and comes back with its folds and its edited drafts, not opened afresh. Another workout replaces them.
+    /// running and comes back with its folds and its picked bars, not opened afresh. Another workout replaces them.
     @Test func endingTheRuntimeKeepsTheFoldsForAFinishThatFails() async throws {
         let (rig, entries) = try started([2, 2, 2])
         let coordinator = WorkoutHeartRateCoordinator()
-        let cleared = try #require(WorkoutSession.orderedSets(of: entries[2]).first)
+        let draft = try #require(WorkoutSession.orderedSets(of: entries[2]).first)
         coordinator.cardFolds.begin(rig.workout)
         coordinator.cardFolds.setFolded(false, entry: entries[2], in: rig.workout.id)
-        coordinator.cardFolds.noteEdited(cleared, [.weight], in: rig.workout.id)
+        coordinator.cardFolds.noteBarChosen(for: entries[2], in: rig.workout.id)
         let monitor = coordinator.monitor(for: rig.workout, maxHeartRate: nil)
         #expect(coordinator.monitor === monitor)
         coordinator.end(rig.workout)
@@ -77,12 +77,12 @@ struct CardFoldsTests {
         // The finish failed: the workout has no `finishedAt`, and the screen is shown again.
         coordinator.cardFolds.begin(rig.workout)
         #expect(open(entries, coordinator.cardFolds, rig) == [0, 2])
-        #expect(coordinator.cardFolds.wasEdited(cleared, in: rig.workout.id), "a cleared field is not filled again")
+        #expect(coordinator.cardFolds.choseBar(draft, in: rig.workout.id), "the picked bar is not replaced")
 
         let (next, nextEntries) = try started([1, 1])
         coordinator.cardFolds.begin(next.workout)
         #expect(open(nextEntries, coordinator.cardFolds, next) == [0])
-        #expect(!coordinator.cardFolds.wasEdited(cleared, in: rig.workout.id) && !coordinator.cardFolds.isFolded(entries[1].id, in: rig.workout.id))
+        #expect(!coordinator.cardFolds.choseBar(draft, in: rig.workout.id) && !coordinator.cardFolds.isFolded(entries[1].id, in: rig.workout.id))
     }
 
     // MARK: Auto-fold
@@ -241,33 +241,19 @@ struct CardFoldsTests {
 
     // MARK: Edited drafts (codex-review-05 #1)
 
-    @Test func anEditedDraftIsRememberedForItsWorkoutOnly() throws {
-        let rig = try rig()
-        var folds = CardFolds()
-        let workout = UUID(), other = UUID(), set = rig.pressSets[1]
-        #expect(!folds.wasEdited(set, in: workout))
-        folds.noteEdited(set, [.weight], in: workout)
-        #expect(folds.wasEdited(set, in: workout) && !folds.wasEdited(set, in: other))
-        #expect(!folds.wasEdited(rig.pressSets[0], in: workout))
-        folds.noteEdited(rig.pressSets[0], [.weight], in: other)
-        #expect(!folds.wasEdited(set, in: workout), "another workout took over")
-    }
-
-    /// The store cannot tell a cleared draft from an untouched one, so the prefill must be told it was edited.
-    @Test func aClearedDraftIsNotPrefilledAgainOnceItIsKnownEdited() throws {
+    /// The set itself says the user emptied it (gym logging 02), so a row rebuilt by a fold, or after a relaunch, does not
+    /// refill it.
+    @Test func aClearedDraftIsNotPrefilledAgain() throws {
         let rig = try rig()
         let session = WorkoutSession(context: rig.context)
         let draft = try #require(WorkoutSession.orderedSets(of: rig.row).first)
         try session.commitWeight("", for: draft)
         try session.commitReps("", for: draft)
-        #expect(draft.weightValue == nil && draft.reps == nil && !PerformanceHistory.holdsTypedValues(draft))
+        #expect(draft.weightValue == nil && draft.reps == nil && PerformanceHistory.holdsTypedValues(draft))
         let last = PreviousSetValue(id: UUID(), order: 0, type: .working, reps: 10, weightValue: 40, weightUnit: .kg,
                                     normalizedKg: 40, barWeight: nil, completedAt: .now.addingTimeInterval(-86_400))
-        let history = PerformanceHistory(context: rig.context)
-        let asEdited = try history.applyPrefill(last, to: draft, isDirty: true)
-        #expect(!asEdited && draft.weightValue == nil && draft.reps == nil, "edited: it stays cleared")
-        let asRebuilt = try history.applyPrefill(last, to: draft, isDirty: false)
-        #expect(asRebuilt && draft.reps == 10, "a rebuilt row that forgot the edit would refill it")
+        let filled = try PerformanceHistory(context: rig.context).applyPrefill(last, to: draft, isDirty: false, isRebuilt: true)
+        #expect(!filled && draft.weightValue == nil && draft.reps == nil, "it stays cleared")
     }
 
     // MARK: A failed save (codex-review-05 #3)
@@ -824,8 +810,8 @@ struct CardFoldsTests {
         }
         let drafts = WorkoutSession.orderedSets(of: entries[1])
         try WorkoutSession(context: rig.context).commitReps("5", for: drafts[1]) // typed
-        let cleared = drafts[2].id
-        try PerformanceHistory(context: rig.context).prefillDrafts(of: entries[1], isDirty: { $0.id == cleared })
+        try WorkoutSession(context: rig.context).commitReps("", for: drafts[2]) // cleared
+        try PerformanceHistory(context: rig.context).prefillDrafts(of: entries[1])
         #expect(drafts[0].weightValue == 60 && drafts[0].reps == 10 && drafts[0].prefilledAt != nil)
         #expect(drafts[1].weightValue == nil && drafts[1].reps == 5, "typed: kept")
         #expect(drafts[2].weightValue == nil && drafts[2].reps == nil, "cleared: kept")

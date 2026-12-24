@@ -3,16 +3,15 @@ import SwiftData
 
 // Live-workout 05 (D94) and machine updates 02 (D100): folding an exercise card during a workout.
 //
-// The folds (and the draft sets the user edited) are view state of ONE running workout, kept on the workout's runtime
-// (`WorkoutHeartRateCoordinator.cardFolds`) rather than on the screen, so they survive minimise and resume. Closing the app
-// forgets the folds (the user's choice; storing them would change the stored format). Only `boxNotes` are kept then, outside
-// the store (`SetBoxNotesStore`; D107).
+// The folds are view state of ONE running workout, kept on the workout's runtime
+// (`WorkoutHeartRateCoordinator.cardFolds`) rather than on the screen, so they survive minimise and resume. They are
+// never stored: closing the app forgets them (the user's choice; storing them would change the stored format).
 //
 // A workout opens with only the card holding its next set open (`begin`); logging a planned card's last set opens the
 // card the next set is in (`noteCompleted`).
 
 /// Which exercise cards of one workout are folded. Kept until another workout takes over, also when the runtime ends:
-/// a finish that fails leaves the workout running, with its folds and edited drafts (codex-review-02 #5). Everything is
+/// a finish that fails leaves the workout running, with its folds (codex-review-02 #5). Everything is
 /// read by the workout's ID, so a finished workout's are never seen again.
 struct CardFolds: Equatable {
     /// The workout these folds belong to. Folds never carry over to another workout.
@@ -23,11 +22,6 @@ struct CardFolds: Equatable {
     /// (codex-review-05 #2: leaving on "seen with an open set" made the outcome depend on whether a set happened to
     /// be logged elsewhere while a draft was there).
     private var settledEntryIDs: Set<UUID> = []
-    /// The boxes the user typed in, emptied or logged in this workout, by set (codex-review-05 #1, gym logging 02). A set
-    /// row's own memory of them dies with the row, and folding removes the rows: a row rebuilt on unfold would prefill last
-    /// time's values over fields the user cleared on purpose (a cleared field is nil in the store, like an untouched one),
-    /// and could not tell a typed number from a grey one.
-    private var boxNotes = SetBoxNotesByRow()
     /// Drafts whose bar, or no bar, the user picked, with the equipment it was picked for: a rack's bar says nothing about
     /// the machine chosen next. The store cannot tell a picked bar from an inherited one (codex-review-02b #1).
     private var chosenBars: [PersistentIdentifier: BarChoice] = [:]
@@ -42,43 +36,6 @@ struct CardFolds: Equatable {
     struct Moves: Equatable {
         var folded: [ExerciseEntry] = []
         var opened: [ExerciseEntry] = []
-    }
-
-    init() {}
-
-    /// The app was opened again: what the last launch knew of the running workout's boxes.
-    init(restoring saved: SetBoxNotesStore.Saved?) {
-        guard let saved else { return }
-        workoutID = saved.workoutID
-        boxNotes = saved.notes
-    }
-
-    /// What a relaunch must still know.
-    var savedNotes: SetBoxNotesStore.Saved? {
-        guard let workoutID, !boxNotes.isEmpty else { return nil }
-        return SetBoxNotesStore.Saved(workoutID: workoutID, notes: boxNotes)
-    }
-
-    /// What the user has done in the set's boxes; nil when nothing.
-    func notes(of set: SetRecord, in workoutID: UUID) -> SetBoxNotes? {
-        self.workoutID == workoutID ? boxNotes[set.persistentModelID] : nil
-    }
-
-    func wasEdited(_ set: SetRecord, in workoutID: UUID) -> Bool { notes(of: set, in: workoutID)?.own.isEmpty == false }
-
-    /// The user typed in, emptied or logged `boxes` while the row showed `suggestions`: a box among those keeps its number as a
-    /// suggestion, also when the set it came from changes later.
-    mutating func noteEdited(_ set: SetRecord, _ boxes: Set<SetBox>, showing suggestions: [SetBox: SetSuggestion.Source] = [:],
-                             in workoutID: UUID) {
-        adopt(workoutID)
-        var notes = boxNotes[set.persistentModelID] ?? SetBoxNotes()
-        notes.note(own: boxes, of: set, showing: suggestions)
-        boxNotes[set.persistentModelID] = notes
-    }
-
-    /// The workout is saved or discarded: nothing of its boxes is needed any more.
-    mutating func forgetBoxes(of workoutID: UUID) {
-        if self.workoutID == workoutID { boxNotes = SetBoxNotesByRow() }
     }
 
     /// The user picked a bar (or none) for the entry's open sets.
@@ -102,7 +59,8 @@ struct CardFolds: Equatable {
     /// Whether the draft's bar now is the one the user picked, on the equipment it is on now. Compared with the bar itself:
     /// a change of machine takes the bar away, and coming back does not make "no bar" the pick (codex-review-02c #3).
     func choseBar(_ set: SetRecord, in workoutID: UUID) -> Bool {
-        guard self.workoutID == workoutID, let entry = set.entry, let choice = chosenBars[set.persistentModelID] else { return false }
+        guard self.workoutID == workoutID, let entry = set.entry,
+              let choice = chosenBars[set.persistentModelID] else { return false }
         return choice == BarChoice(set, on: entry)
     }
 
@@ -151,7 +109,6 @@ struct CardFolds: Equatable {
             self.workoutID = workoutID
             foldedEntryIDs = []
             settledEntryIDs = []
-            boxNotes = SetBoxNotesByRow()
             chosenBars = [:]
             hasBegun = false
             revealEntryID = nil
@@ -230,8 +187,6 @@ struct CardFolds: Equatable {
         // The card just logged in is being worked on again: whatever was settled about it no longer holds (a card
         // reopened by hand, then given another set, folds once the user moves on from it).
         settledEntryIDs.remove(entry.id)
-        // Logged: both numbers are the user's from now on, also once the set is un-completed.
-        noteEdited(set, [.weight, .reps], in: workout.id)
         let entries = WorkoutSession.orderedEntries(of: workout).filter(\.isLive)
         var moves = Moves()
         for other in entries {
@@ -316,9 +271,9 @@ struct FoldedCardSummary: Equatable {
     }
 
     /// From the entry's own sets (never another entry's): its completed count, and whether `nextSetID` is one of them.
-    init(entry: ExerciseEntry, nextSetID: UUID?) {
+    init(entry: ExerciseEntry, nextSetID: PersistentIdentifier?) {
         let sets = entry.isLive ? WorkoutSession.orderedSets(of: entry) : []
         self.init(completed: sets.filter { $0.completedAt != nil }.count, total: sets.count,
-                  holdsNext: nextSetID.map { id in sets.contains { $0.id == id } } ?? false)
+                  holdsNext: nextSetID.map { id in sets.contains { $0.persistentModelID == id } } ?? false)
     }
 }

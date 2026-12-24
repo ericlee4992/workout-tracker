@@ -29,6 +29,9 @@ change. Show the user this on a real screen. Never rewrite or relabel an old set
 - Proposed: one optional field on `SetRecord` for how the weight was entered (nil = before this change; per side; total). It tells old sets
   from new, travels with the prefill and carry-forward as the bar does, lets history show "45 × 2 = 90 lb", and needs no separate setting on
   the machine.
+- 02 already changes the stored format for the same build (`SetRecord.weightSource`, `repsSource`; `3720bc50…`), with build 24's store as
+  `Fixtures/Build24.store`: extend its migration test and move `approvedFingerprint`. `DraftValues`, `emptyNumbers` and `leaveContext` are where a
+  draft's fields are kept together; a new field on the set belongs there too.
 - That changes the stored format: additive, no `@Attribute(.unique)`, the store fingerprint test, the export version and its CSV, a
   migration test, and Gate S before the phone gets it (DEVELOPMENT). The last backup was skipped by the user, so ask again at the release.
 

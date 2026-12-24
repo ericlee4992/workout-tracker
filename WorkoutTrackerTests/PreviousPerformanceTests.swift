@@ -257,7 +257,7 @@ struct PreviousPerformanceTests {
                 start: Date(timeIntervalSince1970: 100))
         let workout = try rig.session.startWorkout(at: rig.gymA, on: Date(timeIntervalSince1970: 300))
         let entry = try rig.session.addEntry(for: rig.exercise, to: workout, freeWeightTag: .barbell)
-        try rig.history.prefillDrafts(of: entry, isDirty: { _ in false })
+        try rig.history.prefillDrafts(of: entry)
         try rig.session.chooseBar(weight: 15, unit: .kg, for: entry)
         let row = try #require(WorkoutSession.orderedSets(of: entry).first)
         #expect(row.weightValue == 50 && row.barWeightValue == 15)
@@ -396,7 +396,7 @@ struct PreviousPerformanceTests {
                 start: Date(timeIntervalSince1970: 100))
         let workout = try rig.session.startWorkout(at: rig.gymA, on: Date(timeIntervalSince1970: 300))
         let entry = try rig.session.addEntry(for: rig.exercise, to: workout, machine: rig.machineA)
-        try rig.history.prefillDrafts(of: entry, isDirty: { _ in false })
+        try rig.history.prefillDrafts(of: entry)
         let row = try #require(WorkoutSession.orderedSets(of: entry).first)
         row.barWeightValue = 20
         try rig.context.save()
@@ -446,13 +446,13 @@ struct PreviousPerformanceTests {
         try rig.session.addSet(to: entry)
         try rig.session.addSet(to: entry)
         let rows = WorkoutSession.orderedSets(of: entry)
-        try rig.history.prefillDrafts(of: entry, isDirty: { _ in false })
+        try rig.history.prefillDrafts(of: entry)
         #expect(rows.map(\.weightValue) == [60, 62.5, 65])
         try rig.session.commitReps("5", for: rows[2])
 
         try rig.session.chooseEquipment(for: entry, machine: rig.machineB, freeWeightTag: nil)
         #expect(rows.map(\.weightValue) == [nil, nil, 65] && rows.map(\.reps) == [nil, nil, 5], "only the typed row stays")
-        try rig.history.prefillDrafts(of: entry, isDirty: { _ in false })
+        try rig.history.prefillDrafts(of: entry)
         #expect(rows.map(\.weightValue) == [30, nil, 65] && rows.map(\.reps) == [12, nil, 5])
     }
 

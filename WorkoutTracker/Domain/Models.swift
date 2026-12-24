@@ -602,6 +602,12 @@ final class SetRecord {
     /// is cleared; the latter is the user's and is never touched (D36).
     /// Optional, so stores written before it existed migrate lightweightly.
     var prefilledAt: Date?
+    /// Where a draft's two numbers come from (gym logging 02, D107): the user's own, last time's, or the set before's. What
+    /// the row shows in grey, and which boxes the user emptied. Written in the same save as the number itself (`markOwn`,
+    /// `markFilled`); nil once the set is logged, and in every set stored before these existed.
+    /// Optional, so stores written before they existed migrate lightweightly.
+    var weightSource: SetNumberSource?
+    var repsSource: SetNumberSource?
 
     var entry: ExerciseEntry?
 

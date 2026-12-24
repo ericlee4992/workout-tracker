@@ -99,7 +99,14 @@ struct StoreFormatGuardTests {
     /// changes the stored format, and waived the phone backup — "ignore all the backup stuff"):** the new `MachinePhoto`
     /// (owned by `MachineInstance`, cascade) and `MachineInstance.photo` — additive; `MachinePhotoMigrationTests` opens
     /// build 23's format with it, behind N1's safety copy.
-    static let approvedFingerprint = "3ce4f9264ad072bec5a1d22768c279c435acc6c732bb26c1ac7fc55a192e0166"
+    /// **Shipped in 0.2.0 (24)** (`8889ed13`; `SetNumberSourceMigrationTests` opens a fixture in it, `Fixtures/Build24.store`).
+    static let build24Fingerprint = "3ce4f9264ad072bec5a1d22768c279c435acc6c732bb26c1ac7fc55a192e0166"
+
+    /// **Gym logging 02 (D107; the user 2026-12-24, asked whether each set may store where its weight and reps came from, told
+    /// it changes the stored format: "Yes, store it"):** `SetRecord.weightSource` and `repsSource`, additive optionals;
+    /// `SetNumberSourceMigrationTests` opens build 24's format with them, behind N1's safety copy. Gate S before the phone
+    /// installs the build that carries it.
+    static let approvedFingerprint = "3720bc50845610615c8cad136b846097a93f7cfc82632eaeaea711efbffc939e"
 
     static func fingerprint(of types: [any PersistentModel.Type] = WorkoutTrackerStore.modelTypes) throws -> String {
         let model = try #require(NSManagedObjectModel.makeManagedObjectModel(for: types))
@@ -167,6 +174,8 @@ struct StoreFormatGuardTests {
         "BodyWeightSource": ["app", "health"],
         // Nutrition N3 (D80; first shipped in release R).
         "HeightUnit": ["cm", "in"],
+        // Gym logging 02 (D107): in drafts only, nil once the set is logged.
+        "SetNumberSource": ["own", "lastTime", "setBefore", "other"],
     ]
     // Not pinned: `AppPreferences.modelBrowseMuscleGroup` holds a catalog body-area name — catalog vocabulary (D24), not a
     // closed enum. A renamed area stays saved and keeps hiding categorized models until the user clears the filter, so a
@@ -190,7 +199,7 @@ struct StoreFormatGuardTests {
             "MealSlot": Self.rawValues(MealSlot.self), "FoodSource": Self.rawValues(FoodSource.self),
             "WeightGoal": Self.rawValues(WeightGoal.self), "ActivityLevel": Self.rawValues(ActivityLevel.self),
             "BiologicalSex": Self.rawValues(BiologicalSex.self), "BodyWeightSource": Self.rawValues(BodyWeightSource.self),
-            "HeightUnit": Self.rawValues(HeightUnit.self),
+            "HeightUnit": Self.rawValues(HeightUnit.self), "SetNumberSource": Self.rawValues(SetNumberSource.self),
         ]
         #expect(Set(current.keys) == Set(Self.shippedRawValues.keys))
         for (name, shipped) in Self.shippedRawValues {

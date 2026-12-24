@@ -32,6 +32,7 @@ struct AdoptQuestion {
 
 struct ExerciseEntryCard: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.finishedHistory) private var finishedHistory
     /// The workout's runtime, which remembers the bars the user picked. Optional, as for the set rows.
     @Environment(WorkoutHeartRateCoordinator.self) private var runtime: WorkoutHeartRateCoordinator?
     var entry: ExerciseEntry
@@ -77,7 +78,7 @@ struct ExerciseEntryCard: View {
 
     /// Environment-free inputs from the workout screen: the next set to do (whole workout), whether
     /// a rest is running, and the New best / First time marks.
-    var nextSetID: UUID?
+    var nextSetID: PersistentIdentifier?
     var isResting: Bool = false
     var badges: [UUID: SetBadge] = [:]
     /// Machine updates 06 (D104): a scan logged this card by itself — "Scanned · <machine>" and Not this one, until its
@@ -215,12 +216,14 @@ struct ExerciseEntryCard: View {
             SetColumnHeader(weightTitle: weightHeader).padding(.top, 4)
 
             VStack(spacing: 4) {
-                ForEach(orderedSets) { set in
+                // By the row itself: two sets can share an `id`, and an edit must reach the one it was typed in
+                // (codex-review-02b #4).
+                ForEach(orderedSets, id: \.persistentModelID) { set in
                     LiveSetRow(
                         set: set,
                         index: workingIndex(of: set),
                         loadType: loadType,
-                        isNextUp: set.id == nextSetID,
+                        isNextUp: set.persistentModelID == nextSetID,
                         isResting: isResting,
                         badge: badges[set.id],
                         onCompletionChanged: { completed in
@@ -672,7 +675,7 @@ struct ExerciseEntryCard: View {
         var index = 0
         for s in orderedSets {
             if s.type != .warmup { index += 1 }
-            if s.id == set.id { break }
+            if s === set { break }
         }
         return index
     }
@@ -689,8 +692,17 @@ struct ExerciseEntryCard: View {
     }
 
     private func deleteSet(_ set: SetRecord) {
+        // The other rows' typing is saved first: the drafts after this one move up a place (`updatingDrafts`).
+        setTyping.remove(set)
+        guard setTyping.flush() else { return }
         do {
-            try session.deleteSet(set)
+            let folds = runtime?.cardFolds
+            let workoutID = entry.workout?.id
+            try PerformanceHistory(
+                context: modelContext, finishedEntries: try? finishedHistory?.finishedEntries(in: modelContext)
+            ).updatingDrafts(
+                of: entry, keepsBar: { set in workoutID.map { folds?.choseBar(set, in: $0) ?? false } ?? false }
+            ) { try session.deleteSet(set) }
         } catch {
             assertionFailure("Failed to delete set: \(error)")
         }

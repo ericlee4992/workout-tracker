@@ -1,171 +1,100 @@
 import Foundation
 import SwiftData
 
-// Gym logging 02: a draft set's values the user did not type — last time's, or the ones Add Set carries from the set just
+// Gym logging 02 (D107): a draft set's values the user did not type — last time's, or the ones Add Set carries from the set just
 // logged — are suggestions. They stand in the store (the check, the Lock Screen's Done and D100 log them from there); the row shows
 // them in grey and never reads them back.
 //
-// Which ones they are is recorded, never guessed from equal numbers (codex-review-02 #1, #5): `prefilledAt` marks a set whose
-// values are all suggestions; once a typed number clears that mark, `SetBoxNotes` says what is left.
+// Whose each number is, and where a suggested one came from, is stored with it (`SetRecord.weightSource`, `repsSource`) and changes in
+// the same save. Nothing is worked out from equal numbers, and nothing is kept beside the store: both went wrong as soon as the
+// numbers changed without it (codex-review-02, -02b).
 
 /// The two number boxes of a set.
-enum SetBox: String, Hashable, Codable, Sendable { case weight, reps }
+enum SetBox: Hashable, Sendable { case weight, reps }
 
-/// Numbers a draft set may have been filled with, and where they come from.
-struct SetSuggestion: Equatable, Sendable {
-    enum Source: String, Codable, Sendable {
-        case lastTime, setBefore
-        /// Not typed, but where it came from cannot be told any more: the set before was corrected or deleted, or the
-        /// exercise is on other equipment now.
-        case unknown
+/// Where the number in one box of a draft set comes from. Raw values are stored: never rename one.
+enum SetNumberSource: String, Codable, CaseIterable, Sendable {
+    /// The user's own: typed, or emptied (then there is no number, and none is offered again).
+    case own
+    /// Last time's, on this equipment.
+    case lastTime
+    /// Carried by Add Set from the last set logged in the card (B1).
+    case setBefore
+    /// Nobody typed it, but it is no longer last time's here: the exercise moved to other equipment, or the set became another
+    /// type, while the other box held the user's own number, so the set was kept (D100).
+    case other
 
-        /// VoiceOver's words after the box's name.
-        var spoken: String {
-            switch self {
-            case .lastTime: "last time's"
-            case .setBefore: "from the set before"
-            case .unknown: "suggested"
-            }
+    /// VoiceOver's words after the box's name.
+    var spoken: String {
+        switch self {
+        case .lastTime: "last time's"
+        case .setBefore: "from the set before"
+        case .own, .other: "suggested"
         }
-    }
-    var source: Source
-    var reps: Int?
-    var weightValue: Double?
-    var weightUnit: WeightUnit
-
-    init(lastTime value: PreviousSetValue) {
-        (source, reps) = (.lastTime, value.reps)
-        (weightValue, weightUnit) = (value.weightValue, value.weightUnit)
-    }
-
-    init(setBefore set: SetRecord) {
-        (source, reps) = (.setBefore, set.reps)
-        (weightValue, weightUnit) = (set.weightValue, set.weightUnit)
-    }
-
-    private func matches(_ box: SetBox, of set: SetRecord) -> Bool {
-        switch box {
-        case .weight: set.weightValue == weightValue && set.weightUnit == weightUnit
-        case .reps: set.reps == reps
-        }
-    }
-
-    /// Where the values of an untouched draft can have come from: the last set logged above it, which Add Set carries (B1),
-    /// or last time.
-    static func candidates(for set: SetRecord, lastTime: PreviousSetValue?) -> [SetSuggestion] {
-        guard !set.isDeleted, let entry = set.entry else { return [] }
-        let above = WorkoutSession.orderedSets(of: entry).last { $0 !== set && $0.order < set.order && $0.completedAt != nil }
-        return [above.map(SetSuggestion.init(setBefore:)), lastTime.map(SetSuggestion.init(lastTime:))].compactMap { $0 }
-    }
-
-    /// The boxes of a draft that hold a suggestion rather than the user's own value, and where each came from.
-    ///
-    /// An untouched set was filled whole from one place, so one that holds every number names it, and nothing less does.
-    static func boxes(of set: SetRecord, notes: SetBoxNotes?, candidates: [SetSuggestion]) -> [SetBox: Source] {
-        guard !set.isDeleted, set.completedAt == nil else { return [:] }
-        guard set.prefilledAt != nil else { return notes?.suggestions(in: set) ?? [:] }
-        let filled = [SetBox.weight, .reps].filter { $0 == .weight ? set.weightValue != nil : set.reps != nil }
-        let source = candidates.first { candidate in filled.allSatisfy { candidate.matches($0, of: set) } }?.source ?? .unknown
-        return Dictionary(uniqueKeysWithValues: filled.map { ($0, source) })
     }
 }
 
-/// What is known of a set once the user has touched one of its boxes: which are theirs (typed, emptied or logged), and what the
-/// other still suggests. Kept with the running workout (`CardFolds`), and over a relaunch (`SetBoxNotesStore`).
-struct SetBoxNotes: Equatable, Codable, Sendable {
-    /// The number as it was suggested. A box that holds another one now was changed by something else, and is no suggestion.
-    private struct Suggested: Equatable, Codable, Sendable {
-        var value: Double
-        var unit: WeightUnit?
-        var source: SetSuggestion.Source
-        /// What the exercise was done on. On another machine the number still is not the user's, but it is no longer "last
-        /// time's" there.
-        var context: String
-    }
-
-    private(set) var own: Set<SetBox> = []
-    private var suggested: [SetBox: Suggested] = [:]
-
-    /// The user has made `boxes` their own while the row showed `suggestions`.
-    mutating func note(own boxes: Set<SetBox>, of set: SetRecord, showing suggestions: [SetBox: SetSuggestion.Source]) {
-        for (box, source) in suggestions {
-            guard let (value, unit) = Self.stored(box, in: set) else { continue }
-            own.remove(box)
-            suggested[box] = Suggested(value: value, unit: unit, source: source, context: Self.context(of: set))
-        }
-        own.formUnion(boxes)
-        for box in boxes { suggested[box] = nil }
-    }
-
-    func suggestions(in set: SetRecord) -> [SetBox: SetSuggestion.Source] {
-        var found: [SetBox: SetSuggestion.Source] = [:]
-        for (box, noted) in suggested {
-            guard let (value, unit) = Self.stored(box, in: set), value == noted.value, unit == noted.unit else { continue }
-            found[box] = noted.context == Self.context(of: set) ? noted.source : .unknown
-        }
+extension SetRecord {
+    /// The boxes of a draft that hold a suggestion rather than the user's own number, and where each came from.
+    var suggestions: [SetBox: SetNumberSource] {
+        guard !isDeleted, completedAt == nil else { return [:] }
+        var found: [SetBox: SetNumberSource] = [:]
+        // A draft filled by a build before the sources were stored has only `prefilledAt`.
+        let unnamed: SetNumberSource? = prefilledAt == nil ? nil : .other
+        if weightValue != nil, let source = weightSource ?? unnamed, source != .own { found[.weight] = source }
+        if reps != nil, let source = repsSource ?? unnamed, source != .own { found[.reps] = source }
         return found
     }
 
-    private static func stored(_ box: SetBox, in set: SetRecord) -> (Double, WeightUnit?)? {
-        switch box {
-        case .weight: set.weightValue.map { ($0, set.weightUnit) }
-        case .reps: set.reps.map { (Double($0), nil) }
+    /// The user typed in or emptied a box of this draft, also when nothing is left in it.
+    var isTouched: Bool { weightSource == .own || repsSource == .own }
+
+    /// Untouched, with last time's numbers in it.
+    var isFilledFromLastTime: Bool { prefilledAt != nil && (weightSource == .lastTime || repsSource == .lastTime) }
+
+    /// The user typed or emptied `box`. The other keeps what it had, as a suggestion if it was one.
+    func markOwn(_ box: SetBox) {
+        guard completedAt == nil else { return clearSources() } // a logged set's numbers are its own
+        let suggested = suggestions
+        weightSource = box == .weight ? .own : weightSource ?? suggested[.weight]
+        repsSource = box == .reps ? .own : repsSource ?? suggested[.reps]
+        prefilledAt = nil
+    }
+
+    /// Both numbers were just filled in from `source`.
+    func markFilled(from source: SetNumberSource, at date: Date = .now) {
+        weightSource = weightValue == nil ? nil : source
+        repsSource = reps == nil ? nil : source
+        prefilledAt = date
+    }
+
+    /// Logged: the numbers are simply the set's, as in every set logged before the sources were stored.
+    func clearSources() {
+        weightSource = nil
+        repsSource = nil
+        prefilledAt = nil
+    }
+
+    /// No numbers, and nobody has touched it: like a new set. Its unit and bar stay.
+    func emptyNumbers() {
+        weightValue = nil
+        normalizedKg = nil
+        reps = nil
+        clearSources()
+    }
+
+    /// The draft is now on other equipment, another preset or exercise. Numbers nobody typed go (D36), but a set the user typed in
+    /// is kept whole (D100): what is still a suggestion in it no longer says it is last time's.
+    func leaveContext() {
+        guard completedAt == nil else { return }
+        if prefilledAt != nil { return emptyNumbers() }
+        forgetWhereFrom()
+    }
+
+    /// What is still a suggestion (from `source`, or any) stays one, without saying from where.
+    func forgetWhereFrom(_ source: SetNumberSource? = nil) {
+        for (box, from) in suggestions where source == nil || from == source {
+            if box == .weight { weightSource = .other } else { repsSource = .other }
         }
-    }
-
-    private static func context(of set: SetRecord) -> String {
-        let entry = set.entry
-        return [entry?.exercise?.id.uuidString, entry?.machine?.id.uuidString, entry?.freeWeightTag?.rawValue,
-                entry?.preset?.id.uuidString, set.type.rawValue].map { $0 ?? "-" }.joined(separator: "|")
-    }
-}
-
-/// `SetBoxNotes` by the row itself: two sets can share an `id` (codex-review-02 #6).
-///
-/// A list, not a dictionary: an identifier read back from JSON equals the row's but hashes differently (seen on iOS 27.3), so a
-/// dictionary finds it only by chance.
-struct SetBoxNotesByRow: Equatable, Codable, Sendable {
-    private struct Entry: Equatable, Codable, Sendable {
-        var row: PersistentIdentifier
-        var notes: SetBoxNotes
-    }
-
-    private var entries: [Entry] = []
-    var isEmpty: Bool { entries.isEmpty }
-
-    subscript(row: PersistentIdentifier) -> SetBoxNotes? {
-        get { entries.first { $0.row == row }?.notes }
-        set {
-            let index = entries.firstIndex { $0.row == row }
-            switch (index, newValue) {
-            case (let index?, let notes?): entries[index].notes = notes
-            case (let index?, nil): entries.remove(at: index)
-            case (nil, let notes?): entries.append(Entry(row: row, notes: notes))
-            case (nil, nil): break
-            }
-        }
-    }
-}
-
-/// The running workout's `SetBoxNotes`, so a box the user emptied stays empty, and a grey number stays grey, when the app is
-/// closed and opened again (codex-review-02 #3). On this phone only, in UserDefaults: not in the store, whose format it must
-/// not change. Missing or unreadable, a set reads as the store alone has it.
-struct SetBoxNotesStore {
-    struct Saved: Equatable, Codable {
-        var workoutID: UUID
-        var notes: SetBoxNotesByRow
-    }
-
-    static let key = "runningWorkoutBoxNotes"
-    var defaults: UserDefaults = .standard
-
-    func load() -> Saved? {
-        defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) }
-    }
-
-    /// Nothing to remember removes what was there; so does a failure to write it, since older notes would be wrong.
-    func save(_ saved: Saved?) {
-        guard let saved, let data = try? JSONEncoder().encode(saved) else { return defaults.removeObject(forKey: Self.key) }
-        defaults.set(data, forKey: Self.key)
     }
 }

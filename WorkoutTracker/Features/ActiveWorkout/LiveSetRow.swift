@@ -41,9 +41,8 @@ struct LiveSetRow: View {
     @State private var weightBox: SetBoxText
     @State private var repsBox: SetBoxText
     @State private var previous: PreviousSetValue?
-    /// Where the grey numbers come from, for VoiceOver. Which boxes the user has touched is the workout's to know, also for a
-    /// rebuilt row (`CardFolds.notes`); what a save reads, each box's (`SetBoxText.typed`).
-    @State private var sources: [SetBox: SetSuggestion.Source] = [:]
+    /// Where the grey numbers come from, for VoiceOver.
+    @State private var sources: [SetBox: SetNumberSource]
     /// What last time's values were last read for (`prefillTaskID`); nil in a new row.
     @State private var loadedFor: String?
     /// Swipe-to-delete: how far the row is pulled left (≤ 0) and whether it has settled open.
@@ -71,8 +70,8 @@ struct LiveSetRow: View {
         self.badge = badge
         self.onCompletionChanged = onCompletionChanged
         self.onDelete = onDelete
-        // Before the runtime can be read (`showStoredValues`, as the row appears): the store's own mark.
-        let suggested = SetSuggestion.boxes(of: set, notes: nil, candidates: [])
+        let suggested = set.suggestions
+        _sources = State(initialValue: suggested)
         _weightBox = State(initialValue: Self.box(.weight, of: set, isSuggested: suggested[.weight] != nil))
         _repsBox = State(initialValue: Self.box(.reps, of: set, isSuggested: suggested[.reps] != nil))
     }
@@ -117,8 +116,7 @@ struct LiveSetRow: View {
     /// `includingTyped` (its text was just saved, or no longer means anything).
     private func showStoredValues(_ boxes: Set<SetBox> = [.weight, .reps], includingTyped: Bool = false) {
         guard !set.isDeleted else { return }
-        let suggested = SetSuggestion.boxes(of: set, notes: notes,
-                                            candidates: SetSuggestion.candidates(for: set, lastTime: previous))
+        let suggested = set.suggestions
         sources = suggested
         if boxes.contains(.weight), includingTyped || !weightBox.isTyped {
             weightBox = Self.box(.weight, of: set, isSuggested: suggested[.weight] != nil)
@@ -128,30 +126,12 @@ struct LiveSetRow: View {
         }
     }
 
-    private var notes: SetBoxNotes? {
-        guard !set.isDeleted, let workoutID = set.entry?.workout?.id else { return nil }
-        return runtime?.cardFolds.notes(of: set, in: workoutID)
-    }
-
-    /// The values in `boxes` are the user's own from now on, and a grey one beside them stays a suggestion: also in a row
-    /// rebuilt by a fold or a relaunch.
-    private func noteOwn(_ boxes: Set<SetBox>) {
-        guard !set.isDeleted, let workoutID = set.entry?.workout?.id else { return }
-        var grey: [SetBox: SetSuggestion.Source] = [:]
-        if weightBox.suggestion != nil { grey[.weight] = sources[.weight] ?? .unknown }
-        if repsBox.suggestion != nil { grey[.reps] = sources[.reps] ?? .unknown }
-        var noted = notes ?? SetBoxNotes()
-        noted.note(own: boxes, of: set, showing: grey)
-        guard noted != notes else { return } // every further digit
-        runtime?.cardFolds.noteEdited(set, boxes, showing: grey, in: workoutID)
-    }
-
     /// Only the keyboard writes through these; what the row itself shows goes through `showStoredValues`.
     private var weightText: Binding<String> {
-        Binding(get: { weightBox.text }, set: { weightBox.type($0); if weightBox.isTyped { noteOwn([.weight]) } })
+        Binding(get: { weightBox.text }, set: { weightBox.type($0) })
     }
     private var repsText: Binding<String> {
-        Binding(get: { repsBox.text }, set: { repsBox.type($0); if repsBox.isTyped { noteOwn([.reps]) } })
+        Binding(get: { repsBox.text }, set: { repsBox.type($0) })
     }
 
     var body: some View {
@@ -165,7 +145,6 @@ struct LiveSetRow: View {
         }
         // Field commit on end-editing (SPEC durability boundary).
         .onChange(of: focusedField) { _, _ in focusMoved() }
-        .onAppear { showStoredValues() }
         .onDisappear { setTyping?.remove(set) }
         // Picking or clearing a bar changes what the weight MEANS, so the text is re-read, and can empty suggested reps.
         .onChange(of: barInputContext) { _, _ in
@@ -328,7 +307,7 @@ struct LiveSetRow: View {
     /// VoiceOver: a grey number is spoken as what it is. UI tests tell a suggestion from typed text by it.
     private func fieldLabel(_ name: String, _ kind: SetBox, _ box: SetBoxText) -> String {
         guard box.suggestion != nil else { return name }
-        return "\(name), \((sources[kind] ?? .unknown).spoken)"
+        return "\(name), \((sources[kind] ?? .other).spoken)"
     }
 
     /// Said outright: the system reads a grey prompt as the box's value only some of the time.
@@ -521,23 +500,24 @@ struct LiveSetRow: View {
         do {
             // What is being typed is saved in the new unit; an untouched weight keeps its exact number.
             try session.toggleUnit(of: set, typed: weightBox.typed)
-            noteOwn([.weight])
             showStoredValues([.weight], includingTyped: true)
         } catch { reportFailure() }
     }
 
     private func apply(_ type: SetType) {
-        guard !set.isDeleted else { return }
-        do { try session.setType(type, of: set) }
-        catch { assertionFailure("Failed to set the set type: \(error)") }
+        // What is still being typed, in any row of the card, is saved first: it must not be taken for last time's.
+        guard !set.isDeleted, setTyping?.flush() ?? true else { return }
+        do {
+            guard let entry = set.entry else { return try session.setType(type, of: set) }
+            // The other drafts of the card can be another "first working set" now.
+            try history.updatingDrafts(of: entry, keepsBar: keepsBar) { try session.setType(type, of: set) }
+        } catch { assertionFailure("Failed to set the set type: \(error)") }
     }
 
     private func toggleCompletion() {
         guard !set.isDeleted, canComplete else { return }
         switch Self.toggleCompletion(of: set, typedWeight: weightBox.typed, typedReps: repsBox.typed, session: session) {
         case .changed(let completed):
-            // Logged: the numbers are the user's, also if they un-complete the set.
-            noteOwn([.weight, .reps])
             showStoredValues(includingTyped: true)
             if completed { focusedField = nil }
             onCompletionChanged(completed)
@@ -594,8 +574,14 @@ struct LiveSetRow: View {
         return completed == wasCompleted ? .unchanged : .changed(completed)
     }
 
-    /// Edited by the user in this row's lifetime, or earlier in this workout (a row rebuilt by a fold).
-    private var wasEdited: Bool { weightBox.isTyped || repsBox.isTyped || notes?.own.isEmpty == false }
+    private var history: PerformanceHistory {
+        PerformanceHistory(context: modelContext, finishedEntries: try? finishedHistory?.finishedEntries(in: modelContext))
+    }
+
+    /// Whether the user picked the draft's bar (`CardFolds.choseBar`).
+    private func keepsBar(_ set: SetRecord) -> Bool {
+        set.entry?.workout.map { runtime?.cardFolds.choseBar(set, in: $0.id) ?? false } ?? false
+    }
 
     /// Snapshot-keyed ticket-11 query. PREVIOUS always shows the selected historical row;
     /// values are applied only while this draft remains untouched, so a delayed refresh can
@@ -606,19 +592,18 @@ struct LiveSetRow: View {
         let isRebuilt = loadedFor == nil || loadedFor == prefillTaskID
         loadedFor = prefillTaskID
         do {
-            let history = PerformanceHistory(
-                context: modelContext, finishedEntries: try? finishedHistory?.finishedEntries(in: modelContext))
+            let history = history
+            // Typed and not saved yet; what was saved, the set itself knows (`SetRecord.isTouched`).
+            let isDirty = weightBox.isTyped || repsBox.isTyped
             // PREVIOUS stays beside a completed set; `applyPrefill` never touches one.
             guard let candidate = try history.reference(for: set) else {
                 previous = nil
-                // Not over a row only drawn again: nothing about its set changed, so what it holds is still its own.
-                if !isRebuilt { try history.clearObsoletePrefill(of: set, isDirty: wasEdited) }
+                try history.clearObsoletePrefill(of: set, isDirty: isDirty)
                 showStoredValues()
                 return
             }
             previous = candidate
-            let keepsBar = set.entry?.workout.map { runtime?.cardFolds.choseBar(set, in: $0.id) ?? false } ?? false
-            try history.applyPrefill(candidate, to: set, isDirty: wasEdited, isRebuilt: isRebuilt, keepsBar: keepsBar)
+            try history.applyPrefill(candidate, to: set, isDirty: isDirty, isRebuilt: isRebuilt, keepsBar: keepsBar(set))
             // Filled, or emptied because the picked bar cannot carry it: the boxes show what the set holds, and which of it
             // is last time's.
             // Read the field back off the row: the prefill carries the bar too, so in bar mode
@@ -629,12 +614,13 @@ struct LiveSetRow: View {
         }
     }
 
-    /// Changing equipment, preset, set type, or type-relative order selects a new candidate.
+    /// Changing equipment, preset, set type, or the place among the sets of that type (an earlier set retyped or deleted,
+    /// codex-review-02b #3) selects a new candidate.
     private var prefillTaskID: String {
         let entry = set.entry
         return [
             set.id.uuidString,
-            String(set.order),
+            entry.flatMap { PerformanceHistory.place(of: set, in: $0) }.map(String.init) ?? "-",
             set.type.rawValue,
             entry?.machine?.id.uuidString ?? "no-machine",
             entry?.freeWeightTag?.rawValue ?? "no-tag",
