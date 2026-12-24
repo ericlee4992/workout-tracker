@@ -1,6 +1,6 @@
 # 02 — Last time's numbers in grey: type over them, or just log
 
-Status: done 2026-12-24 — Codex clear in round 5; merged to `main` with [weight precision 01](../../weight-precision/issues/01-keep-unedited-weights.md); in no released build yet
+Status: in review — Codex clear in round 5 and merged to `main` 2026-12-24; a fault found by GitHub's run is fixed on the branch, Codex round 6 next; merged with [weight precision 01](../../weight-precision/issues/01-keep-unedited-weights.md); in no released build yet
 Type: feature
 Driver: Orca
 Implementer: Claude; Reviewer: Codex.
@@ -163,11 +163,20 @@ and a bar, and on the equipment sheet. Findings 1 and 3 were first reproduced on
 Reviewed `b9b7e86d` (code at `4fd27a5b`). Round 4's three are closed: checked on migrated copies of build 24's data, on the real card (one save per type change
 or delete), and over 1,120 combinations of edits, sources, bars, units and history, where the staged edit and the row's refresh never differed.
 
-### GitHub's run on `main` — red, open
+### GitHub's run on `main` — a real fault, fixed after round 5
 
-Run 51596005428 on `be3195a4`, 1662/1663: `DraftSaveTests.aFailedChangeLeavesNothingBehind`, case "add set", line 231. The sets read back from the file as
-they were, but the note saved right after the refused Add Set did not. First run of this suite on GitHub (iOS 27.2; here only 27.3 is installed).
-Here: 600 repeats alone and 600 inside the whole Unit plan lost nothing. Being repeated on GitHub from throwaway `ericlee4992/diag-ci-*` branches.
+Run 51596005428 on `be3195a4`, 1662/1663: `DraftSaveTests.aFailedChangeLeavesNothingBehind`, "add set". First run of this suite on an iOS before 27.3; only 27.3
+is installed here, so neither the author's nor Codex's runs could show it.
+
+- **Cause:** before iOS 27.3, `ModelContext.rollback()` of an insert empties the links of the entry the new set belongs to, if nothing has read them yet: its
+  workout, exercise, machine and preset read nil until it is loaded again. Add Set used it through `saveWhole` (round 3's change).
+- **Extent** (a probe on GitHub's 27.0, 27.1 and 27.2, run 51601975043; every try): only in memory. A later edit of the entry stored its links intact. Links read
+  before the refusal stay. Undoing a delete, an edit, a logged set or a bar put on a draft does not do it; deleting the new row first and then rolling back does.
+- **Also there:** picking a bar when every set is logged adds a row the same way. The test had read the links, so it stayed green.
+- **Fix:** `WorkoutSession.saveNewSet`, for both: a refused save takes back exactly the new row, as `addEntry` does. `saveWhole` is for changes that insert nothing.
+  The other `rollback()`s after an insert are in contexts of their own that are then dropped (`GymCreation`, `MachineDraft`, `AIRoutine`).
+- **Test:** `DraftSaveTests.aRefusedNewSetIsTakenBackAlone` (both cases, links unread, then one row on Try Again).
+- **Ruled out:** the test deleting its store files while open (same 30 of 30 with the files kept).
 
 ### Evidence
 
@@ -182,6 +191,22 @@ Here: 600 repeats alone and 600 inside the whole Unit plan lost nothing. Being r
 | Stored with the number, or not at all; older data | `aFailedSaveChangesNeitherTheNumberNorItsSource`, the two `…Interrupted…` UI tests, `SetNumberSourceMigrationTests` |
 | A change to the card's drafts, whole or not at all | `DraftSaveTests` |
 | Lock Screen's Done on a grey set | `doneLogsTheGreyNumbers` (all grey; one typed), `FloodlightSystemUITests` (the real button) |
+
+After round 5 (the rollback fault), code `9cc55d43`; GitHub's logs are kept in `/tmp/wt-g02f-ci-{main-red,probe,unfixed,fixed,branch}/`:
+
+```
+Verified: Unit plan here (iOS 27.3), in two halves at once — 825/825 and 839/839 = 1664/1664, exit 0 and 0, /tmp/wt-g02f-unit-A.xcresult, -B. After it only
+          the new test's lookup of its entry was reworded; GitHub ran the committed code
+          GreyPrefill 18/18; FoldCard, Barbell, LivePrefill, CoreLoop 29/29, exit 0 and 0, /tmp/wt-g02f-ui-1.xcresult, -2
+          GitHub, the whole Unit plan on iOS 27.2 — 1664/1664, run 51608491718
+          GitHub, DraftSaveTests with the fix — 12/12 on each of 27.0, 27.1, 27.2 and the 27.2 iPhone19-4 runtime, run 51608495728
+          Red: the new test on the code before the fix, both cases, iOS 27.0, run 51608499221 (it stopped there; 27.1 and 27.2 not run). On 27.2 the older
+          test is red in runs 51596005428 and 51599069938; the probe shows the fault itself on 27.0, 27.1 and 27.2, run 51601975043
+Not verified: on iOS 26, which the app supports and neither GitHub nor this Mac has; on the phone
+Known flaky: AccountTests.updateSendsOnlyWhatChangesAndNullRemovesTraining, once, on an overloaded GitHub runner (deferred work)
+```
+
+Before it:
 
 ```
 Verified: after the round 4 fixes (`4fd27a5b`) — Unit plan, whole, in two halves at once — 825/825 and 838/838 = 1663/1663, exit 0 and 0,
