@@ -229,6 +229,8 @@ extension MachineDraft {
 enum MachineCreationError: Error, LocalizedError, Equatable {
     case incomplete
     case chooseExercise(String)
+    /// The exercise typed and another one share an id, and the other is what a machine would log.
+    case mixedUp(String, String)
     case missing
     /// The gym is gone, or two gyms share its id and the one meant is not known: nothing is saved.
     case gymMissing
@@ -240,6 +242,8 @@ enum MachineCreationError: Error, LocalizedError, Equatable {
         switch self {
         case .incomplete: "Name the exercise and the model."
         case .chooseExercise(let name): "Choose which “\(name)” you mean."
+        case .mixedUp(let name, let other):
+            "“\(name)” is mixed up with “\(other)” in your exercises. Use another exercise or a new name. Nothing was saved."
         case .missing: "The new machine could not be found."
         case .gymMissing: "The gym could not be found. Nothing was saved."
         case .photoUnreadable: "The photo couldn’t be kept. Try again, or retake it."
@@ -268,15 +272,24 @@ enum MachineCreation {
         context.autosaveEnabled = false
         do {
             let gyms = try context.fetch(FetchDescriptor<Gym>(predicate: #Predicate { $0.id == gymID }))
-            guard let gym = gyms.first(where: { $0.persistentModelID == gymRow }) ?? (gyms.count == 1 ? gyms[0] : nil)
+            // The gym on screen gone is gone, never another gym with its id (codex-review-01b #4).
+            guard let gym = gymRow.map({ row in gyms.first { $0.persistentModelID == row } })
+                    ?? (gyms.count == 1 ? gyms[0] : nil)
             else { throw MachineCreationError.gymMissing }
             let all = try context.fetch(FetchDescriptor<Exercise>()).filter { !$0.isDeleted }
             let options = all.map { ExerciseNameOption(id: $0.id, name: $0.name, muscleGroup: $0.muscleGroup) }
+            let canonical = ExerciseByID.resolve(all)
             var ids: [UUID] = []
             var made: [String: UUID] = [:]  // two rows with one new name make one exercise
             for row in draft.filledRows {
                 switch MachineDraft.match(row, among: options) {
                 case .existing(let id):
+                    // Two exercises sharing the id under different names: a machine keeps only the id, and a tap on it
+                    // would log the other one — said here, never saved as something else (codex-review-01b #2).
+                    if let used = canonical[id], ExerciseNames.comparable(used.name) != ExerciseNames.comparable(row.name
+                        .trimmingCharacters(in: .whitespacesAndNewlines)) {
+                        throw MachineCreationError.mixedUp(row.name.trimmingCharacters(in: .whitespacesAndNewlines), used.name)
+                    }
                     ids.append(id)
                 case .several:
                     throw MachineCreationError.chooseExercise(row.name.trimmingCharacters(in: .whitespacesAndNewlines))
@@ -340,7 +353,8 @@ enum MachineCreation {
         else { throw MachineCreationError.missing }
         let ids = created.exerciseIDs
         let found = try context.fetch(FetchDescriptor<Exercise>(predicate: #Predicate { ids.contains($0.id) }))
-        return (machine, ids.compactMap { id in found.first { $0.id == id } })
+        let byID = ExerciseByID.resolve(found)  // the row a tap uses, never the fetch's first
+        return (machine, ids.compactMap { byID[$0] })
     }
 }
 

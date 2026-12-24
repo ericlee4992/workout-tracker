@@ -89,8 +89,8 @@ struct MachineRecognitionMeasurement {
         let context = ModelContext(container)
         let gyms = try context.fetch(FetchDescriptor<Gym>()).filter { $0.name == config.gym && !$0.archived }
         guard gyms.count == 1, let gym = gyms.first else { throw MeasureError(description: "exactly one active gym named \(config.gym)") }
-        let live = try MachineRecognition.candidates(at: gym, in: context)
-        let liveRequest = MachineRecognition.Request.make(from: live)
+        // The app's own builder, so what is measured is what the app sends (gym logging 01, codex-review-01b #6).
+        let (live, liveRequest) = try MachineRecognition.request(at: gym, in: context)
         let generic = try MachineRecognition.genericWords(in: context)
         let makers = try MachineRecognition.makers(in: context, genericWords: generic)
         // As the app sends them: seeded exercises, by name (its @Query order).

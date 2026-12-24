@@ -423,7 +423,7 @@ struct ActiveWorkoutView: View {
                 MaxHeartRateSheet()
             }
             // D104: notes the screen did not see change (a set from the Lock Screen while away) are reconciled.
-            .onAppear { heartRateCoordinator.scanNotes.prune(entries, in: workout.id) }
+            .onAppear { heartRateCoordinator.scanNotes.prune(entries, in: workout.persistentModelID) }
             // D100: before the first frame, so the folded cards are never seen open.
             .onAppear { heartRateCoordinator.cardFolds.begin(workout) }
             .onAppear(perform: refreshRest)
@@ -894,7 +894,7 @@ struct ActiveWorkoutView: View {
         do {
             stopHeartRate()
             outcome = try session.finish(workout)
-            heartRateCoordinator.scanNotes.clear(workoutID: workout.id)
+            heartRateCoordinator.scanNotes.clear(workout.persistentModelID)
         } catch {
             reopenActivity()
             assertionFailure("Failed to finish workout: \(error)")
@@ -912,7 +912,7 @@ struct ActiveWorkoutView: View {
             } else {
                 outcome = try session.finish(workout)
             }
-            heartRateCoordinator.scanNotes.clear(workoutID: workout.id)
+            heartRateCoordinator.scanNotes.clear(workout.persistentModelID)
         } catch {
             reopenActivity()
             assertionFailure("Failed to finish templated workout: \(error)")
@@ -938,7 +938,7 @@ struct ActiveWorkoutView: View {
         stopHeartRate()
         do {
             try session.cancel(workout)
-            heartRateCoordinator.scanNotes.clear(workoutID: workout.id)
+            heartRateCoordinator.scanNotes.clear(workout.persistentModelID)
         } catch {
             reopenActivity()
             assertionFailure("Failed to cancel workout: \(error)")
@@ -982,7 +982,7 @@ struct ActiveWorkoutView: View {
             }
             // D104: a scanned card's note goes for good once its entry is gone, frozen or on another machine.
             .onChange(of: scanNoteSignature) { _, _ in
-                heartRateCoordinator.scanNotes.prune(entries, in: workout.id)
+                heartRateCoordinator.scanNotes.prune(entries, in: workout.persistentModelID)
             }
             .sheet(item: $scanning, onDismiss: {
                 // D104: the scan could not help — the machine list, with its line.
@@ -1001,8 +1001,15 @@ struct ActiveWorkoutView: View {
 
 
     /// What a scan note depends on, per entry: its machine and whether it is frozen (an entry gone drops out).
-    private var scanNoteSignature: [String] {
-        entries.map { "\($0.id)|\($0.machine?.id.uuidString ?? "-")|\($0.snapshotCapturedAt != nil)" }
+    private struct ScanNoteKey: Equatable {
+        var entry: PersistentIdentifier
+        var machine: PersistentIdentifier?
+        var frozen: Bool
+    }
+
+    private var scanNoteSignature: [ScanNoteKey] {
+        entries.map { ScanNoteKey(entry: $0.persistentModelID, machine: $0.machine?.persistentModelID,
+                                  frozen: $0.snapshotCapturedAt != nil) }
     }
 
     /// A scan logged `entry`: the card's line when it logged by itself.
@@ -1024,7 +1031,8 @@ struct ActiveWorkoutView: View {
     /// scan's other choices, from what it already answered.
     private func notThisOne(_ entry: ExerciseEntry, _ note: ScanMatchNote) {
         // Checked again at the tap: still this workout's running entry, its current note, not frozen (D19).
-        guard workout.isLive, workout.finishedAt == nil, entry.isLive, entry.workout?.id == workout.id,
+        guard workout.isLive, workout.finishedAt == nil, entry.isLive,
+              entry.workout?.persistentModelID == workout.persistentModelID,
               heartRateCoordinator.scanNotes.note(for: entry) == note else { return }
         do {
             try session.deleteEntryExactly(entry)
@@ -1033,7 +1041,7 @@ struct ActiveWorkoutView: View {
             notThisOneFailed = true
             return
         }
-        heartRateCoordinator.scanNotes.remove(entryID: note.entryID)
+        heartRateCoordinator.scanNotes.remove(note.entryRow)
         scanning = ScanLaunch(resume: note)
     }
 

@@ -145,7 +145,7 @@ Also from the report: `testAMachineAlreadyOnACardIsNotLoggedTwice` now starts wi
 
 Focused run before the scope: `MachineDraftTests`, `MachineRecognitionTests`, `MachineRecognitionStoreTests` 69/69, exit 0
 (`/tmp/gym01/fu-r1.xcresult`); the four new or changed UI tests 4/4, exit 0 (`/tmp/gym01/fui-r1.xcresult`), before the unit check was
-added to `testTypedAnswersWinOverTheScans`. 
+added to `testTypedAnswersWinOverTheScans`.
 
 **Scope on the fixes (`0c2be04d`):**
 
@@ -157,6 +157,37 @@ Not verified: accuracy on real machines, the phone, the live privacy page
 Known flaky: FloodlightExercisesUITests/testMachinePageExerciseRowOpensTheExercise, a possible hang (deferred work)
 ```
 
-**Next, in order:** Codex round 2; after clear, deploy (the date = that day) and check the live page,
+### Codex round 2 — not clear (6 findings), [report](../reviews/codex-review-01b.md)
+
+Findings 1–4 need two records sharing an id, or one replaced while a scan is open; how often that happens is not known.
+
+1. **P1 a station pick could log on another machine with the same id** → the scan's scope keeps the rows of the gym, the workout and each
+   machine it saw; `usableMachine` takes only that row, and only while no other live row in the store has the id. Used by every choice,
+   station pick and Open Machine (now checked at the tap); the gym page opens by row. `aReplacedMachineIsNeverPicked`.
+2. **P2 a typed exercise could log a differently named one with its id** → refused with the reason before anything is saved
+   (`MachineCreationError.mixedUp`), wherever a new machine is added; the exercise used after a save is the one a tap uses.
+   `anExerciseMixedUpWithAnotherIsRefused` (both insertion orders, through the logged entry's name and load type).
+3. **P2 Not this one could delete another card with the same id** → the note belongs to the rows of the card, its machine and its workout.
+   `aCardSharingTheIDNeverGetsTheNote`.
+4. **P2 a gym gone from the store fell back to its twin** → no fallback when the row is given; the scope compares the gym row.
+   `aSharedGymIDNeverSavesAtTheOtherGym`, `aSharedGymIDIsNotTheWorkoutsGym` (both extended).
+5. **P3 the gym page's All machines kept its search** → cleared; Cancel keeps it. `testTheGymPagesAllMachinesClearsTheSearch`.
+6. **P3 the measuring tool built its own list** → `MachineRecognition.request(at:in:)` for both. `theRequestLeavesOutSharedIDs`.
+
+Also, from the self-check and the advisor: `usableMachine` throws when the store cannot be read ("couldn't be read. Try again."), never read
+as "gone"; the choices are drawn from the loaded list and every tap reads the store. **Row identifiers change at a record's first save:**
+every gym, workout (a template's and Repeat's too), machine and entry is saved explicitly before a scan can see it (`GymCreation.create`,
+`WorkoutSession.startWorkout`, `MachineCreation.create`, `WorkoutSession.addEntry`).
+
+**What the scan path still finds by id, and why that is safe:** the request's numbers, the choices and `excluded` (an id two rows have is
+never sent, chosen or sure, and every use goes through `usableMachine`); `MachineCreation.resolve` (an id made a moment before);
+`logNew` (exactly one live row, at the scan's gym row); exercises (`ExerciseByID`, the row a tap uses); `CardFolds` (which card looks folded;
+nothing is saved by it).
+
+Focused run on the final code: `MachineDraftTests`, `MachineRecognitionTests`, `MachineRecognitionStoreTests` and
+`MachineRecognitionMeasurementScoringTests` 75/75, exit 0 (`/tmp/gym01/fu-r4b.xcresult`); five UI tests on the changed paths 5/5, exit 0
+(`/tmp/gym01/fui-r4b.xcresult`). The whole scope runs again: `/tmp/gym01/scope.sh r5`.
+
+**Next, in order:** the scope on round 2's fixes; Codex round 3; after clear, deploy (the date = that day) and check the live page,
 **then** merge to `main`; records; start ticket 02 as the spec says; tell the user what logs by itself and what asks (*Tell the user*,
 above), and that scanning the same machine twice opens its card.

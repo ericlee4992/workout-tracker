@@ -108,7 +108,7 @@ struct WorkoutStartFlow: ViewModifier {
             pendingTemplate = nil
             pendingRepeat = nil
             // D104: the replaced workout's scan notes go with it.
-            heartRateCoordinator.scanNotes.keepOnly(workoutID: workout.id)
+            heartRateCoordinator.scanNotes.keepOnly(workout.persistentModelID)
             onWorkoutStarted(workout)
         } catch {
             assertionFailure("Failed to start workout: \(error)")

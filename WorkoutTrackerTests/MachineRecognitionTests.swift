@@ -363,14 +363,17 @@ struct MachineRecognitionStoreTests {
     @Test func itsNewLogsOnlyWhileTheScopeHolds() throws {
         let (context, gym, workout, machine, press) = try running()
         let created = MachineCreation.Created(machineID: machine.id, exerciseIDs: [press.id])
-        let scope = MachineRecognition.Scope(gymID: gym.id, workoutID: workout.id)
+        let scope = MachineRecognition.Scope(gym: gym, workout: workout)
         let other = Gym(name: "Harbor"); context.insert(other)
+        try context.save()
         func attempt(_ scope: MachineRecognition.Scope = scope, gym target: Gym? = nil) -> ScanLogError? {
             do { try MachineRecognition.logNew(created, scope: scope, workout: workout, gym: target ?? gym, in: context); return nil }
             catch { return error as? ScanLogError }
         }
         // Another workout than the scan's.
-        #expect(attempt(.init(gymID: gym.id, workoutID: UUID())) == .workoutChanged)
+        let elsewhere = Workout(startedAt: .now); elsewhere.gym = gym; context.insert(elsewhere)
+        try context.save()
+        #expect(attempt(.init(gym: gym, workout: elsewhere)) == .workoutChanged)
         // The workout moved to another gym.
         workout.gym = other
         #expect(attempt() == .workoutChanged); workout.gym = gym
@@ -405,7 +408,7 @@ struct MachineRecognitionStoreTests {
         draft.model = "Fresh Press"
         draft.exercises = [.init(name: "Seated Chest Press")]
         let created = try MachineCreation.create(draft, at: gym.id, in: context.container)
-        let scope = MachineRecognition.Scope(gymID: gym.id, workoutID: workout.id)
+        let scope = MachineRecognition.Scope(gym: gym, workout: workout)
         let (machine, entry) = try MachineRecognition.logNew(created, scope: scope, workout: workout, gym: gym, in: context)
         #expect(machine.id == created.machineID && machine.label == "Fresh Press")
         #expect(entry.machine?.id == created.machineID && entry.exercise?.id == press.id)
@@ -478,10 +481,10 @@ struct MachineRecognitionStoreTests {
         workout.gym = neighbor
         context.insert(press); context.insert(machine); context.insert(workout)
         try context.save()
-        let scope = MachineRecognition.Scope(gymID: id, workoutID: workout.id)
+        let scope = MachineRecognition.Scope(gym: neighbor, workout: workout)
         #expect(!MachineRecognition.workoutStillHolds(scope, workout: workout, gym: sample))
         #expect(MachineRecognition.workoutStillHolds(scope, workout: workout, gym: neighbor))
-        #expect(MachineRecognition.usableMachine(machine.id, scope: scope, workout: workout, gym: sample) == nil)
+        #expect(try MachineRecognition.usableMachine(machine.id, scope: scope, workout: workout, gym: sample) == nil)
         let stray = MachineCreation.Created(machineID: machine.id, exerciseIDs: [press.id])
         for gym in gyms {
             #expect(throws: ScanLogError.workoutChanged) {
@@ -496,6 +499,89 @@ struct MachineRecognitionStoreTests {
         let created = try MachineCreation.create(draft, at: id, gymRow: neighbor.persistentModelID, in: context.container)
         let (saved, entry) = try MachineRecognition.logNew(created, scope: scope, workout: workout, gym: neighbor, in: context)
         #expect(saved.gym === neighbor && entry.machine === saved)
+        // The workout and the sheet both moved to the twin since the scan was asked: not the gym it was asked at.
+        workout.gym = sample
+        #expect(!MachineRecognition.workoutStillHolds(scope, workout: workout, gym: sample))
+        #expect(throws: ScanLogError.workoutChanged) {
+            try MachineRecognition.logNew(stray, scope: scope, workout: workout, gym: sample, in: context)
+        }
+    }
+
+    /// 01b #1: the machine a choice or a station's page stands for is replaced by another row with its id while it is
+    /// open — or its id turns up at another gym: neither is picked, whatever the id says.
+    @Test func aReplacedMachineIsNeverPicked() throws {
+        let (context, gym, workout, machine, press) = try running()
+        var scope = MachineRecognition.Scope(gym: gym, workout: workout)
+        let page = MachineRecognition.Scope(gym: gym, workout: nil)
+        #expect(try MachineRecognition.usableMachine(machine.id, scope: scope, workout: workout, gym: gym) === machine)
+        let twin = MachineInstance(label: "Replacement", gym: gym)
+        twin.id = machine.id
+        twin.recognizedExerciseIDs = [press.id]
+        context.insert(twin)
+        machine.archived = true
+        try context.save()
+        let usable = { (scope: MachineRecognition.Scope, workout: Workout?) in
+            try MachineRecognition.usableMachine(machine.id, scope: scope, workout: workout, gym: gym) }
+        #expect(try usable(scope, workout) == nil && usable(page, nil) == nil, "swapped")
+        scope.see(gym)
+        #expect(try usable(scope, workout) == nil, "seeing the gym again never moves an id to another row")
+        // The scanned row back, its id also at another gym: still no one machine.
+        machine.archived = false
+        let harbor = Gym(name: "Harbor"); context.insert(harbor)
+        twin.gym = harbor
+        try context.save()
+        #expect(try usable(scope, workout) == nil)
+        // Even with the scanned row gone, its twin alone is not it.
+        twin.gym = gym
+        context.delete(machine)
+        try context.save()
+        #expect(try MachineRecognition.usableMachine(twin.id, scope: scope, workout: workout, gym: gym) == nil)
+        // A machine added while the scan was open is usable once seen.
+        let added = MachineInstance(label: "Added", gym: gym); context.insert(added)
+        try context.save()
+        #expect(try MachineRecognition.usableMachine(added.id, scope: scope, workout: workout, gym: gym) == nil)
+        scope.see(gym)
+        #expect(try MachineRecognition.usableMachine(added.id, scope: scope, workout: workout, gym: gym) === added)
+    }
+
+    /// 01b #6: what is sent leaves out a machine whose id a deleted one, or one at another gym, also has.
+    @Test(arguments: [true, false]) func theRequestLeavesOutSharedIDs(archived: Bool) throws {
+        let (context, gym, _, machine, _) = try running()
+        #expect(try MachineRecognition.request(at: gym, in: context).request.machines.count == 1)
+        let harbor = Gym(name: "Harbor"); context.insert(harbor)
+        let twin = MachineInstance(label: "Twin", archived: archived, gym: archived ? gym : harbor)
+        twin.id = machine.id
+        context.insert(twin)
+        try context.save()
+        let (candidates, request) = try MachineRecognition.request(at: gym, in: context)
+        #expect(candidates.count == 1 && request.machines.isEmpty && request.ambiguousIDs == [machine.id])
+    }
+
+    /// 01b #3: another card with the same id, on the same machine, never shows or takes the scanned card's Not this one.
+    @Test func aCardSharingTheIDNeverGetsTheNote() throws {
+        let (context, gym, workout, machine, press) = try running()
+        let session = WorkoutSession(context: context)
+        let legs = Exercise(name: "Leg Press"); context.insert(legs)
+        let scanned = try session.addEntry(machine: machine, exercise: press, to: workout)
+        let other = try session.addEntry(machine: machine, exercise: legs, to: workout)
+        other.id = scanned.id
+        try context.save()
+        let note = ScanMatchNote(entryRow: scanned.persistentModelID, workoutRow: workout.persistentModelID, machineID: machine.id,
+                                 machineRow: machine.persistentModelID, machineName: machine.label,
+                                 answer: EquipmentIdentification(identity: "generic", label: "", manufacturer: "", modelName: "",
+                                                                 visibleText: "", exerciseIDs: []), request: .empty,
+                                 scope: .init(gym: gym, workout: workout), readWords: [], fromCamera: true)
+        var notes = ScanMatchNotes()
+        notes.add(note)
+        for order in [[scanned, other], [other, scanned]] {
+            notes.prune(order, in: workout.persistentModelID)
+            #expect(notes.note(for: scanned) == note)
+            #expect(notes.note(for: other) == nil)
+        }
+        notes.remove(other.persistentModelID)
+        #expect(notes.note(for: scanned) == note)
+        notes.prune([other], in: workout.persistentModelID)
+        #expect(notes.note(for: scanned) == nil, "its card gone, whatever shares the id")
     }
 
     /// #7: Not this one's delete changes nothing when its save fails, and other pending edits are saved first.
@@ -535,37 +621,41 @@ struct MachineRecognitionStoreTests {
         let other = MachineInstance(label: "Other", gym: gym); other.recognizedExerciseIDs = [press.id]
         context.insert(other)
         let entry = try session.addEntry(machine: machine, exercise: press, to: workout)
-        let note = ScanMatchNote(entryID: entry.id, workoutID: workout.id, machineID: machine.id, machineName: machine.label,
+        let note = ScanMatchNote(entryRow: entry.persistentModelID, workoutRow: workout.persistentModelID, machineID: machine.id,
+                                 machineRow: machine.persistentModelID, machineName: machine.label,
                                  photoJPEG: Data([1]), answer: EquipmentIdentification(identity: "generic", label: "", manufacturer: "",
                                  modelName: "", visibleText: "", exerciseIDs: []), request: .empty,
-                                 scope: .init(gymID: gym.id, workoutID: workout.id), readWords: [], fromCamera: true)
+                                 scope: .init(gym: gym, workout: workout), readWords: [], fromCamera: true)
         var notes = ScanMatchNotes()
         notes.add(note)
         #expect(notes.note(for: entry) == note)
         // A → B → A: gone for good.
         entry.machine = other
-        notes.prune([entry], in: workout.id)
+        notes.prune([entry], in: workout.persistentModelID)
         entry.machine = machine
-        notes.prune([entry], in: workout.id)
+        notes.prune([entry], in: workout.persistentModelID)
         #expect(notes.note(for: entry) == nil)
         // Frozen (D19), or the entry gone, or the workout over.
         notes.add(note)
         entry.snapshotCapturedAt = .now
-        notes.prune([entry], in: workout.id)
+        notes.prune([entry], in: workout.persistentModelID)
         entry.snapshotCapturedAt = nil
         #expect(notes.note(for: entry) == nil)
         notes.add(note)
-        notes.prune([], in: workout.id)
+        notes.prune([], in: workout.persistentModelID)
         #expect(notes.note(for: entry) == nil)
         notes.add(note)
-        notes.clear(workoutID: workout.id)
+        notes.clear(workout.persistentModelID)
         #expect(notes.note(for: entry) == nil)
         // 06b #6: another workout taking over the runtime drops them (photo and all); the same one keeps them.
         notes.add(note)
-        notes.keepOnly(workoutID: workout.id)
+        notes.keepOnly(workout.persistentModelID)
         #expect(notes.note(for: entry) == note)
-        notes.keepOnly(workoutID: UUID())
-        notes.keepOnly(workoutID: workout.id)
+        // A workout sharing the id is another workout.
+        let later = Workout(startedAt: .now); later.id = workout.id; context.insert(later)
+        try context.save()
+        notes.keepOnly(later.persistentModelID)
+        notes.keepOnly(workout.persistentModelID)
         #expect(notes.note(for: entry) == nil)
     }
 
@@ -602,31 +692,31 @@ struct MachineRecognitionStoreTests {
         workout.gym = gym
         [gym, other].forEach(context.insert); context.insert(machine); context.insert(workout)
         try context.save()
-        let scope = MachineRecognition.Scope(gymID: gym.id, workoutID: workout.id)
-        #expect(MachineRecognition.usableMachine(machine.id, scope: scope, workout: workout, gym: gym) === machine)
-        #expect(MachineRecognition.usableMachine(UUID(), scope: scope, workout: workout, gym: gym) == nil)
+        let scope = MachineRecognition.Scope(gym: gym, workout: workout)
+        #expect(try MachineRecognition.usableMachine(machine.id, scope: scope, workout: workout, gym: gym) === machine)
+        #expect(try MachineRecognition.usableMachine(UUID(), scope: scope, workout: workout, gym: gym) == nil)
         // Another workout than the one asked in.
         let later = Workout(startedAt: .now); later.gym = gym; context.insert(later)
-        #expect(MachineRecognition.usableMachine(machine.id, scope: scope, workout: later, gym: gym) == nil)
+        #expect(try MachineRecognition.usableMachine(machine.id, scope: scope, workout: later, gym: gym) == nil)
         // The workout's gym changed.
         workout.gym = other
-        #expect(MachineRecognition.usableMachine(machine.id, scope: scope, workout: workout, gym: gym) == nil)
+        #expect(try MachineRecognition.usableMachine(machine.id, scope: scope, workout: workout, gym: gym) == nil)
         workout.gym = gym
         // Finished meanwhile.
         workout.finishedAt = .now
-        #expect(MachineRecognition.usableMachine(machine.id, scope: scope, workout: workout, gym: gym) == nil)
+        #expect(try MachineRecognition.usableMachine(machine.id, scope: scope, workout: workout, gym: gym) == nil)
         workout.finishedAt = nil
         // The machine deleted (archived) or moved.
         machine.archived = true
-        #expect(MachineRecognition.usableMachine(machine.id, scope: scope, workout: workout, gym: gym) == nil)
+        #expect(try MachineRecognition.usableMachine(machine.id, scope: scope, workout: workout, gym: gym) == nil)
         machine.archived = false
         machine.gym = other
-        #expect(MachineRecognition.usableMachine(machine.id, scope: scope, workout: workout, gym: gym) == nil)
+        #expect(try MachineRecognition.usableMachine(machine.id, scope: scope, workout: workout, gym: gym) == nil)
         machine.gym = gym
         // A gym page's scan has no workout.
-        let page = MachineRecognition.Scope(gymID: gym.id, workoutID: nil)
-        #expect(MachineRecognition.usableMachine(machine.id, scope: page, workout: nil, gym: gym) === machine)
+        let page = MachineRecognition.Scope(gym: gym, workout: nil)
+        #expect(try MachineRecognition.usableMachine(machine.id, scope: page, workout: nil, gym: gym) === machine)
         gym.archived = true
-        #expect(MachineRecognition.usableMachine(machine.id, scope: page, workout: nil, gym: gym) == nil)
+        #expect(try MachineRecognition.usableMachine(machine.id, scope: page, workout: nil, gym: gym) == nil)
     }
 }

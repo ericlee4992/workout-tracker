@@ -34,6 +34,13 @@ extension MachineRecognition {
         return Set(Dictionary(rows.filter(\.isLive).map { ($0.id, 1) }, uniquingKeysWith: +).filter { $0.value > 1 }.keys)
     }
 
+    /// What a scan at `gym` sends, and the machines it was made from — the app's scan and the measuring tool both, so
+    /// neither can match a machine the other never sent (gym logging 01, codex-review-01b #6).
+    static func request(at gym: Gym, in context: ModelContext) throws -> (candidates: [Candidate], request: Request) {
+        let machines = try candidates(at: gym, in: context)
+        return (machines, Request.make(from: machines, sharedIDs: try sharedIDs(among: machines, in: context)))
+    }
+
     /// The catalog's makers, as identifying words (codex-review-06 #2: a maker read in the photo that is not the
     /// machine's own stops "sure", also for a machine typed without a catalog model).
     static func makers(in context: ModelContext, genericWords: Set<String>) throws -> [Set<String>] {
@@ -51,20 +58,50 @@ extension MachineRecognition {
         var gymID: UUID
         /// The workout a match is logged in; nil on a gym's page (a match opens the machine's page).
         var workoutID: UUID?
+        /// The very rows, not only their ids (gym logging 01, codex-review-01b #1, #4): an id can come to mean another
+        /// row while the scan is open, and that one was never scanned or picked.
+        var gymRow: PersistentIdentifier
+        var workoutRow: PersistentIdentifier?
+        /// The machine each id stood for when the scan first saw it.
+        private(set) var machineRows: [UUID: PersistentIdentifier] = [:]
+
+        init(gym: Gym, workout: Workout?) {
+            gymID = gym.id
+            workoutID = workout?.id
+            gymRow = gym.persistentModelID
+            workoutRow = workout?.persistentModelID
+            see(gym)
+        }
+
+        /// Machines added since are the scan's from now on; an id it knows keeps its first row.
+        mutating func see(_ gym: Gym) {
+            for machine in gym.activeMachines where machineRows[machine.id] == nil {
+                machineRows[machine.id] = machine.persistentModelID
+            }
+        }
     }
 
     /// The machine `id` if it may still be used for `scope`: the workout is the same one and still running, its gym is
-    /// still `scope.gymID` and not deleted, and the machine is still at that gym and not deleted. Nil otherwise —
-    /// nothing is then logged or opened.
-    static func usableMachine(_ id: UUID, scope: Scope, workout: Workout?, gym: Gym?) -> MachineInstance? {
-        if let workoutID = scope.workoutID {
-            guard let workout, let gym, workoutStillHolds(scope, workout: workout, gym: gym), workout.id == workoutID
-            else { return nil }
+    /// still the scope's and not deleted, and the machine is the row the scan saw, still at that gym and not deleted. Nil
+    /// otherwise — nothing is then logged or opened. Throws when the store cannot be read: that is not "gone".
+    static func usableMachine(_ id: UUID, scope: Scope, workout: Workout?, gym: Gym?) throws -> MachineInstance? {
+        guard let machine = listedMachine(id, scope: scope, workout: workout, gym: gym), let context = machine.modelContext
+        else { return nil }
+        // Exactly one live row with that id in the whole store, deleted machines and other gyms included (two sharing it
+        // are never "the" machine — codex-review-06 #11, gym logging 01's 01b #1).
+        let rows = try context.fetch(FetchDescriptor<MachineInstance>(predicate: #Predicate { $0.id == id }))
+            .filter(\.isLive)
+        return rows.count == 1 && rows[0].persistentModelID == machine.persistentModelID ? machine : nil
+    }
+
+    /// The same without reading the store, for drawing the choices; every use goes through `usableMachine`.
+    static func listedMachine(_ id: UUID, scope: Scope, workout: Workout?, gym: Gym?) -> MachineInstance? {
+        if scope.workoutID != nil {
+            guard let workout, let gym, workoutStillHolds(scope, workout: workout, gym: gym) else { return nil }
         }
-        guard let gym, gym.isLive, gym.id == scope.gymID, !gym.archived else { return nil }
-        // Exactly one live row with that id (two sharing it are never "the" machine — codex-review-06 #11).
-        let rows = gym.activeMachines.filter { $0.id == id && $0.isLive }
-        return rows.count == 1 ? rows[0] : nil
+        guard let gym, gym.isLive, gym.persistentModelID == scope.gymRow, !gym.archived,
+              let row = scope.machineRows[id] else { return nil }
+        return gym.activeMachines.first { $0.persistentModelID == row && $0.isLive }
     }
 
     /// It's new → Add and Log in a workout (D104): the machine `created` was saved at the scan's gym; its first exercise
@@ -110,8 +147,8 @@ extension MachineRecognition {
     /// codex-review-01 #2). Checked before a new machine is saved, and at every log.
     static func workoutStillHolds(_ scope: Scope, workout: Workout, gym: Gym) -> Bool {
         guard workout.isLive, gym.isLive, let current = workout.gymForMachines else { return false }
-        return scope.workoutID == workout.id && gym.id == scope.gymID && workout.finishedAt == nil
-            && current.persistentModelID == gym.persistentModelID
+        return scope.workoutRow == workout.persistentModelID && scope.gymRow == gym.persistentModelID
+            && workout.finishedAt == nil && current.persistentModelID == gym.persistentModelID
     }
 }
 

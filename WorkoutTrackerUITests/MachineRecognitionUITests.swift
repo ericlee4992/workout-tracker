@@ -541,6 +541,32 @@ final class MachineRecognitionUITests: XCTestCase {
         XCTAssertTrue(any("machineDetail.delete").waitForExistence(timeout: 8), "the machine's page")
     }
 
+    /// The gym page's All machines clears its search too (codex-review-01b #5); Cancel keeps it.
+    func testTheGymPagesAllMachinesClearsTheSearch() {
+        launch(["-uiTestDesignGyms", "-uiTestTerraMatch", "Chest Press 2"])
+        app.openTrain("Gyms")
+        let iron = any("gymRow.Iron Temple")
+        XCTAssertTrue(iron.waitForExistence(timeout: 15))
+        iron.tap()
+        let search = app.textFields["machineSearch"]
+        XCTAssertTrue(any("scanMachine").waitForExistence(timeout: 10))
+        for _ in 0..<6 { guard !(search.exists && search.isHittable) else { break }; app.swipeUp() }
+        search.tap()
+        search.typeText("Panatta\n")
+        XCTAssertTrue(any("machineNoMatch").waitForExistence(timeout: 5))
+        for button in ["scanCancel", "scanAllMachines"] {
+            for _ in 0..<6 { guard !any("scanMachine").isHittable else { break }; app.swipeDown() }
+            any("scanMachine").tap()
+            XCTAssertTrue(app.buttons["scanShutter"].waitForExistence(timeout: 10))
+            if button == "scanAllMachines" { app.buttons["scanShutter"].tap() }
+            XCTAssertTrue(app.buttons[button].waitForExistence(timeout: 10))
+            app.buttons[button].tap()
+            XCTAssertTrue(app.buttons[button].waitForNonExistence(timeout: 8))
+            XCTAssertEqual(search.value as? String == "Panatta", button == "scanCancel", button)
+        }
+        XCTAssertFalse(any("machineNoMatch").exists, "the whole list")
+    }
+
     // MARK: Captures (light and dark, Default and AccessibilityL)
 
     func testCapturesLightDefault() { captures("light", large: false) }

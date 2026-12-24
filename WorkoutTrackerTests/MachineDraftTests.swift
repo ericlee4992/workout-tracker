@@ -313,7 +313,41 @@ struct MachineDraftTests {
         #expect(throws: MachineCreationError.gymMissing) {
             try MachineCreation.create(self.draft(["Another New Move"], model: "Panatta"), at: twin.id, in: world.container)
         }
-        #expect(try counts() == before, "no stray machine or exercise")
+        // 01b #4: the gym on screen gone, its twin left: the twin is not a stand-in.
+        let gone = twin.persistentModelID, id = twin.id
+        world.context.delete(twin)
+        try world.context.save()
+        let left = try counts()
+        #expect(throws: MachineCreationError.gymMissing) {
+            try MachineCreation.create(self.draft(["Another New Move"], model: "Panatta"), at: id, gymRow: gone, in: world.container)
+        }
+        #expect(try counts() == left && before.1 == left.1, "no stray machine or exercise")
+    }
+
+    /// 01b #2: two exercises sharing an id under different names — the one a machine tap uses is saved; the other is
+    /// refused with its reason, and nothing is saved.
+    @Test(arguments: [true, false]) func anExerciseMixedUpWithAnotherIsRefused(zetaFirst: Bool) throws {
+        let world = try world()
+        let id = UUID()
+        let zeta = Exercise(id: id, name: "Zeta Row", loadType: .assisted, muscleGroup: "Back")
+        let alpha = Exercise(id: id, name: "Alpha Press", muscleGroup: "Chest")
+        for row in zetaFirst ? [zeta, alpha] : [alpha, zeta] { world.context.insert(row); try world.context.save() }
+        let count = { try ModelContext(world.container).fetchCount(FetchDescriptor<MachineInstance>()) }
+        let exercises = { try ModelContext(world.container).fetchCount(FetchDescriptor<Exercise>()) }
+        let before = (try count(), try exercises())
+        #expect(throws: MachineCreationError.mixedUp("Zeta Row", "Alpha Press")) {
+            try MachineCreation.create(self.draft(["New Move", "Zeta Row"], model: "Panatta"), at: world.gym.id, in: world.container)
+        }
+        #expect(try count() == before.0 && exercises() == before.1, "nothing saved")
+        let created = try MachineCreation.create(draft(["Alpha Press"], model: "Panatta"), at: world.gym.id, in: world.container)
+        #expect(try MachineCreation.resolve(created, in: world.context).1.map(\.name) == ["Alpha Press"])
+        // Add and Log: the entry is the exercise the form showed, with its own load type.
+        let gym = try #require(try world.context.fetch(FetchDescriptor<Gym>()).first { $0.id == world.gym.id })
+        let workout = try WorkoutSession(context: world.context).startWorkout(at: gym)
+        let (_, entry) = try MachineRecognition.logNew(created, scope: .init(gym: gym, workout: workout), workout: workout,
+                                                       gym: gym, in: world.context)
+        #expect(entry.exercise?.name == "Alpha Press" && entry.snapshotExerciseName == "Alpha Press")
+        #expect(entry.snapshotLoadType == alpha.loadType && entry.snapshotLoadType != .assisted)
     }
 
     // MARK: Saving

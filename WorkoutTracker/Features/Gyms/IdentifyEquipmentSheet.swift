@@ -47,7 +47,7 @@ struct IdentifyEquipmentSheet: View {
     /// The machine is already on a card in this workout: open that card rather than a second one.
     var onRevealEntry: ((ExerciseEntry) -> Void)?
     /// The way out to the gym's machine list, with the line saying why (nil: just the list). With `onManual` too (New
-    /// Machine in a workout), a scan that cannot help goes back to typing, and only the choices offer the list.
+    /// Machine in a workout, a gym's page), a scan that cannot help goes back to typing; only the choices offer the list.
     var onPickFromList: ((String?) -> Void)?
     /// A gym's page: open the machine found (nil: Ask AI's step, where "Done" closes).
     var onOpenMachine: ((MachineInstance) -> Void)?
@@ -187,8 +187,7 @@ struct IdentifyEquipmentSheet: View {
                     }
                 case .choices:
                     ScanChoicesStep(photo: photo, gymName: gym.name, machines: choiceMachines, names: exerciseNames,
-                                    onAllMachines: onPickFromList.map { pick in { leave { pick(nil) } } }
-                                        ?? (matching == .find && onOpenMachine != nil ? close : nil),
+                                    onAllMachines: onPickFromList.map { pick in { leave { pick(nil) } } },
                                     failure: choiceFailure, onPick: { use($0.id, sure: false) },
                                     onNew: { withAnimation(stepAnimation) { choiceIDs = nil; choiceFailure = nil } },
                                     onCancel: close, onRetake: resumed ? nil : reset)
@@ -196,7 +195,7 @@ struct IdentifyEquipmentSheet: View {
                 case .found:
                     if let found {
                         ScanFoundStep(photo: photo, gymName: gym.name, machine: found, names: exerciseNames,
-                                      onOpen: onOpenMachine.map { open in { leave { open(found) } } },
+                                      onOpen: onOpenMachine.map { open in { openFound(found, open) } },
                                       onDone: close, onNotThisOne: { notThisOne(found.id) }, onCancel: close)
                             .transition(stepTransition)
                     }
@@ -323,7 +322,7 @@ struct IdentifyEquipmentSheet: View {
         guard draft.canSave else { return }
         focusedField = nil
         // D104: in a workout, the scan's own workout and gym — checked before anything is saved (codex-review-06 #4).
-        let logScope = matching.workout.map { scope ?? .init(gymID: gym.id, workoutID: $0.id) }
+        let logScope = matching.workout.map { scope ?? .init(gym: gym, workout: $0) }
         if let workout = matching.workout, let logScope, (sharedAttempt?.wrappedValue ?? ownAttempt).created == nil,
            !MachineRecognition.workoutStillHolds(logScope, workout: workout, gym: gym) {
             saveFailure = "The workout changed meanwhile. Nothing was saved."
@@ -408,15 +407,11 @@ struct IdentifyEquipmentSheet: View {
         // D104: the gym's machines, numbered for this request only, and where it was asked. A store that cannot be read
         // sends none, and the answer then goes to the choices (empty: All machines, It's new) — never read as "no
         // machines here", which would offer the machine as new.
-        let listed: Result<([MachineRecognition.Candidate], Set<UUID>), Error> = recognising ? Result {
-            let machines = try MachineRecognition.candidates(at: gym, in: modelContext)
-            return (machines, try MachineRecognition.sharedIDs(among: machines, in: modelContext))
-        } : .success(([], []))
-        let (candidates, sharedIDs) = (try? listed.get()) ?? ([], [])
-        let listUnreadable = (try? listed.get()) == nil
-        let request = MachineRecognition.Request.make(from: candidates, sharedIDs: sharedIDs)
+        let listed = recognising ? try? MachineRecognition.request(at: gym, in: modelContext) : ([], .empty)
+        let listUnreadable = listed == nil
+        let (candidates, request) = listed ?? ([], .empty)
         scanRequest = request
-        scope = MachineRecognition.Scope(gymID: gym.id, workoutID: matching.workout?.id)
+        scope = MachineRecognition.Scope(gym: gym, workout: matching.workout)
         self.fromCamera = fromCamera
         readWords = []
         let recognising = recognising && !request.machines.isEmpty
@@ -520,12 +515,27 @@ struct IdentifyEquipmentSheet: View {
 
     /// The choices still usable, in their order (one deleted or moved meanwhile drops out).
     private var choiceMachines: [MachineInstance] {
-        (choiceIDs ?? []).compactMap(usable)
+        guard let scope else { return [] }
+        return (choiceIDs ?? []).compactMap {
+            MachineRecognition.listedMachine($0, scope: scope, workout: matching.workout, gym: gym)
+        }
     }
 
+    /// The machine to use now, or nil with the reason on the choices: gone or replaced (no longer a choice), or its
+    /// store unreadable (still one, to try again).
     private func usable(_ id: UUID) -> MachineInstance? {
-        guard let scope else { return nil }
-        return MachineRecognition.usableMachine(id, scope: scope, workout: matching.workout, gym: gym)
+        let nothing = matching.workout == nil ? "" : " Nothing was logged."
+        do {
+            if let scope, let machine = try MachineRecognition.usableMachine(id, scope: scope, workout: matching.workout,
+                                                                             gym: gym) { return machine }
+            choiceFailure = matching.workout == nil ? "That machine isn’t at \(gym.name) any more."
+                : "That machine isn’t at \(gym.name) any more, or the workout changed." + nothing
+            choiceIDs = (choiceIDs ?? []).filter { $0 != id }
+        } catch {
+            choiceIDs = choiceIDs ?? [id]
+            choiceFailure = "Your machines couldn’t be read. Try again." + nothing
+        }
+        return nil
     }
 
     /// The decision on the machines as they are NOW (re-read here, not as sent), minus any the user said "not this one"
@@ -544,6 +554,7 @@ struct IdentifyEquipmentSheet: View {
     }
 
     private func decide(_ answer: EquipmentIdentification) {
+        scope?.see(gym)
         switch outcome(for: answer) {
         case nil: choiceIDs = []
         case .new: break
@@ -555,6 +566,7 @@ struct IdentifyEquipmentSheet: View {
     /// After Not this one: the other choices — never a second "sure" (the user has just said the sure one was wrong).
     private func offerOthers() {
         guard let answer else { return }
+        scope?.see(gym)
         switch outcome(for: answer) {
         case nil, .new: choiceIDs = []
         case .choices(let ids): choiceIDs = ids
@@ -562,12 +574,17 @@ struct IdentifyEquipmentSheet: View {
         }
     }
 
-    private func use(_ id: UUID, sure: Bool) {
-        guard let machine = usable(id) else {
-            choiceFailure = "That machine isn’t at \(gym.name) any more, or the workout changed. Nothing was logged."
-            choiceIDs = choiceIDs ?? []
+    /// A gym's page, Open Machine: the machine shown, checked again at the tap; gone or replaced meanwhile, that is said.
+    private func openFound(_ machine: MachineInstance, _ open: @escaping (MachineInstance) -> Void) {
+        guard usable(machine.id) != nil else {
+            found = nil
             return
         }
+        leave { open(machine) }
+    }
+
+    private func use(_ id: UUID, sure: Bool) {
+        guard let machine = usable(id) else { return }
         choiceFailure = nil
         guard let workout = matching.workout else {
             // A gym's page: shown, never added twice.
@@ -602,16 +619,15 @@ struct IdentifyEquipmentSheet: View {
     private func log(_ exercise: Exercise, on machineID: UUID, sure: Bool) {
         guard let workout = matching.workout, let machine = usable(machineID) else {
             station = nil
-            choiceFailure = "That machine isn’t at \(gym.name) any more, or the workout changed. Nothing was logged."
-            choiceIDs = choiceIDs ?? []
             return
         }
         do {
             let entry = try session.addEntry(machine: machine, exercise: exercise, to: workout)
             let note = sure ? ScanMatchNote(
-                entryID: entry.id, workoutID: workout.id, machineID: machine.id, machineName: machine.label,
+                entryRow: entry.persistentModelID, workoutRow: workout.persistentModelID, machineID: machine.id,
+                machineRow: machine.persistentModelID, machineName: machine.label,
                 photoJPEG: photo.flatMap(EquipmentPhoto.jpeg), answer: answer ?? draftAnswer, request: scanRequest,
-                scope: scope ?? .init(gymID: gym.id, workoutID: workout.id), readWords: readWords,
+                scope: scope ?? .init(gym: gym, workout: workout), readWords: readWords,
                 fromCamera: fromCamera, seed: seed, seedStart: seedStart, defaultUnit: defaultUnit) : nil
             leave { onLogged?(entry, note) }
         } catch {

@@ -39,9 +39,9 @@ struct GymDetailView: View {
     @State private var renamingModel: EquipmentModel?
     @State private var modelManufacturer = ""
     @State private var modelName = ""
-    @State private var openMachineID: UUID?
+    @State private var openMachineRow: PersistentIdentifier?
     /// D104: the machine a scan found, opened once the scan's sheet is gone.
-    @State private var openAfterScan: UUID?
+    @State private var openAfterScan: PersistentIdentifier?
     @State private var showingDeleted = false
     @State private var titleInBar = false
     /// Each machine's use, rebuilt from history when it changes (not per frame).
@@ -129,8 +129,8 @@ struct GymDetailView: View {
         // Delete Gym… (in Edit Gym) archives it: its page has nothing left to show.
         .onChange(of: gym.archived) { _, archived in if archived { dismiss() } }
         .onChange(of: historySignature) { _, _ in rebuildUse() }
-        .navigationDestination(item: $openMachineID) { id in
-            if let machine = gym.activeMachines.first(where: { $0.id == id }) {
+        .navigationDestination(item: $openMachineRow) { row in
+            if let machine = gym.activeMachines.first(where: { $0.persistentModelID == row }) {
                 MachineDetailView(machine: machine)
             }
         }
@@ -143,12 +143,13 @@ struct GymDetailView: View {
         }
         .sheet(isPresented: $showingScanner, onDismiss: {
             if manualAfterScan { manualAfterScan = false; addingMachine = .empty }
-            if let id = openAfterScan { openAfterScan = nil; openMachineID = id }
+            if let row = openAfterScan { openAfterScan = nil; openMachineRow = row }
         }) {
             // Ticket 07 (user decision 1): the scan adds the machine itself. Machine updates 06 (D104): a machine the gym
             // already has is shown, and Open Machine opens its page instead of adding it twice.
             IdentifyEquipmentSheet(addingTo: gym, onManual: { manualAfterScan = true }, matching: .find,
-                                   onOpenMachine: { openAfterScan = $0.id })
+                                   onPickFromList: { _ in query = "" },  // All machines: the whole list, not a search's
+                                   onOpenMachine: { openAfterScan = $0.persistentModelID })
         }
         .sheet(isPresented: $editingGym) {
             GymEditorSheet(gym: gym)
@@ -272,12 +273,12 @@ struct GymDetailView: View {
         .padding(.vertical, 11)
         .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
         .contentShape(Rectangle())
-        .onTapGesture { openMachineID = machine.id }
+        .onTapGesture { openMachineRow = machine.persistentModelID }
         // The row carries the id and stays a container, so its texts stay reachable (tests and
         // VoiceOver read the label) and a swipe on it is long enough to reveal Delete.
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("machineRow.\(machine.label)")
-        .accessibilityAction(named: "Open") { openMachineID = machine.id }
+        .accessibilityAction(named: "Open") { openMachineRow = machine.persistentModelID }
         .machineDeleteActions(machine) { deletingMachine = $0 }
         .contextMenu {
             // D2: label *and* default unit, not rename alone.

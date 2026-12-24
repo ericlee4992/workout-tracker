@@ -56,7 +56,7 @@ Five levels:
   "Scanned · <machine>" with **Not this one** until its first set completes (then D19 applies); Not this one deletes
   exactly that entry and shows the other choices from the same answer. A station opens its exercise list first; a
   machine already on a card opens that card. **Not sure** → "Which machine is this?": at most three, with photos (56 pt),
-  "All machines at <gym>", It's new (the result page, as before), Retake photo. On a gym's page (and Ask AI's equipment
+  "All machines at <gym>" (the whole list, any search there cleared), It's new (the result page, as before), Retake photo. On a gym's page (and Ask AI's equipment
   step) a sure match is "Already at <gym>" with Open Machine (or Done) and Not this one. Signed out: the sign-in step
   with "Pick from Machines"; offline or out of scans: the machine list with a line saying why. A reply without match
   fields (the server before 06) is today's result page. Every write checks again that the workout still runs at that
