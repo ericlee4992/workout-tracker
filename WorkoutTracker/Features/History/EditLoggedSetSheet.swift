@@ -25,10 +25,7 @@ struct EditLoggedSetSheet: View {
     /// The saved set's mark (New best / First time) from the detail; it steps aside while the
     /// fields differ from what was saved, since the mark belongs to the saved values.
     var badge: SetBadge? = nil
-    @State private var repsText = ""
-    @State private var weightText = ""
-    @State private var unit: WeightUnit = .kg
-    @State private var setType: SetType = .working
+    @State private var draft = HistoryEditing.SetDraft()
     @State private var loaded = false
     @State private var confirmingDelete = false
     @State private var bumps = 0
@@ -105,14 +102,14 @@ struct EditLoggedSetSheet: View {
                 : AnyLayout(HStackLayout(spacing: 10))
             layout {
                 HStack(spacing: 10) {
-                    SetMarker(kind: setType, number: number, done: true)
+                    SetMarker(kind: draft.setType, number: number, done: true)
                     Text(HistoryFormat.shortDayTitle(date))
                         .font(.system(.subheadline, weight: .semibold))
                         .foregroundStyle(look.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(setType == .working ? "Set \(number)" : setType.displayName), \(HistoryFormat.shortDayTitle(date))")
+                .accessibilityLabel("\(draft.setType == .working ? "Set \(number)" : draft.setType.displayName), \(HistoryFormat.shortDayTitle(date))")
                 if !typeSize.isAccessibilitySize { Spacer(minLength: 4) }
                 if !isNew, !isChanged, let badge {
                     NewBestBadge(kind: badge).accessibilityIdentifier("editSetBadge")
@@ -125,7 +122,7 @@ struct EditLoggedSetSheet: View {
     @ViewBuilder private var typePicker: some View {
         let options = SetType.allCases
         if typeSize.isAccessibilitySize {
-            Picker("Set type", selection: $setType) {
+            Picker("Set type", selection: $draft.setType) {
                 ForEach(options, id: \.self) { Text($0.displayName).tag($0) }
             }
             .pickerStyle(.menu)
@@ -135,8 +132,8 @@ struct EditLoggedSetSheet: View {
             .lookSurface(.tile)
         } else {
             SegmentedPills(options.map(\.displayName), selection: Binding(
-                get: { options.firstIndex(of: setType) ?? 0 },
-                set: { setType = options[$0]; bumps += 1 }))
+                get: { options.firstIndex(of: draft.setType) ?? 0 },
+                set: { draft.setType = options[$0]; bumps += 1 }))
         }
     }
 
@@ -144,10 +141,10 @@ struct EditLoggedSetSheet: View {
     /// accessibility sizes; reps alone for plain bodyweight.
     @ViewBuilder private var figures: some View {
         let weightTitle = loadType == .assisted ? "Assistance" : "Weight"
-        let step = unit == .lb ? 5.0 : 2.5
-        let weight = HistoryNumberDial(title: weightTitle, text: $weightText, suffix: unit.rawValue, step: step,
+        let step = draft.unit == .lb ? 5.0 : 2.5
+        let weight = HistoryNumberDial(title: weightTitle, text: $draft.weightText, suffix: draft.unit.rawValue, step: step,
                                        decimal: true, identifier: "editSetWeight") { bumps += 1 }
-        let reps = HistoryNumberDial(title: "Reps", text: $repsText, suffix: nil, step: 1, decimal: false,
+        let reps = HistoryNumberDial(title: "Reps", text: $draft.repsText, suffix: nil, step: 1, decimal: false,
                                      identifier: "editSetReps") { bumps += 1 }
         if !loadType.takesWeight {
             reps
@@ -174,8 +171,8 @@ struct EditLoggedSetSheet: View {
                 Text("Unit").font(.system(.subheadline, weight: .semibold)).foregroundStyle(look.textPrimary)
                 Spacer(minLength: 8)
                 SegmentedPills(WeightUnit.allCases.map(\.rawValue), selection: Binding(
-                    get: { WeightUnit.allCases.firstIndex(of: unit) ?? 0 },
-                    set: { unit = WeightUnit.allCases[$0]; bumps += 1 }))
+                    get: { WeightUnit.allCases.firstIndex(of: draft.unit) ?? 0 },
+                    set: { draft.unit = WeightUnit.allCases[$0]; bumps += 1 }))
                     .frame(maxWidth: 170)
             }
             if let bar = barCaption {
@@ -188,9 +185,9 @@ struct EditLoggedSetSheet: View {
     }
 
     private var barCaption: String? {
-        guard !record.isDeleted, let bar = record.barWeightValue, unit == record.weightUnit,
-              let total = parsedWeight, total >= bar else { return nil }
-        return BarbellMath.breakdownLabel(barWeight: bar, total: total, unit: unit)
+        guard !record.isDeleted, let bar = record.barWeightValue, draft.unit == record.weightUnit,
+              let total = draft.weight, total >= bar else { return nil }
+        return BarbellMath.breakdownLabel(barWeight: bar, total: total, unit: draft.unit)
     }
 
     // MARK: Values
@@ -198,44 +195,25 @@ struct EditLoggedSetSheet: View {
     /// The fields differ from the saved set.
     private var isChanged: Bool {
         guard loaded, !record.isDeleted else { return false }
-        let weight = loadType.takesWeight ? parsedWeight : nil
-        let savedWeight = loadType.takesWeight ? record.weightValue : nil
-        let weightChanged = switch (weight, savedWeight) {
-        case (nil, nil): false
-        case let (a?, b?): abs(a - b) > 0.0001
-        default: true
-        }
-        return setType != record.type || unit != record.weightUnit || parsedReps != record.reps || weightChanged
-    }
-
-    private var parsedReps: Int? { Int(repsText.trimmingCharacters(in: .whitespaces)) }
-
-    private var parsedWeight: Double? {
-        let text = weightText.trimmingCharacters(in: .whitespaces)
-        return text.isEmpty ? nil : Double(text.replacingOccurrences(of: ",", with: "."))
+        let weightChanged = loadType.takesWeight && draft.weight != record.weightValue
+        return draft.setType != record.type || draft.unit != record.weightUnit || draft.reps != record.reps || weightChanged
     }
 
     /// Mirrors the store's own rule, so Save can never enable on input the
     /// store will then refuse (the same guard the active workout uses).
     private var isValid: Bool {
-        WorkoutSession.isLoggable(
-            reps: parsedReps, weightValue: loadType.takesWeight ? parsedWeight : nil, loadType: loadType)
+        let edit = draft.edit(loadType: loadType)
+        return WorkoutSession.isLoggable(reps: edit.reps, weightValue: edit.weightValue, loadType: loadType)
     }
 
     private func load() {
         guard !loaded, !record.isDeleted else { return }
-        repsText = record.reps.map(String.init) ?? ""
-        weightText = record.weightValue.map { Format.weight($0) } ?? ""
-        unit = record.weightUnit
-        setType = record.type
+        draft = HistoryEditing.SetDraft(record)
         loaded = true
     }
 
     private func save() {
-        let edit = HistoryEditing.SetEdit(
-            reps: parsedReps, weightValue: loadType.takesWeight ? parsedWeight : nil,
-            weightUnit: unit, setType: setType)
-        guard HistoryEditing.apply(edit, to: record) else { return }
+        guard loaded, HistoryEditing.apply(draft.edit(loadType: loadType), to: record) else { return }
         do { try modelContext.save() }
         catch { assertionFailure("Failed to save edited set: \(error)") }
         dismiss()
@@ -334,7 +312,7 @@ struct HistoryNumberDial: View {
         Button {
             let current = Double(text.replacingOccurrences(of: ",", with: ".")) ?? 0
             let next = max(0, current + delta)
-            text = decimal ? Format.weight(next) : "\(Int(next.rounded()))"
+            text = decimal ? WeightMath.displayNumber(next) : "\(Int(next.rounded()))"
             onStep()
         } label: {
             Image(systemName: symbol)

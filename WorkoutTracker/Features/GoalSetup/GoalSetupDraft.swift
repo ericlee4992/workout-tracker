@@ -94,6 +94,8 @@ final class GoalSetupDraft: Identifiable {
     var weightText: String {
         get { weightTextStorage }
         set {
+            // A field also writes its text back untouched: the shown figure is rounded, the entry is not.
+            guard newValue != weightTextStorage else { return }
             weightTextStorage = newValue
             weightEntry = Double(newValue.replacingOccurrences(of: ",", with: "."))
                 .flatMap { BodyWeightLog.range(for: weightUnit).contains($0) ? .init(value: $0, unit: weightUnit) : nil }

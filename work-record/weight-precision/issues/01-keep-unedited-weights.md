@@ -1,10 +1,10 @@
 # 01 — A weight nobody edited must be saved unchanged
 
-Status: ready-for-agent — built first in [gym logging 02](../../gym-logging/issues/02-grey-prefill.md)'s session
+Status: in review — built first in [gym logging 02](../../gym-logging/issues/02-grey-prefill.md)'s session
 Type: bug (app; no stored-format change expected)
 Driver: Orca
-Implementer: Claude; Reviewer: Codex.
-Source: [documentation audit](../../docs-review/audit-2026-12-21.md) A7. Found by reading the code, **not reproduced yet**. Decisions: D23, D25, D39, D47, D52.
+Implementer: Claude; Reviewer: Codex, `term_c3c1869e-3d8e-44f6-b504-d082e1d6f4c0` (the gym-logging tickets' session).
+Source: [documentation audit](../../docs-review/audit-2026-12-21.md) A7. Found by reading the code; reproduced 2026-12-23. Decisions: D23, D25, D39, D47, D52.
 
 ## The problem
 
@@ -26,3 +26,46 @@ AGENTS.md ("never silently rewrite entered units or values").
 - History's box shows two decimals, as the rest of the app does (D25).
 
 ## Progress
+
+Branch `ericlee4992/gym-02-grey-prefill` (gym logging 02 is built on top of this).
+
+**Reproduced first:** `UneditedWeightTests`, three tests from filling the box to saving, all red on the old code (62.25 → 62.2 in
+History, 62.25 → 62.26 in bar mode, 61.235 cut to two decimals): `/tmp/wt-wp01-red.xcresult`, exit 65.
+
+**The fix:** a box saves only what was typed.
+
+- `SetBoxText` (Domain): a box's text and whether the user typed it. The live row's commits, check and unit switch read `typed`; nil
+  leaves the stored value. It replaces `endsInCommit`. After a save the box shows the stored value again.
+- The check used to retype both boxes, which also cleared `prefilledAt`. Completing now clears it (`WorkoutSession.toggleCompletion`),
+  so a logged set's numbers are its own after an un-complete too; this also covers the Lock Screen's Done, which never cleared it.
+  The unit switch clears it as well, as it did through the retyped text.
+- The check is live, and "= 62.25 kg" reads, from the stored value where nothing was typed. A total lighter than its bar shows an empty
+  box and stays not loggable.
+- History: `HistoryEditing.SetDraft` holds the sheet's boxes, moved out of the view so the tests go the whole way. Two decimals, also
+  after − / +. A weight the sheet does not show (a set now counted as bodyweight) was wiped by editing its reps; it is kept.
+
+**Every number box that a stored value fills:**
+
+| Box | Finding |
+|---|---|
+| Live set row; History's Edit Set | the bug; fixed |
+| Planned cardio distance (template editor, routine review) | default format cuts to three decimals; now shows every decimal typed |
+| Goal setup's weight | its own text written back would have become the answer in the shown unit; ignored now |
+| Body weight, food amounts, scan entry, Today's food | already keep an untouched value (`EditableNumber`) |
+| Personal details and goals (`NumberEditorSheet`, `HeightFields`), cardio distance | already save only a changed text, or show full precision |
+| Template targets, reps, max heart rate, AI profile, training profile | whole numbers or staged text; no rounding |
+| Bar picker's custom bar | saved only by "Use this bar", from the number shown |
+
+Tests changed on purpose: `PreviousPerformanceTests.onlyAnEditedFieldIsCommitted` and `aRoundedFieldLeftAloneKeepsTheExactWeight` (the
+rule is `SetBoxText`'s now), `SetLoggingTests` and `CardFoldsTests` (the new parameters).
+
+### Evidence
+
+```
+Verified: Unit plan, whole, in two halves at once (WT-Floodlight 825, WT-iPhone27 776) — 1601/1601, exit 0 and 0,
+          /tmp/wt-wp01-unit-A.xcresult, /tmp/wt-wp01-unit-B.xcresult
+          LivePrefillUITests, HistoryEditingUITests, BarbellUITests — 6/6, exit 0 and 0, /tmp/wt-wp01-ui-1.xcresult, -2
+          (a doc comment was re-wrapped after these runs; no code changed)
+Not verified: on the phone; the rest of the Workout plan (runs with gym logging 02, which rebuilds the same row)
+Known flaky: none seen
+```

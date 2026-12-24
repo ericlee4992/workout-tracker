@@ -8,6 +8,9 @@ struct PlannedCardio: Codable, Equatable, Identifiable {
     var distance: Double?
     var unit: CardioDistanceUnit = .localeDefault
     var segmentID: UUID?
+    /// For the boxes that edit `distance`: every decimal the user typed. The default format cuts to three, and leaving such
+    /// a box stores what it shows (weight precision 01).
+    static let distanceFormat = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...15))
     var summary: String {
         let duration = "\(minutes) min"
         guard let distance else { return duration }

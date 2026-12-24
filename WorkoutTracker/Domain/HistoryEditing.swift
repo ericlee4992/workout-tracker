@@ -33,6 +33,42 @@ enum HistoryEditing {
         var setType: SetType
     }
 
+    /// The Edit Set sheet's boxes: filled from a logged set, read back as an edit. The weight box shows two decimals (D25);
+    /// left as it was, the exact stored weight is kept, not the rounded text (weight precision 01).
+    struct SetDraft: Equatable {
+        var repsText = ""
+        var weightText = ""
+        var unit = WeightUnit.kg
+        var setType = SetType.working
+        private var storedWeight: Double?
+        /// What the weight box was filled with.
+        private var shownWeight = ""
+
+        /// Before the sheet has read its set.
+        init() {}
+
+        init(_ set: SetRecord) {
+            repsText = set.reps.map(String.init) ?? ""
+            weightText = set.weightValue.map { WeightMath.displayNumber($0) } ?? ""
+            storedWeight = set.weightValue
+            shownWeight = weightText
+            unit = set.weightUnit
+            setType = set.type
+        }
+
+        var reps: Int? { WorkoutSession.repsValue(from: repsText) }
+        var weight: Double? {
+            guard weightText != shownWeight else { return storedWeight }
+            let text = weightText.trimmingCharacters(in: .whitespaces)
+            return text.isEmpty ? nil : Double(text.replacingOccurrences(of: ",", with: "."))
+        }
+
+        func edit(loadType: LoadType) -> SetEdit {
+            // A type that shows no weight box cannot have had its weight edited: a set logged with one keeps it.
+            SetEdit(reps: reps, weightValue: loadType.takesWeight ? weight : storedWeight, weightUnit: unit, setType: setType)
+        }
+    }
+
     /// Applies an edit to one logged set, re-deriving `normalizedKg` from the
     /// pair it belongs to (D25: value and unit and normalization move together
     /// or the record maths silently disagrees with the display).

@@ -319,7 +319,7 @@ struct PreviousPerformanceTests {
         try rig.session.chooseBar(weight: 20, unit: .kg, for: entry)
         let shown = LiveSetRow.weightFieldText(for: row)
         #expect(shown == "15.13" && row.weightValue == 50.25)
-        #expect(!LiveSetRow.endsInCommit(shown, stored: LiveSetRow.weightFieldText(for: row), wasEdited: false))
+        #expect(SetBoxText(showing: shown).typed == nil, "nothing to save")
         try rig.session.commitPerSide(shown, for: row)
         #expect(row.weightValue != 50.25, "what a needless commit would do")
     }
@@ -353,11 +353,20 @@ struct PreviousPerformanceTests {
 
     /// codex-review-02b #2: leaving a field that was only looked at saves nothing; typing the same number again does.
     @Test func onlyAnEditedFieldIsCommitted() {
-        #expect(!LiveSetRow.endsInCommit("50", stored: "50", wasEdited: false))
-        #expect(!LiveSetRow.endsInCommit("", stored: "", wasEdited: false))
-        #expect(LiveSetRow.endsInCommit("50", stored: "50", wasEdited: true))
-        #expect(LiveSetRow.endsInCommit("", stored: "50", wasEdited: false))
-        #expect(LiveSetRow.endsInCommit("55", stored: "50", wasEdited: false))
+        func typed(_ shown: String, _ keystrokes: [String]) -> String? {
+            var box = SetBoxText(showing: shown)
+            keystrokes.forEach { box.type($0) }
+            return box.typed
+        }
+        #expect(typed("50", []) == nil && typed("", []) == nil)
+        #expect(typed("50", ["50"]) == nil, "a field writes its own text back when the keyboard comes and goes")
+        #expect(typed("50", ["5", "50"]) == "50")
+        #expect(typed("50", ["5", ""]) == "")
+        #expect(typed("50", ["55"]) == "55")
+        var box = SetBoxText(showing: "50")
+        box.type("55")
+        box.show("55")
+        #expect(box.typed == nil && box.text == "55", "saved: the next check has nothing left to save")
     }
 
     /// codex-review-02 #2 (machine updates): another machine chosen before anything is logged. Machine A's three sets are not

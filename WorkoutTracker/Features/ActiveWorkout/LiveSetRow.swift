@@ -36,13 +36,11 @@ struct LiveSetRow: View {
     var onCompletionChanged: (Bool) -> Void
     var onDelete: () -> Void
 
-    @State private var weightText: String
-    @State private var repsText: String
+    @State private var weightBox: SetBoxText
+    @State private var repsBox: SetBoxText
     @State private var previous: PreviousSetValue?
+    /// Typed in, for the row's life. Not what a save reads: each box knows that for itself (`SetBoxText.typed`).
     @State private var isDirty = false
-    /// The field being edited was typed in since it got the keyboard. Not `isDirty`, which stays for the row's life: the
-    /// other field, only looked at, would be saved as it is shown — rounded (codex-review-02c #4).
-    @State private var editedInFocus = false
     /// What last time's values were last read for (`prefillTaskID`); nil in a new row.
     @State private var loadedFor: String?
     /// Swipe-to-delete: how far the row is pulled left (≤ 0) and whether it has settled open.
@@ -70,8 +68,8 @@ struct LiveSetRow: View {
         self.badge = badge
         self.onCompletionChanged = onCompletionChanged
         self.onDelete = onDelete
-        _weightText = State(initialValue: Self.weightFieldText(for: set))
-        _repsText = State(initialValue: set.reps.map(String.init) ?? "")
+        _weightBox = State(initialValue: SetBoxText(showing: Self.weightFieldText(for: set)))
+        _repsBox = State(initialValue: SetBoxText(showing: Self.repsFieldText(for: set)))
     }
 
     private var isCompleted: Bool { !self.set.isDeleted && self.set.completedAt != nil }
@@ -91,7 +89,7 @@ struct LiveSetRow: View {
 
     /// What the weight field shows: the plates on one end in bar mode, the total otherwise.
     /// Through `WeightMath.displayNumber` (2 decimals): halving an odd total puts a second decimal
-    /// there (47.5 → 23.75 a side), and the field's text becomes the stored value on the check.
+    /// there (47.5 → 23.75 a side). It can still be rounded, so only typed text is ever saved.
     static func weightFieldText(for set: SetRecord) -> String {
         guard let bar = set.barWeightValue else {
             return set.weightValue.map { WeightMath.displayNumber($0) } ?? ""
@@ -100,6 +98,21 @@ struct LiveSetRow: View {
               let perSide = BarbellMath.platesPerSide(total: total, barWeight: bar)
         else { return "" }
         return WeightMath.displayNumber(perSide)
+    }
+
+    static func repsFieldText(for set: SetRecord) -> String { set.reps.map(String.init) ?? "" }
+
+    private func showStoredValues() {
+        weightBox.show(Self.weightFieldText(for: set))
+        repsBox.show(Self.repsFieldText(for: set))
+    }
+
+    /// Only the keyboard writes through these; what the row itself shows goes through `show`.
+    private var weightText: Binding<String> {
+        Binding(get: { weightBox.text }, set: { weightBox.type($0); if weightBox.isTyped { isDirty = true } })
+    }
+    private var repsText: Binding<String> {
+        Binding(get: { repsBox.text }, set: { repsBox.type($0); if repsBox.isTyped { isDirty = true } })
     }
 
     var body: some View {
@@ -118,25 +131,21 @@ struct LiveSetRow: View {
             case .reps: commitReps()
             case nil: break
             }
-            editedInFocus = false
         }
         .onChange(of: isDirty) { _, dirty in
             guard dirty, !set.isDeleted, let workoutID = set.entry?.workout?.id else { return }
             runtime?.cardFolds.noteEdited(set.id, in: workoutID)
         }
-        .onChange(of: weightText) { _, _ in if focusedField == .weight { isDirty = true; editedInFocus = true } }
-        .onChange(of: repsText) { _, _ in if focusedField == .reps { isDirty = true; editedInFocus = true } }
         // Picking or clearing a bar changes what the field MEANS, so the text is re-read.
         .onChange(of: barInputContext) { _, _ in
             guard !set.isDeleted else { return }
-            weightText = Self.weightFieldText(for: set)
+            weightBox.show(Self.weightFieldText(for: set))
         }
         // Preset/equipment changes select a different history context. The session clears
         // untouched inherited values in the model; mirror that before stale values can be logged.
         .onChange(of: prefillTaskID) { _, _ in
             guard !set.isDeleted, !wasEdited else { return }
-            weightText = Self.weightFieldText(for: set)
-            repsText = set.reps.map(String.init) ?? ""
+            showStoredValues()
         }
         .task(id: prefillTaskID) { loadPreviousAndPrefill() }
         .onChange(of: isCompleted) { _, done in if done { stamp += 1 } }
@@ -282,7 +291,7 @@ struct LiveSetRow: View {
         VStack(spacing: 2) {
             HStack(alignment: .firstTextBaseline, spacing: 2) {
                 // Sized to its number so the unit sits beside it ("110 lb"); the whole box focuses it.
-                TextField("–", text: $weightText)
+                TextField("–", text: weightText)
                     .keyboardType(.decimalPad)
                     .focused($focusedField, equals: .weight)
                     .multilineTextAlignment(.center)
@@ -306,7 +315,7 @@ struct LiveSetRow: View {
                     .accessibilityIdentifier("setRow.unit")
             }
             .frame(maxWidth: .infinity, minHeight: 44)
-            .background { SetFieldBackground(style: fieldStyle(hasValue: !weightText.isEmpty), stamp: stamp).padding(.vertical, 2) }
+            .background { SetFieldBackground(style: fieldStyle(hasValue: !weightBox.text.isEmpty), stamp: stamp).padding(.vertical, 2) }
             .contentShape(Rectangle())
             .onTapGesture { focusedField = .weight }
             if let totalCaption {
@@ -322,7 +331,7 @@ struct LiveSetRow: View {
     }
 
     private var repsInput: some View {
-        TextField("–", text: $repsText)
+        TextField("–", text: repsText)
             .keyboardType(.numberPad)
             .focused($focusedField, equals: .reps)
             .multilineTextAlignment(.center)
@@ -330,7 +339,7 @@ struct LiveSetRow: View {
             .foregroundStyle(look.textPrimary)
             .tint(look.actionText)
             .frame(maxWidth: .infinity, minHeight: 44)
-            .background { SetFieldBackground(style: fieldStyle(hasValue: !repsText.isEmpty), stamp: stamp).padding(.vertical, 2) }
+            .background { SetFieldBackground(style: fieldStyle(hasValue: !repsBox.text.isEmpty), stamp: stamp).padding(.vertical, 2) }
             .accessibilityIdentifier("setRow.reps")
     }
 
@@ -353,7 +362,8 @@ struct LiveSetRow: View {
     /// Bar mode: the running total before logging ("= 135 lb"), or the bar alone.
     private var totalCaption: String? {
         guard let barWeight else { return nil }
-        guard let perSide = WorkoutSession.weightValue(from: weightText) else {
+        let stored = weightBox.isTyped ? nil : WorkoutSession.platesPerSide(of: set)
+        guard let perSide = stored ?? WorkoutSession.weightValue(from: weightBox.text) else {
             return "\(WeightMath.displayNumber(barWeight)) \(unit.rawValue) bar"
         }
         return BarbellMath.totalLabel(barWeight: barWeight, platesPerSide: perSide, unit: unit)
@@ -361,11 +371,12 @@ struct LiveSetRow: View {
 
     // MARK: Check
 
-    /// A1: live only once the row says something true — judged on what is on screen, since the
-    /// fields commit on end-editing and the tap itself is the commit. A completed row stays
-    /// tappable so it can always be un-completed.
+    /// A1: live only once the row says something true — judged on what was typed, since the
+    /// fields commit on end-editing and the tap itself is the commit, and on the stored value where
+    /// nothing was. A completed row stays tappable so it can always be un-completed.
     private var canComplete: Bool {
-        isCompleted || WorkoutSession.isLoggable(weightText: weightText, repsText: repsText, loadType: loadType)
+        isCompleted || WorkoutSession.isLoggable(
+            set, typedWeight: weightBox.typed, typedReps: repsBox.typed, loadType: loadType)
     }
 
     private var checkButton: some View {
@@ -438,23 +449,24 @@ struct LiveSetRow: View {
     // MARK: Commits
 
     /// One commit path for the weight field, whatever it currently means: `commitPerSide`
-    /// computes the total from the row's bar, and falls through to the total without one.
+    /// computes the total from the row's bar, and falls through to the total without one. A field only looked at — tapped,
+    /// then Done — saves nothing: it would make last time's number a typed one, which a change of machine then keeps
+    /// (codex-review-02b #2), and store the rounded figure.
     private func commitWeight() {
-        guard !set.isDeleted, Self.endsInCommit(weightText, stored: Self.weightFieldText(for: set), wasEdited: editedInFocus)
-        else { return }
-        do { try session.commitPerSide(weightText, for: set) }
+        guard !set.isDeleted, let typed = weightBox.typed else { return }
+        do {
+            try session.commitPerSide(typed, for: set)
+            weightBox.show(Self.weightFieldText(for: set))
+        }
         catch { assertionFailure("Failed to commit weight: \(error)") }
     }
 
-    /// Whether leaving a field saves it. A field only looked at — tapped, then Done — is not the user's value: saving it
-    /// would make last time's number a typed one, which a change of machine then keeps (codex-review-02b #2). Typing the
-    /// same number again is an edit.
-    static func endsInCommit(_ text: String, stored: String, wasEdited: Bool) -> Bool { wasEdited || text != stored }
-
     private func commitReps() {
-        guard !set.isDeleted,
-              Self.endsInCommit(repsText, stored: set.reps.map(String.init) ?? "", wasEdited: editedInFocus) else { return }
-        do { try session.commitReps(repsText, for: set) }
+        guard !set.isDeleted, let typed = repsBox.typed else { return }
+        do {
+            try session.commitReps(typed, for: set)
+            repsBox.show(Self.repsFieldText(for: set))
+        }
         catch { assertionFailure("Failed to commit reps: \(error)") }
     }
 
@@ -462,9 +474,10 @@ struct LiveSetRow: View {
         guard !set.isDeleted else { return }
         isDirty = true
         do {
-            // Commit any in-progress weight text first so the toggle applies to what is on screen.
-            try session.commitPerSide(weightText, for: set)
+            // Commit what is being typed first, so the toggle applies to it. An untouched weight keeps its exact number.
+            if let typed = weightBox.typed { try session.commitPerSide(typed, for: set) }
             try session.toggleUnit(of: set)
+            weightBox.show(Self.weightFieldText(for: set))
         } catch {
             assertionFailure("Failed to toggle unit: \(error)")
         }
@@ -478,8 +491,9 @@ struct LiveSetRow: View {
 
     private func toggleCompletion() {
         guard !set.isDeleted, canComplete else { return }
-        switch Self.toggleCompletion(of: set, weightText: weightText, repsText: repsText, session: session) {
+        switch Self.toggleCompletion(of: set, typedWeight: weightBox.typed, typedReps: repsBox.typed, session: session) {
         case .changed(let completed):
+            showStoredValues()
             if completed { focusedField = nil }
             onCompletionChanged(completed)
         case .unchanged:
@@ -497,14 +511,14 @@ struct LiveSetRow: View {
         case failed(any Error)
     }
 
-    /// The check's work: commit the on-screen values (completion is a commit boundary), then toggle. Reports a
-    /// change only when it happened AND was saved (codex-review-05 #3): the toggle stamps the set before its save,
+    /// The check's work: commit what was typed (completion is a commit boundary; nil is an untouched box, whose stored
+    /// value stands), then toggle. Reports a change only when it happened AND was saved (codex-review-05 #3): the toggle stamps the set before its save,
     /// so after a failed save the stamp was still there, the caller was told "completed", and the rest and the
     /// auto-fold ran for a set that was never logged. A failure is rolled back whole, as the Lock Screen's Done
     /// does it — and like it, edits already pending in the context are saved FIRST (codex-review-05b #1): they are
     /// the user's, and a rollback after a failed field save would have taken them too. If that first save fails,
     /// nothing is rolled back: they stay pending for a retry.
-    static func toggleCompletion(of set: SetRecord, weightText: String, repsText: String,
+    static func toggleCompletion(of set: SetRecord, typedWeight: String?, typedReps: String?,
                                  session: WorkoutSession) -> CompletionOutcome {
         let wasCompleted = set.completedAt != nil
         if session.context.hasChanges {
@@ -512,8 +526,8 @@ struct LiveSetRow: View {
             catch { return .failed(error) }
         }
         do {
-            try session.commitPerSide(weightText, for: set)
-            try session.commitReps(repsText, for: set)
+            if let typedWeight { try session.commitPerSide(typedWeight, for: set) }
+            if let typedReps { try session.commitReps(typedReps, for: set) }
             try session.toggleCompletion(of: set)
         } catch WorkoutSessionError.setNotLoggable {
             return .unchanged
@@ -555,8 +569,7 @@ struct LiveSetRow: View {
             guard !wasEdited else { return }
             // Read the field back off the row: the prefill carries the bar too, so in bar mode
             // the field must show the plates it implies, not last session's total.
-            weightText = Self.weightFieldText(for: set)
-            repsText = set.reps.map(String.init) ?? ""
+            showStoredValues()
         } catch {
             assertionFailure("Failed to load previous performance: \(error)")
         }

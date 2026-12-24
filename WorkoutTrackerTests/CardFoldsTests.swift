@@ -280,12 +280,12 @@ struct CardFoldsTests {
         var failing = WorkoutSession(context: rig.context)
         failing.persist = { _ in throw SaveFailed() }
         let draft = rig.pressSets[1]
-        let outcome = LiveSetRow.toggleCompletion(of: draft, weightText: "45", repsText: "8", session: failing)
+        let outcome = LiveSetRow.toggleCompletion(of: draft, typedWeight: "45", typedReps: "8", session: failing)
         guard case .failed = outcome else { Issue.record("expected a failure, got \(outcome)"); return }
         #expect(rig.workout.notes == "pending edit" && rig.context.hasChanges, "not rolled back")
         #expect(draft.completedAt == nil)
 
-        let retry = LiveSetRow.toggleCompletion(of: draft, weightText: "45", repsText: "8",
+        let retry = LiveSetRow.toggleCompletion(of: draft, typedWeight: "45", typedReps: "8",
                                                 session: WorkoutSession(context: rig.context))
         guard case .changed(true) = retry else { Issue.record("expected a completion, got \(retry)"); return }
         #expect(rig.workout.notes == "pending edit" && !rig.context.hasChanges, "saved with the retry")
@@ -297,18 +297,18 @@ struct CardFoldsTests {
         var failing = WorkoutSession(context: rig.context)
         failing.persist = { _ in throw SaveFailed() }
         let draft = rig.pressSets[1]
-        let outcome = LiveSetRow.toggleCompletion(of: draft, weightText: "45", repsText: "8", session: failing)
+        let outcome = LiveSetRow.toggleCompletion(of: draft, typedWeight: "45", typedReps: "8", session: failing)
         guard case .failed = outcome else { Issue.record("expected a failure, got \(outcome)"); return }
         #expect(draft.completedAt == nil, "the stamp is rolled back: nothing is drawn or folded as logged")
         #expect(rig.press.snapshotCapturedAt == nil, "and so is the snapshot it took")
 
-        let saved = LiveSetRow.toggleCompletion(of: draft, weightText: "45", repsText: "8",
+        let saved = LiveSetRow.toggleCompletion(of: draft, typedWeight: "45", typedReps: "8",
                                                 session: WorkoutSession(context: rig.context))
         guard case .changed(true) = saved else { Issue.record("expected a completion, got \(saved)"); return }
         #expect(draft.completedAt != nil)
 
         // Un-checking with a failing save: still completed, and no change is reported.
-        let undo = LiveSetRow.toggleCompletion(of: draft, weightText: "45", repsText: "8", session: failing)
+        let undo = LiveSetRow.toggleCompletion(of: draft, typedWeight: "45", typedReps: "8", session: failing)
         guard case .failed = undo else { Issue.record("expected a failure, got \(undo)"); return }
         #expect(draft.completedAt != nil)
     }

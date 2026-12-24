@@ -202,13 +202,13 @@ struct SetLoggingTests {
                 WorkoutSession.weightValue(from: rejected) == nil,
                 "\(rejected) is not a weight")
             #expect(!WorkoutSession.isLoggable(
-                weightText: rejected, repsText: "10", loadType: .weighted))
+                SetRecord(order: 0), typedWeight: rejected, typedReps: "10", loadType: .weighted))
         }
         #expect(WorkoutSession.isLoggable(
-            weightText: "60", repsText: "10", loadType: .weighted))
+            SetRecord(order: 0), typedWeight: "60", typedReps: "10", loadType: .weighted))
         // Bodyweight ignores the weight field entirely, invalid or not.
         #expect(WorkoutSession.isLoggable(
-            weightText: "-5", repsText: "10", loadType: .bodyweight))
+            SetRecord(order: 0), typedWeight: "-5", typedReps: "10", loadType: .bodyweight))
 
         // And the store agrees: an invalid weight leaves the row unloggable.
         let rig = try makeRig()

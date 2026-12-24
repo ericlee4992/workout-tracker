@@ -854,6 +854,8 @@ struct WorkoutSession {
         if let value = set.weightValue {
             set.normalizedKg = StoredWeight(value: value, unit: set.weightUnit)?.normalizedKg
         }
+        // The user's own reading of the number: no longer last time's, so a change of machine must not empty it.
+        set.prefilledAt = nil
         try context.save()
     }
 
@@ -1023,18 +1025,16 @@ struct WorkoutSession {
             loadType: loadType(of: set))
     }
 
-    /// A1, asked of what is on *screen*: the fields commit on end-editing and
-    /// the completing tap is itself the commit, so the UI has to judge the
-    /// text. Parsing lives here rather than in the view, so the checkmark can
-    /// never enable on input the store will then refuse.
-    static func isLoggable(
-        weightText: String,
-        repsText: String,
-        loadType: LoadType
-    ) -> Bool {
-        isLoggable(
-            reps: repsValue(from: repsText),
-            weightValue: weightValue(from: weightText),
+    /// A1, asked of a live row: its boxes commit on end-editing and the completing tap is itself the commit, so a typed box
+    /// is judged on its text, and an untouched one (nil), which is never saved, on the stored value. Parsing lives here
+    /// rather than in the view, so the check can never enable on input the store will then refuse. A stored total lighter
+    /// than its bar is no weight (as `isLoggable(_:)` has it).
+    static func isLoggable(_ set: SetRecord, typedWeight: String?, typedReps: String?, loadType: LoadType) -> Bool {
+        guard !set.isDeleted else { return false }
+        let stored = set.weightValue.flatMap { total in total < (set.barWeightValue ?? 0) ? nil : total }
+        return isLoggable(
+            reps: typedReps.map { repsValue(from: $0) } ?? set.reps,
+            weightValue: typedWeight.map { weightValue(from: $0) } ?? stored,
             loadType: loadType)
     }
 
@@ -1070,6 +1070,9 @@ struct WorkoutSession {
                 throw WorkoutSessionError.setNotLoggable
             }
             set.completedAt = date
+            // Logged as it stood: today's numbers now, also when the user typed none of them and also after an
+            // un-complete, so a change of machine or preset no longer empties them.
+            set.prefilledAt = nil
             if let entry = set.entry {
                 if entry.snapshotCapturedAt == nil {
                     captureSnapshot(of: entry, at: date)

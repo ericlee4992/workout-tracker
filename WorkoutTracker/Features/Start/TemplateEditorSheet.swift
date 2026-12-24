@@ -819,7 +819,7 @@ struct TemplateEditorSheet: View {
                 let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
                                                           : AnyLayout(HStackLayout(spacing: 10))
                 layout {
-                    TextField("Distance", value: plan.distance, format: .number,
+                    TextField("Distance", value: plan.distance, format: PlannedCardio.distanceFormat,
                               prompt: Text("Distance").foregroundStyle(look.textTertiary))
                         .keyboardType(.decimalPad)
                         .font(look.font.fieldNumber)
