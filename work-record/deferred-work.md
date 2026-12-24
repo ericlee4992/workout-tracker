@@ -75,6 +75,9 @@ As last recorded; on iOS 27.3 only the classes named in [machine-updates 01](mac
   `ExercisePresetUITests.testChangingPresetClearsPrefilledInputsBeforeTheyCanBeLogged` (once, a tap right after the keyboard),
   `FloodlightFinishUITests.testCaptureReceiptLightAccessibility` (once, 2026-12-20: its swipes did not reach the exercises),
   the warm-up launch, and a Log food capture that lands on Today.
+- **Flaky (2026-12-24, gym logging 02):** `FloodlightSystemUITests.testRealLiveActivityDoneLogsTheSet` and `…EndsWhenTheWorkoutIsCancelled` fail when
+  the simulator's Home Screen stops answering ("App animations complete notification not received", 60 s a step): the rest has run out before the test looks.
+  Old and new code alike, on a freshly restarted simulator too; count that line in the log before reading a failure as the app's.
 - **Flaky once (2026-12-23, gym logging 01):** `TemplateMachinesUITests/testThePickAtAccessibilitySize` swipes down up to eight times
   to find Biceps Curl; past the top of the list the next swipe closed the picker, and the row was then looked for on Train
   (`/tmp/gym01/ui-r6.xcresult`, two workers). 5/5 alone and its class serially, same build. Fix in the test: stop at the top of the list.

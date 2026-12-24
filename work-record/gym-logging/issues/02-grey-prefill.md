@@ -144,6 +144,20 @@ Also: D107 says what an older build's grey draft does after a type change; the c
 **String changed** (the user can object): "The last change wasn't saved. Any number you typed is still in its box. Try again.", as it now also stands for a
 change without a typed number.
 
+### Codex round 4 — not clear (3 findings), [report](../reviews/codex-review-02d.md)
+
+Reviewed `567908d9`. Round 3's five are fixed for drafts written by the new build; Codex saw "Couldn't Save" on the real card for Add Set, a type, a delete
+and a bar, and on the equipment sheet. Findings 1 and 3 were first reproduced on that code (`/tmp/wt-g02ered-unit-1.xcresult`, 3 red).
+
+1. **P1 a draft filled by build 24 could still be logged with its old place's numbers after a delete, when the picked bar cannot carry last time's** → the
+   type change or delete and the row's own refresh now use one rule (`PerformanceHistory.follow`), so the store holds the outcome at once
+   (`anOlderDraftFollowsItsPlaceInTheSameSave`, with and without a bar, before and after the refresh). Found with it: the same gap when last time's workout has
+   been deleted since (`numbersWhoseHistoryIsGoneGoWithTheType`), closed by looking at whether the set's type or place changed, not its history.
+2. **P3 D107 said too much about which old numbers survive a type change** → it now gives both cases, tested on build 24's own data
+   (`anOldGreyDraftTakesLastTimesWarmupOrKeepsItsNumbers`). The behaviour is unchanged.
+3. **P3 rows on screen saved the same fill again** → a draft that already is what the fill would make it is left alone (`theRowsOnScreenDoNotSaveAgain`: the
+   real card, saves counted).
+
 ### Evidence
 
 | Line of the ticket | Tests |
@@ -159,17 +173,19 @@ change without a typed number.
 | Lock Screen's Done on a grey set | `doneLogsTheGreyNumbers` (all grey; one typed), `FloodlightSystemUITests` (the real button) |
 
 ```
-Verified: after the round 3 fixes — Unit plan, whole, in two halves at once — 825/825 and 834/834 = 1659/1659, exit 0 and 0,
-          /tmp/wt-g02k-unit-A.xcresult, -B
-          All 21 workout UI classes, on two simulators at once — 72/72 and 78/78 = 150/150, exit 0 and 0,
-          /tmp/wt-g02j-ui-1.xcresult, -2
-          A first Unit run (/tmp/wt-g02j-unit-B.xcresult) failed 1 of 834: a test picked a type without saying the bar was picked, which the
-          type change itself now needs, as the row says it; the test was corrected, no app code changed after it.
-Not verified: on the phone; the grey under Increase Contrast on screen; VoiceOver by ear; "Couldn't Save" on screen for Add Set, a bar, a type
-          change and a delete (their failures are unit-tested; the message itself only for a fill)
-Known flaky: none seen
+Verified: after the round 4 fixes (`4fd27a5b`) — Unit plan, whole, in two halves at once — 825/825 and 838/838 = 1663/1663, exit 0 and 0,
+          /tmp/wt-g02e-unit-A.xcresult, -B
+          FoldCard, Barbell, LivePrefill, CoreLoop 29/29, exit 0, /tmp/wt-g02e-ui-2.xcresult; GreyPrefill 18/18 and FloodlightSystem 5/7 in
+          /tmp/wt-g02e-ui-1.xcresult, exit 65; its other two pass in /tmp/wt-ab2-new.xcresult, 3/3, exit 0 (below)
+          Before them (`567908d9`), all 21 workout UI classes — 72/72 and 78/78 = 150/150, exit 0 and 0, /tmp/wt-g02j-ui-1.xcresult, -2
+Not verified: on the phone; the grey under Increase Contrast on screen; VoiceOver by ear
+Known flaky: FloodlightSystemUITests.testRealLiveActivityDoneLogsTheSet and …EndsWhenTheWorkoutIsCancelled, when the simulator's Home Screen stops
+          answering ("App animations complete notification not received", 60 s a step). The app's log shows Done applied and its 120 s rest started; the
+          test looks after it has run out. Not this change: old (`567908d9`) and new code, the three real-card tests in order on freshly restarted
+          simulators, then swapped, each failed once (WT-Floodlight, 7 hangs) and passed once (WT-iPhone27, none):
+          /tmp/wt-ab1-old, -ab1-new, -ab2-old, -ab2-new.xcresult. Failed the same way in /tmp/wt-g02e-ui-1 and -lock-2; passed in -lock-1.
 ```
 
-**For the next session.** Round 4: [brief](../reviews/codex-review-02d-prompt.md), report `../reviews/codex-review-02d.md`. Scripts (copies in `/tmp/wt-gym02-tools/`): `/tmp/wt-gym02-build.sh`; `/tmp/wt-gym02-unit.sh <name>` (whole Unit plan, two halves at
+**For the next session.** Round 5: [brief](../reviews/codex-review-02e-prompt.md), report `../reviews/codex-review-02e.md`. Scripts (copies in `/tmp/wt-gym02-tools/`): `/tmp/wt-gym02-build.sh`; `/tmp/wt-gym02-unit.sh <name>` (whole Unit plan, two halves at
 once, ~75 s); `/tmp/wt-gym02-ui.sh <name> "<classes>" "<classes>"` (two simulators at once; all 21 workout classes, balanced, take ~41 min; `split.sh` is the same for unit suites); `/tmp/wt-gym02-test.sh
 <name> <xcodebuild args>`. Codex's one session: `term_c3c1869e-3d8e-44f6-b504-d082e1d6f4c0` (20% context used); never build while it reviews.
