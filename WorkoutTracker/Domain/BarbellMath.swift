@@ -18,6 +18,26 @@ struct BarWeight: Sendable, Equatable {
     }
 }
 
+/// The bar picker's custom bar. Its box shows two decimals; the bar it was filled from is used exactly until the text is
+/// changed — a rounded-up bar would weigh more than a set logged on it (weight precision 01, codex-review-01 #3).
+struct CustomBarDraft: Equatable {
+    var text = "" { didSet { if text != oldValue { isEdited = true } } }
+    var unit: WeightUnit = .kg
+    private var stored: Double?
+    private var isEdited = false
+
+    init(_ bar: BarWeight? = nil, unit: WeightUnit = .kg) {
+        text = bar.map { WeightMath.displayNumber($0.value) } ?? ""
+        stored = bar?.value
+        self.unit = unit
+        isEdited = false
+    }
+
+    var bar: BarWeight? {
+        (isEdited ? WorkoutSession.weightValue(from: text) : stored).flatMap { BarWeight(value: $0, unit: unit) }
+    }
+}
+
 // Barbell bar weight (D39–D40, 2026-08-22) — the first half of milestone 6's
 // plate calculator: which bar you are on, and what you hung on it. Pure logic:
 // no UI, no SwiftData.

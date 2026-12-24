@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import SwiftUI
 import Testing
 @testable import WorkoutTracker
 
@@ -49,8 +50,45 @@ struct UneditedWeightTests {
         var draft = HistoryEditing.SetDraft(rig.set)
         draft.repsText = "9"
         #expect(HistoryEditing.apply(draft.edit(loadType: .weighted), to: rig.set))
-        #expect(rig.set.reps == 9)
-        #expect(rig.set.weightValue == 62.25 && rig.set.weightUnit == .kg && rig.set.normalizedKg == 62.25)
+        try rig.context.save()
+        let saved = try #require(try ModelContext(rig.context.container).fetch(FetchDescriptor<SetRecord>()).first)
+        #expect(saved.reps == 9)
+        #expect(saved.weightValue == 62.25 && saved.weightUnit == .kg && saved.normalizedKg == 62.25)
+    }
+
+    /// Reps only: a normalization that is not today's arithmetic is not the edit's to change either.
+    @Test func historysEditorLeavesAnUneditedNormalizationAlone() throws {
+        let rig = try makeRig(weight: 135, unit: .lb)
+        rig.set.normalizedKg = 61.23
+        var draft = HistoryEditing.SetDraft(rig.set)
+        draft.repsText = "9"
+        #expect(HistoryEditing.apply(draft.edit(loadType: .weighted), to: rig.set) && rig.set.normalizedKg == 61.23)
+        draft.weightText = "140"
+        #expect(HistoryEditing.apply(draft.edit(loadType: .weighted), to: rig.set))
+        #expect(rig.set.normalizedKg == WeightMath.normalizedKg(value: 140, unit: .lb))
+    }
+
+    /// 61.235 shown as 61.24, cleared and typed as 61.24: the user's own number now.
+    @Test func theRoundedNumberTypedInHistoryIsAnEdit() throws {
+        let rig = try makeRig(weight: 61.235)
+        var draft = HistoryEditing.SetDraft(rig.set)
+        let shown = draft.weightText
+        draft.weightText = shown
+        #expect(draft.weight == 61.235, "the field writing its text back")
+        draft.weightText = ""
+        draft.weightText = shown
+        #expect(HistoryEditing.apply(draft.edit(loadType: .weighted), to: rig.set))
+        #expect(rig.set.weightValue == WorkoutSession.weightValue(from: shown) && rig.set.weightValue != 61.235)
+    }
+
+    /// Save is live only for what the store takes.
+    @Test(arguments: ["-1", "nan", "inf", "", "abc"]) func historysSaveIsDeadOnWhatIsNoWeight(text: String) throws {
+        let rig = try makeRig(weight: 60)
+        var draft = HistoryEditing.SetDraft(rig.set)
+        draft.weightText = text
+        let edit = draft.edit(loadType: .weighted)
+        #expect(!WorkoutSession.isLoggable(reps: edit.reps, weightValue: edit.weightValue, loadType: .weighted))
+        #expect(!HistoryEditing.apply(edit, to: rig.set) && rig.set.weightValue == 60)
     }
 
     @Test func aCheckInBarModeKeepsTheTotal() throws {
@@ -80,9 +118,9 @@ struct UneditedWeightTests {
     @Test func aTypedWeightIsStoredAsTyped() throws {
         let rig = try makeRig(weight: 62.25, bar: 20)
         var weight = SetBoxText(showing: LiveSetRow.weightFieldText(for: rig.set))
-        weight.type("21.13")
-        weight.type("21.1")
-        weight.type("21.13")
+        let shown = weight.text // in the simulator's own number format
+        weight.type("")
+        weight.type(shown)
         complete(rig, weight: weight)
         #expect(rig.set.weightValue == 62.26 && rig.set.normalizedKg == 62.26)
     }
@@ -92,7 +130,20 @@ struct UneditedWeightTests {
         let rig = try makeRig(weight: 10, bar: 20)
         #expect(LiveSetRow.weightFieldText(for: rig.set).isEmpty)
         #expect(!WorkoutSession.isLoggable(rig.set, typedWeight: nil, typedReps: nil, loadType: .weighted))
+        #expect(!WorkoutSession.isLoggable(rig.set, typedWeight: nil, typedReps: nil, loadType: .bodyweight),
+                "nor for a type that needs no weight: the store refuses it")
         #expect(WorkoutSession.isLoggable(rig.set, typedWeight: "0", typedReps: nil, loadType: .weighted))
+    }
+
+    /// Plates that are a number but whose total is not: the check is dead, and refusing them changes nothing.
+    @Test func aRefusedCheckChangesNothing() throws {
+        let rig = try makeRig(weight: 62.25, bar: 20)
+        rig.set.prefilledAt = .now
+        try rig.context.save()
+        #expect(!WorkoutSession.isLoggable(rig.set, typedWeight: "1e308", typedReps: nil, loadType: .weighted))
+        let outcome = LiveSetRow.toggleCompletion(of: rig.set, typedWeight: "1e308", typedReps: "9", session: rig.session)
+        guard case .unchanged = outcome else { Issue.record("expected no change, got \(outcome)"); return }
+        #expect(rig.set.weightValue == 62.25 && rig.set.reps == 8 && rig.set.prefilledAt != nil && !rig.context.hasChanges)
     }
 
     /// The check used to retype both boxes, which also made last time's numbers the user's. It saves nothing now, so
@@ -147,13 +198,73 @@ struct UneditedWeightTests {
         #expect(rig.set.reps == 12 && rig.set.weightValue == 62.25 && rig.set.normalizedKg == 62.25 && rig.set.barWeightValue == 20)
     }
 
+    // MARK: Typing while something else changes
+
+    /// Focus moves between rows in either order, and the row still being typed in is the one saved.
+    @MainActor @Test func theRowBeingTypedInIsTheOneSaved() {
+        let first = SetRecord(order: 0), second = SetRecord(order: 1)
+        let typing = SetTyping()
+        var saved: [Int] = []
+        #expect(typing.flush(), "nobody is typing")
+        typing.begin(first) { saved.append(0); return true }
+        typing.begin(second) { saved.append(1); return false }
+        typing.end(first)
+        #expect(!typing.flush() && saved == [1], "its save failed: nothing may change under it")
+        typing.end(second)
+        #expect(typing.flush() && saved == [1])
+    }
+
     // MARK: Other boxes
 
-    @Test func aPlannedDistancesBoxShowsEveryDecimal() throws {
-        for value in [3.10686, 0.1, 5, 12.3456789] {
-            let shown = value.formatted(PlannedCardio.distanceFormat)
-            #expect(try PlannedCardio.distanceFormat.parseStrategy.parse(shown) == value)
+    @Test(arguments: [3.10686, 0.1, 5, 1.2345678901234567, 0.0000000000000001, 200])
+    func aPlannedDistanceIsShownWithEveryDigit(value: Double) {
+        for locale in ["en_US", "de_DE"] {
+            var box = ExactNumberText(value, locale: Locale(identifier: locale))
+            #expect(box.value == value && WorkoutSession.weightValue(from: box.text) == value)
+            box.type(box.text)
+            #expect(box.value == value)
         }
+    }
+
+    @Test func aPlannedDistanceFollowsTheNumbersTyped() {
+        var box = ExactNumberText(5)
+        #expect(box.text == "5")
+        box.type("3.")
+        #expect(box.value == 3 && box.text == "3.", "typing is not reformatted")
+        box.type("3,5")
+        #expect(box.value == 3.5)
+        box.type("3,5,")
+        #expect(box.value == nil && !box.isEmpty)
+        box.type("")
+        #expect(box.value == nil && box.isEmpty)
+    }
+
+    /// The custom bar's box shows 20.01 for 20.005: used again untouched, it is still the bar the sets were logged on.
+    @Test(arguments: [0, 21.125]) func aCustomBarUsedAgainKeepsItsExactWeight(perSide: Double) throws {
+        let exact = try #require(BarWeight(value: 20.005, unit: .kg))
+        let total = 20.005 + 2 * perSide
+        let rig = try makeRig(weight: total, bar: 20.005)
+        var draft = CustomBarDraft(exact, unit: .kg)
+        #expect(draft.bar == exact && draft.text == WeightMath.displayNumber(20.005))
+        try rig.session.chooseBar(try #require(draft.bar), for: rig.entry)
+        #expect(rig.set.weightValue == total && rig.set.barWeightValue == 20.005)
+        let shown = draft.text
+        draft.text = ""
+        #expect(draft.bar == nil)
+        draft.text = shown
+        #expect(draft.bar?.value == WorkoutSession.weightValue(from: shown) && draft.bar?.value != 20.005, "typed: as typed")
+        #expect(CustomBarDraft().bar == nil)
+    }
+
+    /// Ask AI's fields show whole pounds: written back untouched, the profile's exact weight stands.
+    @MainActor @Test func aFieldWritingItsTextBackIsNoAnswer() {
+        var stored = 62.25, answers = 0
+        let field = Binding(get: { AIProfileUnits.text(AIProfileUnits.pounds(kg: stored)) },
+                            set: { stored = AIProfileUnits.kilograms(pounds: Double($0) ?? 0); answers += 1 }).changesOnly
+        field.wrappedValue = field.wrappedValue
+        #expect(stored == 62.25 && answers == 0)
+        field.wrappedValue = "140"
+        #expect(answers == 1 && field.wrappedValue == "140")
     }
 
     /// 62.25 kg shown as 137.2 lb: the field writing its own text back is not an answer in pounds.

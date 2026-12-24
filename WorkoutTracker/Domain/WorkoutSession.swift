@@ -1027,15 +1027,21 @@ struct WorkoutSession {
 
     /// A1, asked of a live row: its boxes commit on end-editing and the completing tap is itself the commit, so a typed box
     /// is judged on its text, and an untouched one (nil), which is never saved, on the stored value. Parsing lives here
-    /// rather than in the view, so the check can never enable on input the store will then refuse. A stored total lighter
-    /// than its bar is no weight (as `isLoggable(_:)` has it).
+    /// rather than in the view, and the TOTAL is what is judged, so the check can never enable on input the store will then
+    /// refuse. A total lighter than its bar is not a lift, whatever the load type (as `isLoggable(_:)` has it).
     static func isLoggable(_ set: SetRecord, typedWeight: String?, typedReps: String?, loadType: LoadType) -> Bool {
         guard !set.isDeleted else { return false }
-        let stored = set.weightValue.flatMap { total in total < (set.barWeightValue ?? 0) ? nil : total }
-        return isLoggable(
-            reps: typedReps.map { repsValue(from: $0) } ?? set.reps,
-            weightValue: typedWeight.map { weightValue(from: $0) } ?? stored,
-            loadType: loadType)
+        let weight = typedWeight.map { total(fromTyped: $0, for: set) } ?? set.weightValue
+        if let bar = set.barWeightValue, let weight, weight < bar { return false }
+        return isLoggable(reps: typedReps.map { repsValue(from: $0) } ?? set.reps, weightValue: weight, loadType: loadType)
+    }
+
+    /// The total a typed box stands for, as `commitPerSide` stores it: in bar mode the text is the plates on one end. Nil
+    /// for text that is no weight, and for plates whose total is none (too large to be a number).
+    static func total(fromTyped text: String, for set: SetRecord) -> Double? {
+        guard let value = weightValue(from: text) else { return nil }
+        let total = set.barWeightValue.map { BarbellMath.total(barWeight: $0, platesPerSide: value) } ?? value
+        return WeightMath.isValidInput(total) ? total : nil
     }
 
     /// The weight a field's text stands for: decimal comma accepted, and only

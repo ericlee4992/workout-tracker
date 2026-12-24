@@ -37,12 +37,12 @@ enum HistoryEditing {
     /// left as it was, the exact stored weight is kept, not the rounded text (weight precision 01).
     struct SetDraft: Equatable {
         var repsText = ""
-        var weightText = ""
+        /// Written only by the user after `init`: any change, also one that ends at the same rounded number, is an edit.
+        var weightText = "" { didSet { if weightText != oldValue { weightIsEdited = true } } }
         var unit = WeightUnit.kg
         var setType = SetType.working
         private var storedWeight: Double?
-        /// What the weight box was filled with.
-        private var shownWeight = ""
+        private var weightIsEdited = false
 
         /// Before the sheet has read its set.
         init() {}
@@ -51,16 +51,14 @@ enum HistoryEditing {
             repsText = set.reps.map(String.init) ?? ""
             weightText = set.weightValue.map { WeightMath.displayNumber($0) } ?? ""
             storedWeight = set.weightValue
-            shownWeight = weightText
+            weightIsEdited = false
             unit = set.weightUnit
             setType = set.type
         }
 
         var reps: Int? { WorkoutSession.repsValue(from: repsText) }
         var weight: Double? {
-            guard weightText != shownWeight else { return storedWeight }
-            let text = weightText.trimmingCharacters(in: .whitespaces)
-            return text.isEmpty ? nil : Double(text.replacingOccurrences(of: ",", with: "."))
+            weightIsEdited ? WorkoutSession.weightValue(from: weightText) : storedWeight
         }
 
         func edit(loadType: LoadType) -> SetEdit {
@@ -119,11 +117,14 @@ enum HistoryEditing {
         }
 
         set.reps = edit.reps
-        set.weightValue = stored?.value
-        set.weightUnit = edit.weightUnit
         // Value, unit and normalization move together or the record maths
-        // silently disagrees with what the row displays (D25).
-        set.normalizedKg = stored?.normalizedKg
+        // silently disagrees with what the row displays (D25) — and none of them
+        // moves when the user changed neither the number nor its unit.
+        if edit.weightValue != set.weightValue || edit.weightUnit != set.weightUnit {
+            set.weightValue = stored?.value
+            set.weightUnit = edit.weightUnit
+            set.normalizedKg = stored?.normalizedKg
+        }
         set.type = edit.setType
         markEdited(set.entry?.workout, at: date)
         return true

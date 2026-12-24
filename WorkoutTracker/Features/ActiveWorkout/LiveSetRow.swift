@@ -20,6 +20,7 @@ struct LiveSetRow: View {
     /// codex-review-05 #1). Optional: previews and hosted tests draw rows without one. Read only in actions, never
     /// in `body`, so a fold does not redraw every row.
     @Environment(WorkoutHeartRateCoordinator.self) private var runtime: WorkoutHeartRateCoordinator?
+    @Environment(\.setTyping) private var setTyping
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     var set: SetRecord
@@ -124,14 +125,18 @@ struct LiveSetRow: View {
                 .offset(x: swipeOffset)
                 .gesture(swipeToDelete)
         }
-        .onChange(of: focusedField) { previous, _ in
+        .onChange(of: focusedField) { previous, current in
             // Field commit on end-editing (SPEC durability boundary).
             switch previous {
-            case .weight: commitWeight()
-            case .reps: commitReps()
+            case .weight: _ = commitWeight()
+            case .reps: _ = commitReps()
             case nil: break
             }
+            if current == nil { setTyping?.end(set) }
+            else { setTyping?.begin(set) { commitWeight() && commitReps() } }
         }
+        // Deleted or folded away with the keyboard up: there is no row left to save from.
+        .onDisappear { setTyping?.end(set) }
         .onChange(of: isDirty) { _, dirty in
             guard dirty, !set.isDeleted, let workoutID = set.entry?.workout?.id else { return }
             runtime?.cardFolds.noteEdited(set.id, in: workoutID)
@@ -452,22 +457,29 @@ struct LiveSetRow: View {
     /// computes the total from the row's bar, and falls through to the total without one. A field only looked at — tapped,
     /// then Done — saves nothing: it would make last time's number a typed one, which a change of machine then keeps
     /// (codex-review-02b #2), and store the rounded figure.
-    private func commitWeight() {
-        guard !set.isDeleted, let typed = weightBox.typed else { return }
+    /// Returns false when the save failed; the text stays typed.
+    private func commitWeight() -> Bool {
+        guard set.isLive, let typed = weightBox.typed else { return true }
         do {
             try session.commitPerSide(typed, for: set)
             weightBox.show(Self.weightFieldText(for: set))
+            return true
+        } catch {
+            assertionFailure("Failed to commit weight: \(error)")
+            return false
         }
-        catch { assertionFailure("Failed to commit weight: \(error)") }
     }
 
-    private func commitReps() {
-        guard !set.isDeleted, let typed = repsBox.typed else { return }
+    private func commitReps() -> Bool {
+        guard set.isLive, let typed = repsBox.typed else { return true }
         do {
             try session.commitReps(typed, for: set)
             repsBox.show(Self.repsFieldText(for: set))
+            return true
+        } catch {
+            assertionFailure("Failed to commit reps: \(error)")
+            return false
         }
-        catch { assertionFailure("Failed to commit reps: \(error)") }
     }
 
     private func toggleUnit() {
@@ -521,6 +533,10 @@ struct LiveSetRow: View {
     static func toggleCompletion(of set: SetRecord, typedWeight: String?, typedReps: String?,
                                  session: WorkoutSession) -> CompletionOutcome {
         let wasCompleted = set.completedAt != nil
+        // Judged before anything is saved: a refused check must not have cleared the weight it refused.
+        guard wasCompleted || WorkoutSession.isLoggable(
+            set, typedWeight: typedWeight, typedReps: typedReps, loadType: WorkoutSession.loadType(of: set))
+        else { return .unchanged }
         if session.context.hasChanges {
             do { try session.persist(session.context) }
             catch { return .failed(error) }

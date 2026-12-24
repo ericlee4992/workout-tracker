@@ -135,6 +135,31 @@ final class BarbellUITests: XCTestCase {
         XCTAssertFalse(app.buttons["setRow.complete"].firstMatch.isEnabled)
     }
 
+    /// Weight precision 01, codex-review-01 #1: another bar (or none) picked with the keyboard still up. The plates typed
+    /// are saved on the bar they were typed for, so the total stands.
+    func testAnotherBarPickedWhileTypingKeepsTheTotal() {
+        startEmptyWorkout()
+        addExercise()
+        chooseBarbellEquipment()
+        chooseBar(identifier: "barOption.olympic-20kg")
+        let weight = app.textFields["setRow.weight"].firstMatch
+        XCTAssertTrue(weight.waitForExistence(timeout: 5))
+        weight.tap()
+        weight.typeText("21.125")
+        XCTAssertEqual(app.staticTexts["setRow.total"].firstMatch.label, "= 62.25 kg")
+        chooseBar(identifier: "barOption.womens-15kg")
+        let total = app.staticTexts["setRow.total"].firstMatch
+        XCTAssertTrue(total.waitForExistence(timeout: 5))
+        XCTAssertEqual(total.label, "= 62.25 kg", "the same total on the lighter bar")
+        XCTAssertEqual(weight.value as? String, "23.63")
+
+        weight.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+        weight.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "20")
+        chooseBar(identifier: "barOption.none")
+        XCTAssertTrue(total.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(weight.value as? String, "55", "no bar: the box is the total")
+    }
+
     // MARK: - Flow helpers
 
     private func startEmptyWorkout() {

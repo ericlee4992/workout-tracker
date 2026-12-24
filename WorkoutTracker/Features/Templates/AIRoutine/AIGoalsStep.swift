@@ -297,7 +297,7 @@ private struct AIProfileField<F: Hashable>: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 5) {
-            TextField("", text: $text, prompt: Text("–").foregroundStyle(look.textSecondary))
+            TextField("", text: $text.changesOnly, prompt: Text("–").foregroundStyle(look.textSecondary))
                 .keyboardType(.numberPad)
                 .multilineTextAlignment(.center)
                 .font(look.font.fieldNumber)

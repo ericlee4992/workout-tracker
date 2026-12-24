@@ -18,8 +18,7 @@ struct BarPickerSheet: View {
     /// nil clears bar mode.
     var onSelect: (BarWeight?) -> Void
 
-    @State private var customValue = ""
-    @State private var customUnit: WeightUnit = .kg
+    @State private var custom = CustomBarDraft()
 
     var body: some View {
         NavigationStack {
@@ -41,10 +40,10 @@ struct BarPickerSheet: View {
 
                 Section {
                     HStack {
-                        TextField("Weight", text: $customValue)
+                        TextField("Weight", text: $custom.text)
                             .keyboardType(.decimalPad)
                             .accessibilityIdentifier("barCustomValue")
-                        Picker("Unit", selection: $customUnit) {
+                        Picker("Unit", selection: $custom.unit) {
                             ForEach(WeightUnit.allCases) { Text($0.rawValue).tag($0) }
                         }
                         .pickerStyle(.segmented)
@@ -52,14 +51,13 @@ struct BarPickerSheet: View {
                         .accessibilityIdentifier("barCustomUnit")
                     }
                     Button("Use this bar") {
-                        if let value = WorkoutSession.weightValue(from: customValue),
-                           let bar = BarWeight(value: value, unit: customUnit) {
+                        if let bar = custom.bar {
                             onSelect(bar)
                             dismiss()
                         }
                     }
                     .buttonStyle(.lookPrimary)
-                    .disabled(!isCustomValid)
+                    .disabled(custom.bar == nil)
                     .accessibilityIdentifier("barCustomApply")
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
@@ -76,12 +74,8 @@ struct BarPickerSheet: View {
                 }
             }
             .onAppear {
-                customUnit = barWeight?.unit ?? initialUnit
-                if let barWeight, !BarbellMath.presets.contains(where: {
-                    $0.value == barWeight.value && $0.unit == barWeight.unit
-                }) {
-                    customValue = WeightMath.displayNumber(barWeight.value)
-                }
+                let isPreset = BarbellMath.presets.contains { $0.barWeight == barWeight }
+                custom = CustomBarDraft(isPreset ? nil : barWeight, unit: barWeight?.unit ?? initialUnit)
             }
         }
     }
@@ -106,11 +100,6 @@ struct BarPickerSheet: View {
                 .accessibilityIdentifier(identifier)
             }
         }
-    }
-
-    private var isCustomValid: Bool {
-        WorkoutSession.weightValue(from: customValue)
-            .map(BarbellMath.isValidBarWeight) ?? false
     }
 
     private func detail(for preset: BarPreset) -> String {

@@ -49,23 +49,43 @@ History, 62.25 → 62.26 in bar mode, 61.235 cut to two decimals): `/tmp/wt-wp01
 | Box | Finding |
 |---|---|
 | Live set row; History's Edit Set | the bug; fixed |
-| Planned cardio distance (template editor, routine review) | default format cuts to three decimals; now shows every decimal typed |
+| Planned cardio distance (template editor; `CardioPlanEditor`, which no screen uses) | default format cuts to three decimals; now shows every digit |
 | Goal setup's weight | its own text written back would have become the answer in the shown unit; ignored now |
 | Body weight, food amounts, scan entry, Today's food | already keep an untouched value (`EditableNumber`) |
 | Personal details and goals (`NumberEditorSheet`, `HeightFields`), cardio distance | already save only a changed text, or show full precision |
-| Template targets, reps, max heart rate, AI profile, training profile | whole numbers or staged text; no rounding |
-| Bar picker's custom bar | saved only by "Use this bar", from the number shown |
+| Ask AI's height and weight | whole numbers, and a field writing its own text back counted as an answer; ignored now |
+| Template targets, reps, max heart rate, training profile | whole numbers or staged text; no rounding |
+| Bar picker's custom bar | "Use this bar" untouched used the rounded number; exact now |
 
 Tests changed on purpose: `PreviousPerformanceTests.onlyAnEditedFieldIsCommitted` and `aRoundedFieldLeftAloneKeepsTheExactWeight` (the
 rule is `SetBoxText`'s now), `SetLoggingTests` and `CardFoldsTests` (the new parameters).
 
+### Codex round 1 — not clear (7 findings), [report](../reviews/codex-review-01.md)
+
+1. **P1 another bar picked with the keyboard up lost the number just typed** → the card saves the row being typed in first, on the bar,
+   unit and machine it was typed for (`SetTyping`), before the bar picker, the equipment sheet or a preset; if that save fails nothing
+   opens or changes. UI test `BarbellUITests.testAnotherBarPickedWhileTypingKeepsTheTotal` (a lighter bar, then no bar).
+2. **P2 the rounded number retyped in History was ignored** → any change of the text is an edit (`theRoundedNumberTypedInHistoryIsAnEdit`).
+3. **P2 "Use this bar" again on a 20.005 kg bar made it 20.01 and dropped the set's weight** → `CustomBarDraft` keeps the exact bar until
+   the text changes (`aCustomBarUsedAgainKeepsItsExactWeight`, no plates and plates).
+4. **P2 the check live on what the store refuses** → the total is judged, bar included, whatever the load type; a refused check saves
+   nothing (`aTotalLighterThanItsBarIsNotLoggable`, `aRefusedCheckChangesNothing`).
+5. **P3 History's Save live on "-1", "nan", "inf"** → the live row's parser (`historysSaveIsDeadOnWhatIsNoWeight`).
+6. **P3 a reps-only edit recomputed the normalization** → value, unit and kg move only when the value or unit did
+   (`historysEditorLeavesAnUneditedNormalizationAlone`).
+7. **P3 planned distances cut at 15 decimals** → `PlannedDistanceField` on `ExactNumberText`: every digit, comma or point, half-typed text
+   left alone (`aPlannedDistanceIsShownWithEveryDigit`, `aPlannedDistanceFollowsTheNumbersTyped`).
+
+Also from its notes: Ask AI's height and weight fields ignore their own text written back (`changesOnly`,
+`aFieldWritingItsTextBackIsNoAnswer`); the History test now saves and reads from a fresh context; the typed-plates test no longer assumes
+a decimal point.
+
 ### Evidence
 
 ```
-Verified: Unit plan, whole, in two halves at once (WT-Floodlight 825, WT-iPhone27 776) — 1601/1601, exit 0 and 0,
-          /tmp/wt-wp01-unit-A.xcresult, /tmp/wt-wp01-unit-B.xcresult
-          LivePrefillUITests, HistoryEditingUITests, BarbellUITests — 6/6, exit 0 and 0, /tmp/wt-wp01-ui-1.xcresult, -2
-          (a doc comment was re-wrapped after these runs; no code changed)
+Verified: Unit plan, whole, in two halves at once (WT-Floodlight, WT-iPhone27) — 1609/1609, exit 0 and 0,
+          /tmp/wt-wp01c-unit-A.xcresult, -B.xcresult
+          BarbellUITests, LivePrefillUITests, HistoryEditingUITests — 7/7, exit 0 and 0, /tmp/wt-wp01c-ui-1.xcresult, -2
 Not verified: on the phone; the rest of the Workout plan (runs with gym logging 02, which rebuilds the same row)
 Known flaky: none seen
 ```

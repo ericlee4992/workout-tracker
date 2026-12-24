@@ -45,6 +45,8 @@ struct ExerciseEntryCard: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showingRestSettings = false
     @State private var showingBarPicker = false
+    /// The row being typed in, saved before the bar, the equipment or the preset changes under it.
+    @State private var setTyping = SetTyping()
     /// Exercise-presets 05 (D95): the add sheet ("⋯" → Add Preset…), a preset it added (selected once the sheet is
     /// gone), and a preset waiting on "were the sets already logged this too?" (asked only for sets under None; Cancel
     /// leaves the entry as it was — an added preset stays added, unselected).
@@ -225,6 +227,7 @@ struct ExerciseEntryCard: View {
                         removal: .opacity.combined(with: .scale(scale: 0.96, anchor: .trailing))))
                 }
             }
+            .environment(\.setTyping, setTyping)
 
             presetRow
 
@@ -303,7 +306,9 @@ struct ExerciseEntryCard: View {
     private var barRow: some View {
         if WorkoutSession.offersBar(entry) {
             HStack {
-                Chip(barLabel, symbol: "figure.strengthtraining.traditional") { showingBarPicker = true }
+                Chip(barLabel, symbol: "figure.strengthtraining.traditional") {
+                    if setTyping.flush() { showingBarPicker = true }
+                }
                     .accessibilityIdentifier("barPicker")
                     .accessibilityHint("Changes the bar")
                 Spacer(minLength: 0)
@@ -334,6 +339,7 @@ struct ExerciseEntryCard: View {
     }
 
     private func chooseBar(_ bar: BarWeight?) {
+        guard setTyping.flush() else { return }
         do {
             if let bar {
                 try session.chooseBar(bar, for: entry)
@@ -462,6 +468,7 @@ struct ExerciseEntryCard: View {
     }
 
     private func choose(_ preset: ExercisePreset?) {
+        guard setTyping.flush() else { return }
         // The newest choice wins: a question or error still waiting from an earlier one is dropped — an explicit None
         // included, even when None is already selected (codex-review-05e #1).
         cancelPendingPrompt()
@@ -641,7 +648,7 @@ struct ExerciseEntryCard: View {
     /// The equipment row: the machine (weight-stack glyph) or free weight, with the model under it.
     private var machineRow: some View {
         let machine = entry.isLive ? entry.machine.flatMap { $0.isLive ? $0 : nil } : nil
-        return EquipmentPill(entry: entry, machine: machine, action: showMachinePicker)
+        return EquipmentPill(entry: entry, machine: machine) { if setTyping.flush() { showMachinePicker() } }
             .accessibilityIdentifier("entryEquipment")
     }
 
