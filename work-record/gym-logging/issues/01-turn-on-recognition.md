@@ -145,8 +145,18 @@ Also from the report: `testAMachineAlreadyOnACardIsNotLoggedTwice` now starts wi
 
 Focused run before the scope: `MachineDraftTests`, `MachineRecognitionTests`, `MachineRecognitionStoreTests` 69/69, exit 0
 (`/tmp/gym01/fu-r1.xcresult`); the four new or changed UI tests 4/4, exit 0 (`/tmp/gym01/fui-r1.xcresult`), before the unit check was
-added to `testTypedAnswersWinOverTheScans`. The whole scope runs again on the fixes (`/tmp/gym01/scope.sh r2`).
+added to `testTypedAnswersWinOverTheScans`. 
 
-**Next, in order:** the scope's results; Codex round 2; after clear, deploy (the date = that day) and check the live page,
+**Scope on the fixes (`0c2be04d`):**
+
+```
+Verified: Unit plan 1582/1582, exit 0 (/tmp/gym01/unit-r2.xcresult); GymsExercises 111/112, exit 65, the known failure only
+  (/tmp/gym01/gyms-r2.xcresult; MachineRecognitionUITests 27/27 in it, the unit check included); the nine named classes 94/94, exit 0
+  (/tmp/gym01/workout-r2.xcresult); server unchanged since its run above
+Not verified: accuracy on real machines, the phone, the live privacy page
+Known flaky: FloodlightExercisesUITests/testMachinePageExerciseRowOpensTheExercise, a possible hang (deferred work)
+```
+
+**Next, in order:** Codex round 2; after clear, deploy (the date = that day) and check the live page,
 **then** merge to `main`; records; start ticket 02 as the spec says; tell the user what logs by itself and what asks (*Tell the user*,
 above), and that scanning the same machine twice opens its card.
