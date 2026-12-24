@@ -205,6 +205,22 @@ Known flaky: FloodlightExercisesUITests/testMachinePageExerciseRowOpensTheExerci
    `tryAgainNeverLogsAnotherExerciseOrMachine`, `tryAgainLogsTheSavedMachineOnce`.
 2. **P3 D106 said more exercises are refused than are** → Codex's wording.
 
-**Next, in order:** Codex round 4; after clear, deploy (the date = that day) and check the live page,
+**Checks on round 3's fixes (`d086dcf2`)**, picked for what changed (saving a new machine and Try Again): the whole Unit plan and every UI class
+that adds a machine.
+
+```
+Verified: Unit plan 1588/1588, exit 0 (/tmp/gym01/unit-r6.xcresult); 13 UI classes 190/191, exit 65 (/tmp/gym01/ui-r6.xcresult;
+  MachineRecognitionUITests 28/28 in it). The one failure, TemplateMachinesUITests/testThePickAtAccessibilitySize, then passed 5/5 alone
+  (/tmp/gym01/pick-r6.xcresult) and its class passed one test at a time (/tmp/gym01/template-serial-r6.xcresult), exit 0 both, same build
+Not verified: accuracy on real machines, the phone, the live privacy page
+Known flaky: testThePickAtAccessibilitySize (looking for a row it swipes down past the top, which can close the sheet; deferred work);
+  FloodlightExercisesUITests/testMachinePageExerciseRowOpensTheExercise, a possible hang (deferred work; not in this run)
+```
+
+### Codex round 4 — **clear**, [report](../reviews/codex-review-01d.md)
+
+No new findings. It asked for the template class to be rerun serially before the merge: done, above.
+
+**Next, in order:** deploy (the date = that day) and check the live page,
 **then** merge to `main`; records; start ticket 02 as the spec says; tell the user what logs by itself and what asks (*Tell the user*,
 above), and that scanning the same machine twice opens its card.

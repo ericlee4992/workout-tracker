@@ -76,6 +76,9 @@ As last recorded; on iOS 27.3 only the classes named in [machine-updates 01](mac
   `ExercisePresetUITests.testChangingPresetClearsPrefilledInputsBeforeTheyCanBeLogged` (once, a tap right after the keyboard),
   `FloodlightFinishUITests.testCaptureReceiptLightAccessibility` (once, 2026-12-20: its swipes did not reach the exercises),
   the warm-up launch, and a Log food capture that lands on Today.
+- **Flaky once (2026-12-23, gym logging 01):** `TemplateMachinesUITests/testThePickAtAccessibilitySize` swipes down up to eight times
+  to find Biceps Curl; past the top of the list the next swipe closed the picker, and the row was then looked for on Train
+  (`/tmp/gym01/ui-r6.xcresult`, two workers). 5/5 alone and its class serially, same build. Fix in the test: stop at the top of the list.
 - **Fails on `main` too, on iOS 27.3 (found 2026-12-20, machine updates 04):**
   `FloodlightExercisesUITests.testMachinePageExerciseRowOpensTheExercise` — after a tap on a machine page's exercise row (Gyms →
   Iron Temple → Chest Press 2 → Seated Chest Press) the app's event loop never goes idle and every query times out (line 375,
