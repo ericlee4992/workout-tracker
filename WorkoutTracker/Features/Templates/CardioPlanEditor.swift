@@ -16,7 +16,7 @@ struct CardioPlanEditor: View {
                     Toggle("Distance target", isOn: Binding(get: { target.distance != nil }, set: { target.distance = $0 ? 1 : nil }))
                     if target.distance != nil {
                         HStack {
-                            PlannedDistanceField(distance: $target.distance)
+                            TextField("Distance", value: $target.distance, format: .number).keyboardType(.decimalPad)
                             Picker("Unit", selection: $target.unit) {
                                 ForEach(CardioDistanceUnit.allCases) { Text($0.rawValue).tag($0) }
                             }

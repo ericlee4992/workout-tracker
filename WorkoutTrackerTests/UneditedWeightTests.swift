@@ -205,13 +205,69 @@ struct UneditedWeightTests {
         let first = SetRecord(order: 0), second = SetRecord(order: 1)
         let typing = SetTyping()
         var saved: [Int] = []
-        #expect(typing.flush(), "nobody is typing")
-        typing.begin(first) { saved.append(0); return true }
-        typing.begin(second) { saved.append(1); return false }
-        typing.end(first)
-        #expect(!typing.flush() && saved == [1], "its save failed: nothing may change under it")
-        typing.end(second)
-        #expect(typing.flush() && saved == [1])
+        func move(_ set: SetRecord, _ row: Int, isTyping: Bool) {
+            typing.focusMoved(in: set, isTyping: isTyping, saved: true, save: { saved.append(row); return true }, discard: {})
+        }
+        #expect(typing.flush() && !typing.saveFailed, "nobody is typing")
+        move(first, 0, isTyping: true)
+        move(second, 1, isTyping: true)
+        move(first, 0, isTyping: false)
+        #expect(typing.flush() && typing.flush() && saved == [1, 1], "still typing after the first change")
+        move(second, 1, isTyping: false)
+        #expect(typing.flush() && saved == [1, 1])
+    }
+
+    private struct SaveFailed: Error {}
+
+    /// A save that fails as the keyboard leaves: the set holds what it held, other edits stand, the number stays in its box
+    /// and holds back a change of bar — also once another row has the keyboard — until it is saved.
+    @MainActor @Test func aFailedSaveHoldsTheTypedNumberUntilItIsSaved() throws {
+        let rig = try makeRig(weight: 61.235)
+        rig.set.normalizedKg = 61.2 // not today's arithmetic: put back as it was, not recomputed
+        rig.set.prefilledAt = Date(timeIntervalSince1970: 150)
+        try rig.context.save()
+        let second = try rig.session.addSet(to: rig.entry)
+        rig.entry.plannedRestSeconds = 75 // someone else's unsaved edit
+        var session = rig.session, fails = true
+        session.persist = { if fails { throw SaveFailed() }; try $0.save() }
+
+        var box = SetBoxText(showing: LiveSetRow.weightFieldText(for: rig.set))
+        box.type("77.5")
+        let save = { box.save({ try session.commitPerSide($0, for: rig.set) },
+                              thenShow: { LiveSetRow.weightFieldText(for: rig.set) }) }
+        let typing = SetTyping()
+        typing.focusMoved(in: rig.set, isTyping: false, saved: save(), save: save, discard: {})
+        #expect(typing.saveFailed && box.typed == "77.5")
+        #expect(rig.set.weightValue == 61.235 && rig.set.normalizedKg == 61.2 && rig.set.reps == 8)
+        #expect(rig.set.prefilledAt == Date(timeIntervalSince1970: 150))
+        #expect(rig.entry.plannedRestSeconds == 75)
+
+        typing.saveFailed = false
+        typing.focusMoved(in: second, isTyping: true, saved: true, save: { true }, discard: {})
+        #expect(!typing.flush() && typing.saveFailed, "the bar may not change yet")
+
+        fails = false
+        #expect(typing.flush() && box.typed == nil && rig.set.weightValue == 77.5 && rig.set.prefilledAt == nil)
+        box.type("90")
+        #expect(typing.flush() && rig.set.weightValue == 77.5, "saved, so no longer this row's to save")
+    }
+
+    @MainActor @Test func aDiscardedNumberNoLongerHoldsAnythingBack() {
+        let typing = SetTyping()
+        var discarded = 0
+        typing.focusMoved(in: SetRecord(order: 0), isTyping: false, saved: false, save: { false }, discard: { discarded += 1 })
+        typing.discard()
+        #expect(discarded == 1 && typing.flush())
+    }
+
+    @Test func aFailedUnitSwitchOrRepsLeaveTheSetAsItWas() throws {
+        let rig = try makeRig(weight: 61.235)
+        var session = rig.session
+        session.persist = { _ in throw SaveFailed() }
+        #expect(throws: SaveFailed.self) { try session.toggleUnit(of: rig.set) }
+        #expect(throws: SaveFailed.self) { try session.commitReps("12", for: rig.set) }
+        #expect(rig.set.weightUnit == .kg && rig.set.normalizedKg == WeightMath.normalizedKg(value: 61.235, unit: .kg))
+        #expect(rig.set.weightValue == 61.235 && rig.set.reps == 8)
     }
 
     // MARK: Other boxes
@@ -237,6 +293,24 @@ struct UneditedWeightTests {
         #expect(box.value == nil && !box.isEmpty)
         box.type("")
         #expect(box.value == nil && box.isEmpty)
+    }
+
+    /// Save checks and stores the text on screen: emptied is no distance target, half-typed text cannot be saved.
+    @Test func aCardioTargetIsSavedAsItsBoxReads() {
+        var target = PlannedCardioDraft(PlannedCardio(activity: .indoorRun, minutes: 15, distance: 1.2345678901234567, unit: .km))
+        #expect(target.saved == target.plan, "untouched")
+        target.distanceText = ""
+        #expect(target.hasDistance && target.saved != nil && target.saved?.distance == nil)
+        for text in ["3,5,", "abc", "0", "201", "-1"] {
+            target.distanceText = text
+            #expect(target.saved == nil, "\(text)")
+        }
+        target.distanceText = "3."
+        #expect(target.saved?.distance == 3 && target.distanceText == "3.")
+        target.hasDistance = false
+        #expect(target.saved != nil && target.saved?.distance == nil)
+        target.hasDistance = true
+        #expect(target.saved?.distance == 1)
     }
 
     /// The custom bar's box shows 20.01 for 20.005: used again untouched, it is still the bar the sets were logged on.

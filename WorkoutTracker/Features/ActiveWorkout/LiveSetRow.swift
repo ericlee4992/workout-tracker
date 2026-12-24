@@ -104,6 +104,7 @@ struct LiveSetRow: View {
     static func repsFieldText(for set: SetRecord) -> String { set.reps.map(String.init) ?? "" }
 
     private func showStoredValues() {
+        guard !set.isDeleted else { return }
         weightBox.show(Self.weightFieldText(for: set))
         repsBox.show(Self.repsFieldText(for: set))
     }
@@ -125,18 +126,12 @@ struct LiveSetRow: View {
                 .offset(x: swipeOffset)
                 .gesture(swipeToDelete)
         }
-        .onChange(of: focusedField) { previous, current in
-            // Field commit on end-editing (SPEC durability boundary).
-            switch previous {
-            case .weight: _ = commitWeight()
-            case .reps: _ = commitReps()
-            case nil: break
-            }
-            if current == nil { setTyping?.end(set) }
-            else { setTyping?.begin(set) { commitWeight() && commitReps() } }
+        // Field commit on end-editing (SPEC durability boundary).
+        .onChange(of: focusedField) { _, current in
+            let saved = saveTyped()
+            setTyping?.focusMoved(in: set, isTyping: current != nil, saved: saved, save: saveTyped, discard: showStoredValues)
         }
-        // Deleted or folded away with the keyboard up: there is no row left to save from.
-        .onDisappear { setTyping?.end(set) }
+        .onDisappear { setTyping?.remove(set) }
         .onChange(of: isDirty) { _, dirty in
             guard dirty, !set.isDeleted, let workoutID = set.entry?.workout?.id else { return }
             runtime?.cardFolds.noteEdited(set.id, in: workoutID)
@@ -453,33 +448,16 @@ struct LiveSetRow: View {
 
     // MARK: Commits
 
-    /// One commit path for the weight field, whatever it currently means: `commitPerSide`
-    /// computes the total from the row's bar, and falls through to the total without one. A field only looked at — tapped,
-    /// then Done — saves nothing: it would make last time's number a typed one, which a change of machine then keeps
-    /// (codex-review-02b #2), and store the rounded figure.
-    /// Returns false when the save failed; the text stays typed.
-    private func commitWeight() -> Bool {
-        guard set.isLive, let typed = weightBox.typed else { return true }
-        do {
-            try session.commitPerSide(typed, for: set)
-            weightBox.show(Self.weightFieldText(for: set))
-            return true
-        } catch {
-            assertionFailure("Failed to commit weight: \(error)")
-            return false
-        }
-    }
-
-    private func commitReps() -> Bool {
-        guard set.isLive, let typed = repsBox.typed else { return true }
-        do {
-            try session.commitReps(typed, for: set)
-            repsBox.show(Self.repsFieldText(for: set))
-            return true
-        } catch {
-            assertionFailure("Failed to commit reps: \(error)")
-            return false
-        }
+    /// Saves what was typed in either box, whatever the weight box currently means: `commitPerSide` computes the total from
+    /// the row's bar, and falls through to the total without one. A field only looked at — tapped, then Done — saves
+    /// nothing: it would make last time's number a typed one, which a change of machine then keeps (codex-review-02b #2),
+    /// and store the rounded figure.
+    /// Returns false when a save failed; that box keeps its text, and the card tells the user (`SetTyping`).
+    private func saveTyped() -> Bool {
+        guard set.isLive else { return true }
+        let weight = weightBox.save({ try session.commitPerSide($0, for: set) }, thenShow: { Self.weightFieldText(for: set) })
+        let reps = repsBox.save({ try session.commitReps($0, for: set) }, thenShow: { Self.repsFieldText(for: set) })
+        return weight && reps
     }
 
     private func toggleUnit() {
@@ -491,7 +469,8 @@ struct LiveSetRow: View {
             try session.toggleUnit(of: set)
             weightBox.show(Self.weightFieldText(for: set))
         } catch {
-            assertionFailure("Failed to toggle unit: \(error)")
+            // The number is still typed in its box, in its old unit.
+            setTyping?.saveFailed = true
         }
     }
 

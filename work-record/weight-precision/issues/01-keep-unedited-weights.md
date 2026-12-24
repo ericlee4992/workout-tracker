@@ -49,7 +49,8 @@ History, 62.25 → 62.26 in bar mode, 61.235 cut to two decimals): `/tmp/wt-wp01
 | Box | Finding |
 |---|---|
 | Live set row; History's Edit Set | the bug; fixed |
-| Planned cardio distance (template editor; `CardioPlanEditor`, which no screen uses) | default format cuts to three decimals; now shows every digit |
+| Planned cardio distance (template editor) | default format cuts to three decimals; now shows every digit |
+| `CardioPlanEditor` | cuts to three decimals, but no screen uses it; unchanged |
 | Goal setup's weight | its own text written back would have become the answer in the shown unit; ignored now |
 | Body weight, food amounts, scan entry, Today's food | already keep an untouched value (`EditableNumber`) |
 | Personal details and goals (`NumberEditorSheet`, `HeightFields`), cardio distance | already save only a changed text, or show full precision |
@@ -80,12 +81,26 @@ Also from its notes: Ask AI's height and weight fields ignore their own text wri
 `aFieldWritingItsTextBackIsNoAnswer`); the History test now saves and reads from a fresh context; the typed-plates test no longer assumes
 a decimal point.
 
+### Codex round 2 — not clear (2 findings), [report](../reviews/codex-review-01b.md)
+
+1. **P2 Save with the keyboard up could store a distance the box no longer showed** → the template editor's draft holds the text itself
+   (`PlannedCardioDraft`): emptied is no distance target, half-typed text keeps Save off, and what is stored is what the box reads
+   (`aCardioTargetIsSavedAsItsBoxReads`; UI `testADistanceTargetIsSavedAsTypedWithTheKeyboardUp`). `PlannedDistanceField` is gone;
+   `CardioPlanEditor`, which no screen uses, is back as it was on `main`.
+2. **P2 a failed save was forgotten once focus moved** → a failed save puts that set's own values back and leaves other pending edits
+   (`WorkoutSession.saveValues`); the number stays in its box, the card says "Couldn't Save" (Try Again, Discard Change), and the bar,
+   equipment, preset and fold wait until it is saved or discarded (`SetTyping`). Tests: `aFailedSaveHoldsTheTypedNumberUntilItIsSaved`
+   (blur, a second row, a blocked change, the retry), `aDiscardedNumberNoLongerHoldsAnythingBack`,
+   `aFailedUnitSwitchOrRepsLeaveTheSetAsItWas`. The alert itself is not covered by a UI test: the app has no way to make a save fail.
+
 ### Evidence
 
 ```
-Verified: Unit plan, whole, in two halves at once (WT-Floodlight, WT-iPhone27) — 1609/1609, exit 0 and 0,
-          /tmp/wt-wp01c-unit-A.xcresult, -B.xcresult
-          BarbellUITests, LivePrefillUITests, HistoryEditingUITests — 7/7, exit 0 and 0, /tmp/wt-wp01c-ui-1.xcresult, -2
-Not verified: on the phone; the rest of the Workout plan (runs with gym logging 02, which rebuilds the same row)
+Verified: Unit plan, whole, in two halves at once (WT-Floodlight, WT-iPhone27) — 825/825 and 788/788 = 1613/1613, exit 0 and 0,
+          /tmp/wt-wp01d-unit-A.xcresult, -B.xcresult
+          BarbellUITests, LivePrefillUITests, HistoryEditingUITests 7/7; FloodlightWorkoutTabUITests 11/11 — exit 0 and 0,
+          /tmp/wt-wp01d-ui-1.xcresult, -2
+Not verified: on the phone; the "Couldn't Save" alert on screen (nothing in the app can make a save fail); the rest of the Workout
+          plan (runs with gym logging 02, which rebuilds the same row)
 Known flaky: none seen
 ```

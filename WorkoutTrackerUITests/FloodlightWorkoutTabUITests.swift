@@ -44,6 +44,51 @@ final class FloodlightWorkoutTabUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Superset position \(letter)")).firstMatch
     }
 
+    /// Weight precision 01, codex-review-01b #1: Save with the keyboard still in the distance box stores what the box reads.
+    func testADistanceTargetIsSavedAsTypedWithTheKeyboardUp() {
+        launch()
+        newTemplate("Run", exercises: ["Bench Press"])
+        let add = app.buttons["Add Cardio Target"]
+        for _ in 0..<5 where !add.isHittable { app.swipeUp() }
+        add.tap()
+        let toggle = app.switches["Distance target"].firstMatch
+        for _ in 0..<5 where !(toggle.exists && toggle.isHittable) { app.swipeUp() }
+        toggle.tap()
+        let save = app.navigationBars.buttons["Save"]
+        type("3,5,")
+        XCTAssertFalse(save.isEnabled, "no number: nothing to save")
+        type("1.23456789")
+        XCTAssertTrue(save.isEnabled)
+        save.tap()
+
+        let tile = any("templateTile.Run")
+        XCTAssertTrue(tile.waitForExistence(timeout: 5))
+        tile.tap()
+        app.buttons["editTemplate"].tap()
+        XCTAssertEqual(openDistance().value as? String, "1.23456789")
+        type("")
+        save.tap()
+        XCTAssertTrue(app.buttons["editTemplate"].waitForExistence(timeout: 5))
+        app.buttons["editTemplate"].tap()
+        for _ in 0..<5 where !(toggle.exists && toggle.isHittable) { app.swipeUp() }
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.textFields["plannedDistance"].exists, "emptied: no distance target")
+    }
+
+    private func openDistance() -> XCUIElement {
+        let field = app.textFields["plannedDistance"]
+        for _ in 0..<5 where !(field.exists && field.isHittable) { app.swipeUp() }
+        return field
+    }
+
+    /// Replaces the distance and leaves the keyboard up.
+    private func type(_ text: String) {
+        let field = openDistance()
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        let old = field.value as? String ?? ""
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count) + text)
+    }
+
     func testSupersetSurvivesReorderAndSave() {
         launch()
         newTemplate("Pair", exercises: ["Bench Press", "Lat Pulldown"])

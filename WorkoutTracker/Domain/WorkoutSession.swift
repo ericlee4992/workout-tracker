@@ -820,24 +820,35 @@ struct WorkoutSession {
     /// the draft value; a valid value recomputes `normalizedKg` atomically
     /// through `StoredWeight` (D25).
     func commitWeight(_ text: String, for set: SetRecord) throws {
-        if let value = Self.weightValue(from: text),
-           let stored = StoredWeight(value: value, unit: set.weightUnit) {
-            set.weightValue = stored.value
-            set.normalizedKg = stored.normalizedKg
-        } else {
-            set.weightValue = nil
-            set.normalizedKg = nil
+        try saveValues(of: set) {
+            let stored = Self.weightValue(from: text).flatMap { StoredWeight(value: $0, unit: set.weightUnit) }
+            set.weightValue = stored?.value
+            set.normalizedKg = stored?.normalizedKg
+            // Typed, not inherited — a context change must not clear this.
+            set.prefilledAt = nil
         }
-        // Typed, not inherited — a context change must not clear this.
-        set.prefilledAt = nil
-        try context.save()
     }
 
     /// Reps-field commit (end-editing).
     func commitReps(_ text: String, for set: SetRecord) throws {
-        set.reps = Self.repsValue(from: text)
-        set.prefilledAt = nil
-        try context.save()
+        try saveValues(of: set) {
+            set.reps = Self.repsValue(from: text)
+            set.prefilledAt = nil
+        }
+    }
+
+    /// Changes what a set's boxes hold and saves it. After a failed save the set holds what it held before, so the screen
+    /// does not go on from a value the store never got, and no later save slips it in. Only this set's own values are put
+    /// back: other edits waiting in the context are not this one's to undo (weight precision 01, codex-review-01b #2).
+    private func saveValues(of set: SetRecord, _ change: () -> Void) throws {
+        let (reps, value, unit) = (set.reps, set.weightValue, set.weightUnit)
+        let (normalizedKg, prefilledAt) = (set.normalizedKg, set.prefilledAt)
+        change()
+        do { try persist(context) } catch {
+            (set.reps, set.weightValue, set.weightUnit) = (reps, value, unit)
+            (set.normalizedKg, set.prefilledAt) = (normalizedKg, prefilledAt)
+            throw error
+        }
     }
 
     /// kg/lb toggle: reinterprets the as-entered value in the other unit —
@@ -850,13 +861,14 @@ struct WorkoutSession {
     /// service is the honest boundary, not the view.
     func toggleUnit(of set: SetRecord) throws {
         guard set.barWeightValue == nil else { return }
-        set.weightUnit = set.weightUnit.toggled
-        if let value = set.weightValue {
-            set.normalizedKg = StoredWeight(value: value, unit: set.weightUnit)?.normalizedKg
+        try saveValues(of: set) {
+            set.weightUnit = set.weightUnit.toggled
+            if let value = set.weightValue {
+                set.normalizedKg = StoredWeight(value: value, unit: set.weightUnit)?.normalizedKg
+            }
+            // The user's own reading of the number: no longer last time's, so a change of machine must not empty it.
+            set.prefilledAt = nil
         }
-        // The user's own reading of the number: no longer last time's, so a change of machine must not empty it.
-        set.prefilledAt = nil
-        try context.save()
     }
 
     // MARK: Bar mode (D39–D40)
@@ -957,19 +969,15 @@ struct WorkoutSession {
         guard let barWeight = set.barWeightValue else {
             return try commitWeight(text, for: set)
         }
-        if let perSide = Self.weightValue(from: text),
-           let stored = StoredWeight(
-            value: BarbellMath.total(barWeight: barWeight, platesPerSide: perSide),
-            unit: set.weightUnit) {
-            set.weightValue = stored.value
-            set.normalizedKg = stored.normalizedKg
-        } else {
-            set.weightValue = nil
-            set.normalizedKg = nil
+        try saveValues(of: set) {
+            let stored = Self.weightValue(from: text).flatMap {
+                StoredWeight(value: BarbellMath.total(barWeight: barWeight, platesPerSide: $0), unit: set.weightUnit)
+            }
+            set.weightValue = stored?.value
+            set.normalizedKg = stored?.normalizedKg
+            // Typed, not inherited — a context change must not clear this.
+            set.prefilledAt = nil
         }
-        // Typed, not inherited — a context change must not clear this.
-        set.prefilledAt = nil
-        try context.save()
     }
 
     /// The plates a bar-mode row is showing, derived from its stored total.

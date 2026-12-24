@@ -155,6 +155,12 @@ struct ExerciseEntryCard: View {
             } message: { _ in
                 Text("The preset change wasn't saved. Your sets are as they were.")
             }
+            .alert("Couldn't Save", isPresented: $setTyping.saveFailed) {
+                Button("Try Again") { setTyping.retry() }
+                Button("Discard Change", role: .destructive) { setTyping.discard() }
+            } message: {
+                Text("What you typed wasn't saved. It's still in its box.")
+            }
             .sheet(isPresented: $showingBarPicker) {
                 BarPickerSheet(
                     barWeight: currentBar,
@@ -608,7 +614,7 @@ struct ExerciseEntryCard: View {
             CardIconButton(look.previousPerformanceSymbol, accessibilityLabel: "Progress",
                            action: showPerformance)
                 .accessibilityIdentifier("entryChart")
-            CardIconButton("chevron.up", accessibilityLabel: "Fold") { setFolded(true) }
+            CardIconButton("chevron.up", accessibilityLabel: "Fold") { if setTyping.flush() { setFolded(true) } }
                 .accessibilityHint("Shows only the name and the sets done")
                 .accessibilityIdentifier("entryFold")
             Menu {

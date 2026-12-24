@@ -18,6 +18,44 @@ struct PlannedCardio: Codable, Equatable, Identifiable {
     }
 }
 
+/// A cardio target while it is edited. The distance is the text on screen, not a number written beside it, so what Save
+/// checks and stores is what the box shows, with the keyboard still up too (weight precision 01, codex-review-01b #1).
+struct PlannedCardioDraft: Identifiable, Equatable {
+    /// Its `distance` is only what the target was opened with; `saved` has the current one.
+    var plan: PlannedCardio
+    /// Nil: no distance target.
+    var distance: ExactNumberText?
+
+    var id: UUID { plan.id }
+
+    init(_ plan: PlannedCardio) {
+        self.plan = plan
+        distance = plan.distance.map { ExactNumberText($0) }
+    }
+
+    var hasDistance: Bool {
+        get { distance != nil }
+        set { distance = newValue ? (distance ?? ExactNumberText(1)) : nil }
+    }
+
+    var distanceText: String {
+        get { distance?.text ?? "" }
+        set { distance?.type(newValue) }
+    }
+
+    /// What Save stores: an emptied box is no distance target. Nil while the target cannot be saved (text that is no number,
+    /// or a number out of range).
+    var saved: PlannedCardio? {
+        var result = plan
+        result.distance = nil
+        if let distance, !distance.isEmpty {
+            guard let value = distance.value else { return nil }
+            result.distance = value
+        }
+        return result.isValid ? result : nil
+    }
+}
+
 /// Preserve unknown future rows in the backing JSON when known rows are updated.
 /// Dropping an unreadable activity would silently erase a user's plan on the next save.
 enum CardioPlanStorage {

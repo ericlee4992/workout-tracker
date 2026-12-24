@@ -37,7 +37,7 @@ struct TemplateEditorSheet: View {
     struct Draft: Equatable {
         var name = ""
         var items: [EditorItem] = []
-        var cardio: [PlannedCardio] = []
+        var cardio: [PlannedCardioDraft] = []
     }
 
     struct EditorItem: Identifiable, Equatable {
@@ -83,7 +83,7 @@ struct TemplateEditorSheet: View {
     private var isDirty: Bool { loaded && draft != original }
     private var canSave: Bool {
         !trimmedName.isEmpty && (!draft.items.isEmpty || !draft.cardio.isEmpty)
-            && draft.cardio.allSatisfy(\.isValid) && template?.hasUnknownCardioTargets != true
+            && draft.cardio.allSatisfy { $0.saved != nil } && template?.hasUnknownCardioTargets != true
     }
 
     var body: some View {
@@ -127,7 +127,7 @@ struct TemplateEditorSheet: View {
         guard !loaded else { return }
         if let template {
             draft.name = template.name
-            draft.cardio = template.plannedCardio
+            draft.cardio = template.plannedCardio.map(PlannedCardioDraft.init)
             draft.items = WorkoutTemplateService.orderedItems(of: template).compactMap { item in
                 guard let exercise = item.exercise else { return nil }
                 // 0 is the editor's "no target" value for a slot.
@@ -183,9 +183,9 @@ struct TemplateEditorSheet: View {
             undoMemory = WorkoutSession(context: modelContext).stageMachineMemory(picks)
             let service = WorkoutTemplateService(context: modelContext)
             if let template {
-                try service.update(template, name: trimmedName, items: drafts, cardio: draft.cardio)
+                try service.update(template, name: trimmedName, items: drafts, cardio: draft.cardio.compactMap(\.saved))
             } else {
-                try service.create(name: trimmedName, items: drafts, cardio: draft.cardio)
+                try service.create(name: trimmedName, items: drafts, cardio: draft.cardio.compactMap(\.saved))
             }
             if modelContext.hasChanges { try modelContext.save() }
             dismiss()
@@ -756,25 +756,23 @@ struct TemplateEditorSheet: View {
     private var cardioBlock: some View {
         VStack(alignment: .leading, spacing: look.space.header) {
             SectionHeader("Cardio targets")
-            ForEach($draft.cardio) { $plan in
-                cardioCard($plan)
+            ForEach($draft.cardio) { $target in
+                cardioCard($target)
                     .transition(reduceMotion ? .opacity : .scale(scale: 0.95).combined(with: .opacity))
             }
             TemplateMakeRow(title: "Add Cardio Target") {
                 let preference = AppPreferences.canonical(of: allPreferences)
                 let unit = AppUnitSystem.resolve(preference: preference?.unitPreference).distanceUnit
                 let plan = PlannedCardio(activity: CardioActivity.allCases[0], minutes: 15, unit: unit)
-                withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.82)) { draft.cardio.append(plan) }
+                withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.82)) { draft.cardio.append(PlannedCardioDraft(plan)) }
             }
             .disabled(draft.cardio.count >= 3)
         }
     }
 
-    private func cardioCard(_ plan: Binding<PlannedCardio>) -> some View {
+    private func cardioCard(_ target: Binding<PlannedCardioDraft>) -> some View {
+        let plan = target.plan
         let value = plan.wrappedValue
-        let distanceOn = Binding<Bool>(
-            get: { plan.wrappedValue.distance != nil },
-            set: { plan.wrappedValue.distance = $0 ? 1 : nil })
         let unitIndex = Binding<Int>(
             get: { CardioDistanceUnit.allCases.firstIndex(of: plan.wrappedValue.unit) ?? 0 },
             set: { plan.wrappedValue.unit = CardioDistanceUnit.allCases[$0] })
@@ -811,16 +809,18 @@ struct TemplateEditorSheet: View {
                 Spacer(minLength: 0)
             }
             LookDivider()
-            Toggle(isOn: distanceOn.animation(reduceMotion ? nil : .snappy)) {
+            Toggle(isOn: target.hasDistance.animation(reduceMotion ? nil : .snappy)) {
                 Text("Distance target").font(.system(.subheadline, weight: .semibold)).foregroundStyle(look.textPrimary)
             }
             .toggleStyle(.look)
-            if value.distance != nil {
+            if target.wrappedValue.hasDistance {
                 let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
                                                           : AnyLayout(HStackLayout(spacing: 10))
                 layout {
-                    PlannedDistanceField(distance: plan.distance,
-                                         prompt: Text("Distance").foregroundStyle(look.textTertiary))
+                    TextField("Distance", text: target.distanceText,
+                              prompt: Text("Distance").foregroundStyle(look.textTertiary))
+                        .keyboardType(.decimalPad)
+                        .accessibilityIdentifier("plannedDistance")
                         .font(look.font.fieldNumber)
                         .foregroundStyle(look.textPrimary)
                         .tint(look.actionText)

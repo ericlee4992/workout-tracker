@@ -22,4 +22,12 @@ struct SetBoxText: Equatable {
     }
 
     mutating func show(_ stored: String) { self = SetBoxText(showing: stored) }
+
+    /// Saves the typed text, if any, and shows what the store then holds. False when the save failed: the text stays typed.
+    mutating func save(_ store: (String) throws -> Void, thenShow stored: () -> String) -> Bool {
+        guard let typed else { return true }
+        do { try store(typed) } catch { return false }
+        show(stored())
+        return true
+    }
 }
