@@ -608,6 +608,11 @@ final class SetRecord {
     /// Optional, so stores written before they existed migrate lightweightly.
     var weightSource: SetNumberSource?
     var repsSource: SetNumberSource?
+    /// Gym logging 03: whether the weight was entered as the plates on one side or as the total, on a plate-loaded machine. Kept
+    /// on the logged set. **Provenance, like the bar:** `weightValue` is the total either way. Nil in every set stored before this
+    /// existed, whose number has no known meaning there (`WeightEntry`). Read it through `weightReading`.
+    /// Optional, so stores written before it existed migrate lightweightly.
+    var weightEntry: WeightEntry?
 
     var entry: ExerciseEntry?
 

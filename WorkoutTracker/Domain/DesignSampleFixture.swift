@@ -79,6 +79,12 @@ enum DesignSampleFixture {
         ("MG-921 Pulldown", "Matrix", "MG-921 Lat Pulldown"),
         ("Eagle Arm Curl", "Cybex", "Eagle NX Arm Curl"),
     ]
+    /// Gym logging 03: the plate-loaded Incline Press was last used two days ago, logged as plates on one side: 45 × 10, 45 × 8
+    /// and 47.5 × 6 (lb). Without this its only history is from before the app asked, 55 × 10 and 55 × 8, one side or both.
+    static let perSideArgument = "-uiTestDesignPerSide"
+    static var perSideIsEnabled: Bool {
+        isEnabled && ProcessInfo.processInfo.arguments.contains(perSideArgument)
+    }
     static var manyMachinesIsEnabled: Bool {
         isEnabled && ProcessInfo.processInfo.arguments.contains(manyMachinesArgument)
     }
@@ -348,6 +354,9 @@ enum DesignSampleFixture {
         if liveIsEnabled, let bench = barBest {
             try logBench(bench, perSide: "22.5", at: gym, on: now.addingTimeInterval(-5 * 86_400), in: context)
         }
+        if launchVariants, perSideIsEnabled, let incline = exercise("Incline Chest Press"), let machine = machineFor["Incline Chest Press"] {
+            try logPerSide(incline, on: machine, at: gym, date: now.addingTimeInterval(-2 * 86_400), in: context)
+        }
         if liveIsEnabled, let push = byName["Push Day"] {
             try startLive(push, at: gym, now: now, in: context)
             if let nautilus = typed["Nautilus"], let live = try context.fetch(
@@ -520,6 +529,21 @@ enum DesignSampleFixture {
         try session.toggleCompletion(of: set, at: date)
         if workout == nil { try session.finish(target, at: date.addingTimeInterval(300)) }
         try context.save()
+    }
+
+    /// A finished workout of one exercise on a plate-loaded machine, entered as plates on one side.
+    private static func logPerSide(_ exercise: Exercise, on machine: MachineInstance, at gym: Gym, date: Date,
+                                   in context: ModelContext) throws {
+        let session = WorkoutSession(context: context)
+        let workout = try session.startWorkout(at: gym, on: date.addingTimeInterval(-900))
+        let entry = try session.addEntry(for: exercise, to: workout, machine: machine)
+        for (index, value) in [("45", "10"), ("45", "8"), ("47.5", "6")].enumerated() {
+            let set = try index == 0 ? WorkoutSession.orderedSets(of: entry)[0] : session.addSet(to: entry)
+            try session.commitPerSide(value.0, for: set)
+            try session.commitReps(value.1, for: set)
+            try session.toggleCompletion(of: set, at: date.addingTimeInterval(Double(index * 150 - 600)))
+        }
+        try session.finish(workout, at: date)
     }
 
     /// D98's captures (`-uiTestDesignTypedMachines`): three machines with no catalog model, as New Machine saves them.

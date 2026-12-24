@@ -25,6 +25,8 @@ struct LiveSetRow: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     var set: SetRecord
+    /// The column's title says PER SIDE (it describes the sets still to be logged).
+    var isUnderPerSide = false
     /// The working-set number the marker shows (ignored for W / F / D).
     var index: Int
     /// The entry's load type — decides which fields this row must carry before it may be logged (A1).
@@ -61,6 +63,7 @@ struct LiveSetRow: View {
     private var metrics: SetGridMetrics { .make(look, scale: gridScale) }
 
     init(set: SetRecord, index: Int, loadType: LoadType, isNextUp: Bool, isResting: Bool, badge: SetBadge?,
+         isUnderPerSide: Bool = false,
          onCompletionChanged: @escaping (Bool) -> Void, onDelete: @escaping () -> Void) {
         self.set = set
         self.index = index
@@ -68,6 +71,7 @@ struct LiveSetRow: View {
         self.isNextUp = isNextUp
         self.isResting = isResting
         self.badge = badge
+        self.isUnderPerSide = isUnderPerSide
         self.onCompletionChanged = onCompletionChanged
         self.onDelete = onDelete
         let suggested = set.suggestions
@@ -78,30 +82,25 @@ struct LiveSetRow: View {
 
     private var isCompleted: Bool { !self.set.isDeleted && self.set.completedAt != nil }
     private var barWeight: Double? { self.set.isDeleted ? nil : self.set.barWeightValue }
+    /// What the weight box's number means: the total, or the plates on one side of a bar or a plate-loaded machine.
+    private var reading: WeightReading { self.set.weightReading }
     private var unit: WeightUnit { self.set.isDeleted ? .kg : self.set.weightUnit }
 
     /// The two facts that define what the weight field means. Watching only the numeric bar value
     /// misses 15 lb → 15 kg, even though that unit change must invalidate the old plate input.
     private struct BarInputContext: Equatable {
-        var weight: Double?
+        var reading: WeightReading
         var unit: WeightUnit
     }
 
-    private var barInputContext: BarInputContext {
-        BarInputContext(weight: set.isDeleted ? nil : set.barWeightValue, unit: unit)
-    }
+    private var barInputContext: BarInputContext { BarInputContext(reading: reading, unit: unit) }
 
-    /// What the weight field shows: the plates on one end in bar mode, the total otherwise.
+    /// What the weight field shows: the plates on one end of a bar or a plate-loaded machine, the total otherwise.
     /// Through `WeightMath.displayNumber` (2 decimals): halving an odd total puts a second decimal
     /// there (47.5 → 23.75 a side). It can still be rounded, so only typed text is ever saved.
     static func weightFieldText(for set: SetRecord) -> String {
-        guard let bar = set.barWeightValue else {
-            return set.weightValue.map { WeightMath.displayNumber($0) } ?? ""
-        }
-        guard let total = set.weightValue,
-              let perSide = BarbellMath.platesPerSide(total: total, barWeight: bar)
-        else { return "" }
-        return WeightMath.displayNumber(perSide)
+        guard let total = set.weightValue, let entered = set.weightReading.entered(from: total) else { return "" }
+        return WeightMath.displayNumber(entered)
     }
 
     static func repsFieldText(for set: SetRecord) -> String { set.reps.map(String.init) ?? "" }
@@ -146,7 +145,8 @@ struct LiveSetRow: View {
         // Field commit on end-editing (SPEC durability boundary).
         .onChange(of: focusedField) { _, _ in focusMoved() }
         .onDisappear { setTyping?.remove(set) }
-        // Picking or clearing a bar changes what the weight MEANS, so the text is re-read, and can empty suggested reps.
+        // Picking or clearing a bar, or one side ↔ total, changes what the weight MEANS, so the text is
+        // re-read, and can empty suggested reps.
         .onChange(of: barInputContext) { _, _ in
             showStoredValues([.weight], includingTyped: true)
             showStoredValues([.reps])
@@ -224,7 +224,7 @@ struct LiveSetRow: View {
     }
 
     private var weightTitle: String {
-        if barWeight != nil { return "PER SIDE" }
+        if reading.takesPlates { return "PER SIDE" }
         return loadType == .assisted ? "ASSIST" : "WEIGHT"
     }
 
@@ -282,6 +282,12 @@ struct LiveSetRow: View {
     /// full label otherwise (bar breakdowns, reps only), "—" with no history.
     private var previousText: String {
         guard let previous else { return "—" }
+        // As it was entered, beside a box that takes one side too; an old set, whose number may be either, is shown whole.
+        if reading == .perSide {
+            guard previous.weightEntry == .perSide, let total = previous.weightValue else { return previous.displayLabel }
+            let side = WeightMath.displayNumber(WeightReading.perSide.entered(from: total) ?? total)
+            return "\(side)\(previous.weightUnit == unit ? "" : " \(previous.weightUnit.rawValue)")/side × \(previous.reps)"
+        }
         if previous.weightUnit == unit, previous.barWeight == nil, let weight = previous.weightValue, loadType.takesWeight {
             return "\(WeightMath.displayNumber(weight)) × \(previous.reps)"
         }
@@ -325,7 +331,7 @@ struct LiveSetRow: View {
                     .font(look.font.fieldNumber)
                     .foregroundStyle(look.textPrimary)
                     .tint(look.actionText)
-                    .accessibilityLabel(fieldLabel(barWeight == nil ? "Weight" : "Plates per side", .weight, weightBox))
+                    .accessibilityLabel(fieldLabel(reading.takesPlates ? "Plates per side" : "Weight", .weight, weightBox))
                     .accessibilityValue(spokenValue(weightBox))
                     .accessibilityIdentifier("setRow.weight")
                     // VoiceOver reaches the switch without the keyboard bar; in bar mode the
@@ -389,14 +395,17 @@ struct LiveSetRow: View {
         .accessibilityHint(barWeight == nil ? "" : "The unit follows the bar. Change the bar to log in the other unit.")
     }
 
-    /// Bar mode: the running total before logging ("= 135 lb"), or the bar alone.
+    /// Plates on one side: the running total before logging ("= 135 lb"); before there is a number, the bar alone, or that it
+    /// counts twice. A set that takes the total says so where the column's title says PER SIDE (logged before the switch).
     private var totalCaption: String? {
-        guard let barWeight else { return nil }
+        guard reading.takesPlates else {
+            return isUnderPerSide && !dynamicTypeSize.isAccessibilitySize ? "total" : nil
+        }
         let stored = weightBox.isTyped ? nil : WorkoutSession.platesPerSide(of: set)
         guard let perSide = stored ?? WorkoutSession.weightValue(from: weightBox.text) else {
-            return "\(WeightMath.displayNumber(barWeight)) \(unit.rawValue) bar"
+            return barWeight.map { "\(WeightMath.displayNumber($0)) \(unit.rawValue) bar" } ?? "× 2"
         }
-        return BarbellMath.totalLabel(barWeight: barWeight, platesPerSide: perSide, unit: unit)
+        return BarbellMath.totalLabel(barWeight: barWeight ?? 0, platesPerSide: perSide, unit: unit)
     }
 
     // MARK: Check
@@ -595,6 +604,7 @@ struct LiveSetRow: View {
         }
         previous = candidate
         do {
+            if let entry = set.entry { try history.settleWeightEntry(of: entry) }
             // Typed and not saved yet; what was saved, the set itself knows (`SetRecord.isTouched`).
             let isDirty = weightBox.isTyped || repsBox.isTyped
             // PREVIOUS stays beside a completed set; `applyPrefill` never touches one.
@@ -626,6 +636,8 @@ struct LiveSetRow: View {
             entry?.machine?.id.uuidString ?? "no-machine",
             entry?.freeWeightTag?.rawValue ?? "no-tag",
             entry?.preset?.id.uuidString ?? "no-preset",
+            // The machine's category, edited during the workout (gym logging 03).
+            entry.map(WorkoutSession.offersPerSide) == true ? "plates" : "-",
         ].joined(separator: "|")
     }
 }

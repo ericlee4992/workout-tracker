@@ -41,6 +41,8 @@ struct PreviousSetValue: Sendable, Equatable, Identifiable {
     /// arrives in bar mode with the plates in it rather than a total the user
     /// then has to decompose. `weightValue` is the total either way.
     var barWeight: BarWeight?
+    /// How it was entered on a plate-loaded machine; nil for a set logged before the app asked.
+    var weightEntry: WeightEntry? = nil
     var completedAt: Date
 
     var displayLabel: String {
@@ -162,6 +164,7 @@ struct PerformanceHistory {
     ) throws -> Bool {
         // Read before anything is saved, so a row with nothing to fill saves nothing.
         guard canPrefill(target, isDirty: isDirty) else { return false }
+        let value = Self.offered(value, to: target)
         if isRebuilt, target.prefilledAt != nil, target.reps == value.reps, target.weightValue == value.weightValue,
            target.weightUnit == value.weightUnit {
             return true
@@ -183,9 +186,32 @@ struct PerformanceHistory {
             if target.isFilledFromLastTime { target.emptyNumbers() }
             return false
         }
-        if fill(target, with: reference, keepsBar: keepsBar) { return true }
+        if fill(target, with: Self.offered(reference, to: target), keepsBar: keepsBar) { return true }
         if target.prefilledAt != nil { target.emptyNumbers() }
         return false
+    }
+
+    /// What of last time's set may be suggested (gym logging 03). On a plate-loaded machine a number logged before the app asked how
+    /// it was entered may be one side or both: only its reps are offered, and PREVIOUS still shows the set as logged. Any other
+    /// number is a total, which the box reads its own way; a bar it was logged on (the machine was a rack then) stays behind.
+    private static func offered(_ value: PreviousSetValue, to target: SetRecord) -> PreviousSetValue {
+        guard let entry = target.entry, WorkoutSession.offersPerSide(entry) else { return value }
+        var value = value
+        if value.weightEntry == nil, value.barWeight == nil {
+            value.weightValue = nil
+            value.normalizedKg = nil
+        }
+        value.barWeight = nil
+        return value
+    }
+
+    /// Gives a card's open sets its way of entering the weight (`PlateLoading`), when something gave it a plate-loaded machine
+    /// without them: the machine's category edited during the workout, or a workout begun in an older build.
+    func settleWeightEntry(of entry: ExerciseEntry) throws {
+        guard !PlateLoading.isSettled(entry) else { return }
+        try context.saveWhole(by: persist) {
+            try PlateLoading.settle(WorkoutSession.orderedSets(of: entry), of: entry, in: context)
+        }
     }
 
     /// Whether the draft is just as `fill` would leave it, sources and bar included.
@@ -274,9 +300,10 @@ struct PerformanceHistory {
     /// them, and a failed one fills none (codex-review-02 #4).
     func prefillDrafts(of entry: ExerciseEntry, keepsBar: (SetRecord) -> Bool = { _ in false }) throws {
         try context.saveWhole(by: persist) {
+            try PlateLoading.settle(WorkoutSession.orderedSets(of: entry), of: entry, in: context)
             for set in Self.emptyDrafts(of: entry) {
                 guard let candidate = try prefill(for: set), canPrefill(set, isDirty: false) else { continue }
-                _ = fill(set, with: candidate, keepsBar: keepsBar(set))
+                _ = fill(set, with: Self.offered(candidate, to: set), keepsBar: keepsBar(set))
             }
         }
     }
@@ -581,6 +608,7 @@ struct PerformanceHistory {
             weightUnit: set.weightUnit,
             normalizedKg: set.normalizedKg,
             barWeight: set.resolvedBarWeight,
+            weightEntry: set.weightEntry,
             completedAt: set.completedAt ?? .distantPast)
     }
 

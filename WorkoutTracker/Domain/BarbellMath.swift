@@ -149,6 +149,11 @@ enum BarbellMath {
         guard let perSide = platesPerSide(total: total, barWeight: barWeight) else {
             return nil
         }
+        // A plate-loaded machine (gym logging 03): "45 × 2 = 90 lb". No bar to name, and nothing to show without plates.
+        if barWeight == 0 {
+            guard perSide > 0 else { return nil }
+            return "\(WeightMath.displayNumber(perSide, locale: locale)) × 2 = \(WeightMath.displayNumber(total, locale: locale)) \(unit.rawValue)"
+        }
         let bar = WeightMath.displayNumber(barWeight, locale: locale)
         let sum = WeightMath.displayNumber(total, locale: locale)
         guard perSide > 0 else {

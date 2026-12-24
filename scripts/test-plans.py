@@ -29,7 +29,7 @@ AREAS = {
     "Workout": [
         "CoreLoopUITests", "FloodlightLiveUITests", "FloodlightFinishUITests", "CardioUITests",
         "FloodlightCardioUITests", "BarbellUITests", "DumbbellCounterpartUITests", "ExercisePresetUITests",
-        "HeartRateUITests", "HeartRateSummaryUITests", "WorkoutNameUITests", "FloodlightSystemUITests", "LivePrefillUITests", "GreyPrefillUITests",
+        "HeartRateUITests", "HeartRateSummaryUITests", "WorkoutNameUITests", "FloodlightSystemUITests", "LivePrefillUITests", "GreyPrefillUITests", "PlatesPerSideUITests",
         "LiveRecentUITests", "FoldCardUITests", "MachineLinkUITests", "NoMachineNotesUITests", "MachineRowOrderUITests",
     ],
     "HistoryProgress": [

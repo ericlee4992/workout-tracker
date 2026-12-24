@@ -343,8 +343,8 @@ struct HistorySetLine: View {
     /// converted sum of two converted parts reads as arithmetic the app is claiming.
     private var breakdown: String? {
         guard displayUnit == nil || displayUnit == record.weightUnit,
-              let bar = record.barWeightValue, let total = record.weightValue else { return nil }
-        return BarbellMath.breakdownLabel(barWeight: bar, total: total, unit: record.weightUnit)
+              let total = record.weightValue else { return nil }
+        return record.weightReading.breakdownLabel(total: total, unit: record.weightUnit)
     }
 
     private var repsText: String { record.reps.map(String.init) ?? "—" }

@@ -185,9 +185,8 @@ struct EditLoggedSetSheet: View {
     }
 
     private var barCaption: String? {
-        guard !record.isDeleted, let bar = record.barWeightValue, draft.unit == record.weightUnit,
-              let total = draft.weight, total >= bar else { return nil }
-        return BarbellMath.breakdownLabel(barWeight: bar, total: total, unit: draft.unit)
+        guard !record.isDeleted, draft.unit == record.weightUnit, let total = draft.weight else { return nil }
+        return record.weightReading.breakdownLabel(total: total, unit: draft.unit)
     }
 
     // MARK: Values

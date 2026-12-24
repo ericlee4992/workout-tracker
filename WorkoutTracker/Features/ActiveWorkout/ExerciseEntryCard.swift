@@ -210,6 +210,7 @@ struct ExerciseEntryCard: View {
             machineRow
             if let scanned { scannedRow(scanned) }
             barRow
+            sidesRow
 
             if loadType == .assisted {
                 Label("Assisted: lower weight = harder. Records track least assistance.", systemImage: "arrow.down.right.circle")
@@ -230,6 +231,7 @@ struct ExerciseEntryCard: View {
                         isNextUp: set.persistentModelID == nextSetID,
                         isResting: isResting,
                         badge: badges[set.id],
+                        isUnderPerSide: readsPerSide && WorkoutSession.offersPerSide(entry),
                         onCompletionChanged: { completed in
                             completionChanged(set, completed)
                         },
@@ -339,6 +341,38 @@ struct ExerciseEntryCard: View {
     /// *input*, which is what the picker and the column header are about.
     private var currentBar: BarWeight? {
         draftOrLastSet?.resolvedBarWeight
+    }
+
+    /// The column takes the plates on one side: of a bar, or of a plate-loaded machine.
+    private var readsPerSide: Bool { draftOrLastSet?.weightReading.takesPlates ?? false }
+
+    /// Gym logging 03: one side or the whole weight, on a plate-loaded machine.
+    @ViewBuilder
+    private var sidesRow: some View {
+        if WorkoutSession.offersPerSide(entry) {
+            let isPerSide = draftOrLastSet?.weightReading == .perSide
+            if ProcessInfo.processInfo.arguments.contains("-gym03Chip") {
+                HStack {
+                    Chip(isPerSide ? "Plates on one side" : "Total weight", symbol: "arrow.left.arrow.right") {
+                        chooseWeightEntry(isPerSide ? .total : .perSide)
+                    }
+                    Spacer(minLength: 0)
+                }
+            } else {
+                SegmentedPills(["One side", "Total"], selection: Binding(
+                    get: { isPerSide ? 0 : 1 },
+                    set: { chooseWeightEntry($0 == 0 ? .perSide : .total) }))
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel("Weight is")
+                    .accessibilityIdentifier("weightEntry")
+            }
+        }
+    }
+
+    private func chooseWeightEntry(_ way: WeightEntry) {
+        // What is being typed is saved as what it meant when it was typed.
+        guard draftOrLastSet?.weightEntry != way, setTyping.flush() else { return }
+        do { try session.chooseWeightEntry(way, for: entry) } catch { setTyping.saveFailed = true }
     }
 
     private var draftUnit: WeightUnit {
@@ -668,7 +702,7 @@ struct ExerciseEntryCard: View {
     /// to say so — a column labelled WEIGHT that means half the plates and none
     /// of the bar is how a 135 lb set gets logged as 45.
     private var weightHeader: String {
-        if currentBar != nil { return "PER SIDE" }
+        if readsPerSide { return "PER SIDE" }
         return loadType == .assisted ? "ASSIST" : "WEIGHT"
     }
 

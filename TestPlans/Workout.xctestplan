@@ -27,6 +27,7 @@
         "FloodlightSystemUITests",
         "LivePrefillUITests",
         "GreyPrefillUITests",
+        "PlatesPerSideUITests",
         "LiveRecentUITests",
         "FoldCardUITests",
         "MachineLinkUITests",

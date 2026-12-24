@@ -214,6 +214,7 @@ struct WorkoutSession {
         let set = SetRecord(order: 0, weightUnit: defaultUnit(for: entry), entry: entry)
         context.insert(set)
         do {
+            try PlateLoading.settle([set], of: entry, in: context)
             try save(context)
         } catch {
             // Scan unknown machine 01 (codex-review-01 #1): undo exactly this insertion on a failed save — never
@@ -388,6 +389,7 @@ struct WorkoutSession {
             // Done, would log them here (machine updates 02, codex-review-02 #2).
             clearUntouchedDrafts(of: entry)
             do {
+                try PlateLoading.equipmentChanged(Self.orderedSets(of: entry), of: entry, in: context)
                 try persist(context)
             } catch {
                 // Only what this changed is put back, as for a preset; unrelated pending edits survive for a retry
@@ -565,6 +567,7 @@ struct WorkoutSession {
         var prefilledAt: Date?
         var weightSource: SetNumberSource?
         var repsSource: SetNumberSource?
+        var weightEntry: WeightEntry?
 
         init(reps: Int?, weightValue: Double?, weightUnit: WeightUnit, normalizedKg: Double?,
              barWeightValue: Double?, barNormalizedKg: Double?, prefilledAt: Date?) {
@@ -577,14 +580,14 @@ struct WorkoutSession {
             self.init(reps: set.reps, weightValue: set.weightValue, weightUnit: set.weightUnit,
                       normalizedKg: set.normalizedKg, barWeightValue: set.barWeightValue,
                       barNormalizedKg: set.barNormalizedKg, prefilledAt: set.prefilledAt)
-            (weightSource, repsSource) = (set.weightSource, set.repsSource)
+            (weightSource, repsSource, weightEntry) = (set.weightSource, set.repsSource, set.weightEntry)
         }
 
         func apply(to set: SetRecord) {
             set.reps = reps; set.weightValue = weightValue; set.weightUnit = weightUnit
             set.normalizedKg = normalizedKg; set.barWeightValue = barWeightValue
             set.barNormalizedKg = barNormalizedKg; set.prefilledAt = prefilledAt
-            (set.weightSource, set.repsSource) = (weightSource, repsSource)
+            (set.weightSource, set.repsSource, set.weightEntry) = (weightSource, repsSource, weightEntry)
         }
     }
 
@@ -633,6 +636,7 @@ struct WorkoutSession {
                 entry.snapshotExerciseName = exercise.name
                 clearBars(of: entry)
                 clearUntouchedDrafts(of: entry)
+                try PlateLoading.equipmentChanged(Self.orderedSets(of: entry), of: entry, in: context)
             }
             return entry
         }
@@ -713,6 +717,12 @@ struct WorkoutSession {
             createdSet = set
         }
         do {
+            let moved = Self.orderedSets(of: newEntry)
+            if equipmentChanged {
+                try PlateLoading.equipmentChanged(moved, of: newEntry, in: context)
+            } else {
+                try PlateLoading.settle(moved, of: newEntry, in: context)
+            }
             try persist(context)
         } catch {
             for (set, order, values) in setsBefore {
@@ -762,8 +772,9 @@ struct WorkoutSession {
     private func saveNewSet(in entry: ExerciseEntry, _ fill: (SetRecord) -> Void = { _ in }) throws -> SetRecord {
         if context.hasChanges { try persist(context) }
         let set = stageSet(in: entry)
-        fill(set)
         do {
+            try PlateLoading.settle([set], of: entry, in: context)
+            fill(set)
             try persist(context)
         } catch {
             set.entry = nil
@@ -893,7 +904,8 @@ struct WorkoutSession {
         guard set.barWeightValue == nil else { return }
         try saveValues(of: set) {
             set.weightUnit = set.weightUnit.toggled
-            if let typed { set.weightValue = Self.weightValue(from: typed) }
+            // On a plate-loaded machine what is typed is one side, in either unit.
+            if let typed { set.weightValue = Self.total(fromTyped: typed, for: set) }
             if set.weightValue == nil { set.normalizedKg = nil }
             if let value = set.weightValue {
                 set.normalizedKg = StoredWeight(value: value, unit: set.weightUnit)?.normalizedKg
@@ -1001,20 +1013,20 @@ struct WorkoutSession {
         set.barNormalizedKg = bar.normalizedKg
     }
 
-    /// Plates-per-side commit (end-editing) for a bar-mode row. The text is
-    /// what the user hung on **one** end; what gets stored is the total
+    /// The weight box's commit (end-editing), in whatever the box means (`SetRecord.weightReading`): on a bar or a
+    /// plate-loaded machine the text is what the user hung on **one** side, and what gets stored is the total
     /// (`BarbellMath.total`) — the invariant every record in the app depends on.
     ///
-    /// A row with no bar has no per-side reading, so the text is its total:
-    /// falling through to `commitWeight` keeps a mode change mid-edit from
+    /// Any other row's text is its total: falling through to `commitWeight` keeps a mode change mid-edit from
     /// silently doubling the user's number.
     func commitPerSide(_ text: String, for set: SetRecord) throws {
-        guard let barWeight = set.barWeightValue else {
+        let reading = set.weightReading
+        guard reading.takesPlates else {
             return try commitWeight(text, for: set)
         }
         try saveValues(of: set) {
             let stored = Self.weightValue(from: text).flatMap {
-                StoredWeight(value: BarbellMath.total(barWeight: barWeight, platesPerSide: $0), unit: set.weightUnit)
+                StoredWeight(value: reading.total(from: $0), unit: set.weightUnit)
             }
             set.weightValue = stored?.value
             set.normalizedKg = stored?.normalizedKg
@@ -1023,13 +1035,37 @@ struct WorkoutSession {
         }
     }
 
-    /// The plates a bar-mode row is showing, derived from its stored total.
-    /// nil when the row has no bar, no weight yet, or a total lighter than its
+    /// The plates on one side a row is showing, derived from its stored total.
+    /// nil when the row takes a total, has no weight yet, or holds a total lighter than its
     /// own bar (`BarbellMath.platesPerSide` refuses to invent negative plates).
     static func platesPerSide(of set: SetRecord) -> Double? {
-        guard !set.isDeleted, let bar = set.barWeightValue, let total = set.weightValue
+        guard !set.isDeleted, set.weightReading.takesPlates, let total = set.weightValue
         else { return nil }
-        return BarbellMath.platesPerSide(total: total, barWeight: bar)
+        return set.weightReading.entered(from: total)
+    }
+
+    // MARK: One side or the total (gym logging 03)
+
+    /// Whether this entry's weight can be entered as the plates on one side: a plate-loaded machine (its own category, D96, or its
+    /// model's) and an exercise whose weight is what is lifted. Assistance, added weight and reps-only exercises have no sides.
+    static func offersPerSide(_ entry: ExerciseEntry) -> Bool {
+        guard entry.isLive, let machine = entry.machine, machine.isLive else { return false }
+        return machine.shownEquipmentType == .plateLoaded && entry.effectiveLoadType == .weighted
+    }
+
+    /// The card's switch, for the sets still to be logged. A number in the box stays the same weight and is only read again, as
+    /// when a bar is cleared; logged sets keep how they were entered. With every set logged it adds one, as picking a bar does.
+    func chooseWeightEntry(_ way: WeightEntry, for entry: ExerciseEntry) throws {
+        guard Self.offersPerSide(entry) else { return }
+        let sets = Self.orderedSets(of: entry)
+        if sets.allSatisfy({ $0.completedAt != nil }) {
+            try saveNewSet(in: entry) { $0.weightEntry = way }
+        } else {
+            try context.saveWhole(by: persist) {
+                try PlateLoading.settle(sets, of: entry, in: context)
+                for set in sets where set.completedAt == nil { set.weightEntry = way }
+            }
+        }
     }
 
     // MARK: Loggability (A1)
@@ -1087,11 +1123,11 @@ struct WorkoutSession {
         return isLoggable(reps: typedReps.map { repsValue(from: $0) } ?? set.reps, weightValue: weight, loadType: loadType)
     }
 
-    /// The total a typed box stands for, as `commitPerSide` stores it: in bar mode the text is the plates on one end. Nil
+    /// The total a typed box stands for, as `commitPerSide` stores it (`SetRecord.weightReading`). Nil
     /// for text that is no weight, and for plates whose total is none (too large to be a number).
     static func total(fromTyped text: String, for set: SetRecord) -> Double? {
         guard let value = weightValue(from: text) else { return nil }
-        let total = set.barWeightValue.map { BarbellMath.total(barWeight: $0, platesPerSide: value) } ?? value
+        let total = set.weightReading.total(from: value)
         return WeightMath.isValidInput(total) ? total : nil
     }
 
