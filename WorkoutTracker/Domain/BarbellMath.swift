@@ -150,8 +150,13 @@ enum BarbellMath {
             return nil
         }
         // The sum as printed has to hold: half of what is shown, with a third decimal when it needs one ("23.755 × 2 = 47.51").
-        func shown(_ value: Double) -> Double { (value * 100).rounded() / 100 }
-        let plates = WeightMath.displayNumber((shown(total) - shown(barWeight)) / 2, locale: locale, maximumFractionDigits: 3)
+        // In decimals, from the printed text itself: a binary half cent rounds the other way (codex-review-03b #4).
+        func shown(_ value: Double) -> Decimal {
+            let posix = Locale(identifier: "en_US_POSIX")
+            return Decimal(string: WeightMath.displayNumber(value, locale: posix), locale: posix) ?? Decimal(value)
+        }
+        let half = NSDecimalNumber(decimal: (shown(total) - shown(barWeight)) / 2).doubleValue
+        let plates = WeightMath.displayNumber(half, locale: locale, maximumFractionDigits: 3)
         // A plate-loaded machine (gym logging 03): "45 × 2 = 90 lb". No bar to name, and nothing to show without plates.
         if barWeight == 0 {
             guard perSide > 0 else { return nil }

@@ -422,10 +422,9 @@ struct WeightEntryTests {
         rig.pins.equipmentType = .plateLoaded
         try rig.history.settleWeightEntry(of: entry)
         #expect(texts(sets) == ["110", "", ""] && sets.allSatisfy { $0.weightReading == .total }, "last time's go")
-        #expect(sets.map(\.weightEntry) == [nil, .total, .total], "typed before the app asked")
+        #expect(sets.allSatisfy { $0.weightEntry == .total }, "typed as a total today, so it is known")
         try rig.session.chooseWeightEntry(.perSide, for: entry)
-        #expect(texts(sets) == ["", "", ""])
-        try rig.session.commitPerSide("55", for: sets[0])
+        #expect(texts(sets) == ["55", "", ""] && sets[0].weightValue == 110)
         try rig.session.commitReps("5", for: sets[0])
         try rig.session.toggleCompletion(of: sets[0])
 
@@ -433,9 +432,93 @@ struct WeightEntryTests {
         #expect(sets[0].weightReading == .perSide, "logged: as it was entered")
         #expect(sets[1].weightReading == .total, "at once, before anything is saved")
         try rig.log("60", "8", sets[1])
-        #expect(sets[1].weightValue == 60 && sets[1].weightEntry == nil, "never logged as one side")
+        #expect(sets[1].weightValue == 60 && sets[1].weightEntry == .total, "never logged as one side")
         try rig.history.settleWeightEntry(of: entry)
         #expect(sets[2].weightEntry == nil)
+        try rig.session.finish(try #require(entry.workout))
+        #expect(sets[0].weightEntry == .perSide && sets[1].weightEntry == nil, "stored for plate-loaded machines only")
+    }
+
+    /// codex-review-03b #2: one side, away from plate-loaded and back, over a relaunch: the weight typed today is never lost.
+    @Test func aTypedWeightSurvivesTheCategoryEditedAwayAndBack() throws {
+        let rig = try makeRig()
+        let entry = try rig.today(), sets = rig.sets(entry)
+        try rig.session.commitPerSide("55", for: sets[0])
+        rig.plates.equipmentType = .selectorized
+        try rig.history.settleWeightEntry(of: entry)
+        #expect(try texts(sets) == ["110", ""] && rig.stored(sets[0]).weightEntry == .total)
+        rig.plates.equipmentType = .plateLoaded
+        try rig.context.save()
+        let context = ModelContext(rig.container), id = entry.persistentModelID
+        let reopened = try #require(try context.fetch(FetchDescriptor<ExerciseEntry>()).first { $0.persistentModelID == id })
+        try PerformanceHistory(context: context).settleWeightEntry(of: reopened)
+        try WorkoutSession(context: context).chooseWeightEntry(.perSide, for: reopened)
+        #expect(texts(WorkoutSession.orderedSets(of: reopened)) == ["55", ""])
+        #expect(WorkoutSession.orderedSets(of: reopened)[0].weightValue == 110)
+    }
+
+    /// codex-review-03b #1: an old number stays unknown across equipment that does not ask, in place and into a new card; one typed
+    /// on the way is known.
+    @Test(arguments: [false, true], [false, true])
+    func anOldNumberIsNotMadeKnownByAnotherMachine(frozen: Bool, typedOnTheWay: Bool) throws {
+        let rig = try makeRig()
+        let entry = try rig.today(drafts: 3), set = rig.sets(entry)[0]
+        if frozen { try rig.log("45", "10", rig.sets(entry)[2]) }
+        (set.weightValue, set.normalizedKg, set.reps) = (60, 60 * WeightMath.kilogramsPerPound, 10)
+        (set.weightEntry, set.weightSource, set.repsSource, set.prefilledAt) = (nil, nil, nil, nil)
+        try rig.context.save()
+        let onPins = try rig.session.chooseEquipment(for: entry, machine: rig.pins, freeWeightTag: nil)
+        #expect(set.weightEntry == nil && LiveSetRow.weightFieldText(for: set) == "60")
+        if typedOnTheWay { try rig.session.commitPerSide("60", for: set) }
+        var failing = rig.session
+        failing.persist = { _ in throw SaveFailed() }
+        #expect(throws: SaveFailed.self) { try failing.chooseEquipment(for: onPins, machine: rig.otherPlates, freeWeightTag: nil) }
+        #expect(set.weightEntry == (typedOnTheWay ? .total : nil) && set.weightValue == 60)
+        let moved = try rig.session.chooseEquipment(for: onPins, machine: rig.otherPlates, freeWeightTag: nil)
+        #expect(set.entry === moved && set.weightValue == 60)
+        #expect(try rig.stored(set).weightEntry == (typedOnTheWay ? .perSide : nil))
+        #expect(LiveSetRow.weightFieldText(for: set) == (typedOnTheWay ? "30" : "60"))
+        #expect(rig.sets(moved).allSatisfy { $0.weightReading == (typedOnTheWay ? .perSide : .total) })
+    }
+
+    /// codex-review-03b #3: One side empties an old weight the user typed, not the reps beside it, and nothing fills it again.
+    /// `prefilledAt` nil and no sources: how build 24 stored a typed pair.
+    @Test func oneSideEmptiesOnlyTheOldWeight() throws {
+        let rig = try makeRig()
+        try rig.past([(90, 8), (90, 8)], .perSide, on: rig.plates, day: 1)
+        let entry = try rig.today(), sets = rig.sets(entry)
+        for set in sets {
+            (set.weightValue, set.normalizedKg, set.reps) = (60, 60 * WeightMath.kilogramsPerPound, 10)
+            (set.weightEntry, set.weightSource, set.repsSource) = (nil, nil, nil)
+        }
+        (sets[0].prefilledAt, sets[1].prefilledAt) = (nil, .now)
+        try rig.context.save()
+        try rig.session.chooseWeightEntry(.perSide, for: entry)
+        #expect(sets[0].weightValue == nil && sets[0].reps == 10 && sets[0].suggestions.isEmpty, "typed")
+        #expect(sets[1].weightValue == nil && sets[1].reps == nil, "grey: both go")
+        for set in sets {
+            let last = try #require(try rig.history.reference(for: set))
+            _ = try rig.history.applyPrefill(last, to: set, isDirty: false)
+        }
+        try rig.history.prefillDrafts(of: entry)
+        #expect(try rig.stored(sets[0]).weightValue == nil && sets[0].reps == 10 && texts(sets) == ["", "45"])
+    }
+
+    /// The mark on a total typed on other equipment is a running workout's: not in the exports, and gone with Finish.
+    @Test func otherEquipmentStoresNothingOnceFinished() throws {
+        let rig = try makeRig()
+        rig.pins.equipmentType = .rackOrSmith
+        let entry = try rig.today(rig.pins), sets = rig.sets(entry)
+        try rig.log("100", "10", sets[0])
+        try rig.session.chooseBar(weight: 45, unit: .lb, for: entry)
+        try rig.log("45", "10", sets[1])
+        func exported() throws -> [WeightEntry?] {
+            try ExportCollector(appVersion: "test").snapshot(from: rig.context).workouts.flatMap(\.entries).flatMap(\.sets).map(\.weightEntry)
+        }
+        #expect(try exported() == [nil, nil])
+        try rig.session.finish(try #require(entry.workout))
+        #expect(sets.map(\.weightValue) == [100, 135] && sets.allSatisfy { $0.weightEntry == nil })
+        #expect(try exported() == [nil, nil])
     }
 
     /// The machine was a rack: a total typed on a bar is a total for certain.
@@ -447,7 +530,9 @@ struct WeightEntryTests {
         try rig.session.commitPerSide("45", for: set)
         rig.plates.equipmentType = .plateLoaded
         try rig.history.settleWeightEntry(of: entry)
-        #expect(set.barWeightValue == nil && set.weightValue == 135 && LiveSetRow.weightFieldText(for: set) == "67.5")
+        #expect(set.barWeightValue == nil && set.weightValue == 135 && set.weightEntry == .total)
+        try rig.session.chooseWeightEntry(.perSide, for: entry)
+        #expect(LiveSetRow.weightFieldText(for: set) == "67.5", "known, so it can be read either way")
     }
 
     // MARK: Whole or not at all
@@ -576,6 +661,17 @@ struct WeightEntryTests {
         #expect(WeightReading.perSide.breakdownLabel(total: 47.5, unit: .lb) == "23.75 × 2 = 47.5 lb")
         #expect(WeightReading.perSide.breakdownLabel(total: 33.333333, unit: .lb) == "16.665 × 2 = 33.33 lb")
         #expect(WeightReading.bar(45).breakdownLabel(total: 92.51, unit: .lb) == "45 + 23.755 × 2 = 92.51 lb")
+        // codex-review-03b #4: a half cent rounds as it is printed. Every sum adds up in decimals, bar or not.
+        #expect(WeightReading.perSide.breakdownLabel(total: 64.085, unit: .lb) == "32.045 × 2 = 64.09 lb")
+        #expect(WeightReading.bar(45).breakdownLabel(total: 64.085, unit: .lb) == "45 + 9.545 × 2 = 64.09 lb")
+        for step in 0..<400 {
+            let total = 50 + Double(step) * 0.005
+            for (reading, bar) in [(WeightReading.perSide, Decimal(0)), (.bar(45), 45), (.bar(20.415), Decimal(string: "20.42")!)] {
+                let label = try #require(reading.breakdownLabel(total: total, unit: .lb))
+                let numbers = label.components(separatedBy: CharacterSet(charactersIn: "+×= lb")).compactMap { Decimal(string: $0) }
+                #expect(bar + numbers[numbers.count - 3] * 2 == numbers[numbers.count - 1], "\(label)")
+            }
+        }
         #expect(HistoryEditing.apply(.init(reps: 10, weightValue: 100, weightUnit: .lb, setType: .working), to: set))
         #expect(set.weightValue == 100 && LiveSetRow.weightFieldText(for: set) == "50")
         #expect(HistoryEditing.addSet(to: entry, in: rig.context)?.weightEntry == .perSide)

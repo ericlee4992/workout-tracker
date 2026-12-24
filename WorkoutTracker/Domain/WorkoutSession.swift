@@ -181,6 +181,11 @@ struct WorkoutSession {
         }
         workout.captureSensorCheckpoint(at: date, in: context)
         workout.finishedAt = date
+        // Which weights were typed as totals mattered while a set could still move or its machine's category change; it is stored
+        // for plate-loaded machines only (gym logging 03, D108).
+        for entry in Self.orderedEntries(of: workout) where entry.isLive && !Self.offersPerSide(entry) {
+            for set in entry.sets ?? [] where set.isLive && set.weightEntry == .total { set.weightEntry = nil }
+        }
         return .saved
     }
 
@@ -382,7 +387,6 @@ struct WorkoutSession {
         guard entry.snapshotCapturedAt != nil else {
             let before = (machine: entry.machine, tag: entry.freeWeightTag,
                           drafts: Self.orderedSets(of: entry).map { ($0, DraftValues($0)) })
-            let areTotals = !Self.offersPerSide(entry)
             entry.machine = machine
             entry.freeWeightTag = tag
             clearBars(of: entry)
@@ -390,7 +394,7 @@ struct WorkoutSession {
             // Done, would log them here (machine updates 02, codex-review-02 #2).
             clearUntouchedDrafts(of: entry)
             do {
-                try PlateLoading.equipmentChanged(entry, areTotals: areTotals, in: context)
+                try PlateLoading.equipmentChanged(entry, in: context)
                 try persist(context)
             } catch {
                 // Only what this changed is put back, as for a preset; unrelated pending edits survive for a retry
@@ -535,6 +539,7 @@ struct WorkoutSession {
                 draft.reps = source.reps
                 draft.weightValue = source.weightValue
                 draft.normalizedKg = source.normalizedKg
+                if !Self.offersPerSide(entry) { draft.weightEntry = source.weightEntry == nil ? nil : .total }
                 draft.markFilled(from: .setBefore)
             } else {
                 draft.emptyNumbers()
@@ -720,7 +725,7 @@ struct WorkoutSession {
         }
         do {
             if equipmentChanged {
-                try PlateLoading.equipmentChanged(newEntry, areTotals: !Self.offersPerSide(entry), in: context)
+                try PlateLoading.equipmentChanged(newEntry, in: context)
             } else {
                 try PlateLoading.settle(newEntry, in: context)
             }
@@ -816,8 +821,12 @@ struct WorkoutSession {
             // behind (D36).
             entry: entry)
         if carryForward != nil { set.markFilled(from: .setBefore) }
-        // With the number, so it is known for a total; `PlateLoading.settle` then reads it as the card's open sets are read.
-        set.weightEntry = carryForward?.weightEntry
+        // With the number, so it is known for a total; `PlateLoading.settle` then reads it as the card's open sets are read. One logged
+        // on a bar, on a machine that has none now, is a total too.
+        if let carryForward {
+            let wasOnBar = carryForward.barWeightValue != nil && Self.offersPerSide(entry)
+            set.weightEntry = carryForward.weightEntry ?? (wasOnBar ? .total : nil)
+        }
         context.insert(set)
         return set
     }
@@ -871,16 +880,17 @@ struct WorkoutSession {
             let stored = Self.weightValue(from: text).flatMap { StoredWeight(value: $0, unit: set.weightUnit) }
             set.weightValue = stored?.value
             set.normalizedKg = stored?.normalizedKg
-            nameTypedTotal(set)
+            markTypedTotal(set)
             // Typed, not inherited — a context change must not clear this.
             set.markOwn(.weight)
         }
     }
 
-    /// Typed in a box that took the total on a plate-loaded machine: whatever the number before it meant, this one is known.
-    private func nameTypedTotal(_ set: SetRecord) {
-        guard set.weightEntry == nil, set.barWeightValue == nil, let entry = set.entry, Self.offersPerSide(entry) else { return }
-        set.weightEntry = .total
+    /// Typed in a box that took the total, or on a bar, on any equipment: whatever the number before it meant, this one is known
+    /// (`PlateLoading`). An emptied box says nothing, except on a plate-loaded machine, where it is read as the card is.
+    private func markTypedTotal(_ set: SetRecord) {
+        let isAsked = set.entry.map(Self.offersPerSide) ?? false
+        set.weightEntry = set.weightValue != nil || isAsked ? .total : nil
     }
 
     /// Reps-field commit (end-editing).
@@ -921,7 +931,7 @@ struct WorkoutSession {
             // On a plate-loaded machine what is typed is one side, in either unit.
             if let typed {
                 set.weightValue = Self.total(fromTyped: typed, for: set)
-                nameTypedTotal(set)
+                if !set.weightReading.takesPlates { markTypedTotal(set) }
             }
             if set.weightValue == nil { set.normalizedKg = nil }
             if let value = set.weightValue {
@@ -1047,6 +1057,7 @@ struct WorkoutSession {
             }
             set.weightValue = stored?.value
             set.normalizedKg = stored?.normalizedKg
+            if set.barWeightValue != nil { markTypedTotal(set) }
             // Typed, not inherited — a context change must not clear this.
             set.markOwn(.weight)
         }
@@ -1182,7 +1193,7 @@ struct WorkoutSession {
                 throw WorkoutSessionError.setNotLoggable
             }
             // The machine's category was edited since: the box took a total.
-            if let entry = set.entry, !Self.offersPerSide(entry) { set.weightEntry = nil }
+            if set.weightEntry == .perSide, let entry = set.entry, !Self.offersPerSide(entry) { set.weightEntry = .total }
             set.completedAt = date
             // Logged as it stood: today's numbers now, also when the user typed none of them and also after an
             // un-complete, so a change of machine or preset no longer empties them.

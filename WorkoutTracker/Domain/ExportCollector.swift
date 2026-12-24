@@ -514,6 +514,12 @@ struct ExportCollector {
             presetName: entry.preset?.name)
     }
 
+    /// In a running workout a total typed on other equipment carries the mark too, until it is finished (`PlateLoading`): left out.
+    private func weightEntry(of set: SetRecord) -> WeightEntry? {
+        guard set.weightEntry == .total, set.entry?.workout?.finishedAt == nil else { return set.weightEntry }
+        return set.barWeightValue == nil && set.entry.map(WorkoutSession.offersPerSide) == true ? .total : nil
+    }
+
     private func setRow(from set: SetRecord) -> ExportSnapshot.SetRow {
         ExportSnapshot.SetRow(
             id: set.id, order: set.order, type: set.type, reps: set.reps,
@@ -523,7 +529,7 @@ struct ExportCollector {
             // faithful for the brief pre-review schema, whose bar value shared
             // the row unit but did not yet persist its normalization.
             barWeightKg: set.barNormalizedKg ?? set.resolvedBarWeight?.normalizedKg,
-            weightEntry: set.weightEntry,
+            weightEntry: weightEntry(of: set),
             completedAt: dateFormat.optionalString(from: set.completedAt))
     }
 

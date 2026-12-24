@@ -1,0 +1,42 @@
+# Gym logging 03 · Independent review, round 2
+
+Reviewed `0599bf0f..8dc6fe81` on `ericlee4992/gym-03-plates-per-side`. The original mixed-mode undo and screenless build 24 failures are fixed. I still found paths that halve an unknown weight, lose a known weight or drop entered reps. Paths starting with `Domain/` or `Features/` are relative to `WorkoutTracker/`.
+
+## Findings
+
+1. **P1 — An intermediate machine can turn an unknown 60 into 30 per side.** `Domain/WeightEntry.swift:80–84,131–138`, `Domain/WorkoutSession.swift:385–394,721–725`. I used a temporary copy of the build 24 fixture with the prefill timestamp removed before migration to represent a user-entered 60 lb × 10 draft. Going directly from plate-loaded A to plate-loaded B kept 60 unlabelled. Going from A to a selectorized machine and then to B, without typing, saved `.perSide`, displayed **30** and left the check enabled. A fresh read confirmed the new label. I also reproduced this on the split path and after changing the original category. The production workout screen and equipment picker reproduced both outcomes in a separate synthetic host. One side was selected after the indirect move. The intermediate equipment does not ask for a side, so `areTotals` treats every weight leaving it as a known total, including weights that came from somewhere else. Preserve unknown provenance across intervening equipment and relaunch. Only actual weight entry or an already known total should establish it. Test the indirect move, split, failure/retry and a control with a genuinely typed total.
+
+2. **P1 — Changing category can erase a known weight typed on the current build.** `Features/Gyms/MachineEditorSheet.swift:166–175`, `Domain/WeightEntry.swift:95–109,123–129`, `WorkoutTrackerTests/WeightEntryTests.swift:416–430`. I typed 110 × 9 as a total on a selectorized machine, changed its category to Plate-loaded, settled the row and chose One side. A reopened store held **no weight** and 9 reps. Starting with 55 a side (110 total) and changing the category away and back also lost the weight on selecting One side. The direct equipment change control retained 110 and showed 55. Category edits lose the earlier meaning before the row sees the new category. The test currently expects 110 to disappear. D108's deliberate clear applies to an unlabelled old number. Capture known totals on the category transition and keep them through the mode switch. Cover the round trip, including a relaunch between category changes. Address this with finding 1 so old unknowns and current totals remain distinguishable.
+
+3. **P2 — Choosing One side on an old typed draft also deletes the reps.** `Domain/WeightEntry.swift:123–128,169–176`, `Domain/SetSuggestion.swift:49–50,79–84`. On the migrated 60 × 10 draft, `prefilledAt` and both source fields were nil. D108 calls for the ambiguous weight box to empty. The fresh store read showed **both fields nil**. The real workout screen also went from 60 × 10 to two empty boxes. The helper uses `!isTouched` to infer that nobody typed the reps, but build 24 never wrote the source flags. Retyping 10 on the new build or unchecking a logged set first preserved the reps. Separate explicit weight removal from clearing an inherited pair. Keep the entered reps and record the deliberate weight clear. Test a migrated typed pair and a migrated grey pair, including fold and relaunch.
+
+4. **P3 — Half-cent totals can still produce an incorrect History equation.** `Domain/BarbellMath.swift:149–167`, `Domain/WeightMath.swift:43–55`. The original 47.51 and 92.51 cases work. With 64.085, the app printed **32.04 × 2 = 64.09 lb** and, with a 45 lb bar, **45 + 9.54 × 2 = 64.09 lb**. Both left sides equal 64.08. Multiplying the binary value by 100 and rounding can disagree with the formatter's decimal half-up result. Use the same decimal rounding operation for the printed operands and the subtraction, then halve the difference with three decimals. Cover the halfway boundary for totals and custom bars without changing stored precision.
+
+## Round 1 follow-up
+
+- **1 and 5.** I tried all six uncheck orders for three rows with all 27 combinations of old, total and per-side values. Across 486 steps, fresh contexts showed a single reading for open rows, the original totals, and nil modes for unknown weights. Both original full-app undo directions passed. I left 47.5 per side in flight while unchecking a different row and verified 95 total after relaunch. When I unchecked an unknown row while typing 45 per side in another, that field correctly became 90 total. In the isolated ActiveWorkoutView host, the last published command after a mode-only switch matched and logged. The no-switch control also passed.
+- **2–4.** On migrated copies of the original build 24 fixture, two successive Done commands finished the preceding card. The Incline card now withheld both old suggestions and Done whether it had a third empty draft or only the two filled ones. The typed control logged 60 × 10 with nil mode. Add Set, switching with every row logged, and preset adoption left new rows empty when the source was unknown. The old 45 stayed unlabelled after undo/recheck and offered nothing next time. A known total still carried. Findings 1 and 3 concern additional paths.
+- **6–8.** Direct machine changes now follow the destination's recorded mode while keeping the typed total, in place and in a split. The odd-total fix handles 47.51 → 23.755 and 45 + 23.755 × 2 = 92.51. The remaining rounding issue is finding 4. The previous keyboard timeout did not recur after the positioning fix. The updated default capture explicitly labels the logged one-side row under WEIGHT. AccessibilityL gives each row its own heading.
+- **Save and caller audit.** A refused Add Set that staged changes to three existing rows restored their values and sources. A later save and reopen showed three rows. With a failed settlement save, the stale command was refused. Retry removed the unknown suggestions and still refused the command. The uncheck failure test covers rollback. Finish and next-set ordering use completion stamps. History's abandoned-addition prune is called on a new history row with a completion stamp. The new `holdsOldSuggestion` guard only matches incomplete live drafts. I found no changed pruning or finish behavior.
+
+## Verification
+
+WT-Redesign-2, iOS 27.3, derived data `/tmp/wt-gym03-codex`. I inspected the exit files, logs and xcresult summaries. No skips. Bundle names below expand to `/tmp/wt-gym03b-codex-<name>.xcresult`.
+
+| Independent run | Result | Exit | Bundle |
+| --- | --- | --- | --- |
+| Simulator preparation, both diff whitespace checks, test-plan consistency | Passed | 0 each | — |
+| Build for testing | 0 errors, 27 warnings | 0 | `build` |
+| Unit plan, 49 selected suites | 675/675 | 0 | `unit` |
+| PlatesPerSide 10, GreyPrefill 18, Barbell 3, two workers | 31/31 | 0 | `ui` |
+| Supplemental full-app mixed undo, typing, switch and relaunch | 4/4 | 0 | `mixed` |
+| ActiveWorkoutView with silent Live Activity presenter | 2/2 | 0 | `activity` |
+| Production workout and equipment screens with synthetic old rows | 2/4, findings 1 and 3 | 65 | `old_ui` |
+
+Supplemental UI runners ran serially outside the checkout. I removed the temporary hosts. The simulator probes against the built module completed with exit 0 and printed observations under `/tmp/wt-gym03b-codex-` in `chain.log`, `legacy.log`, `domain.log`, `oldactions.log`, `legacytyped.log`, `typedcategory.log`, `undo.log`, `rounding.log` and `half.log`. The original carry probe initially stopped on the newly correct refusal of an empty set. I caught that expected error and repeated the whole probe. The first 1,206 formatting checks agreed. The second sweep deliberately selected binary rounding boundaries and found discrepancies in all 240 combinations. This is a targeted reproduction, not an estimate of frequency.
+
+**Author results inspected.** `/tmp/wt-gym03-u5-{A,B}.xcresult` passed 825/825 and 868/868 with 1,693 distinct tests. `/tmp/wt-gym03-ui4-{1,2}.xcresult` passed 21/21 each. All four logs show success and the ticket records exit 0 each. Separate numeric author status files were unavailable.
+
+**Not verified** on a phone, with VoiceOver audio or through a physical Lock Screen. [GitHub run 51681002828](https://github.com/ericlee4992/workout-tracker/actions/runs/51681002828) was still in progress at my last check. No flaky project failure observed locally.
+
+Verdict: not clear

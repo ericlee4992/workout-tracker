@@ -56,7 +56,7 @@ struct SetNumberSourceMigrationTests {
             // Typed in one box, and both are known from then on.
             let carried = try #require(grey.first { $0.weightValue == 110 })
             try WorkoutSession(context: context).commitPerSide("115", for: carried)
-            #expect(carried.suggestions == [.reps: .other] && carried.weightEntry == nil)
+            #expect(carried.suggestions == [.reps: .other] && carried.weightEntry == .total, "typed today")
             let incline = try #require(unknown.first?.entry)
             try PerformanceHistory(context: context).settleWeightEntry(of: incline)
             #expect(WorkoutSession.orderedSets(of: incline).allSatisfy {

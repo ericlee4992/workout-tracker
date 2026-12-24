@@ -119,3 +119,30 @@ Also, as suggested: a set logged by one side under a WEIGHT column says "per sid
 - iOS 27.2 for this round: GitHub's run on the round's commit. `FloodlightLive`, `HistoryEdit*`, `FoldCard` and the other classes of round 1 were not repeated. A real phone.
 
 **Known flaky:** none seen.
+
+## Codex round 2 (`reviews/codex-review-03b.md`): not clear, four findings, all fixed
+
+1, 2: equipment that does not ask could not tell a known total from an old unknown number. Now every weight typed in a running workout is marked `total` as it is
+typed, on any equipment; an unmarked number stays unknown wherever the set goes; Finish removes the mark where the machine is not plate-loaded, so what is **stored**
+stays what the user agreed to. The exports leave the mark out of a running workout's other sets.
+
+| # | Finding | Fix | Regression test |
+|---|---|---|---|
+| 1 | P1 an old 60 went over a selectorized machine and became 30 a side | above (`areTotals` is gone) | `anOldNumberIsNotMadeKnownByAnotherMachine` (in place, split, failed save, typed control) |
+| 2 | P1 a weight typed today was emptied after a category edit | above | `aTypedWeightSurvivesTheCategoryEditedAwayAndBack`, `theCategoryIsEditedDuringTheWorkout`, `otherEquipmentStoresNothingOnceFinished` |
+| 3 | P2 *One side* emptied an old typed set's reps too | only the weight, marked as emptied by the user | `oneSideEmptiesOnlyTheOldWeight` |
+| 4 | P3 a half cent still broke the printed sum | decimal arithmetic on the printed text | `historyShowsHowItWasLoaded` (1,200 sums) |
+
+A machine that becomes plate-loaded mid-workout now opens on Total when a weight was typed on it before; it was typed as one.
+
+### Evidence (round 3)
+
+**Verified**
+- Whole Unit plan: 825/825 and 872/872, exit 0 (`/tmp/wt-gym03-u8-A.xcresult`, `-B`).
+- `PlatesPerSide`, `LivePrefill`, `CoreLoop`, `ExercisePreset`: 25/25; `GreyPrefill`, `Barbell`, `HistoryEditing`: 23/23, exit 0 (`/tmp/wt-gym03-ui5-1.xcresult`, `-2`).
+- iOS 27.2, round 2's code `8dc6fe81`: GitHub's run 51681002828, success, 1693 tests.
+
+**Not verified**
+- iOS 27.2 for this round: GitHub's run on the round's commit. `FloodlightLive`, `HistoryEditFlows`, `FoldCard` and round 1's other classes were not repeated. A real phone.
+
+**Known flaky:** none seen.

@@ -291,6 +291,8 @@ struct PerformanceHistory {
         target.weightValue = value.weightValue
         target.weightUnit = value.weightUnit
         target.normalizedKg = value.normalizedKg
+        // Where one side is offered, only a known total gets here, read as the card is; elsewhere it stays as known as it was.
+        if target.entry.map(WorkoutSession.offersPerSide) != true { target.weightEntry = value.weightEntry == nil ? nil : .total }
         // The bar travels with the numbers it explains: without it the row would
         // show last session's *total* in a field the user reads as plates.
         if !keepsBar {
