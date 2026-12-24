@@ -362,7 +362,7 @@ struct MachineRecognitionStoreTests {
     /// #4: It's new → Add and Log (and Try Again) logs only in the scan's workout, at its gym, on the machine as it is.
     @Test func itsNewLogsOnlyWhileTheScopeHolds() throws {
         let (context, gym, workout, machine, press) = try running()
-        let created = MachineCreation.Created(machineID: machine.id, exerciseIDs: [press.id])
+        let created = MachineCreation.Created(machine: machine, exercises: [press])
         let scope = MachineRecognition.Scope(gym: gym, workout: workout)
         let other = Gym(name: "Harbor"); context.insert(other)
         try context.save()
@@ -386,7 +386,11 @@ struct MachineRecognitionStoreTests {
         machine.gym = other
         #expect(attempt() == .workoutChanged); machine.gym = gym
         // Its first exercise gone.
-        let gone = MachineCreation.Created(machineID: machine.id, exerciseIDs: [UUID()])
+        let row = Exercise(name: "Gone Row"); context.insert(row)
+        try context.save()
+        let gone = MachineCreation.Created(machine: machine, exercises: [row])
+        context.delete(row)
+        try context.save()
         #expect(throws: ScanLogError.exerciseGone) {
             try MachineRecognition.logNew(gone, scope: scope, workout: workout, gym: gym, in: context)
         }
@@ -412,6 +416,63 @@ struct MachineRecognitionStoreTests {
         let (machine, entry) = try MachineRecognition.logNew(created, scope: scope, workout: workout, gym: gym, in: context)
         #expect(machine.id == created.machineID && machine.label == "Fresh Press")
         #expect(entry.machine?.id == created.machineID && entry.exercise?.id == press.id)
+    }
+
+    private struct LogFailed: Error {}
+
+    /// 01c #1: after a failed log, Try Again uses the machine already saved — once — and logs one entry.
+    @Test func tryAgainLogsTheSavedMachineOnce() throws {
+        let (context, gym, workout, _, press) = try running()
+        let scope = MachineRecognition.Scope(gym: gym, workout: workout)
+        var draft = MachineDraft()
+        draft.model = "Fresh Press"
+        draft.exercises = [.init(name: press.name)]
+        var attempt = MachineAddAttempt()
+        var creates = 0
+        let create = { creates += 1; return try MachineCreation.create(draft, at: gym.id, in: context.container) }
+        #expect(throws: LogFailed.self) { try attempt.run(create: create, then: { _ -> Void in throw LogFailed() }) }
+        let (machine, entry) = try attempt.run(create: create, then: {
+            try MachineRecognition.logNew($0, scope: scope, workout: workout, gym: gym, in: context) })
+        #expect(creates == 1 && machine.label == "Fresh Press" && entry.exercise === press)
+        #expect(try context.fetch(FetchDescriptor<MachineInstance>()).filter { $0.label == "Fresh Press" }.count == 1)
+        #expect(WorkoutSession.orderedEntries(of: workout).count == 1)
+    }
+
+    /// 01c #1: between the save and Try Again the exercise's id comes to mean another exercise, or the machine is
+    /// replaced by another with its id: nothing is logged, and the saved attempt is kept.
+    @Test func tryAgainNeverLogsAnotherExerciseOrMachine() throws {
+        let (context, gym, workout, _, _) = try running()
+        let scope = MachineRecognition.Scope(gym: gym, workout: workout)
+        let chosen = Exercise(name: "Chosen Press"), zeta = Exercise(name: "Zeta Pull", loadType: .assisted)
+        zeta.id = chosen.id
+        context.insert(chosen); context.insert(zeta)
+        try context.save()
+        var draft = MachineDraft()
+        draft.model = "Fresh Press"
+        draft.exercises = [.init(name: "Chosen Press")]
+        var attempt = MachineAddAttempt()
+        func run<T>(_ then: (MachineCreation.Created) throws -> T) throws -> T {
+            try attempt.run(create: { try MachineCreation.create(draft, at: gym.id, in: context.container) }, then: then)
+        }
+        let log = { try MachineRecognition.logNew($0, scope: scope, workout: workout, gym: gym, in: context) }
+        #expect(throws: LogFailed.self) { try run { _ in throw LogFailed() } }
+        zeta.name = "Alternate Pull"
+        try context.save()
+        #expect(throws: ScanLogError.exerciseChanged) { try run(log) }
+        #expect(throws: MachineCreationError.changed) { try run { try MachineCreation.resolve($0, in: context) } }
+        // The name back: the saved machine is still the one used.
+        zeta.name = "Zeta Pull"
+        try context.save()
+        let machine = try run { try MachineCreation.resolve($0, in: context).0 }
+        let twin = MachineInstance(label: "Replacement", gym: gym)
+        twin.id = machine.id
+        twin.recognizedExerciseIDs = [chosen.id]
+        context.insert(twin)
+        context.delete(machine)
+        try context.save()
+        #expect(throws: ScanLogError.workoutChanged) { try run(log) }
+        #expect(throws: MachineCreationError.changed) { try run { try MachineCreation.resolve($0, in: context) } }
+        #expect(WorkoutSession.orderedEntries(of: workout).isEmpty && attempt.created != nil)
     }
 
     /// #5: a card opens only when exactly one live card is that machine with that exercise.
@@ -485,7 +546,7 @@ struct MachineRecognitionStoreTests {
         #expect(!MachineRecognition.workoutStillHolds(scope, workout: workout, gym: sample))
         #expect(MachineRecognition.workoutStillHolds(scope, workout: workout, gym: neighbor))
         #expect(try MachineRecognition.usableMachine(machine.id, scope: scope, workout: workout, gym: sample) == nil)
-        let stray = MachineCreation.Created(machineID: machine.id, exerciseIDs: [press.id])
+        let stray = MachineCreation.Created(machine: machine, exercises: [press])
         for gym in gyms {
             #expect(throws: ScanLogError.workoutChanged) {
                 try MachineRecognition.logNew(stray, scope: scope, workout: workout, gym: gym, in: context)

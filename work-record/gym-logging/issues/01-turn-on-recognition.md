@@ -180,8 +180,8 @@ every gym, workout (a template's and Repeat's too), machine and entry is saved e
 `WorkoutSession.startWorkout`, `MachineCreation.create`, `WorkoutSession.addEntry`).
 
 **What the scan path still finds by id, and why that is safe:** the request's numbers, the choices and `excluded` (an id two rows have is
-never sent, chosen or sure, and every use goes through `usableMachine`); `MachineCreation.resolve` (an id made a moment before);
-`logNew` (exactly one live row, at the scan's gym row); exercises (`ExerciseByID`, the row a tap uses); `CardFolds` (which card looks folded;
+never sent, chosen or sure, and every use goes through `usableMachine`); `MachineCreation.resolve` and `logNew` (looked up by id, then
+compared with the saved rows: round 3); a tap's exercises (`ExerciseByID`, the row a tap uses); `CardFolds` (which card looks folded;
 nothing is saved by it).
 
 Focused run on the final code: `MachineDraftTests`, `MachineRecognitionTests`, `MachineRecognitionStoreTests` and
@@ -198,6 +198,13 @@ Not verified: accuracy on real machines, the phone, the live privacy page
 Known flaky: FloodlightExercisesUITests/testMachinePageExerciseRowOpensTheExercise, a possible hang (deferred work)
 ```
 
-**Next, in order:** Codex round 3; after clear, deploy (the date = that day) and check the live page,
+### Codex round 3 — not clear (2 findings), [report](../reviews/codex-review-01c.md)
+
+1. **P2 Try Again after a failed log could use another exercise or machine that had come to share the id** → `MachineCreation.Created` keeps
+   the saved rows; `resolve` and `logNew` accept only those, say the machine was saved, log nothing, and keep the attempt.
+   `tryAgainNeverLogsAnotherExerciseOrMachine`, `tryAgainLogsTheSavedMachineOnce`.
+2. **P3 D106 said more exercises are refused than are** → Codex's wording.
+
+**Next, in order:** Codex round 4; after clear, deploy (the date = that day) and check the live page,
 **then** merge to `main`; records; start ticket 02 as the spec says; tell the user what logs by itself and what asks (*Tell the user*,
 above), and that scanning the same machine twice opens its card.

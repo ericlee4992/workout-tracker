@@ -232,6 +232,8 @@ enum MachineCreationError: Error, LocalizedError, Equatable {
     /// The exercise typed and another one share an id, and the other is what a machine would log.
     case mixedUp(String, String)
     case missing
+    /// Saved, but by the hand-back (or Try Again) its row or an exercise's is another one.
+    case changed
     /// The gym is gone, or two gyms share its id and the one meant is not known: nothing is saved.
     case gymMissing
     /// D103 (codex-review-05 #3): the scan's photo could not be made into the copy kept with the machine. Nothing is
@@ -245,6 +247,7 @@ enum MachineCreationError: Error, LocalizedError, Equatable {
         case .mixedUp(let name, let other):
             "“\(name)” is mixed up with “\(other)” in your exercises. Use another exercise or a new name. Nothing was saved."
         case .missing: "The new machine could not be found."
+        case .changed: "The machine was saved, but it or its exercises changed meanwhile. Look for it in the gym’s machines."
         case .gymMissing: "The gym could not be found. Nothing was saved."
         case .photoUnreadable: "The photo couldn’t be kept. Try again, or retake it."
         }
@@ -256,9 +259,22 @@ enum MachineCreationError: Error, LocalizedError, Equatable {
 /// of each. Returns the machine's id and the exercises' ids in the draft's order (the first is the one a workout logs).
 @MainActor
 enum MachineCreation {
+    /// What one Add saved: the very rows, not only their ids. A failed hand-back keeps this for Try Again, and by then an
+    /// id could mean another machine or exercise than the locked form shows (gym logging 01, codex-review-01c #1).
     struct Created: Equatable {
-        var machineID: UUID
-        var exerciseIDs: [UUID]
+        let machineID: UUID
+        let machineRow: PersistentIdentifier
+        /// The draft's exercises in order, each the row a tap on the machine used at the save.
+        let exerciseIDs: [UUID]
+        let exerciseRows: [PersistentIdentifier]
+
+        /// After the save: a row's identifier changes at its first one.
+        init(machine: MachineInstance, exercises: [Exercise]) {
+            machineID = machine.id
+            machineRow = machine.persistentModelID
+            exerciseIDs = exercises.map(\.id)
+            exerciseRows = exercises.map(\.persistentModelID)
+        }
     }
 
     /// `photo` (D103): the scan's small JPEG (`EquipmentPhoto.keepable`), kept with the machine in this same save; nil
@@ -278,7 +294,7 @@ enum MachineCreation {
             else { throw MachineCreationError.gymMissing }
             let all = try context.fetch(FetchDescriptor<Exercise>()).filter { !$0.isDeleted }
             let options = all.map { ExerciseNameOption(id: $0.id, name: $0.name, muscleGroup: $0.muscleGroup) }
-            let canonical = ExerciseByID.resolve(all)
+            var rows = ExerciseByID.resolve(all)  // the row a tap uses for each id
             var ids: [UUID] = []
             var made: [String: UUID] = [:]  // two rows with one new name make one exercise
             for row in draft.filledRows {
@@ -286,7 +302,7 @@ enum MachineCreation {
                 case .existing(let id):
                     // Two exercises sharing the id under different names: a machine keeps only the id, and a tap on it
                     // would log the other one — said here, never saved as something else (codex-review-01b #2).
-                    if let used = canonical[id], ExerciseNames.comparable(used.name) != ExerciseNames.comparable(row.name
+                    if let used = rows[id], ExerciseNames.comparable(used.name) != ExerciseNames.comparable(row.name
                         .trimmingCharacters(in: .whitespacesAndNewlines)) {
                         throw MachineCreationError.mixedUp(row.name.trimmingCharacters(in: .whitespacesAndNewlines), used.name)
                     }
@@ -300,6 +316,7 @@ enum MachineCreation {
                     let exercise = Exercise(name: name, isSeeded: false)
                     context.insert(exercise)
                     made[key] = exercise.id
+                    rows[exercise.id] = exercise
                     ids.append(exercise.id)
                 case .empty:
                     continue
@@ -329,7 +346,7 @@ enum MachineCreation {
                 machine.recognizedExerciseIDs = ids
             }
             try save(context)
-            return Created(machineID: machine.id, exerciseIDs: ids)
+            return Created(machine: machine, exercises: ids.compactMap { rows[$0] })
         } catch {
             context.rollback()
             throw error
@@ -346,15 +363,19 @@ enum MachineCreation {
     }
 
     /// The created machine in the screen's context; a saved machine that cannot be handed back is an error to show
-    /// and retry, not "nothing there".
+    /// and retry, not "nothing there". Only the rows that were saved, never others that came to share their ids.
     static func resolve(_ created: Created, in context: ModelContext) throws -> (MachineInstance, [Exercise]) {
         let machineID = created.machineID
-        guard let machine = try context.fetch(FetchDescriptor<MachineInstance>(predicate: #Predicate { $0.id == machineID })).first
-        else { throw MachineCreationError.missing }
+        let machines = try context.fetch(FetchDescriptor<MachineInstance>(predicate: #Predicate { $0.id == machineID }))
+        guard !machines.isEmpty else { throw MachineCreationError.missing }
+        guard let machine = machines.first(where: { $0.persistentModelID == created.machineRow })
+        else { throw MachineCreationError.changed }
         let ids = created.exerciseIDs
         let found = try context.fetch(FetchDescriptor<Exercise>(predicate: #Predicate { ids.contains($0.id) }))
         let byID = ExerciseByID.resolve(found)  // the row a tap uses, never the fetch's first
-        return (machine, ids.compactMap { byID[$0] })
+        let exercises = ids.compactMap { byID[$0] }
+        guard exercises.map(\.persistentModelID) == created.exerciseRows else { throw MachineCreationError.changed }
+        return (machine, exercises)
     }
 }
 

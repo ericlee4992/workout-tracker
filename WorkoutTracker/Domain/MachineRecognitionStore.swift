@@ -116,7 +116,7 @@ extension MachineRecognition {
         let machineID = created.machineID
         let rows = try context.fetch(FetchDescriptor<MachineInstance>(predicate: #Predicate { $0.id == machineID }))
             .filter { $0.isLive }
-        guard rows.count == 1, let machine = rows.first, !machine.archived,
+        guard rows.count == 1, let machine = rows.first, machine.persistentModelID == created.machineRow, !machine.archived,
               machine.gym?.persistentModelID == gym.persistentModelID
         else { throw ScanLogError.workoutChanged }
         // The row a tap would use for that id (codex-review-06b #5), never the fetch's first.
@@ -124,6 +124,9 @@ extension MachineRecognition {
               let first = ExerciseByID.resolve(try context.fetch(FetchDescriptor<Exercise>(
                 predicate: #Predicate { $0.id == firstID })))[firstID]
         else { throw ScanLogError.exerciseGone }
+        // Still the one that was saved: on Try Again another exercise can have become the one its id means
+        // (codex-review-01c #1).
+        guard first.persistentModelID == created.exerciseRows.first else { throw ScanLogError.exerciseChanged }
         do {
             return (machine, try WorkoutSession(context: context).addEntry(machine: machine, exercise: first, to: workout))
         } catch {
@@ -158,6 +161,8 @@ enum ScanLogError: LocalizedError, Equatable {
     case workoutChanged
     /// The machine's first exercise is gone.
     case exerciseGone
+    /// Its id now means another exercise than the one saved.
+    case exerciseChanged
     /// Saving the entry failed (Try Again adds it).
     case notLogged
 
@@ -165,6 +170,7 @@ enum ScanLogError: LocalizedError, Equatable {
         switch self {
         case .workoutChanged: "The machine was saved, but the workout changed meanwhile, so it wasn’t logged."
         case .exerciseGone: "The machine was saved, but its exercise is gone, so it wasn’t logged."
+        case .exerciseChanged: "The machine was saved, but its exercise changed meanwhile, so it wasn’t logged."
         case .notLogged: "The machine was saved but couldn’t be added to the workout. Try again."
         }
     }

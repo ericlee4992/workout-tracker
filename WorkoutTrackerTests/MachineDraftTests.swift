@@ -406,7 +406,7 @@ struct MachineDraftTests {
     @Test func anAttemptCreatesOnceThoughWhatFollowsFails() throws {
         var attempt = MachineAddAttempt()
         var creates = 0
-        let created = MachineCreation.Created(machineID: UUID(), exerciseIDs: [])
+        let created = MachineCreation.Created(machine: MachineInstance(label: "Saved"), exercises: [])
         #expect(throws: SaveFailed.self) {
             try attempt.run(create: { creates += 1; return created }, then: { _ in throw SaveFailed() })
         }
