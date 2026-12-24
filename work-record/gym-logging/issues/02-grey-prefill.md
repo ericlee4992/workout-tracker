@@ -68,7 +68,7 @@ Recorded as [D107](../../../docs/DECISIONS.md#december-23--last-times-numbers-in
 - `LiveSetRow` draws it; the check, the unit switch and the total caption read the store where nothing was typed.
 - The field's label says "last time's" or "from the set before" (VoiceOver; also how UI tests tell a suggestion from typed text).
 - **Stored format:** `3ce4f926…` (build 24) → `3720bc50…`, two added optional columns; `Fixtures/Build24.store` was written by build 24 itself
-  and holds three grey drafts (`SetNumberSourceMigrationTests`). Not in the exports, like `prefilledAt`: a logged set has none.
+  and holds three grey drafts (`SetNumberSourceMigrationTests`). Not in the exports: draft state, an exception to D30 (D107).
 - For tests: `-uiTestKeepStore`, beside `-uiTestReset`, keeps the test store so a test can open the app again.
 
 ### Codex round 1 — not clear (7 findings), [report](../reviews/codex-review-02.md)
@@ -124,26 +124,25 @@ drafts are not filled); an older build's grey draft has no source, so it is neve
 
 ### Codex round 3 — not clear (5 findings), [report](../reviews/codex-review-02c.md)
 
-Reviewed `10a06896`. Round 2's five are closed but for the edges below; the stored format and the Build24 fixture are confirmed. **None of the five is
-fixed yet; no code for them is written.** Plan, from reading the code (check it as you go):
+Reviewed `10a06896`. Round 2's five are closed but for the edges below; the stored format and the Build24 fixture are confirmed. Findings 1–4 were
+first reproduced on that code: `/tmp/wt-g02dred-unit-1.xcresult` (2/3 red, the third a probe), `-2` (3/3 red), `/tmp/wt-g02dred-ui.xcresult` (1/1 red).
 
-1. **P1 a type change or delete saves twice** (the change, then the drafts), so an interruption between leaves old reps that a stale Lock Screen Done
-   logs → stage everything, save once. One helper: save what is already pending first (if that fails, nothing changes), run the change, save; on
-   failure `rollback()`, as `LiveSetRow.toggleCompletion` does. Replace `updatingDrafts { try session.setType… }` with
-   `PerformanceHistory.setType` / `deleteSet` built on it. `place(of:in:)` and `entryHasOtherCompletedSet` must skip a pending deletion (`isLive`).
-2. **P2 logged, both boxes emptied, then un-checked: comes back after a relaunch** → un-completing marks both boxes `own` in the same save
-   (`WorkoutSession.toggleCompletion`).
-3. **P2 shared ids, two places left** → `WorkoutActivityContent.nextSet` and `ActiveWorkoutView.nextLabel` number by `===`; no Done (`setID` nil) when another
-   set of the workout has the same id; `completedSetIDs`, `PresetChange.adopt` and `AdoptQuestion` use `PersistentIdentifier`.
-4. **P2 failed saves leave changes pending** (bar, prefill, clear, Add Set, the bar's automatic Add Set) → the same helper in `addSet`, `applyBar` (its Add Set
-   staged, not saved apart), `applyPrefill`, `clearObsoletePrefill`; the card and row show "Couldn't Save" (`setTyping.saveFailed`) instead of only
-   asserting. Test: failed save, then an unrelated good one, then a fresh read. Verify that `rollback()` really takes back an insert and a delete.
-   In `ExerciseEntryCard.deleteSet`, leave the deleted row out of the flush rather than removing it first, so a failed delete keeps its typing.
-5. **P3 the reason for leaving the sources out of the exports is wrong** (drafts are exported, D30) → say in D107 and SPEC → Export that it is an exception for
-   draft state: a reader cannot tell grey from typed, or emptied from untouched.
+1. **P1 a type change or delete saved twice, and an old Lock Screen Done could log the old place's reps in between** → one save
+   (`ModelContext.saveWhole`: what is pending is saved first, then the change, else `rollback()`). `WorkoutSession.setType` and `deleteSet` bring the
+   other drafts along themselves, so no caller can skip it; `updatingDrafts` only stages (`aRetagOrDeleteAndItsDraftsAreOneSave`).
+2. **P2 logged, both boxes emptied, un-checked: filled again after a relaunch** → un-completing marks both boxes the user's own in the same save
+   (`aLoggedSetEmptiedStaysEmpty`: both orders, reps only; `testALoggedSetEmptiedAndUncompletedStaysEmptyAfterARelaunch`).
+3. **P2 shared ids, two places left** → sets are numbered by the row (`WorkoutSession.number`), the preset question holds `PersistentIdentifier`s, and a
+   set whose id another set of the workout has gets no Done (`anOldDoneNeverLogsTheOtherSet`, `aYesDoesNotCoverASetLoggedSince`).
+4. **P2 failed saves left changes pending** → bar (its Add Set included), Add Set, fills and clears go through `saveWhole` too, and the card says "Couldn't
+   Save" (`aFailedChangeLeavesNothingBehind`, eight changes, each with a later good save and a fresh read; `whatWasPendingIsNotUndone`,
+   `theCardSaysWhenItsRowsCouldNotBeFilled`). A row whose delete fails keeps its typing (`aRowBeingDeletedIsNotSavedNorForgotten`). The same gap in "Log
+   as Dumbbell …" before a set is logged is closed as well; its sheet stays open with its own "Couldn't Save".
+5. **P3 the reason for leaving the sources out of the exports was wrong** → D107 and SPEC → Export call it an exception to D30 for draft state.
 
-Also: D107 says what an older build's grey draft does after a type change (stays loggable); the "reference label only" comment above `applyPrefill` tells
-planned history from a carry. Reproduce 1–4 red on `10a06896` first. Then the Unit plan, the UI classes, and round 4 (`codex-review-02d-prompt.md`).
+Also: D107 says what an older build's grey draft does after a type change; the comment above `applyPrefill` tells planned history from a carry.
+**String changed** (the user can object): "The last change wasn't saved. Any number you typed is still in its box. Try again.", as it now also stands for a
+change without a typed number.
 
 ### Evidence
 
@@ -156,19 +155,21 @@ planned history from a carry. Reproduce 1–4 red on `10a06896` first. Then the 
 | Bar mode | `theGreyNumberInBarModeIsThePlatesOnOneSide`, `BarbellUITests`, `testCaptureBarMode` |
 | Un-completed or corrected: real values | `aLoggedSetAndAnUncompletedOneHoldRealValues`, the first UI test above |
 | Stored with the number, or not at all; older data | `aFailedSaveChangesNeitherTheNumberNorItsSource`, the two `…Interrupted…` UI tests, `SetNumberSourceMigrationTests` |
+| A change to the card's drafts, whole or not at all | `DraftSaveTests` |
 | Lock Screen's Done on a grey set | `doneLogsTheGreyNumbers` (all grey; one typed), `FloodlightSystemUITests` (the real button) |
 
 ```
-Verified: after the round 2 fixes — Unit plan, whole, in two halves at once — 825/825 and 826/826 = 1651/1651, exit 0 and 0,
-          /tmp/wt-g02i-unit-A.xcresult, -B
-          Workout UI classes, on two simulators — GreyPrefillUITests 17/17; Barbell, LivePrefill, FoldCard 20/20
-          (/tmp/wt-g02g-ui-1.xcresult, -2); the other 17 classes 66/66 and 46/46 (/tmp/wt-g02h-ui-1.xcresult, -2) — all exit 0
-          A first Unit run (/tmp/wt-g02g-unit-B.xcresult) failed 1 of 826: the new Build24 fixture was still in SQLite's WAL mode, which the
-          read-only test bundle cannot always open. Converted as the older fixtures are (same content); no app code changed after it.
-Not verified: on the phone; the grey under Increase Contrast on screen; VoiceOver by ear
+Verified: after the round 3 fixes — Unit plan, whole, in two halves at once — 825/825 and 834/834 = 1659/1659, exit 0 and 0,
+          /tmp/wt-g02k-unit-A.xcresult, -B
+          All 21 workout UI classes, on two simulators at once — 72/72 and 78/78 = 150/150, exit 0 and 0,
+          /tmp/wt-g02j-ui-1.xcresult, -2
+          A first Unit run (/tmp/wt-g02j-unit-B.xcresult) failed 1 of 834: a test picked a type without saying the bar was picked, which the
+          type change itself now needs, as the row says it; the test was corrected, no app code changed after it.
+Not verified: on the phone; the grey under Increase Contrast on screen; VoiceOver by ear; "Couldn't Save" on screen for Add Set, a bar, a type
+          change and a delete (their failures are unit-tested; the message itself only for a fill)
 Known flaky: none seen
 ```
 
-**For the next session.** Scripts (copies in `/tmp/wt-gym02-tools/`): `/tmp/wt-gym02-build.sh`; `/tmp/wt-gym02-unit.sh <name>` (whole Unit plan, two halves at
-once, ~75 s); `/tmp/wt-gym02-ui.sh <name> "<classes>" "<classes>"` (two simulators at once; the 17 other classes take ~40 min); `/tmp/wt-gym02-test.sh
+**For the next session.** Round 4: [brief](../reviews/codex-review-02d-prompt.md), report `../reviews/codex-review-02d.md`. Scripts (copies in `/tmp/wt-gym02-tools/`): `/tmp/wt-gym02-build.sh`; `/tmp/wt-gym02-unit.sh <name>` (whole Unit plan, two halves at
+once, ~75 s); `/tmp/wt-gym02-ui.sh <name> "<classes>" "<classes>"` (two simulators at once; all 21 workout classes, balanced, take ~41 min; `split.sh` is the same for unit suites); `/tmp/wt-gym02-test.sh
 <name> <xcodebuild args>`. Codex's one session: `term_c3c1869e-3d8e-44f6-b504-d082e1d6f4c0` (20% context used); never build while it reviews.
