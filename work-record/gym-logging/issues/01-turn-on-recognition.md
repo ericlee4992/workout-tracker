@@ -186,8 +186,18 @@ nothing is saved by it).
 
 Focused run on the final code: `MachineDraftTests`, `MachineRecognitionTests`, `MachineRecognitionStoreTests` and
 `MachineRecognitionMeasurementScoringTests` 75/75, exit 0 (`/tmp/gym01/fu-r4b.xcresult`); five UI tests on the changed paths 5/5, exit 0
-(`/tmp/gym01/fui-r4b.xcresult`). The whole scope runs again: `/tmp/gym01/scope.sh r5`.
+(`/tmp/gym01/fui-r4b.xcresult`).
 
-**Next, in order:** the scope on round 2's fixes; Codex round 3; after clear, deploy (the date = that day) and check the live page,
+**Scope on round 2's fixes (`ff26926c`):**
+
+```
+Verified: Unit plan 1586/1586, exit 0 (/tmp/gym01/unit-r5.xcresult); GymsExercises 112/113, exit 65, the known failure only
+  (/tmp/gym01/gyms-r5.xcresult; MachineRecognitionUITests 28/28 in it); the nine named classes 94/94, exit 0
+  (/tmp/gym01/workout-r5.xcresult); server unchanged since its run above
+Not verified: accuracy on real machines, the phone, the live privacy page
+Known flaky: FloodlightExercisesUITests/testMachinePageExerciseRowOpensTheExercise, a possible hang (deferred work)
+```
+
+**Next, in order:** Codex round 3; after clear, deploy (the date = that day) and check the live page,
 **then** merge to `main`; records; start ticket 02 as the spec says; tell the user what logs by itself and what asks (*Tell the user*,
 above), and that scanning the same machine twice opens its card.
