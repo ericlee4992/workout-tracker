@@ -68,7 +68,7 @@ struct CardFoldsTests {
         let cleared = try #require(WorkoutSession.orderedSets(of: entries[2]).first)
         coordinator.cardFolds.begin(rig.workout)
         coordinator.cardFolds.setFolded(false, entry: entries[2], in: rig.workout.id)
-        coordinator.cardFolds.noteEdited(cleared.id, in: rig.workout.id)
+        coordinator.cardFolds.noteEdited(cleared.id, .weight, in: rig.workout.id)
         let monitor = coordinator.monitor(for: rig.workout, maxHeartRate: nil)
         #expect(coordinator.monitor === monitor)
         coordinator.end(rig.workout)
@@ -245,9 +245,9 @@ struct CardFoldsTests {
         var folds = CardFolds()
         let workout = UUID(), other = UUID(), set = UUID()
         #expect(!folds.wasEdited(set, in: workout))
-        folds.noteEdited(set, in: workout)
+        folds.noteEdited(set, .weight, in: workout)
         #expect(folds.wasEdited(set, in: workout) && !folds.wasEdited(set, in: other))
-        folds.noteEdited(UUID(), in: other)
+        folds.noteEdited(UUID(), .weight, in: other)
         #expect(!folds.wasEdited(set, in: workout), "another workout took over")
     }
 

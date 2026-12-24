@@ -1,6 +1,6 @@
 # 01 — A weight nobody edited must be saved unchanged
 
-Status: in review — built first in [gym logging 02](../../gym-logging/issues/02-grey-prefill.md)'s session
+Status: done 2026-12-23 (Codex clear in round 4); merged with [gym logging 02](../../gym-logging/issues/02-grey-prefill.md), built on top of it
 Type: bug (app; no stored-format change expected)
 Driver: Orca
 Implementer: Claude; Reviewer: Codex, `term_c3c1869e-3d8e-44f6-b504-d082e1d6f4c0` (the gym-logging tickets' session).
@@ -104,6 +104,10 @@ told with OK, the number stays in its box, and the next action tries again.
 3. **P2 Discard left the set marked as edited** → gone with Discard; a failed unit switch no longer marks the set either.
 4. **P2 a failure inside the check trapped or was silent** → the same message, and the row waits like any other; the rest and the fold run
    only after a saved completion (`aFailedCheckCompletesNothingAndCanBeRepeated`, both failure points). Repeating is the user's own tap.
+
+### Codex round 4 — clear, [report](../reviews/codex-review-01d.md)
+
+No new findings. Its one note, a comment that said more than the code does (`LiveSetRow.reportFailure`), is corrected.
 
 ### Evidence
 

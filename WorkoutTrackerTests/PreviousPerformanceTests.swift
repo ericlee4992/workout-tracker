@@ -365,7 +365,7 @@ struct PreviousPerformanceTests {
         #expect(typed("50", ["55"]) == "55")
         var box = SetBoxText(showing: "50")
         box.type("55")
-        box.show("55")
+        box = SetBoxText(showing: "55")
         #expect(box.typed == nil && box.text == "55", "saved: the next check has nothing left to save")
     }
 

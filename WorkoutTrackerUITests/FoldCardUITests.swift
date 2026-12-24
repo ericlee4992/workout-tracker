@@ -191,10 +191,11 @@ final class FoldCardUITests: XCTestCase {
         let filled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "55"), object: weight)
         XCTAssertEqual(XCTWaiter.wait(for: [filled], timeout: 5), .completed, "prefilled from last time")
         XCTAssertEqual(reps.value as? String, "10")
-        focus(weight)
-        weight.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4))
-        focus(reps)
-        reps.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4))
+        // The grey numbers are not text: typed over, then deleted, the boxes are empty (gym logging 02).
+        for field in [weight, reps] {
+            focus(field)
+            field.typeText("7" + XCUIKeyboardKey.delete.rawValue)
+        }
         app.buttons["keyboardDone"].firstMatch.tap()
         XCTAssertNotEqual(weight.value as? String, "55", "the weight is cleared")
         XCTAssertNotEqual(reps.value as? String, "10", "the reps are cleared")

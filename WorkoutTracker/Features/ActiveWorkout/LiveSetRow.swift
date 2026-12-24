@@ -21,6 +21,7 @@ struct LiveSetRow: View {
     /// in `body`, so a fold does not redraw every row.
     @Environment(WorkoutHeartRateCoordinator.self) private var runtime: WorkoutHeartRateCoordinator?
     @Environment(\.setTyping) private var setTyping
+    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     var set: SetRecord
@@ -40,8 +41,11 @@ struct LiveSetRow: View {
     @State private var weightBox: SetBoxText
     @State private var repsBox: SetBoxText
     @State private var previous: PreviousSetValue?
-    /// Typed in, for the row's life. Not what a save reads: each box knows that for itself (`SetBoxText.typed`).
-    @State private var isDirty = false
+    /// The boxes whose value is the user's own, as far as this row knows; the workout's runtime remembers them for a rebuilt
+    /// row (`CardFolds.ownBoxes`). Not what a save reads: each box knows that for itself (`SetBoxText.typed`).
+    @State private var own: Set<SetBox> = []
+    /// The grey numbers are last time's, not the ones just logged in this card (Add Set).
+    @State private var suggestsLastTime = true
     /// What last time's values were last read for (`prefillTaskID`); nil in a new row.
     @State private var loadedFor: String?
     /// Swipe-to-delete: how far the row is pulled left (≤ 0) and whether it has settled open.
@@ -69,8 +73,10 @@ struct LiveSetRow: View {
         self.badge = badge
         self.onCompletionChanged = onCompletionChanged
         self.onDelete = onDelete
-        _weightBox = State(initialValue: SetBoxText(showing: Self.weightFieldText(for: set)))
-        _repsBox = State(initialValue: SetBoxText(showing: Self.repsFieldText(for: set)))
+        // Before the runtime and last time's values can be read (`showStoredValues`): the store's own mark.
+        let suggested = SetSuggestion.boxes(of: set, own: [], candidates: [])
+        _weightBox = State(initialValue: Self.box(.weight, of: set, isSuggested: suggested.contains(.weight)))
+        _repsBox = State(initialValue: Self.box(.reps, of: set, isSuggested: suggested.contains(.reps)))
     }
 
     private var isCompleted: Bool { !self.set.isDeleted && self.set.completedAt != nil }
@@ -103,18 +109,48 @@ struct LiveSetRow: View {
 
     static func repsFieldText(for set: SetRecord) -> String { set.reps.map(String.init) ?? "" }
 
-    private func showStoredValues() {
-        guard !set.isDeleted else { return }
-        weightBox.show(Self.weightFieldText(for: set))
-        repsBox.show(Self.repsFieldText(for: set))
+    /// One box as the store has it.
+    static func box(_ box: SetBox, of set: SetRecord, isSuggested: Bool) -> SetBoxText {
+        let stored = box == .weight ? weightFieldText(for: set) : repsFieldText(for: set)
+        return isSuggested && !stored.isEmpty ? SetBoxText(suggesting: stored) : SetBoxText(showing: stored)
     }
 
-    /// Only the keyboard writes through these; what the row itself shows goes through `show`.
+    /// Reads the boxes off the store, grey where the value is a suggestion. A box being typed in is left alone unless
+    /// `includingTyped` (its text was just saved, or no longer means anything).
+    private func showStoredValues(_ boxes: Set<SetBox> = [.weight, .reps], includingTyped: Bool = false) {
+        guard !set.isDeleted else { return }
+        let candidates = SetSuggestion.candidates(for: set, lastTime: previous)
+        let suggested = SetSuggestion.boxes(of: set, own: ownBoxes, candidates: candidates)
+        suggestsLastTime = candidates.first { candidate in
+            suggested.contains { candidate.matches($0, of: set) }
+        }?.source == .lastTime
+        if boxes.contains(.weight), includingTyped || !weightBox.isTyped {
+            weightBox = Self.box(.weight, of: set, isSuggested: suggested.contains(.weight))
+        }
+        if boxes.contains(.reps), includingTyped || !repsBox.isTyped {
+            repsBox = Self.box(.reps, of: set, isSuggested: suggested.contains(.reps))
+        }
+    }
+
+    private var ownBoxes: Set<SetBox> {
+        guard !set.isDeleted, let workoutID = set.entry?.workout?.id else { return own }
+        return own.union(runtime?.cardFolds.ownBoxes(of: set.id, in: workoutID) ?? [])
+    }
+
+    /// The value in `box` is the user's own from now on, also in a row rebuilt by a fold.
+    private func noteOwn(_ box: SetBox) {
+        guard !own.contains(box) else { return }
+        own.insert(box)
+        guard !set.isDeleted, let workoutID = set.entry?.workout?.id else { return }
+        runtime?.cardFolds.noteEdited(set.id, box, in: workoutID)
+    }
+
+    /// Only the keyboard writes through these; what the row itself shows goes through `showStoredValues`.
     private var weightText: Binding<String> {
-        Binding(get: { weightBox.text }, set: { weightBox.type($0); if weightBox.isTyped { isDirty = true } })
+        Binding(get: { weightBox.text }, set: { weightBox.type($0); if weightBox.isTyped { noteOwn(.weight) } })
     }
     private var repsText: Binding<String> {
-        Binding(get: { repsBox.text }, set: { repsBox.type($0); if repsBox.isTyped { isDirty = true } })
+        Binding(get: { repsBox.text }, set: { repsBox.type($0); if repsBox.isTyped { noteOwn(.reps) } })
     }
 
     var body: some View {
@@ -129,23 +165,17 @@ struct LiveSetRow: View {
         // Field commit on end-editing (SPEC durability boundary).
         .onChange(of: focusedField) { _, _ in focusMoved() }
         .onDisappear { setTyping?.remove(set) }
-        .onChange(of: isDirty) { _, dirty in
-            guard dirty, !set.isDeleted, let workoutID = set.entry?.workout?.id else { return }
-            runtime?.cardFolds.noteEdited(set.id, in: workoutID)
-        }
         // Picking or clearing a bar changes what the field MEANS, so the text is re-read.
-        .onChange(of: barInputContext) { _, _ in
-            guard !set.isDeleted else { return }
-            weightBox.show(Self.weightFieldText(for: set))
-        }
+        .onChange(of: barInputContext) { _, _ in showStoredValues([.weight], includingTyped: true) }
         // Preset/equipment changes select a different history context. The session clears
         // untouched inherited values in the model; mirror that before stale values can be logged.
-        .onChange(of: prefillTaskID) { _, _ in
-            guard !set.isDeleted, !wasEdited else { return }
+        .onChange(of: prefillTaskID) { _, _ in showStoredValues() }
+        .task(id: prefillTaskID) { loadPreviousAndPrefill() }
+        .onChange(of: isCompleted) { _, done in
+            if done { stamp += 1 }
+            // Also Done on the Lock Screen: a logged set's numbers are ink.
             showStoredValues()
         }
-        .task(id: prefillTaskID) { loadPreviousAndPrefill() }
-        .onChange(of: isCompleted) { _, done in if done { stamp += 1 } }
         .sensoryFeedback(.setComplete, trigger: isCompleted) { _, completed in completed }
         .sensoryFeedback(.success, trigger: badge) { old, new in old == nil && new == .newBest }
         // B3: decimalPad/numberPad have no return key. Only the focused row contributes a bar.
@@ -277,18 +307,33 @@ struct LiveSetRow: View {
     // MARK: Fields
 
     /// Pencil → ink: a completed set's values stand inked (the box dissolves); a value the user
-    /// typed sits in a soft-ruled box; a draft (empty, or carried forward untouched) is dashed.
-    private func fieldStyle(hasValue: Bool) -> SetFieldBackground.Style {
+    /// typed sits in a soft-ruled box; a suggestion (grey) or an empty box is dashed.
+    private func fieldStyle(_ box: SetBoxText) -> SetFieldBackground.Style {
         if isCompleted { return .done }
-        if isDirty { return .typed }
-        return hasValue ? .draft : .empty
+        if !box.text.isEmpty { return .typed }
+        return box.suggestion == nil ? .empty : .draft
     }
+
+    /// The box's grey: the suggested number, or the dash of an empty box.
+    private func prompt(_ box: SetBoxText) -> Text {
+        guard let suggestion = box.suggestion else { return Text("–").foregroundStyle(look.textTertiary.opacity(0.6)) }
+        return Text(suggestion).foregroundStyle(contrast == .increased ? look.textTertiary : look.suggestion)
+    }
+
+    /// VoiceOver: a grey number is spoken as what it is. UI tests tell a suggestion from typed text by it.
+    private func fieldLabel(_ name: String, _ box: SetBoxText) -> String {
+        guard box.suggestion != nil else { return name }
+        return "\(name), \(suggestsLastTime ? "last time's" : "from the set before")"
+    }
+
+    /// Said outright: the system reads a grey prompt as the box's value only some of the time.
+    private func spokenValue(_ box: SetBoxText) -> String { box.text.isEmpty ? box.suggestion ?? "" : box.text }
 
     private var weightInput: some View {
         VStack(spacing: 2) {
             HStack(alignment: .firstTextBaseline, spacing: 2) {
                 // Sized to its number so the unit sits beside it ("110 lb"); the whole box focuses it.
-                TextField("–", text: weightText)
+                TextField("–", text: weightText, prompt: prompt(weightBox))
                     .keyboardType(.decimalPad)
                     .focused($focusedField, equals: .weight)
                     .multilineTextAlignment(.center)
@@ -296,6 +341,8 @@ struct LiveSetRow: View {
                     .font(look.font.fieldNumber)
                     .foregroundStyle(look.textPrimary)
                     .tint(look.actionText)
+                    .accessibilityLabel(fieldLabel(barWeight == nil ? "Weight" : "Plates per side", weightBox))
+                    .accessibilityValue(spokenValue(weightBox))
                     .accessibilityIdentifier("setRow.weight")
                     // VoiceOver reaches the switch without the keyboard bar; in bar mode the
                     // unit follows the bar (D40), so there is no action to offer.
@@ -312,7 +359,7 @@ struct LiveSetRow: View {
                     .accessibilityIdentifier("setRow.unit")
             }
             .frame(maxWidth: .infinity, minHeight: 44)
-            .background { SetFieldBackground(style: fieldStyle(hasValue: !weightBox.text.isEmpty), stamp: stamp).padding(.vertical, 2) }
+            .background { SetFieldBackground(style: fieldStyle(weightBox), stamp: stamp).padding(.vertical, 2) }
             .contentShape(Rectangle())
             .onTapGesture { focusedField = .weight }
             if let totalCaption {
@@ -328,7 +375,7 @@ struct LiveSetRow: View {
     }
 
     private var repsInput: some View {
-        TextField("–", text: repsText)
+        TextField("–", text: repsText, prompt: prompt(repsBox))
             .keyboardType(.numberPad)
             .focused($focusedField, equals: .reps)
             .multilineTextAlignment(.center)
@@ -336,7 +383,9 @@ struct LiveSetRow: View {
             .foregroundStyle(look.textPrimary)
             .tint(look.actionText)
             .frame(maxWidth: .infinity, minHeight: 44)
-            .background { SetFieldBackground(style: fieldStyle(hasValue: !repsBox.text.isEmpty), stamp: stamp).padding(.vertical, 2) }
+            .background { SetFieldBackground(style: fieldStyle(repsBox), stamp: stamp).padding(.vertical, 2) }
+            .accessibilityLabel(fieldLabel("Reps", repsBox))
+            .accessibilityValue(spokenValue(repsBox))
             .accessibilityIdentifier("setRow.reps")
     }
 
@@ -467,8 +516,8 @@ struct LiveSetRow: View {
         do {
             // What is being typed is saved in the new unit; an untouched weight keeps its exact number.
             try session.toggleUnit(of: set, typed: weightBox.typed)
-            weightBox.show(Self.weightFieldText(for: set))
-            isDirty = true
+            noteOwn(.weight)
+            showStoredValues([.weight], includingTyped: true)
         } catch { reportFailure() }
     }
 
@@ -482,7 +531,10 @@ struct LiveSetRow: View {
         guard !set.isDeleted, canComplete else { return }
         switch Self.toggleCompletion(of: set, typedWeight: weightBox.typed, typedReps: repsBox.typed, session: session) {
         case .changed(let completed):
-            showStoredValues()
+            // Logged: the numbers are the user's, also if they un-complete the set.
+            noteOwn(.weight)
+            noteOwn(.reps)
+            showStoredValues(includingTyped: true)
             if completed { focusedField = nil }
             onCompletionChanged(completed)
         case .unchanged:
@@ -493,7 +545,8 @@ struct LiveSetRow: View {
         }
     }
 
-    /// Nothing of the action was kept; a number typed is still in its box, and waits there as after any failed save.
+    /// The save that failed kept nothing; a number typed whose own save failed is still in its box, and waits there as after any
+    /// failed save. (A number saved just before a check that failed stays saved.)
     private func reportFailure() {
         setTyping?.update(set, isTyping: focusedField != nil, isSaved: false, save: saveTyped)
     }
@@ -538,11 +591,7 @@ struct LiveSetRow: View {
     }
 
     /// Edited by the user in this row's lifetime, or earlier in this workout (a row rebuilt by a fold).
-    private var wasEdited: Bool {
-        if isDirty { return true }
-        guard !set.isDeleted, let workoutID = set.entry?.workout?.id else { return false }
-        return runtime?.cardFolds.wasEdited(set.id, in: workoutID) ?? false
-    }
+    private var wasEdited: Bool { !ownBoxes.isEmpty }
 
     /// Snapshot-keyed ticket-11 query. PREVIOUS always shows the selected historical row;
     /// values are applied only while this draft remains untouched, so a delayed refresh can
@@ -558,13 +607,14 @@ struct LiveSetRow: View {
             // PREVIOUS stays beside a completed set; `applyPrefill` never touches one.
             guard let candidate = try history.reference(for: set) else {
                 previous = nil
+                showStoredValues()
                 return
             }
             previous = candidate
             let keepsBar = set.entry?.workout.map { runtime?.cardFolds.choseBar(set, in: $0.id) ?? false } ?? false
             try history.applyPrefill(candidate, to: set, isDirty: wasEdited, isRebuilt: isRebuilt, keepsBar: keepsBar)
-            // Filled, or emptied because the picked bar cannot carry it: an unedited row shows what its set holds.
-            guard !wasEdited else { return }
+            // Filled, or emptied because the picked bar cannot carry it: the boxes show what the set holds, and which of it
+            // is last time's.
             // Read the field back off the row: the prefill carries the bar too, so in bar mode
             // the field must show the plates it implies, not last session's total.
             showStoredValues()

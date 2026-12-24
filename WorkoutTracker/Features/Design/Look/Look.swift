@@ -479,6 +479,12 @@ extension Look {
 
 // MARK: - Environment
 
+extension Look {
+    /// A number the app suggests and the user has not typed (gym logging 02): the lightest of three greys, the user's choice
+    /// (2026-12-23). On its box 3.1:1 in light and 3.7:1 in dark; the row uses `textTertiary` under Increase Contrast.
+    var suggestion: Color { Color(hex: colorScheme == .dark ? 0x66666B : 0x8A8A90) }
+}
+
 extension EnvironmentValues {
     @Entry var look: Look = .softDark
     /// true inside a sheet: content surfaces use `surfaceSheet`.

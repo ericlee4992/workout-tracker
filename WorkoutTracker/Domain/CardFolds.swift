@@ -21,10 +21,11 @@ struct CardFolds: Equatable {
     /// (codex-review-05 #2: leaving on "seen with an open set" made the outcome depend on whether a set happened to
     /// be logged elsewhere while a draft was there).
     private var settledEntryIDs: Set<UUID> = []
-    /// Draft sets the user edited in this workout (codex-review-05 #1). A set row's own "edited" memory dies with the
-    /// row, and folding removes the rows: a row rebuilt on unfold would prefill last time's values over fields the
-    /// user cleared on purpose (a cleared field is nil in the store, like an untouched one).
-    private var editedSetIDs: Set<UUID> = []
+    /// The boxes the user typed in, emptied or logged in this workout, by set (codex-review-05 #1, gym logging 02). A set
+    /// row's own memory of them dies with the row, and folding removes the rows: a row rebuilt on unfold would prefill last
+    /// time's values over fields the user cleared on purpose (a cleared field is nil in the store, like an untouched one),
+    /// and could not tell a typed number from a grey one.
+    private var ownBoxes: [UUID: Set<SetBox>] = [:]
     /// Drafts whose bar, or no bar, the user picked, with the equipment it was picked for: a rack's bar says nothing about
     /// the machine chosen next. The store cannot tell a picked bar from an inherited one (codex-review-02b #1).
     private var chosenBars: [UUID: BarChoice] = [:]
@@ -41,13 +42,16 @@ struct CardFolds: Equatable {
         var opened: [ExerciseEntry] = []
     }
 
-    func wasEdited(_ setID: UUID, in workoutID: UUID) -> Bool {
-        self.workoutID == workoutID && editedSetIDs.contains(setID)
+    /// The boxes of the set that are the user's own; the others may hold a suggestion (`SetSuggestion.boxes`).
+    func ownBoxes(of setID: UUID, in workoutID: UUID) -> Set<SetBox> {
+        self.workoutID == workoutID ? ownBoxes[setID] ?? [] : []
     }
 
-    mutating func noteEdited(_ setID: UUID, in workoutID: UUID) {
+    func wasEdited(_ setID: UUID, in workoutID: UUID) -> Bool { !ownBoxes(of: setID, in: workoutID).isEmpty }
+
+    mutating func noteEdited(_ setID: UUID, _ box: SetBox, in workoutID: UUID) {
         adopt(workoutID)
-        editedSetIDs.insert(setID)
+        ownBoxes[setID, default: []].insert(box)
     }
 
     /// The user picked a bar (or none) for the entry's open sets.
@@ -120,7 +124,7 @@ struct CardFolds: Equatable {
             self.workoutID = workoutID
             foldedEntryIDs = []
             settledEntryIDs = []
-            editedSetIDs = []
+            ownBoxes = [:]
             chosenBars = [:]
             hasBegun = false
             revealEntryID = nil
@@ -199,6 +203,8 @@ struct CardFolds: Equatable {
         // The card just logged in is being worked on again: whatever was settled about it no longer holds (a card
         // reopened by hand, then given another set, folds once the user moves on from it).
         settledEntryIDs.remove(entry.id)
+        // Logged: both numbers are the user's from now on, also once the set is un-completed.
+        ownBoxes[set.id] = [.weight, .reps]
         let entries = WorkoutSession.orderedEntries(of: workout).filter(\.isLive)
         var moves = Moves()
         for other in entries {

@@ -75,6 +75,7 @@ final class LivePrefillUITests: XCTestCase {
         let emptied = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != '55'"), object: first)
         XCTAssertEqual(XCTWaiter.wait(for: [emptied], timeout: 5), .completed, "the incline press was never done on it")
         XCTAssertNotEqual(reps.element(boundBy: 3).value as? String, "10")
+        XCTAssertEqual(first.label, "Weight", "an empty box suggests nothing")
         XCTAssertEqual(second.value as? String, "77", "the typed weight stays")
         XCTAssertFalse(app.buttons.matching(identifier: "setRow.complete").element(boundBy: 3).isEnabled, "nothing to log")
     }

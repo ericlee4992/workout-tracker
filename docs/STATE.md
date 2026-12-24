@@ -1,16 +1,17 @@
 # Current project state
 
-Updated **2026-12-23: [gym logging 01](../work-record/gym-logging/issues/01-turn-on-recognition.md), scan recognition on, is merged into `main` (Codex clear
-in round 4) and its privacy words are live; next is 02, grey prefill.** TestFlight
+Updated **2026-12-24: [gym logging 02](../work-record/gym-logging/issues/02-grey-prefill.md), last time's numbers in grey, is built and tested on
+`ericlee4992/gym-02-grey-prefill` and in Codex review; not merged yet.** TestFlight
 [0.2.0 (24)](../work-record/release/0.2.0-build-24.md) was uploaded 2026-12-21 from `main` `8889ed13` (server then `debd2262`), with recognition OFF.
 The state before the 2026-12-20 rewrite is kept byte for byte:
 [STATE 2026-12-20](archive/STATE-2026-12-20-before-docs-consistency.md). Verify Git on resume.
 
-## RESUME HERE (2026-12-23)
+## RESUME HERE (2026-12-24)
 
 - **Now: [gym logging](../work-record/gym-logging/spec.md)**, worktree `~/orca/workspaces/Health App/gym-logging`, three tickets in
-  order: 01 recognition on, **done** (in no released build yet); **02 grey prefill, next** (with
-  [weights saved unchanged](../work-record/weight-precision/issues/01-keep-unedited-weights.md) first), 03 plates per side.
+  order: 01 recognition on, **done** (in no released build yet); **02 grey prefill, in Codex review** (brief and reports in
+  `work-record/gym-logging/reviews/`; [weights saved unchanged](../work-record/weight-precision/issues/01-keep-unedited-weights.md) is under it on
+  the same branch, Codex clear); 03 plates per side, after 02 is merged.
   **Build 25 goes to the Developer group only** until the user says recognition works at the gym.
 
 - **Documentation corrections done** ([docs-review 03](../work-record/docs-review/issues/03-corrections.md), Codex clear in round 3). New places: review

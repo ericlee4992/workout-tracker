@@ -206,6 +206,10 @@ final class FloodlightSystemUITests: XCTestCase {
         shoot("04-real-app-after-done")
         app.swipeDown(); app.swipeDown()
         XCTAssertEqual(setsDoneInApp(), before + 1, "and logged one set")
+        // It was a grey set (gym logging 02): logged with the suggested numbers, which are real ones now.
+        let logged = app.textFields.matching(identifier: "setRow.weight").element(boundBy: 2)
+        XCTAssertEqual(logged.value as? String, "110")
+        XCTAssertEqual(logged.label, "Weight")
         app.terminate()
     }
 

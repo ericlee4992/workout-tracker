@@ -83,6 +83,9 @@ final class BarbellUITests: XCTestCase {
         XCTAssertEqual(
             secondWeight.value as? String, "45",
             "The new row should show the plates per side, not the total")
+        XCTAssertEqual(secondWeight.label, "Plates per side, from the set before", "carried, not typed: grey")
+        XCTAssertEqual(app.staticTexts.matching(identifier: "setRow.total").element(boundBy: 1).label, "= 135 lb",
+                       "the caption still reads the total")
         XCTAssertEqual(
             app.textFields.matching(identifier: "setRow.reps").element(boundBy: 1).value
                 as? String,

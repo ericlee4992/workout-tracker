@@ -557,6 +557,8 @@ enum DesignSampleFixture {
             if index < 2 {
                 try session.toggleCompletion(of: set)
                 if index == 1 { _ = try RestTimerService(context: context).handleCompletionChange(of: set, isCompleted: true) }
+            } else {
+                set.prefilledAt = now // carried, not typed: grey
             }
         }
         try context.save()

@@ -26,6 +26,7 @@
         "WorkoutNameUITests",
         "FloodlightSystemUITests",
         "LivePrefillUITests",
+        "GreyPrefillUITests",
         "LiveRecentUITests",
         "FoldCardUITests",
         "MachineLinkUITests",

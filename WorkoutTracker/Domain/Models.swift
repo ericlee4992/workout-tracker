@@ -962,13 +962,18 @@ enum WorkoutTrackerStore {
         arguments.contains(flag) && arguments.contains(uiTestResetArgument)
     }
 
+    /// Beside `-uiTestReset`: the UI-test store of the last launch is kept, so a test can open the app again.
+    static let uiTestKeepStoreArgument = "-uiTestKeepStore"
+
     /// Throwaway UI-test store: a dedicated on-disk location wiped on every
-    /// launch. On-disk (not in-memory) so the app exercises the real
+    /// launch (but for `uiTestKeepStoreArgument`). On-disk (not in-memory) so the app exercises the real
     /// SwiftData persistence path the tests are meant to drive.
     static func makeUITestContainer() throws -> ModelContainer {
         let directory = URL.cachesDirectory.appending(
             path: "UITestStore", directoryHint: .isDirectory)
-        try? FileManager.default.removeItem(at: directory)
+        if !ProcessInfo.processInfo.arguments.contains(uiTestKeepStoreArgument) {
+            try? FileManager.default.removeItem(at: directory)
+        }
         try FileManager.default.createDirectory(
             at: directory, withIntermediateDirectories: true)
         return try makeContainer(url: directory.appending(path: "UITestStore.store"))
