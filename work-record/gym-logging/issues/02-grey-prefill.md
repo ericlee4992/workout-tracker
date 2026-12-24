@@ -90,6 +90,13 @@ the user's own text. They are kept (D100), but as text the 87 problem would be b
 `PersistentIdentifier` read back from JSON equals the row's but hashes differently, so the notes are a list searched by equality
 (`everySetIsFoundAfterARelaunch`).
 
+### Codex round 2 — not clear (5 findings), [report](../reviews/codex-review-02b.md)
+
+Findings 1, 2 and 5 are the round 1 design itself: notes kept beside the store cannot be saved together with the numbers they describe, do not
+say where a draft's numbers came from, and put workout numbers in preferences. **Open: the user's decision** whether each set may store where its
+two numbers came from (an added field, so a stored-format change this ticket had ruled out; 03 plans one for the same build). To fix either way:
+3 (a set's place changes when an earlier one changes type) and 4 (two rows sharing an id in the card's list).
+
 ### Evidence
 
 | Line of the ticket | Tests |
