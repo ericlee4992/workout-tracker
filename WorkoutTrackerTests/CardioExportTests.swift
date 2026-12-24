@@ -24,7 +24,7 @@ struct CardioExportTests {
         try CardioSession(context: context).enterDistance("1.25", unit: .mi, for: cardio)
         try session.finish(workout, at: start.addingTimeInterval(360))
         let snapshot = try ExportCollector().snapshot(from: context, now: start.addingTimeInterval(400))
-        #expect(snapshot.schemaVersion == 19)
+        #expect(snapshot.schemaVersion == 20)
         #expect(snapshot.counts.completedSets == 1)
         #expect(snapshot.counts.cardioSegments == 1)
         let exported = try #require(snapshot.workouts.first?.cardioSegments?.first)
@@ -39,7 +39,7 @@ struct CardioExportTests {
         #expect(try JSONDecoder().decode(ExportSnapshot.self, from: data) == snapshot)
         let rows = TestCSV.rows(ExportCSV.render(snapshot))
         #expect(rows.count == 3)
-        #expect(rows.allSatisfy { $0.count == 51 })
+        #expect(rows.allSatisfy { $0.count == 52 })
         func value(_ row: Int, _ key: String) throws -> String { rows[row][try #require(rows[0].firstIndex(of: key))] }
         #expect(try value(1, "rowKind") == "strength")
         #expect(try value(1, "weight") == "62.25")

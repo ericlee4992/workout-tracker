@@ -105,8 +105,11 @@ struct StoreFormatGuardTests {
     /// **Gym logging 02 (D107; the user 2026-12-24, asked whether each set may store where its weight and reps came from, told
     /// it changes the stored format: "Yes, store it"):** `SetRecord.weightSource` and `repsSource`, additive optionals;
     /// `SetNumberSourceMigrationTests` opens build 24's format with them, behind N1's safety copy. Gate S before the phone
-    /// installs the build that carries it.
-    static let approvedFingerprint = "3720bc50845610615c8cad136b846097a93f7cfc82632eaeaea711efbffc939e"
+    /// installs the build that carries it. That format (`3720bc50…`) was on `main` only, never in a build anyone installed.
+    ///
+    /// **Gym logging 03 (D108; the user 2026-12-24, told it changes the stored format and that old sets are left empty: "Yes,
+    /// store it"):** `SetRecord.weightEntry`, an additive optional; the same migration test covers it.
+    static let approvedFingerprint = "9ff1c53b0d60da067be8cf6dbd3d3de162b3ce4127d8708507a637c80b3f0a24"
 
     static func fingerprint(of types: [any PersistentModel.Type] = WorkoutTrackerStore.modelTypes) throws -> String {
         let model = try #require(NSManagedObjectModel.makeManagedObjectModel(for: types))
@@ -176,6 +179,8 @@ struct StoreFormatGuardTests {
         "HeightUnit": ["cm", "in"],
         // Gym logging 02 (D107): in drafts only, nil once the set is logged.
         "SetNumberSource": ["own", "lastTime", "setBefore", "other"],
+        // Gym logging 03 (D108): kept on logged sets.
+        "WeightEntry": ["perSide", "total"],
     ]
     // Not pinned: `AppPreferences.modelBrowseMuscleGroup` holds a catalog body-area name — catalog vocabulary (D24), not a
     // closed enum. A renamed area stays saved and keeps hiding categorized models until the user clears the filter, so a
@@ -200,6 +205,7 @@ struct StoreFormatGuardTests {
             "WeightGoal": Self.rawValues(WeightGoal.self), "ActivityLevel": Self.rawValues(ActivityLevel.self),
             "BiologicalSex": Self.rawValues(BiologicalSex.self), "BodyWeightSource": Self.rawValues(BodyWeightSource.self),
             "HeightUnit": Self.rawValues(HeightUnit.self), "SetNumberSource": Self.rawValues(SetNumberSource.self),
+            "WeightEntry": Self.rawValues(WeightEntry.self),
         ]
         #expect(Set(current.keys) == Set(Self.shippedRawValues.keys))
         for (name, shipped) in Self.shippedRawValues {

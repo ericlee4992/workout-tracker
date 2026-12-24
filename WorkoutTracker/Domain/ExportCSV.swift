@@ -61,6 +61,9 @@ enum ExportCSV {
         "cardioActiveSeconds", "cardioAutomaticMeters", "cardioDistanceSource",
         "cardioEnteredDistance", "cardioEnteredUnit", "cardioDisplayUnit",
         "cardioAvgHeartRate", "cardioMaxHeartRate", "cardioActiveCalories",
+        // v20 (D108): `perSide` or `total` for a set on a plate-loaded machine, how its `weight` (the total) was entered. Empty for
+        // every other row, and for sets logged before the app asked.
+        "weightEntry",
     ]
 
     /// RFC 4180 line terminator. Excel on Windows still wants CRLF; every
@@ -163,7 +166,7 @@ enum ExportCSV {
             workout.name ?? "",
             entry.reclassifiedFromExerciseName ?? "",
         ]
-        return values + ["strength"] + Array(repeating: "", count: header.count - 38)
+        return values + ["strength"] + Array(repeating: "", count: header.count - 39) + [set.weightEntry?.rawValue ?? ""]
     }
 
     private static func activeSeconds(_ cardio: ExportSnapshot.Cardio, exportedAt: String) -> Double {

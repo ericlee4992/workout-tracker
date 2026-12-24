@@ -523,6 +523,7 @@ struct ExportCollector {
             // faithful for the brief pre-review schema, whose bar value shared
             // the row unit but did not yet persist its normalization.
             barWeightKg: set.barNormalizedKg ?? set.resolvedBarWeight?.normalizedKg,
+            weightEntry: set.weightEntry,
             completedAt: dateFormat.optionalString(from: set.completedAt))
     }
 

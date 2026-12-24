@@ -266,8 +266,10 @@ struct LiveSetRow: View {
                 .foregroundStyle(look.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
+                // At the accessibility sizes the line is its own: beside a New best mark it was cut to the mark's width.
+                .fixedSize(horizontal: dynamicTypeSize.isAccessibilitySize, vertical: false)
                 // Spoken in full, unit included ("60 lb × 10"): the short form leans on the row.
-                .accessibilityLabel(previous?.displayLabel ?? "No previous set")
+                .accessibilityLabel((reading == .perSide ? previous?.spokenPerSideLabel : previous?.displayLabel) ?? "No previous set")
                 .accessibilityIdentifier("setRow.previous")
             if let badge {
                 NewBestBadge(kind: badge)
@@ -282,12 +284,7 @@ struct LiveSetRow: View {
     /// full label otherwise (bar breakdowns, reps only), "—" with no history.
     private var previousText: String {
         guard let previous else { return "—" }
-        // As it was entered, beside a box that takes one side too; an old set, whose number may be either, is shown whole.
-        if reading == .perSide {
-            guard previous.weightEntry == .perSide, let total = previous.weightValue else { return previous.displayLabel }
-            let side = WeightMath.displayNumber(WeightReading.perSide.entered(from: total) ?? total)
-            return "\(side)\(previous.weightUnit == unit ? "" : " \(previous.weightUnit.rawValue)")/side × \(previous.reps)"
-        }
+        if reading == .perSide { return previous.perSideLabel(in: unit) }
         if previous.weightUnit == unit, previous.barWeight == nil, let weight = previous.weightValue, loadType.takesWeight {
             return "\(WeightMath.displayNumber(weight)) × \(previous.reps)"
         }

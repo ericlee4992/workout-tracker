@@ -80,8 +80,10 @@ enum DesignSampleFixture {
         ("Eagle Arm Curl", "Cybex", "Eagle NX Arm Curl"),
     ]
     /// Gym logging 03: the plate-loaded Incline Press was last used two days ago, logged as plates on one side: 45 × 10, 45 × 8
-    /// and 47.5 × 6 (lb). Without this its only history is from before the app asked, 55 × 10 and 55 × 8, one side or both.
+    /// and 47.5 × 6 (lb). Without this its history is 55 × 10 and 55 × 8, logged as totals.
     static let perSideArgument = "-uiTestDesignPerSide"
+    /// Instead: the sample's sets are from before the app asked, one side or both.
+    static let oldPlatesArgument = "-uiTestDesignOldPlates"
     static var perSideIsEnabled: Bool {
         isEnabled && ProcessInfo.processInfo.arguments.contains(perSideArgument)
     }
@@ -283,6 +285,7 @@ enum DesignSampleFixture {
         }
 
         let calendar = Calendar.current
+        let oldPlates = isEnabled && ProcessInfo.processInfo.arguments.contains(oldPlatesArgument)
         for (daysAgo, templateName, minutes) in sessions {
             guard let template = byName[templateName],
                   let day = calendar.date(byAdding: .day, value: -daysAgo, to: now) else { continue }
@@ -318,6 +321,7 @@ enum DesignSampleFixture {
                         order: index, type: row.0, reps: row.2, weightValue: value, weightUnit: unit,
                         normalizedKg: WeightMath.normalizedKg(value: value, unit: unit),
                         completedAt: start.addingTimeInterval(Double(order * 600 + index * 150)))
+                    if machine?.shownEquipmentType == .plateLoaded, !oldPlates { set.weightEntry = .total }
                     set.entry = entry
                     context.insert(set)
                 }
@@ -537,6 +541,7 @@ enum DesignSampleFixture {
         let session = WorkoutSession(context: context)
         let workout = try session.startWorkout(at: gym, on: date.addingTimeInterval(-900))
         let entry = try session.addEntry(for: exercise, to: workout, machine: machine)
+        try session.chooseWeightEntry(.perSide, for: entry)
         for (index, value) in [("45", "10"), ("45", "8"), ("47.5", "6")].enumerated() {
             let set = try index == 0 ? WorkoutSession.orderedSets(of: entry)[0] : session.addSet(to: entry)
             try session.commitPerSide(value.0, for: set)

@@ -253,6 +253,8 @@ enum HistoryEditing {
         let sets = WorkoutSession.orderedSets(of: entry)
         let set = SetRecord(order: (sets.last?.order).map { $0 + 1 } ?? 0, type: .working, entry: entry)
         if let unit = sets.last?.weightUnit { set.weightUnit = unit }
+        // As the sets beside it (gym logging 03). The editor takes the total and says "45 × 2 = 90 lb" under it.
+        set.weightEntry = sets.last?.weightEntry
         set.completedAt = date
         context.insert(set)
         markEdited(workout, at: date)

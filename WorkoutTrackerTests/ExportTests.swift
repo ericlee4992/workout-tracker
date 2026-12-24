@@ -153,7 +153,7 @@ struct ExportTests {
     @Test func jsonCarriesVersionAndOmitsNilRatherThanNull() throws {
         let text = try #require(
             String(data: try ExportJSON.data(makeSnapshot()), encoding: .utf8))
-        #expect(text.contains("\"schemaVersion\" : 19"), "v6 name, v7 D51 provenance, v8 heart-rate series, v9 series low/high, v10 cardio, v11 machine links, v12 nutrition, v15 My settings (gone in v18), v16 machine exercise links, v17 machine equipment type, v18 no My settings, v19 machine hasPhoto")
+        #expect(text.contains("\"schemaVersion\" : 20"), "v6 name, v7 D51 provenance, v8 heart-rate series, v9 series low/high, v10 cardio, v11 machine links, v12 nutrition, v15 My settings (gone in v18), v16 machine exercise links, v17 machine equipment type, v18 no My settings, v19 machine hasPhoto, v20 one side or total")
         #expect(!text.contains("null"), "nil optionals must be omitted, not encoded as null")
         // Sorted keys make the file diffable: `appVersion` precedes `counts`.
         let appVersion = try #require(text.range(of: "\"appVersion\""))
@@ -220,7 +220,7 @@ struct ExportTests {
     @Test func csvHeaderIsTheDocumentedColumnsInOrder() throws {
         let rows = csvRows(makeSnapshot())
         #expect(rows.first == ExportCSV.header)
-        #expect(ExportCSV.header.count == 51)
+        #expect(ExportCSV.header.count == 52)
         #expect(ExportCSV.header.first == "workoutID")
         // Presets (D36) appended two columns and the bar (D39) two more; the
         // first 27 are unchanged, so a reader of a version-1 export still reads
@@ -240,7 +240,8 @@ struct ExportTests {
         // v7 (D51): the reclassification's provenance rides on the rows.
         #expect(ExportCSV.header[36] == "reclassifiedFrom")
         #expect(ExportCSV.header[37] == "rowKind")
-        #expect(ExportCSV.header.last == "cardioActiveCalories")
+        // v20 (gym logging 03) follows the cardio columns.
+        #expect(Array(ExportCSV.header[50...51]) == ["cardioActiveCalories", "weightEntry"])
         #expect(ExportCSV.header[26] == "completedAt")
     }
 

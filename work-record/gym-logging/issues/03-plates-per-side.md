@@ -52,3 +52,24 @@ change. Show the user this on a real screen. Never rewrite or relabel an old set
 - Codex clear; merged; the decision recorded; README, SPEC and STATE current, STATE saying the next release needs Gate S.
 
 ## Progress
+
+Branch `ericlee4992/gym-03-plates-per-side`, from `origin/main` 83766c36.
+
+**The user saw the real screens** (`captures/03/sheet-*.png`: first time, next time, the switch both ways, old sets beside new ones, large text) before
+the logic was finished, and decided (2026-12-24):
+
+- **The switch:** two buttons, *One side | Total*, not one small button.
+- **Old sets:** suggest nothing, not even the reps (the captures showed the reps suggested; changed).
+- **PREVIOUS:** "45/side × 10".
+- **Stored format:** asked separately, told that it changes how workouts are stored and that old sets are left empty: "Yes, store it".
+
+Recorded as [D108](../../../docs/DECISIONS.md#december-24--plates-on-one-side). Where it is: `Domain/WeightEntry.swift` (`WeightReading`, what the box
+means; `PlateLoading`, which way a card's open sets take), `SetRecord.weightEntry`, `WorkoutSession.chooseWeightEntry`, `PerformanceHistory.offered`.
+
+- **Format:** `3720bc50…` (02's, on `main` only) → `9ff1c53b…`; with 02, build 24's `3ce4f926…` → `9ff1c53b…`. `Fixtures/Build24.store` opens with every row as it
+  was and no set labelled.
+- **The sample data** logs its plate-loaded sets as totals, so the UI tests that use that machine for other features keep their numbers;
+  `-uiTestDesignOldPlates` has them unlabelled, `-uiTestDesignPerSide` adds a workout logged by one side.
+
+A consequence of leaving old sets alone, by design: the first set logged by one side can show **New best** over an old number that also meant one side
+(90 lb over "45"). Records count the old number as the total it is stored as.

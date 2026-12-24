@@ -74,6 +74,9 @@ extension SetRecord {
 enum PlateLoading {
     /// Gives `drafts` (some or all of the entry's open sets) the card's way of entering, and takes it away where the equipment no
     /// longer asks. A set that already has one keeps it. Stages only: the caller saves, with the change that led here.
+    ///
+    /// A number no way was stored with is never halved: last time's goes (nobody knows what it meant), and one typed or logged
+    /// before the app asked, or on other equipment, stays in the box as the total it was typed as.
     static func settle(_ drafts: [SetRecord], of entry: ExerciseEntry, in context: ModelContext) throws {
         let open = drafts.filter { $0.isLive && $0.completedAt == nil }
         guard WorkoutSession.offersPerSide(entry) else {
@@ -84,11 +87,12 @@ enum PlateLoading {
         guard !unsettled.isEmpty else { return }
         let way = try current(of: entry, in: context)
         for set in unsettled {
-            // Its number is a total for certain, and this equipment has no bar.
+            // On a bar (the machine was a rack) the number is a total for certain; this equipment has no bar.
+            let isKnown = set.barWeightValue != nil
             set.barWeightValue = nil
             set.barNormalizedKg = nil
-            if holdsOldSuggestion(set) { set.emptyWeight() }
-            set.weightEntry = way
+            if !isKnown, isOldSuggestion(set) { set.emptyOldSuggestion() }
+            set.weightEntry = set.weightValue == nil || isKnown ? way : .total
         }
     }
 
@@ -112,8 +116,8 @@ enum PlateLoading {
         let sets = WorkoutSession.orderedSets(of: entry).filter(\.isLive)
         if let way = sets.first(where: { $0.completedAt == nil && $0.weightEntry != nil })?.weightEntry
             ?? sets.last(where: { $0.weightEntry != nil })?.weightEntry { return way }
-        // A number typed or logged here before the card asked: it stays as it is in the box, never halved.
-        if sets.contains(where: { $0.weightValue != nil && $0.barWeightValue == nil && !holdsOldSuggestion($0) }) { return .total }
+        // A number typed or logged here without one stays as it is in its box, so the others are read like it.
+        if sets.contains(where: { $0.weightValue != nil && $0.barWeightValue == nil && !isOldSuggestion($0) }) { return .total }
         return try lastUsed(on: entry, in: context) ?? .perSide
     }
 
@@ -130,18 +134,19 @@ enum PlateLoading {
         return latest(entries.filter { $0.snapshotExerciseID == exerciseID }) ?? latest(entries)
     }
 
-    /// Last time's number, put in by a build that did not ask how it was entered.
-    private static func holdsOldSuggestion(_ set: SetRecord) -> Bool {
+    /// Last time's number, put in before the app asked how it was entered.
+    private static func isOldSuggestion(_ set: SetRecord) -> Bool {
         guard set.weightEntry == nil, set.barWeightValue == nil, let source = set.suggestions[.weight] else { return false }
         return source != .setBefore
     }
 }
 
 extension SetRecord {
-    /// The weight goes; the reps, and whose they are, stay.
-    fileprivate func emptyWeight() {
+    /// The weight goes, and the reps with it when nobody typed those either.
+    fileprivate func emptyOldSuggestion() {
+        if !isTouched { return emptyNumbers() }
         weightValue = nil
         normalizedKg = nil
-        if weightSource != .own { weightSource = nil }
+        weightSource = nil
     }
 }

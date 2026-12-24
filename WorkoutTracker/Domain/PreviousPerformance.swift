@@ -50,6 +50,23 @@ struct PreviousSetValue: Sendable, Equatable, Identifiable {
         guard let weightValue else { return "\(repsLabel) reps" }
         return "\(Format.weight(weightValue)) \(weightUnit.rawValue) × \(repsLabel)"
     }
+
+    /// The set as a row that takes one side shows it: "45/side × 10", with its unit when the row is in the other one. A set not
+    /// entered that way — an old one, whose number may be either — is shown whole.
+    func perSideLabel(in unit: WeightUnit) -> String {
+        guard let side else { return displayLabel }
+        return "\(WeightMath.displayNumber(side))\(weightUnit == unit ? "" : " \(weightUnit.rawValue)")/side × \(reps)"
+    }
+
+    /// VoiceOver's words for it, total included.
+    var spokenPerSideLabel: String {
+        guard let side else { return displayLabel }
+        return "\(WeightMath.displayNumber(side)) \(weightUnit.rawValue) per side × \(reps), \(displayLabel)"
+    }
+
+    private var side: Double? {
+        weightEntry == .perSide ? weightValue.flatMap { WeightReading.perSide.entered(from: $0) } : nil
+    }
 }
 
 struct PreviousPerformanceSnapshot: Sendable, Equatable {
@@ -164,7 +181,10 @@ struct PerformanceHistory {
     ) throws -> Bool {
         // Read before anything is saved, so a row with nothing to fill saves nothing.
         guard canPrefill(target, isDirty: isDirty) else { return false }
-        let value = Self.offered(value, to: target)
+        guard let value = Self.offered(value, to: target) else {
+            if target.isFilledFromLastTime { try clearObsoletePrefill(of: target, isDirty: isDirty) }
+            return false
+        }
         if isRebuilt, target.prefilledAt != nil, target.reps == value.reps, target.weightValue == value.weightValue,
            target.weightUnit == value.weightUnit {
             return true
@@ -182,25 +202,23 @@ struct PerformanceHistory {
     /// Returns whether the draft now holds `reference`.
     @discardableResult
     private func follow(_ target: SetRecord, to reference: PreviousSetValue?, keepsBar: Bool) -> Bool {
-        guard let reference else {
+        guard let reference = reference.flatMap({ Self.offered($0, to: target) }) else {
             if target.isFilledFromLastTime { target.emptyNumbers() }
             return false
         }
-        if fill(target, with: Self.offered(reference, to: target), keepsBar: keepsBar) { return true }
+        if fill(target, with: reference, keepsBar: keepsBar) { return true }
         if target.prefilledAt != nil { target.emptyNumbers() }
         return false
     }
 
-    /// What of last time's set may be suggested (gym logging 03). On a plate-loaded machine a number logged before the app asked how
-    /// it was entered may be one side or both: only its reps are offered, and PREVIOUS still shows the set as logged. Any other
-    /// number is a total, which the box reads its own way; a bar it was logged on (the machine was a rack then) stays behind.
-    private static func offered(_ value: PreviousSetValue, to target: SetRecord) -> PreviousSetValue {
+    /// Last time's set as it may be suggested (gym logging 03). On a plate-loaded machine a set logged before the app asked how its
+    /// weight was entered may be one side or both: nothing of it is offered (the user, 2026-12-24), and PREVIOUS still shows it as
+    /// logged. Any other number is a total, which the box reads its own way; a bar it was logged on (the machine was a rack then)
+    /// stays behind.
+    private static func offered(_ value: PreviousSetValue, to target: SetRecord) -> PreviousSetValue? {
         guard let entry = target.entry, WorkoutSession.offersPerSide(entry) else { return value }
+        guard value.weightEntry != nil || value.barWeight != nil else { return nil }
         var value = value
-        if value.weightEntry == nil, value.barWeight == nil {
-            value.weightValue = nil
-            value.normalizedKg = nil
-        }
         value.barWeight = nil
         return value
     }
@@ -302,8 +320,9 @@ struct PerformanceHistory {
         try context.saveWhole(by: persist) {
             try PlateLoading.settle(WorkoutSession.orderedSets(of: entry), of: entry, in: context)
             for set in Self.emptyDrafts(of: entry) {
-                guard let candidate = try prefill(for: set), canPrefill(set, isDirty: false) else { continue }
-                _ = fill(set, with: Self.offered(candidate, to: set), keepsBar: keepsBar(set))
+                guard let candidate = try prefill(for: set).flatMap({ Self.offered($0, to: set) }),
+                      canPrefill(set, isDirty: false) else { continue }
+                _ = fill(set, with: candidate, keepsBar: keepsBar(set))
             }
         }
     }

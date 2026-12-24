@@ -417,7 +417,7 @@ struct MachinePhotoExportTests {
         try context.save()
 
         let snapshot = try ExportCollector().snapshot(from: context)
-        #expect(snapshot.schemaVersion == 19)
+        #expect(snapshot.schemaVersion == 20)
         #expect(snapshot.machines.first { $0.id == scanned.id }?.hasPhoto == true)
         #expect(snapshot.machines.first { $0.id == typed.id }?.hasPhoto == nil, "omitted, not false")
         let json = try ExportJSON.data(snapshot)

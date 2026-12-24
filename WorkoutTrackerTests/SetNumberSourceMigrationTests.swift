@@ -4,7 +4,7 @@ import SwiftData
 import Testing
 @testable import WorkoutTracker
 
-/// Gym logging 02 (D107): `SetRecord.weightSource` and `repsSource`, added to the format of 0.2.0 (24).
+/// Gym logging 02 and 03 (D107, D108): `SetRecord.weightSource`, `repsSource` and `weightEntry`, added to the format of 0.2.0 (24).
 ///
 /// `Fixtures/Build24.store`: written by build 24's own Debug build (`8889ed13`) with launch arguments `-uiTestReset
 /// -uiTestDesignSample -uiTestDesignGyms -uiTestDesignHistory -uiTestDesignLive -uiTestDesignMachineLinks
@@ -44,7 +44,7 @@ struct SetNumberSourceMigrationTests {
             for (table, rows) in before { #expect(after[table] == rows, "\(table): every row and column as it was") }
 
             let sets = try context.fetch(FetchDescriptor<SetRecord>())
-            #expect(sets.count == 74 && sets.allSatisfy { $0.weightSource == nil && $0.repsSource == nil })
+            #expect(sets.count == 74 && sets.allSatisfy { $0.weightSource == nil && $0.repsSource == nil && $0.weightEntry == nil })
             // A draft from before is grey where nobody typed, without a word on where from; nothing else is.
             let grey = sets.filter { !$0.suggestions.isEmpty }
             #expect(grey.count == 3 && grey.allSatisfy { $0.suggestions == [.weight: .other, .reps: .other] })

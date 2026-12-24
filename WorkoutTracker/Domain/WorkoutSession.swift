@@ -811,6 +811,10 @@ struct WorkoutSession {
             // behind (D36).
             entry: entry)
         if carryForward != nil { set.markFilled(from: .setBefore) }
+        // One side or the total: as the card's open sets are read. Nil when the set carried from has none (`PlateLoading.settle`).
+        if let way = source?.weightEntry {
+            set.weightEntry = existing.first { $0.completedAt == nil && $0.weightEntry != nil }?.weightEntry ?? way
+        }
         context.insert(set)
         return set
     }
@@ -1162,6 +1166,8 @@ struct WorkoutSession {
             guard Self.isLoggable(set) else {
                 throw WorkoutSessionError.setNotLoggable
             }
+            // The machine's category was edited since: the box took a total.
+            if let entry = set.entry, !Self.offersPerSide(entry) { set.weightEntry = nil }
             set.completedAt = date
             // Logged as it stood: today's numbers now, also when the user typed none of them and also after an
             // un-complete, so a change of machine or preset no longer empties them.
@@ -1178,6 +1184,7 @@ struct WorkoutSession {
             // set and be filled again after a relaunch (codex-review-02c #2, gym logging 02).
             set.markOwn(.weight)
             set.markOwn(.reps)
+            if let entry = set.entry { try PlateLoading.settle([set], of: entry, in: context) }
         }
         try persist(context)
     }

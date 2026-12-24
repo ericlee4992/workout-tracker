@@ -185,7 +185,7 @@ struct MachineNotesRemovalExportTests {
         try context.save()
 
         let current = try ExportCollector().snapshot(from: context)
-        #expect(current.schemaVersion == 19)
+        #expect(current.schemaVersion == 20)
         let fresh = try #require(try JSONSerialization.jsonObject(with: try ExportJSON.data(current)) as? [String: Any])
         #expect(fresh["machineSettings"] == nil)
         #expect((fresh["counts"] as? [String: Any])?["machineSettings"] == nil)

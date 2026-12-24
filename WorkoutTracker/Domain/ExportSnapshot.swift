@@ -74,7 +74,10 @@ struct ExportSnapshot: Codable, Equatable {
     /// v19 (machine updates 05, D103): `Machine.hasPhoto` — true when the machine keeps a photo from its scan, omitted
     /// otherwise. The photo itself stays on the phone: it may show other people in the gym. Optional, so a v18 file
     /// still decodes.
-    static let currentSchemaVersion = 19
+    /// v20 (gym logging 03, D108): `sets[].weightEntry` — on a plate-loaded machine, whether the weight was entered as the plates on
+    /// one side (`perSide`) or as the total (`total`); `weight` is the total either way. Omitted for every other set and for those
+    /// logged before the app asked, whose number may be either. Optional, so a v19 file still decodes.
+    static let currentSchemaVersion = 20
 
     var schemaVersion: Int = ExportSnapshot.currentSchemaVersion
     var exportedAt: String
@@ -390,6 +393,8 @@ extension ExportSnapshot {
         /// already includes it.
         var barWeight: Double?
         var barWeightKg: Double?
+        /// How `weight` was entered on a plate-loaded machine (v20). Provenance, like the bar: never double or halve by it.
+        var weightEntry: WeightEntry? = nil
         /// Absent = not completed. Present in the export regardless (D30).
         var completedAt: String?
     }

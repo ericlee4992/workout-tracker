@@ -349,29 +349,20 @@ struct ExerciseEntryCard: View {
     /// Gym logging 03: one side or the whole weight, on a plate-loaded machine.
     @ViewBuilder
     private var sidesRow: some View {
-        if WorkoutSession.offersPerSide(entry) {
-            let isPerSide = draftOrLastSet?.weightReading == .perSide
-            if ProcessInfo.processInfo.arguments.contains("-gym03Chip") {
-                HStack {
-                    Chip(isPerSide ? "Plates on one side" : "Total weight", symbol: "arrow.left.arrow.right") {
-                        chooseWeightEntry(isPerSide ? .total : .perSide)
-                    }
-                    Spacer(minLength: 0)
-                }
-            } else {
-                SegmentedPills(["One side", "Total"], selection: Binding(
-                    get: { isPerSide ? 0 : 1 },
-                    set: { chooseWeightEntry($0 == 0 ? .perSide : .total) }))
-                    .accessibilityElement(children: .contain)
-                    .accessibilityLabel("Weight is")
-                    .accessibilityIdentifier("weightEntry")
-            }
+        if let set = draftOrLastSet, WorkoutSession.offersPerSide(entry) {
+            let isPerSide = set.weightReading == .perSide
+            SegmentedPills(["One side", "Total"], selection: Binding(
+                get: { isPerSide ? 0 : 1 },
+                set: { chooseWeightEntry($0 == 0 ? .perSide : .total) }))
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Weight is")
+                .accessibilityIdentifier("weightEntry")
         }
     }
 
     private func chooseWeightEntry(_ way: WeightEntry) {
         // What is being typed is saved as what it meant when it was typed.
-        guard draftOrLastSet?.weightEntry != way, setTyping.flush() else { return }
+        guard let set = draftOrLastSet, (set.weightReading == .perSide) != (way == .perSide), setTyping.flush() else { return }
         do { try session.chooseWeightEntry(way, for: entry) } catch { setTyping.saveFailed = true }
     }
 
