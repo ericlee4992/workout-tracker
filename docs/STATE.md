@@ -1,8 +1,8 @@
 # Current project state
 
-Updated **2026-12-24: [gym logging 02](../work-record/gym-logging/issues/02-grey-prefill.md), last time's numbers in grey, is built and tested on
-`ericlee4992/gym-02-grey-prefill` and its Codex round 4 findings are fixed; round 5 is under way; not merged. It changes the stored format (the user's go), so the next
-release needs Gate S.** TestFlight
+Updated **2026-12-24: [gym logging 02](../work-record/gym-logging/issues/02-grey-prefill.md), last time's numbers in grey, is done: Codex clear in
+round 5 and merged to `main`, with weight precision 01; in no released build yet. [03, plates per side](../work-record/gym-logging/issues/03-plates-per-side.md), is next.
+02 changes the stored format (the user's go), so the next release needs Gate S.** TestFlight
 [0.2.0 (24)](../work-record/release/0.2.0-build-24.md) was uploaded 2026-12-21 from `main` `8889ed13` (server then `debd2262`), with recognition OFF.
 The state before the 2026-12-20 rewrite is kept byte for byte:
 [STATE 2026-12-20](archive/STATE-2026-12-20-before-docs-consistency.md). Verify Git on resume.
@@ -10,9 +10,8 @@ The state before the 2026-12-20 rewrite is kept byte for byte:
 ## RESUME HERE (2026-12-24)
 
 - **Now: [gym logging](../work-record/gym-logging/spec.md)**, worktree `~/orca/workspaces/Health App/gym-logging`, three tickets in
-  order: 01 recognition on, **done** (in no released build yet); **02 grey prefill: in Codex round 5** (what was fixed: the ticket, *Codex round 4*; reports in
-  `work-record/gym-logging/reviews/`; [weights saved unchanged](../work-record/weight-precision/issues/01-keep-unedited-weights.md) is under it on
-  the same branch, Codex clear); 03 plates per side, after 02 is merged.
+  order: 01 recognition on, **done** (in no released build yet); **02 grey prefill, done** and merged 2026-12-24, with [weights saved
+  unchanged](../work-record/weight-precision/issues/01-keep-unedited-weights.md); **03 plates per side: next**, on `ericlee4992/gym-03-plates-per-side` from `origin/main`.
   **Build 25 goes to the Developer group only** until the user says recognition works at the gym.
 - **The next release (25) needs Gate S:** 02 adds two fields to each set (`3ce4f926…` → `3720bc50…`, additive; the user, 2026-12-24: "Yes, store it"),
   and 03 probably one more. The user was told they will be asked about a phone backup before build 25: ask, do not assume the earlier skip.

@@ -1,6 +1,6 @@
 # 02 — Last time's numbers in grey: type over them, or just log
 
-Status: in review
+Status: done 2026-12-24 — Codex clear in round 5; merged to `main` with [weight precision 01](../../weight-precision/issues/01-keep-unedited-weights.md); in no released build yet
 Type: feature
 Driver: Orca
 Implementer: Claude; Reviewer: Codex.
@@ -158,6 +158,11 @@ and a bar, and on the equipment sheet. Findings 1 and 3 were first reproduced on
 3. **P3 rows on screen saved the same fill again** → a draft that already is what the fill would make it is left alone (`theRowsOnScreenDoNotSaveAgain`: the
    real card, saves counted).
 
+### Codex round 5 — clear, [report](../reviews/codex-review-02e.md)
+
+Reviewed `b9b7e86d` (code at `4fd27a5b`). Round 4's three are closed: checked on migrated copies of build 24's data, on the real card (one save per type change
+or delete), and over 1,120 combinations of edits, sources, bars, units and history, where the staged edit and the row's refresh never differed.
+
 ### Evidence
 
 | Line of the ticket | Tests |
@@ -186,6 +191,6 @@ Known flaky: FloodlightSystemUITests.testRealLiveActivityDoneLogsTheSet and …E
           /tmp/wt-ab1-old, -ab1-new, -ab2-old, -ab2-new.xcresult. Failed the same way in /tmp/wt-g02e-ui-1 and -lock-2; passed in -lock-1.
 ```
 
-**For the next session.** Round 5: [brief](../reviews/codex-review-02e-prompt.md), report `../reviews/codex-review-02e.md`. Scripts (copies in `/tmp/wt-gym02-tools/`): `/tmp/wt-gym02-build.sh`; `/tmp/wt-gym02-unit.sh <name>` (whole Unit plan, two halves at
+**For the next ticket's session.** Scripts (copies in `/tmp/wt-gym02-tools/`): `/tmp/wt-gym02-build.sh`; `/tmp/wt-gym02-unit.sh <name>` (whole Unit plan, two halves at
 once, ~75 s); `/tmp/wt-gym02-ui.sh <name> "<classes>" "<classes>"` (two simulators at once; all 21 workout classes, balanced, take ~41 min; `split.sh` is the same for unit suites); `/tmp/wt-gym02-test.sh
 <name> <xcodebuild args>`. Codex's one session: `term_c3c1869e-3d8e-44f6-b504-d082e1d6f4c0` (20% context used); never build while it reviews.
