@@ -177,15 +177,81 @@ struct WeightEntryTests {
         for set in sets { set.weightEntry = nil }
         try rig.context.save()
         try rig.history.settleWeightEntry(of: entry)
-        #expect(sets[0].weightEntry == nil, "a logged set is never labelled")
-        #expect(sets[1].weightEntry == .total && sets[1].weightValue == 45 && sets[2].weightEntry == .total)
-        let added = try rig.session.addSet(to: entry)
-        #expect(added.weightValue == 45 && added.weightReading == .total)
+        #expect(sets[0].weightEntry == nil && sets[1].weightEntry == nil, "nobody knows what they meant")
+        #expect(sets[1].weightValue == 45 && WorkoutSession.isLoggable(sets[0]) && sets[2].weightEntry == .total)
 
-        // Now one side; un-completing the old set does not halve it.
+        // codex-review-03 #3: not carried, by Add Set or by the switch with every set logged.
+        let added = try rig.session.addSet(to: entry)
+        #expect(added.weightValue == nil && added.reps == nil && added.weightEntry == .total && !WorkoutSession.isLoggable(added))
+        try rig.session.commitReps("8", for: sets[1])
+        for set in [added, sets[2]] { try rig.session.deleteSet(set) }
+        try rig.session.toggleCompletion(of: sets[1])
         try rig.session.chooseWeightEntry(.perSide, for: entry)
+        let next = try #require(rig.sets(entry).last)
+        #expect(rig.sets(entry).count == 3 && next.weightValue == nil && next.reps == nil && next.weightEntry == .perSide)
+
+        // An old set un-completed: the whole card reads totals, and it is not halved.
+        try rig.session.commitPerSide("50", for: next)
         try rig.session.toggleCompletion(of: sets[0])
-        #expect(sets[0].weightEntry == .total && LiveSetRow.weightFieldText(for: sets[0]) == "45")
+        #expect(texts([sets[0], next]) == ["45", "100"] && next.weightEntry == .total && sets[0].weightEntry == nil)
+        // One side cannot read it, so it is typed again.
+        try rig.session.chooseWeightEntry(.perSide, for: entry)
+        #expect(texts([sets[0], next]) == ["", "50"] && sets[0].reps == 10 && sets[0].weightEntry == .perSide)
+    }
+
+    /// codex-review-03 #4: unchecked and checked again, also with the reps corrected or after a relaunch, an old number is still old.
+    @Test func anOldSetCheckedAgainIsStillOld() throws {
+        let rig = try makeRig()
+        let entry = try rig.today(drafts: 1), set = rig.sets(entry)[0]
+        set.weightEntry = .total
+        try rig.log("45", "10", set)
+        set.weightEntry = nil
+        try rig.session.toggleCompletion(of: set)
+        try rig.history.settleWeightEntry(of: entry)
+        try rig.session.commitReps("9", for: set)
+        #expect(try rig.stored(set).weightEntry == nil)
+        try rig.session.toggleCompletion(of: set)
+        try rig.session.finish(try #require(entry.workout))
+        #expect(try ExportCollector(appVersion: "test").snapshot(from: rig.context).workouts[0].entries[0].sets[0].weightEntry == nil)
+        #expect(rig.sets(try rig.today()).allSatisfy { $0.weightValue == nil && $0.reps == nil && $0.weightEntry == .perSide })
+        // A weight typed over it is known.
+        try rig.session.toggleCompletion(of: set)
+        try rig.session.commitPerSide("90", for: set)
+        #expect(set.weightEntry == .total)
+    }
+
+    /// codex-review-03 #1: a set un-completed reads like the card's other open boxes, and keeps its total.
+    @Test(arguments: [WeightEntry.perSide, .total])
+    func anUncheckedSetReadsLikeTheCard(way: WeightEntry) throws {
+        let rig = try makeRig()
+        let other: WeightEntry = way == .total ? .perSide : .total
+        let entry = try rig.today(drafts: 3), sets = rig.sets(entry)
+        try rig.session.chooseWeightEntry(other, for: entry)
+        try rig.log("45", "10", sets[0])
+        let total = try #require(sets[0].weightValue)
+        try rig.session.chooseWeightEntry(way, for: entry)
+        try rig.session.toggleCompletion(of: sets[0])
+        #expect(sets.allSatisfy { $0.weightEntry == way } && sets[0].weightValue == total)
+        try rig.history.settleWeightEntry(of: entry)
+        for set in sets {
+            try rig.log("45", "10", set)
+            #expect(try rig.stored(set).weightValue == (way == .perSide ? 90 : 45))
+        }
+        // All logged: the one opened again leads alone, as the switch showed.
+        try rig.session.toggleCompletion(of: sets[1])
+        #expect(sets[1].weightEntry == way)
+    }
+
+    @Test func aFailedUncheckChangesNothing() throws {
+        let rig = try makeRig()
+        let entry = try rig.today(), sets = rig.sets(entry)
+        try rig.log("45", "10", sets[0])
+        sets[0].weightEntry = nil // an old set: opening it would turn the card to totals
+        try rig.context.save()
+        var failing = rig.session
+        failing.persist = { _ in throw SaveFailed() }
+        #expect(throws: SaveFailed.self) { try failing.toggleCompletion(of: sets[0]) }
+        #expect(sets[0].completedAt != nil && sets[1].weightEntry == .perSide && !rig.context.hasChanges)
     }
 
     @Test func anOldGreyNumberInAnOpenCardGoes() throws {
@@ -199,6 +265,7 @@ struct WeightEntryTests {
         try rig.context.save()
         try rig.history.settleWeightEntry(of: entry)
         #expect(sets.allSatisfy { $0.weightValue == nil && $0.normalizedKg == nil && $0.weightEntry == .perSide })
+        #expect(PlateLoading.isSettled(entry))
         #expect(sets.map(\.reps) == [nil, 10, nil], "reps the user typed stay")
         #expect(sets[1].repsSource == .own)
     }
@@ -308,7 +375,24 @@ struct WeightEntryTests {
         try rig.session.chooseEquipment(for: entry, machine: rig.pins, freeWeightTag: nil)
         #expect(texts(sets) == ["90", ""] && sets[0].weightValue == 90)
         try rig.session.chooseEquipment(for: entry, machine: rig.plates, freeWeightTag: nil)
-        #expect(texts(sets) == ["90", ""] && sets.allSatisfy { $0.weightEntry == .total }, "typed as a total: not halved")
+        #expect(texts(sets) == ["45", ""] && sets[0].weightValue == 90 && sets.allSatisfy { $0.weightEntry == .perSide })
+    }
+
+    /// codex-review-03 #6: the machine moved to decides, not the way the sets came with; in place and into a new card.
+    @Test(arguments: [false, true])
+    func aTypedSetTakesTheOtherMachinesWay(frozen: Bool) throws {
+        let rig = try makeRig()
+        try rig.past([(70, 10)], .perSide, on: rig.plates, day: 1)
+        try rig.past([(70, 10)], .total, on: rig.otherPlates, day: 2)
+        let entry = try rig.today(drafts: 3), sets = rig.sets(entry)
+        if frozen { try rig.log("45", "10", sets[2]) }
+        try rig.session.commitPerSide("25", for: sets[0])
+        let moved = try rig.session.chooseEquipment(for: entry, machine: rig.otherPlates, freeWeightTag: nil)
+        #expect((moved === entry) == !frozen && sets[0].entry === moved)
+        #expect(texts([sets[0], sets[1]]) == ["50", ""] && sets[0].weightValue == 50)
+        #expect(rig.sets(moved).allSatisfy { $0.weightEntry == .total })
+        let back = try rig.session.chooseEquipment(for: moved, machine: rig.plates, freeWeightTag: nil)
+        #expect(texts([sets[0], sets[1]]) == ["25", ""] && rig.sets(back).allSatisfy { $0.weightEntry == .perSide })
     }
 
     @Test func aFrozenCardSplitsWithTheRightWay() throws {
@@ -337,9 +421,11 @@ struct WeightEntryTests {
         try rig.session.commitPerSide("110", for: sets[0])
         rig.pins.equipmentType = .plateLoaded
         try rig.history.settleWeightEntry(of: entry)
-        #expect(texts(sets) == ["110", "", ""] && sets.allSatisfy { $0.weightEntry == .total }, "typed as a total; last time's go")
+        #expect(texts(sets) == ["110", "", ""] && sets.allSatisfy { $0.weightReading == .total }, "last time's go")
+        #expect(sets.map(\.weightEntry) == [nil, .total, .total], "typed before the app asked")
         try rig.session.chooseWeightEntry(.perSide, for: entry)
-        #expect(texts(sets) == ["55", "", ""])
+        #expect(texts(sets) == ["", "", ""])
+        try rig.session.commitPerSide("55", for: sets[0])
         try rig.session.commitReps("5", for: sets[0])
         try rig.session.toggleCompletion(of: sets[0])
 
@@ -393,11 +479,103 @@ struct WeightEntryTests {
         #expect(WorkoutActivityContent.logFingerprint(of: set) != before)
     }
 
+    private func commands(_ rig: Rig) -> WorkoutActivityCommands {
+        let commands = WorkoutActivityCommands(
+            coordinator: WorkoutHeartRateCoordinator(), activity: WorkoutActivityController(presenter: SilentWorkoutActivityPresenter()),
+            attachRuntime: { _, _ in })
+        commands.use(rig.container)
+        return commands
+    }
+
+    private func card(_ set: SetRecord, workout: Workout) -> WorkoutActivityShownSet {
+        WorkoutActivityShownSet(workoutID: workout.id, setID: set.id, fingerprint: WorkoutActivityContent.logFingerprint(of: set))
+    }
+
+    /// codex-review-03 #5: the cached card is made again after the switch or a bar, and its Done then logs; the one before does not.
+    @Test func theCardIsMadeAgainAfterTheSwitch() throws {
+        let rig = try makeRig()
+        try rig.past([(90, 10)], .perSide, on: rig.plates, day: 1)
+        let entry = try rig.today(drafts: 1), set = rig.sets(entry)[0], workout = try #require(entry.workout)
+        let key = ActiveWorkoutView.inputs(of: workout), before = card(set, workout: workout)
+        #expect(ActiveWorkoutView.inputs(of: workout) == key)
+        try rig.session.chooseWeightEntry(.total, for: entry)
+        #expect(ActiveWorkoutView.inputs(of: workout) != key)
+        let commands = commands(rig)
+        #expect(!commands.performLogSet(before) && set.completedAt == nil)
+        #expect(commands.performLogSet(card(set, workout: workout)) && set.weightValue == 90 && set.weightEntry == .total)
+
+        rig.pins.equipmentType = .rackOrSmith
+        let rack = try rig.today(rig.pins, drafts: 1)
+        try rig.session.commitWeight("135", for: rig.sets(rack)[0])
+        let noBar = ActiveWorkoutView.inputs(of: try #require(rack.workout))
+        try rig.session.chooseBar(weight: 45, unit: .lb, for: rack)
+        #expect(ActiveWorkoutView.inputs(of: try #require(rack.workout)) != noBar)
+    }
+
+    /// codex-review-03 #2: a full card from before the update, never drawn since. Its old numbers have no Done and are not logged by a
+    /// card shown before; one the user typed is.
+    @Test func doneNeverLogsAnOldSuggestion() throws {
+        let rig = try makeRig()
+        let entry = try rig.today(), sets = rig.sets(entry), workout = try #require(entry.workout)
+        func makeOld() throws {
+            for set in sets {
+                (set.weightEntry, set.weightValue, set.normalizedKg, set.reps) = (nil, 60, 60 * WeightMath.kilogramsPerPound, 10)
+                (set.weightSource, set.repsSource, set.prefilledAt) = (nil, nil, .now)
+            }
+            try rig.context.save()
+        }
+        try makeOld()
+        let next = try #require(WorkoutActivityContent.nextSet(in: workout, restEntryID: nil))
+        #expect(!next.isLoggable && next.weight == nil && next.reps == nil && !next.line.contains("60"))
+        #expect(!WorkoutSession.isLoggable(sets[0]) && !WorkoutSession.isLoggable(sets[0], typedWeight: nil, typedReps: "8", loadType: .weighted))
+        #expect(throws: WorkoutSessionError.self) { try rig.session.toggleCompletion(of: sets[0]) }
+        let commands = commands(rig)
+        #expect(!commands.performLogSet(card(sets[0], workout: workout)))
+        #expect(sets.allSatisfy { $0.completedAt == nil && $0.weightValue == nil && $0.reps == nil && $0.weightEntry == .perSide })
+
+        // The next exercise's card is full, so nothing in it is empty: settled all the same after a Done.
+        try makeOld()
+        let first = try rig.session.addEntry(for: rig.row, to: workout, freeWeightTag: .dumbbell), row = rig.sets(first)[0]
+        (first.order, entry.order) = (0, 1)
+        try rig.session.commitWeight("30", for: row)
+        try rig.session.commitReps("10", for: row)
+        #expect(commands.performLogSet(card(row, workout: workout)))
+        #expect(sets.allSatisfy { $0.weightValue == nil && $0.weightEntry == .perSide })
+
+        // Typed before the update: the user's own number, logged as the total it was typed as, and still of unknown meaning.
+        (sets[0].weightEntry, sets[0].weightValue, sets[0].normalizedKg, sets[0].reps) = (nil, 60, 60 * WeightMath.kilogramsPerPound, 10)
+        (sets[0].weightSource, sets[0].repsSource, sets[0].prefilledAt) = (.own, .own, nil)
+        try rig.context.save()
+        #expect(commands.performLogSet(card(sets[0], workout: workout)))
+        #expect(sets[0].weightValue == 60 && sets[0].weightEntry == nil)
+    }
+
+    /// codex-review-03 #3: a preset named for the sets already logged does not carry an old number either.
+    @Test func adoptingAPresetCarriesOnlyAKnownWeight() throws {
+        for isOld in [false, true] {
+            let rig = try makeRig()
+            let grip = ExercisePreset(name: "Narrow", order: 0, exercise: rig.press)
+            rig.context.insert(grip)
+            let entry = try rig.today(), sets = rig.sets(entry)
+            try rig.log("45", "10", sets[0])
+            let draft = try rig.session.addSet(to: entry)
+            if isOld { sets[0].weightEntry = nil }
+            try rig.context.save()
+            #expect(try rig.session.adoptPreset(grip, forLoggedSetsOf: entry))
+            #expect(draft.weightValue == (isOld ? nil : 90) && draft.reps == (isOld ? nil : 10))
+        }
+    }
+
     @Test func historyShowsHowItWasLoaded() throws {
         let rig = try makeRig()
         let entry = try rig.past([(90, 10)], .perSide, on: rig.plates, day: 1), set = rig.sets(entry)[0]
         #expect(set.weightReading.breakdownLabel(total: 90, unit: .lb) == "45 × 2 = 90 lb")
         #expect(WeightReading.total.breakdownLabel(total: 90, unit: .lb) == nil)
+        // codex-review-03 #7: the sum shown holds.
+        #expect(WeightReading.perSide.breakdownLabel(total: 47.51, unit: .lb) == "23.755 × 2 = 47.51 lb")
+        #expect(WeightReading.perSide.breakdownLabel(total: 47.5, unit: .lb) == "23.75 × 2 = 47.5 lb")
+        #expect(WeightReading.perSide.breakdownLabel(total: 33.333333, unit: .lb) == "16.665 × 2 = 33.33 lb")
+        #expect(WeightReading.bar(45).breakdownLabel(total: 92.51, unit: .lb) == "45 + 23.755 × 2 = 92.51 lb")
         #expect(HistoryEditing.apply(.init(reps: 10, weightValue: 100, weightUnit: .lb, setType: .working), to: set))
         #expect(set.weightValue == 100 && LiveSetRow.weightFieldText(for: set) == "50")
         #expect(HistoryEditing.addSet(to: entry, in: rig.context)?.weightEntry == .perSide)

@@ -148,6 +148,15 @@ final class WorkoutActivityCommands {
     @discardableResult
     func performLogSet(_ shown: WorkoutActivityShownSet) -> Bool {
         apply("logSet", workoutID: shown.workoutID, refreshesWhenUnchanged: true) { workout, context, rest in
+            // A number from before the app asked for one side or the total goes before anything is judged (gym logging 03).
+            // When that cannot be saved, the set is not loggable and is refused below.
+            if let entry = WorkoutSession.nextSet(in: workout)?.entry, entry.isLive {
+                var history = PerformanceHistory(context: context)
+                history.persist = self.save
+                do { try history.settleWeightEntry(of: entry) } catch {
+                    Self.log.error("logSet: the card was not settled: \(String(describing: error), privacy: .public)")
+                }
+            }
             guard let current = WorkoutActivityContent.nextSet(in: workout, restEntryID: nil), current.isLoggable,
                   current.setID == shown.setID, current.fingerprint == shown.fingerprint,
                   let set = WorkoutSession.nextSet(in: workout), set.id == shown.setID, set.completedAt == nil
@@ -200,7 +209,7 @@ final class WorkoutActivityCommands {
         let folds = coordinator.cardFolds
         // The whole history is read only when there is something to fill.
         guard let entry = WorkoutSession.nextSet(in: workout)?.entry, entry.isLive,
-              !PerformanceHistory.emptyDrafts(of: entry).isEmpty
+              !PerformanceHistory.emptyDrafts(of: entry).isEmpty || !PlateLoading.isSettled(entry)
         else { return }
         do {
             var history = PerformanceHistory(context: context, finishedEntries: try SetBadgeMath.finishedEntries(in: context))

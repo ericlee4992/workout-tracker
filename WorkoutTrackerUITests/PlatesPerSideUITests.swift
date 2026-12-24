@@ -120,6 +120,26 @@ final class PlatesPerSideUITests: XCTestCase {
         expect(weight(first + 2), "47.5", "Plates per side, last time's")
     }
 
+    /// codex-review-03 #1: a set logged as a total and opened again joins the card's boxes, which take one side.
+    func testAnUncheckedSetReadsLikeTheRest() {
+        launch()
+        XCTAssertTrue(app.buttons["Total"].firstMatch.isSelected)
+        check(first).tap()
+        skipRest()
+        choose("One side")
+        expect(weight(first), "55", "Weight", "logged as a total")
+        bringUp(check(first))
+        check(first).tap()
+        expect(weight(first), "27.5", "Plates per side", "open again")
+        XCTAssertEqual(caption(first), "= 55 lb")
+        XCTAssertTrue(app.buttons["One side"].firstMatch.isSelected)
+        type("45", in: weight(first + 1))
+        XCTAssertEqual(caption(first + 1), "= 90 lb")
+        choose("Total")
+        expect(weight(first), "55", "Weight")
+        expect(weight(first + 1), "90", "Weight")
+    }
+
     /// Last logged as totals: the next workout starts there.
     func testTheMachineStartsAsItWasLastUsed() {
         launch()
@@ -163,18 +183,7 @@ final class PlatesPerSideUITests: XCTestCase {
     }
 
     /// Scrolls by a measured drag until `element` is in the middle of the screen: a swipe can carry it past the top.
-    private func bringUp(_ element: XCUIElement) {
-        let height = app.frame.height
-        for _ in 0..<10 {
-            let y = element.exists ? element.frame.midY : height * 1.2
-            if y > height * 0.3, y < height * 0.7 { return }
-            let move = max(-0.35, min(0.35, (height * 0.5 - y) / height))
-            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5 - move / 2))
-            from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5 + move / 2)),
-                       withVelocity: .slow, thenHoldForDuration: 0.1)
-        }
-        XCTFail("\(element) is not on screen")
-    }
+    private func bringUp(_ element: XCUIElement) { app.bringUp(element) }
 
     /// The first workout after the change: old sets under PREVIOUS; one side typed and logged; then the switch to the total.
     private func firstTime(_ look: String, _ arguments: [String]) {

@@ -30,6 +30,21 @@ extension XCUIApplication {
         XCTAssertTrue(title.waitForExistence(timeout: 5), "\(name) opens", file: file, line: line)
     }
 
+    /// Scrolls until `element` is in the middle of the screen, by measured drags in the gutter: never tapped at the screen's edge,
+    /// never swiped past.
+    func bringUp(_ element: XCUIElement) {
+        let height = frame.height
+        for _ in 0..<10 {
+            let y = element.exists ? element.frame.midY : height * 1.2
+            if y > height * 0.3, y < height * 0.7 { return }
+            let move = max(-0.35, min(0.35, (height * 0.5 - y) / height))
+            let from = coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5 - move / 2))
+            from.press(forDuration: 0.05, thenDragTo: coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5 + move / 2)),
+                       withVelocity: .slow, thenHoldForDuration: 0.1)
+        }
+        XCTFail("\(element) is not on screen")
+    }
+
     /// One pill of Add Exercise's Machines | Exercises switch, in a workout or a template. The pills carry the
     /// switch's identifier: the tab bar also has an "Exercises" button.
     func addExercisePill(_ title: String) -> XCUIElement {

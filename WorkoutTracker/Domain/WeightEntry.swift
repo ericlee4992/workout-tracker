@@ -70,55 +70,86 @@ extension SetRecord {
 }
 
 /// Which way an exercise card takes its weight, and giving it to the card's open sets. All of them read the same way, so the
-/// column's title holds for every box still to be logged.
+/// switch and the column's title hold for every box still to be logged.
+///
+/// A number with no way stored is **unknown** on these machines: from before the app asked, one side or both. It is never suggested,
+/// carried or halved, and stays without one until the user types a weight over it. While an open set holds one of the user's own
+/// (typed before the update, or an old set un-completed), the card reads totals, which shows that number as it was typed.
 enum PlateLoading {
-    /// Gives `drafts` (some or all of the entry's open sets) the card's way of entering, and takes it away where the equipment no
-    /// longer asks. A set that already has one keeps it. Stages only: the caller saves, with the change that led here.
-    ///
-    /// A number no way was stored with is never halved: last time's goes (nobody knows what it meant), and one typed or logged
-    /// before the app asked, or on other equipment, stays in the box as the total it was typed as.
-    static func settle(_ drafts: [SetRecord], of entry: ExerciseEntry, in context: ModelContext) throws {
-        let open = drafts.filter { $0.isLive && $0.completedAt == nil }
+    /// Whether `set` holds a number that may be one side or both. A total on a bar (the machine was a rack) is a total for certain.
+    static func isUnknown(_ set: SetRecord) -> Bool {
+        guard set.isLive, set.weightEntry == nil, set.barWeightValue == nil, set.weightValue != nil, let entry = set.entry
+        else { return false }
+        return WorkoutSession.offersPerSide(entry)
+    }
+
+    /// An unknown number the user did not type, put in before the app asked. `settle` takes it out; until then it is neither shown on
+    /// the Lock Screen nor logged.
+    static func holdsOldSuggestion(_ set: SetRecord) -> Bool {
+        set.isLive && set.completedAt == nil && isUnknown(set) && set.suggestions[.weight] != nil
+    }
+
+    /// Gives every open set of the entry one way of entering, and takes it away where the equipment does not ask. A stored total
+    /// is only read again. `way`: the one to use; nil for the card's own (`current`). Stages only: the caller saves, with the
+    /// change that led here.
+    static func settle(_ entry: ExerciseEntry, to way: WeightEntry? = nil, in context: ModelContext) throws {
+        let open = openSets(of: entry)
         guard WorkoutSession.offersPerSide(entry) else {
             for set in open where set.weightEntry != nil { set.weightEntry = nil }
             return
         }
-        let unsettled = open.filter { $0.weightEntry == nil }
-        guard !unsettled.isEmpty else { return }
-        let way = try current(of: entry, in: context)
-        for set in unsettled {
-            // On a bar (the machine was a rack) the number is a total for certain; this equipment has no bar.
-            let isKnown = set.barWeightValue != nil
+        guard way != nil || !isSettled(entry) else { return }
+        let keepsUnknown = open.contains { isUnknown($0) && !holdsOldSuggestion($0) }
+        let way = keepsUnknown ? .total : try way ?? current(of: entry, in: context)
+        for set in open {
+            if holdsOldSuggestion(set) { set.emptyUnknownWeight() }
+            guard !isUnknown(set) else { continue }
             set.barWeightValue = nil
             set.barNormalizedKg = nil
-            if !isKnown, isOldSuggestion(set) { set.emptyOldSuggestion() }
-            set.weightEntry = set.weightValue == nil || isKnown ? way : .total
+            set.weightEntry = way
         }
     }
 
     /// Whether `settle` has anything to do. Read by every row as it appears, so it only looks at the sets.
     static func isSettled(_ entry: ExerciseEntry) -> Bool {
-        let offers = WorkoutSession.offersPerSide(entry)
-        return WorkoutSession.orderedSets(of: entry).allSatisfy {
-            !$0.isLive || $0.completedAt != nil || ($0.weightEntry != nil) == offers
-        }
+        let open = openSets(of: entry)
+        guard WorkoutSession.offersPerSide(entry) else { return open.allSatisfy { $0.weightEntry == nil } }
+        let unknown = open.filter(isUnknown)
+        let ways = Set(open.filter { !isUnknown($0) }.map(\.weightEntry))
+        return !open.contains { $0.barWeightValue != nil } && !unknown.contains(where: holdsOldSuggestion)
+            && !ways.contains(nil) && (unknown.isEmpty ? ways.count <= 1 : ways.isSubset(of: [.total]))
     }
 
-    /// The equipment changed: a set with no number left takes the new machine's way. One that holds the user's own number keeps
-    /// how they entered it.
-    static func equipmentChanged(_ drafts: [SetRecord], of entry: ExerciseEntry, in context: ModelContext) throws {
-        for set in drafts where set.completedAt == nil && set.weightValue == nil { set.weightEntry = nil }
-        try settle(drafts, of: entry, in: context)
+    /// The user's pick on the card's switch. An unknown number cannot be read as one side, so that box is emptied to be typed.
+    static func choose(_ way: WeightEntry, for entry: ExerciseEntry, in context: ModelContext) throws {
+        if way == .perSide {
+            for set in openSets(of: entry) where isUnknown(set) { set.emptyUnknownWeight() }
+        }
+        try settle(entry, to: way, in: context)
+    }
+
+    /// The open sets are on another machine now: they take the way it was last used, not the one they came with, and a number the
+    /// user typed keeps its total. `areTotals`: the equipment left behind does not ask, so what was typed there is a total for certain.
+    static func equipmentChanged(_ entry: ExerciseEntry, areTotals: Bool, in context: ModelContext) throws {
+        guard WorkoutSession.offersPerSide(entry) else { return try settle(entry, in: context) }
+        if areTotals {
+            for set in openSets(of: entry) where isUnknown(set) { set.weightEntry = .total }
+        }
+        try settle(entry, to: try lastUsed(on: entry, in: context) ?? .perSide, in: context)
     }
 
     /// The card's way: its open sets', else its last logged set's, else as the machine was last used, else one side.
     static func current(of entry: ExerciseEntry, in context: ModelContext) throws -> WeightEntry {
-        let sets = WorkoutSession.orderedSets(of: entry).filter(\.isLive)
-        if let way = sets.first(where: { $0.completedAt == nil && $0.weightEntry != nil })?.weightEntry
-            ?? sets.last(where: { $0.weightEntry != nil })?.weightEntry { return way }
-        // A number typed or logged here without one stays as it is in its box, so the others are read like it.
-        if sets.contains(where: { $0.weightValue != nil && $0.barWeightValue == nil && !isOldSuggestion($0) }) { return .total }
+        if let way = openSets(of: entry).lazy.compactMap(\.weightEntry).first { return way }
+        for set in WorkoutSession.orderedSets(of: entry).reversed() where set.isLive && set.completedAt != nil {
+            // Logged before the app asked: its number stands as typed, so the boxes beside it are read like it.
+            if let way = set.weightEntry ?? (isUnknown(set) ? .total : nil) { return way }
+        }
         return try lastUsed(on: entry, in: context) ?? .perSide
+    }
+
+    private static func openSets(of entry: ExerciseEntry) -> [SetRecord] {
+        WorkoutSession.orderedSets(of: entry).filter { $0.isLive && $0.completedAt == nil }
     }
 
     /// How the machine's weight was last entered: by this exercise, else by any (a station can have one with a single peg).
@@ -133,17 +164,11 @@ enum PlateLoading {
         }
         return latest(entries.filter { $0.snapshotExerciseID == exerciseID }) ?? latest(entries)
     }
-
-    /// Last time's number, put in before the app asked how it was entered.
-    private static func isOldSuggestion(_ set: SetRecord) -> Bool {
-        guard set.weightEntry == nil, set.barWeightValue == nil, let source = set.suggestions[.weight] else { return false }
-        return source != .setBefore
-    }
 }
 
 extension SetRecord {
     /// The weight goes, and the reps with it when nobody typed those either.
-    fileprivate func emptyOldSuggestion() {
+    fileprivate func emptyUnknownWeight() {
         if !isTouched { return emptyNumbers() }
         weightValue = nil
         normalizedKg = nil

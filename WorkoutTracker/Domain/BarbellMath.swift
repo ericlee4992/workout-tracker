@@ -149,10 +149,13 @@ enum BarbellMath {
         guard let perSide = platesPerSide(total: total, barWeight: barWeight) else {
             return nil
         }
+        // The sum as printed has to hold: half of what is shown, with a third decimal when it needs one ("23.755 × 2 = 47.51").
+        func shown(_ value: Double) -> Double { (value * 100).rounded() / 100 }
+        let plates = WeightMath.displayNumber((shown(total) - shown(barWeight)) / 2, locale: locale, maximumFractionDigits: 3)
         // A plate-loaded machine (gym logging 03): "45 × 2 = 90 lb". No bar to name, and nothing to show without plates.
         if barWeight == 0 {
             guard perSide > 0 else { return nil }
-            return "\(WeightMath.displayNumber(perSide, locale: locale)) × 2 = \(WeightMath.displayNumber(total, locale: locale)) \(unit.rawValue)"
+            return "\(plates) × 2 = \(WeightMath.displayNumber(total, locale: locale)) \(unit.rawValue)"
         }
         let bar = WeightMath.displayNumber(barWeight, locale: locale)
         let sum = WeightMath.displayNumber(total, locale: locale)
@@ -161,7 +164,6 @@ enum BarbellMath {
             // mistake rather than as a light set.
             return "\(bar) \(unit.rawValue) bar = \(sum) \(unit.rawValue)"
         }
-        let plates = WeightMath.displayNumber(perSide, locale: locale)
         return "\(bar) + \(plates) × 2 = \(sum) \(unit.rawValue)"
     }
 }

@@ -402,7 +402,9 @@ struct LiveSetRow: View {
         guard let perSide = stored ?? WorkoutSession.weightValue(from: weightBox.text) else {
             return barWeight.map { "\(WeightMath.displayNumber($0)) \(unit.rawValue) bar" } ?? "× 2"
         }
-        return BarbellMath.totalLabel(barWeight: barWeight ?? 0, platesPerSide: perSide, unit: unit)
+        let total = BarbellMath.totalLabel(barWeight: barWeight ?? 0, platesPerSide: perSide, unit: unit)
+        // Logged by one side, under a column that says WEIGHT since the switch.
+        return reading == .perSide && !isUnderPerSide && !dynamicTypeSize.isAccessibilitySize ? "per side \(total)" : total
     }
 
     // MARK: Check
@@ -520,6 +522,9 @@ struct LiveSetRow: View {
 
     private func toggleCompletion() {
         guard !set.isDeleted, canComplete else { return }
+        // Open again, the set can change how the card's other boxes are read (`PlateLoading`): what is being typed there is saved as
+        // what it meant when it was typed.
+        if isCompleted, !(setTyping?.flush() ?? true) { return }
         switch Self.toggleCompletion(of: set, typedWeight: weightBox.typed, typedReps: repsBox.typed, session: session) {
         case .changed(let completed):
             showStoredValues(includingTyped: true)

@@ -586,11 +586,15 @@ struct ActiveWorkoutView: View {
     /// observation re-renders on any change to it and `refreshBadges` runs only then. Finished
     /// history is not in it: history cannot change while this screen is up (it is edited from
     /// History, and returning here refreshes on appear).
-    private var badgeInputs: Int {
+    private var badgeInputs: Int { Self.inputs(of: workout) }
+
+    /// Also the key of the cached Lock Screen card, so a set's bar and its one side or total are in it: its Done is refused unless
+    /// it names both as they are (`WorkoutActivityContent.logFingerprint`).
+    static func inputs(of workout: Workout) -> Int {
         guard workout.isLive else { return 0 }
         var hasher = Hasher()
         hasher.combine(workout.startedAt)
-        for entry in entries where entry.isLive {
+        for entry in WorkoutSession.orderedEntries(of: workout) where entry.isLive {
             hasher.combine(entry.id)
             hasher.combine(entry.exercise?.id)
             hasher.combine(entry.machine?.id)
@@ -610,6 +614,8 @@ struct ActiveWorkoutView: View {
                 hasher.combine(set.weightValue)
                 hasher.combine(set.weightUnit)
                 hasher.combine(set.normalizedKg)
+                hasher.combine(set.barWeightValue)
+                hasher.combine(set.weightEntry)
             }
         }
         return hasher.finalize()

@@ -214,7 +214,7 @@ struct WorkoutSession {
         let set = SetRecord(order: 0, weightUnit: defaultUnit(for: entry), entry: entry)
         context.insert(set)
         do {
-            try PlateLoading.settle([set], of: entry, in: context)
+            try PlateLoading.settle(entry, in: context)
             try save(context)
         } catch {
             // Scan unknown machine 01 (codex-review-01 #1): undo exactly this insertion on a failed save — never
@@ -382,6 +382,7 @@ struct WorkoutSession {
         guard entry.snapshotCapturedAt != nil else {
             let before = (machine: entry.machine, tag: entry.freeWeightTag,
                           drafts: Self.orderedSets(of: entry).map { ($0, DraftValues($0)) })
+            let areTotals = !Self.offersPerSide(entry)
             entry.machine = machine
             entry.freeWeightTag = tag
             clearBars(of: entry)
@@ -389,7 +390,7 @@ struct WorkoutSession {
             // Done, would log them here (machine updates 02, codex-review-02 #2).
             clearUntouchedDrafts(of: entry)
             do {
-                try PlateLoading.equipmentChanged(Self.orderedSets(of: entry), of: entry, in: context)
+                try PlateLoading.equipmentChanged(entry, areTotals: areTotals, in: context)
                 try persist(context)
             } catch {
                 // Only what this changed is put back, as for a preset; unrelated pending edits survive for a retry
@@ -529,7 +530,8 @@ struct WorkoutSession {
             // The same check as picking a bar (`applyBar`): a total lighter than the row's bar is no weight at all —
             // its plates per side would be negative (codex-review-05c #1) — so the row is left empty to type.
             let fitsBar = draft.barWeightValue.map { bar in (source.weightValue ?? 0) >= bar } ?? true
-            if draft.weightUnit == source.weightUnit, fitsBar {
+            // On a plate-loaded machine, one side or both when nobody knows which: not a number to carry (gym logging 03).
+            if draft.weightUnit == source.weightUnit, fitsBar, !PlateLoading.isUnknown(source) {
                 draft.reps = source.reps
                 draft.weightValue = source.weightValue
                 draft.normalizedKg = source.normalizedKg
@@ -636,7 +638,7 @@ struct WorkoutSession {
                 entry.snapshotExerciseName = exercise.name
                 clearBars(of: entry)
                 clearUntouchedDrafts(of: entry)
-                try PlateLoading.equipmentChanged(Self.orderedSets(of: entry), of: entry, in: context)
+                try PlateLoading.settle(entry, in: context) // no machine: no sides
             }
             return entry
         }
@@ -717,11 +719,10 @@ struct WorkoutSession {
             createdSet = set
         }
         do {
-            let moved = Self.orderedSets(of: newEntry)
             if equipmentChanged {
-                try PlateLoading.equipmentChanged(moved, of: newEntry, in: context)
+                try PlateLoading.equipmentChanged(newEntry, areTotals: !Self.offersPerSide(entry), in: context)
             } else {
-                try PlateLoading.settle(moved, of: newEntry, in: context)
+                try PlateLoading.settle(newEntry, in: context)
             }
             try persist(context)
         } catch {
@@ -771,12 +772,14 @@ struct WorkoutSession {
     @discardableResult
     private func saveNewSet(in entry: ExerciseEntry, _ fill: (SetRecord) -> Void = { _ in }) throws -> SetRecord {
         if context.hasChanges { try persist(context) }
+        let before = Self.orderedSets(of: entry).map { ($0, DraftValues($0)) }
         let set = stageSet(in: entry)
         do {
-            try PlateLoading.settle([set], of: entry, in: context)
+            try PlateLoading.settle(entry, in: context)
             fill(set)
             try persist(context)
         } catch {
+            for (other, values) in before { values.apply(to: other) }
             set.entry = nil
             context.delete(set)
             throw error
@@ -787,10 +790,12 @@ struct WorkoutSession {
     /// Add Set's new row, not saved.
     private func stageSet(in entry: ExerciseEntry) -> SetRecord {
         let existing = Self.orderedSets(of: entry)
-        let carryForward = existing.last { $0.completedAt != nil }
+        let lastLogged = existing.last { $0.completedAt != nil }
+        // One side or both, and nobody knows which (gym logging 03): not a number to carry, nor its reps.
+        let carryForward = lastLogged.flatMap { PlateLoading.isUnknown($0) ? nil : $0 }
         // Every inherited field comes from one row. Falling back only the bar
         // to a differently configured draft can pair 45 lb with a kg total.
-        let source = carryForward ?? existing.last
+        let source = lastLogged ?? existing.last
         let unit = source?.weightUnit
             ?? defaultUnit(for: entry)
         // The bar comes from the same row as the unit, so the two always agree
@@ -811,10 +816,8 @@ struct WorkoutSession {
             // behind (D36).
             entry: entry)
         if carryForward != nil { set.markFilled(from: .setBefore) }
-        // One side or the total: as the card's open sets are read. Nil when the set carried from has none (`PlateLoading.settle`).
-        if let way = source?.weightEntry {
-            set.weightEntry = existing.first { $0.completedAt == nil && $0.weightEntry != nil }?.weightEntry ?? way
-        }
+        // With the number, so it is known for a total; `PlateLoading.settle` then reads it as the card's open sets are read.
+        set.weightEntry = carryForward?.weightEntry
         context.insert(set)
         return set
     }
@@ -868,9 +871,16 @@ struct WorkoutSession {
             let stored = Self.weightValue(from: text).flatMap { StoredWeight(value: $0, unit: set.weightUnit) }
             set.weightValue = stored?.value
             set.normalizedKg = stored?.normalizedKg
+            nameTypedTotal(set)
             // Typed, not inherited — a context change must not clear this.
             set.markOwn(.weight)
         }
+    }
+
+    /// Typed in a box that took the total on a plate-loaded machine: whatever the number before it meant, this one is known.
+    private func nameTypedTotal(_ set: SetRecord) {
+        guard set.weightEntry == nil, set.barWeightValue == nil, let entry = set.entry, Self.offersPerSide(entry) else { return }
+        set.weightEntry = .total
     }
 
     /// Reps-field commit (end-editing).
@@ -909,7 +919,10 @@ struct WorkoutSession {
         try saveValues(of: set) {
             set.weightUnit = set.weightUnit.toggled
             // On a plate-loaded machine what is typed is one side, in either unit.
-            if let typed { set.weightValue = Self.total(fromTyped: typed, for: set) }
+            if let typed {
+                set.weightValue = Self.total(fromTyped: typed, for: set)
+                nameTypedTotal(set)
+            }
             if set.weightValue == nil { set.normalizedKg = nil }
             if let value = set.weightValue {
                 set.normalizedKg = StoredWeight(value: value, unit: set.weightUnit)?.normalizedKg
@@ -1066,8 +1079,7 @@ struct WorkoutSession {
             try saveNewSet(in: entry) { $0.weightEntry = way }
         } else {
             try context.saveWhole(by: persist) {
-                try PlateLoading.settle(sets, of: entry, in: context)
-                for set in sets where set.completedAt == nil { set.weightEntry = way }
+                try PlateLoading.choose(way, for: entry, in: context)
             }
         }
     }
@@ -1110,6 +1122,8 @@ struct WorkoutSession {
         // In bar mode the stored weight is the total (D39); a total lighter than its bar is not a lift that happened,
         // whatever put it there (codex-review-05c #1). Same unit by construction: picking a bar sets the row's unit.
         if let bar = set.barWeightValue, let total = set.weightValue, total < bar { return false }
+        // Nor is a number nobody typed that may be one side or both (gym logging 03).
+        if PlateLoading.holdsOldSuggestion(set) { return false }
         return isLoggable(
             reps: set.reps,
             weightValue: set.weightValue,
@@ -1124,6 +1138,7 @@ struct WorkoutSession {
         guard !set.isDeleted else { return false }
         let weight = typedWeight.map { total(fromTyped: $0, for: set) } ?? set.weightValue
         if let bar = set.barWeightValue, let weight, weight < bar { return false }
+        if typedWeight == nil, PlateLoading.holdsOldSuggestion(set) { return false }
         return isLoggable(reps: typedReps.map { repsValue(from: $0) } ?? set.reps, weightValue: weight, loadType: loadType)
     }
 
@@ -1178,15 +1193,19 @@ struct WorkoutSession {
                 }
                 upsertMemory(for: entry, at: date)
             }
+            try persist(context)
         } else {
-            set.completedAt = nil
-            // What the draft holds now is the user's: logged or corrected, and also emptied, which would otherwise pass for a new
-            // set and be filled again after a relaunch (codex-review-02c #2, gym logging 02).
-            set.markOwn(.weight)
-            set.markOwn(.reps)
-            if let entry = set.entry { try PlateLoading.settle([set], of: entry, in: context) }
+            try context.saveWhole(by: persist) {
+                // As the card reads before this set is open again: it joins the others, and its weight is read their way.
+                let way = try set.entry.flatMap { Self.offersPerSide($0) ? try PlateLoading.current(of: $0, in: context) : nil }
+                set.completedAt = nil
+                // What the draft holds now is the user's: logged or corrected, and also emptied, which would otherwise pass for a
+                // new set and be filled again after a relaunch (codex-review-02c #2, gym logging 02).
+                set.markOwn(.weight)
+                set.markOwn(.reps)
+                if let entry = set.entry { try PlateLoading.settle(entry, to: way, in: context) }
+            }
         }
-        try persist(context)
     }
 
     // MARK: - Notes

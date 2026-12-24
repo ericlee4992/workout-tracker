@@ -107,7 +107,9 @@ enum WorkoutActivityContent {
         let number = WorkoutSession.number(of: next, in: entry)
         let loadType = entry.effectiveLoadType
         var value: SetValue?
-        if let reps = next.reps, !loadType.takesWeight || next.weightValue != nil {
+        // One side or both, and nobody typed it: not shown as what comes next, and no Done (`isLoggable`).
+        let isUnknown = PlateLoading.holdsOldSuggestion(next)
+        if let reps = next.reps, !isUnknown, !loadType.takesWeight || next.weightValue != nil {
             value = SetValue(weight: next.weightValue, unit: next.weightUnit, reps: reps)
         }
         // The rest bar's line, Floodlight's form (the unit stays: no row to carry it here).
@@ -126,7 +128,7 @@ enum WorkoutActivityContent {
             (entry.sets ?? []).contains { $0 !== next && $0.isLive && $0.id == next.id }
         }
         let hasDone = isOnlyOne && WorkoutSession.isLoggable(next)
-        let showsWeight = loadType.takesWeight && next.weightValue != nil
+        let showsWeight = loadType.takesWeight && next.weightValue != nil && !isUnknown
         return WorkoutActivityAttributes.NextSet(
             marker: next.type.marker ?? "\(number)",
             supersetLetter: Supersets.memberLabel(for: entry, in: workout),
@@ -134,7 +136,7 @@ enum WorkoutActivityContent {
             line: line,
             weight: showsWeight ? next.weightValue.map { WeightMath.displayNumber($0) } : nil,
             unit: showsWeight ? next.weightUnit.rawValue : nil,
-            reps: next.reps,
+            reps: isUnknown ? nil : next.reps,
             // Only a set the row's check could log gets Done (a weight without reps cannot be logged, A1).
             setID: hasDone ? next.id : nil,
             fingerprint: hasDone ? logFingerprint(of: next) : nil)

@@ -88,3 +88,34 @@ A consequence of leaving old sets alone, by design: the first set logged by one 
 - iOS 27.2: GitHub's run 51673338924 on this commit, still running when this was written. A real phone.
 
 **Known flaky:** none seen.
+
+GitHub's run 51673338924 on `3286e77a` (iOS 27.2): success, 1686 tests.
+
+## Codex round 1 (`reviews/codex-review-03.md`): not clear, eight findings, all fixed
+
+One rule now covers 1, 2, 3, 4 and 6 (`PlateLoading`): a card's open sets always read the same way, and a number whose meaning nobody knows stays marked unknown.
+
+| # | Finding | Fix | Regression test |
+|---|---|---|---|
+| 1 | P1 an un-completed set kept its own way beside the others | `settle` gives every open set one way, the card's from before the uncheck | `anUncheckedSetReadsLikeTheCard`, `aFailedUncheckChangesNothing`, UI `testAnUncheckedSetReadsLikeTheRest` |
+| 2 | P1 Done logged a suggestion from before the update | settled before Done is judged and before the next card is offered; until then not loggable and not shown | `doneNeverLogsAnOldSuggestion`, `everyRowSurvivesAndItsGreyDraftsStayGrey` (build 24's data) |
+| 3 | P1 Add Set, the switch and a preset carried an old number | `isUnknown` source: nothing is carried | `aCardBegunBeforeKeepsItsNumbersAsTheyAre`, `adoptingAPresetCarriesOnlyAKnownWeight` |
+| 4 | P2 unchecked and rechecked, an old set became known | stays without a way until a weight is typed | `anOldSetCheckedAgainIsStillOld` |
+| 5 | P2 the cached Lock Screen card kept the old command | bar and way are in its key | `theCardIsMadeAgainAfterTheSwitch` |
+| 6 | P2 a typed set brought its way to another machine | the destination's last use decides; the total stays | `aTypedSetTakesTheOtherMachinesWay` |
+| 7 | P3 "23.76 × 2 = 47.51" | half of the printed total, with a third decimal when needed; also for bars | `historyShowsHowItWasLoaded` |
+| 8 | P2 a grey UI test tapped at the screen's edge | `bringUp` (shared helper) before typing | that test |
+
+Also, as suggested: a set logged by one side under a WEIGHT column says "per side = 90 lb". The card saves what is being typed in its other rows before a set is unchecked.
+
+### Evidence (round 2)
+
+**Verified**
+- Whole Unit plan: 825/825 and 868/868, exit 0 (`/tmp/wt-gym03-u5-A.xcresult`, `-B`).
+- `PlatesPerSide`, `LivePrefill`, `CoreLoop`: 21/21; `GreyPrefill`, `Barbell`: 21/21, exit 0 (`/tmp/wt-gym03-ui4-1.xcresult`, `-2`). `final-default.png` and
+  `final-accessibility-l.png` are from this run.
+
+**Not verified**
+- iOS 27.2 for this round: GitHub's run on the round's commit. `FloodlightLive`, `HistoryEdit*`, `FoldCard` and the other classes of round 1 were not repeated. A real phone.
+
+**Known flaky:** none seen.

@@ -228,7 +228,7 @@ struct PerformanceHistory {
     func settleWeightEntry(of entry: ExerciseEntry) throws {
         guard !PlateLoading.isSettled(entry) else { return }
         try context.saveWhole(by: persist) {
-            try PlateLoading.settle(WorkoutSession.orderedSets(of: entry), of: entry, in: context)
+            try PlateLoading.settle(entry, in: context)
         }
     }
 
@@ -318,7 +318,7 @@ struct PerformanceHistory {
     /// them, and a failed one fills none (codex-review-02 #4).
     func prefillDrafts(of entry: ExerciseEntry, keepsBar: (SetRecord) -> Bool = { _ in false }) throws {
         try context.saveWhole(by: persist) {
-            try PlateLoading.settle(WorkoutSession.orderedSets(of: entry), of: entry, in: context)
+            try PlateLoading.settle(entry, in: context)
             for set in Self.emptyDrafts(of: entry) {
                 guard let candidate = try prefill(for: set).flatMap({ Self.offered($0, to: set) }),
                       canPrefill(set, isDirty: false) else { continue }

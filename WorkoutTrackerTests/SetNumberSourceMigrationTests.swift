@@ -48,12 +48,21 @@ struct SetNumberSourceMigrationTests {
             // A draft from before is grey where nobody typed, without a word on where from; nothing else is.
             let grey = sets.filter { !$0.suggestions.isEmpty }
             #expect(grey.count == 3 && grey.allSatisfy { $0.suggestions == [.weight: .other, .reps: .other] })
-            #expect(grey.allSatisfy { $0.completedAt == nil && WorkoutSession.isLoggable($0) })
+            // Two are on the plate-loaded Incline Press, where they may be one side or both (D108): not to be logged, and gone once
+            // the card is settled. The carried one, on another machine, is logged as before.
+            let unknown = grey.filter(PlateLoading.holdsOldSuggestion)
+            #expect(unknown.count == 2 && grey.allSatisfy { $0.completedAt == nil && WorkoutSession.isLoggable($0) != unknown.contains($0) })
 
             // Typed in one box, and both are known from then on.
             let carried = try #require(grey.first { $0.weightValue == 110 })
             try WorkoutSession(context: context).commitPerSide("115", for: carried)
-            #expect(carried.suggestions == [.reps: .other])
+            #expect(carried.suggestions == [.reps: .other] && carried.weightEntry == nil)
+            let incline = try #require(unknown.first?.entry)
+            try PerformanceHistory(context: context).settleWeightEntry(of: incline)
+            #expect(WorkoutSession.orderedSets(of: incline).allSatisfy {
+                $0.weightValue == nil && $0.reps == nil && $0.weightEntry == .perSide })
+            // Nothing logged before has been given a way.
+            #expect(sets.allSatisfy { $0.completedAt == nil || $0.weightEntry == nil })
         }
         #expect(try StoreFixture.fingerprint(ofStoreAt: fixture.url) == StoreFormatGuardTests.approvedFingerprint)
         let model = NSManagedObjectModel.makeManagedObjectModel(for: WorkoutTrackerStore.modelTypes)

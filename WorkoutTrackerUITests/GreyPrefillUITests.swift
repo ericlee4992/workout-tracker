@@ -24,6 +24,7 @@ final class GreyPrefillUITests: XCTestCase {
 
     /// Taps the box, types (no deleting first) and leaves it.
     private func type(_ text: String, in field: XCUIElement) {
+        app.bringUp(field)
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
         let done = app.buttons["keyboardDone"].firstMatch
         XCTAssertTrue(done.waitForExistence(timeout: 5))

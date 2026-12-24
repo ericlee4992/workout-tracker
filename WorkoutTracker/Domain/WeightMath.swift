@@ -43,13 +43,14 @@ enum WeightMath {
     /// Display-time number formatting: at most 2 decimals, half-up rounding,
     /// trailing zeros trimmed (`60`, `62.5`, `61.23`), decimal separator from
     /// `locale`. Never used for storage.
-    static func displayNumber(_ value: Double, locale: Locale = .current) -> String {
+    /// `maximumFractionDigits`: three where half of a two-decimal weight is shown beside it (`BarbellMath.breakdownLabel`).
+    static func displayNumber(_ value: Double, locale: Locale = .current, maximumFractionDigits: Int = 2) -> String {
         let formatter = NumberFormatter()
         formatter.locale = locale
         formatter.numberStyle = .decimal
         formatter.usesGroupingSeparator = false
         formatter.minimumFractionDigits = 0
-        formatter.maximumFractionDigits = 2
+        formatter.maximumFractionDigits = maximumFractionDigits
         formatter.roundingMode = .halfUp
         return formatter.string(from: value as NSNumber) ?? "\(value)"
     }
