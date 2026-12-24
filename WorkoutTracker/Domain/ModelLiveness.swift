@@ -11,6 +11,7 @@ extension ModelContext {
     /// Saves all of `change` in one save, or none of it (codex-review-02c, gym logging 02): closed halfway, the store holds what it
     /// held before, and a failed save leaves nothing pending that a later one would slip in. What is already pending is not this
     /// change's to undo, so it is saved first; if that fails, nothing changes and it stays pending.
+    /// `change` must not insert: see `WorkoutSession.saveNewSet`.
     @discardableResult
     func saveWhole<T>(by save: (ModelContext) throws -> Void = { try $0.save() }, _ change: () throws -> T) throws -> T {
         if hasChanges { try save(self) }

@@ -752,7 +752,25 @@ struct WorkoutSession {
     /// row from previous workouts.
     @discardableResult
     func addSet(to entry: ExerciseEntry) throws -> SetRecord {
-        try context.saveWhole(by: persist) { stageSet(in: entry) }
+        try saveNewSet(in: entry)
+    }
+
+    /// Saves a new row, or takes exactly it back. Never `rollback()`: before iOS 27.3, undoing an insert that way empties the
+    /// entry's links nobody has read yet (its workout, exercise, machine and preset) until it is loaded again. What is already
+    /// pending is saved first, as in `saveWhole`; a row taken back leaves the context changed, with nothing in it to write.
+    @discardableResult
+    private func saveNewSet(in entry: ExerciseEntry, _ fill: (SetRecord) -> Void = { _ in }) throws -> SetRecord {
+        if context.hasChanges { try persist(context) }
+        let set = stageSet(in: entry)
+        fill(set)
+        do {
+            try persist(context)
+        } catch {
+            set.entry = nil
+            context.delete(set)
+            throw error
+        }
+        return set
     }
 
     /// Add Set's new row, not saved.
@@ -943,42 +961,44 @@ struct WorkoutSession {
     /// entered value, unit, and normalized value together before any row is
     /// touched, so they are written and carried as one fact.
     private func applyBar(_ bar: BarWeight?, for entry: ExerciseEntry) throws {
-        try context.saveWhole(by: persist) { stageBar(bar, for: entry) }
-    }
-
-    private func stageBar(_ bar: BarWeight?, for entry: ExerciseEntry) {
+        let sets = Self.orderedSets(of: entry)
         // With every row already logged — the ordinary state after finishing a
         // set, since rows are only ever added deliberately — the pick has
         // nothing to land on, and a control that silently does nothing is the
         // failure mode this codebase keeps rediscovering. Picking a bar is a
         // statement about the next set, so make one.
-        if Self.orderedSets(of: entry).allSatisfy({ $0.completedAt != nil }) {
-            _ = stageSet(in: entry)
-        }
-        for set in Self.orderedSets(of: entry) where set.completedAt == nil {
-            guard let bar else {
-                // Bar cleared: the number in the field was always the total, so
-                // it stays exactly as it is and only its *label* changes.
-                set.barWeightValue = nil
-                set.barNormalizedKg = nil
-                continue
+        if sets.allSatisfy({ $0.completedAt != nil }) {
+            try saveNewSet(in: entry) { stageBar(bar, on: $0) }
+        } else {
+            try context.saveWhole(by: persist) {
+                for set in sets where set.completedAt == nil { stageBar(bar, on: set) }
             }
-            if set.weightUnit != bar.unit
-                || (set.weightValue.map { $0 < bar.value } ?? false) {
-                // Numbers nobody typed go together: the reps left behind would pass for the user's own, and keep the next
-                // preset's or machine's from being offered (codex-review-02 #2).
-                if set.prefilledAt != nil {
-                    set.emptyNumbers()
-                } else {
-                    set.weightValue = nil
-                    set.normalizedKg = nil
-                    if set.weightSource != .own { set.weightSource = nil }
-                }
-            }
-            set.weightUnit = bar.unit
-            set.barWeightValue = bar.value
-            set.barNormalizedKg = bar.normalizedKg
         }
+    }
+
+    private func stageBar(_ bar: BarWeight?, on set: SetRecord) {
+        guard let bar else {
+            // Bar cleared: the number in the field was always the total, so
+            // it stays exactly as it is and only its *label* changes.
+            set.barWeightValue = nil
+            set.barNormalizedKg = nil
+            return
+        }
+        if set.weightUnit != bar.unit
+            || (set.weightValue.map { $0 < bar.value } ?? false) {
+            // Numbers nobody typed go together: the reps left behind would pass for the user's own, and keep the next
+            // preset's or machine's from being offered (codex-review-02 #2).
+            if set.prefilledAt != nil {
+                set.emptyNumbers()
+            } else {
+                set.weightValue = nil
+                set.normalizedKg = nil
+                if set.weightSource != .own { set.weightSource = nil }
+            }
+        }
+        set.weightUnit = bar.unit
+        set.barWeightValue = bar.value
+        set.barNormalizedKg = bar.normalizedKg
     }
 
     /// Plates-per-side commit (end-editing) for a bar-mode row. The text is

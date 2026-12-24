@@ -223,12 +223,41 @@ struct DraftSaveTests {
             let now = WorkoutSession.orderedSets(of: entry)
             return now.count == 2 && zip(now, sets).allSatisfy { $0 === $1 && $0.isLive } && values(now) == before
         }
-        #expect(unchanged() && !context.hasChanges)
+        #expect(unchanged())
+        // A new row taken back leaves the context changed; the save below shows there is nothing in it to write.
+        #expect(!context.hasChanges || ["add set", "bar, every set logged"].contains(change))
         entry.workout?.notes = "something else"
         try context.save()
         #expect(unchanged())
         #expect(try storedValues(disk) == before)
         #expect(try today(try disk.open().mainContext).workout?.notes == "something else")
+    }
+
+    /// GitHub's run 51596005428: before iOS 27.3, undoing a refused new set with `rollback()` emptied the links of the entry that
+    /// nobody had read yet, so the card lost its workout. Opened again, so none is read before the refusal.
+    @Test(arguments: ["add set", "bar"]) func aRefusedNewSetIsTakenBackAlone(_ change: String) throws {
+        let disk = try Disk()
+        try seed(disk)
+        if change == "bar" {
+            let context = try disk.open().mainContext
+            for set in WorkoutSession.orderedSets(of: try today(context)) { try WorkoutSession(context: context).toggleCompletion(of: set) }
+        }
+        let id = try today(try disk.open().mainContext).id
+        let context = try disk.open().mainContext
+        let entry = try #require(try context.fetch(FetchDescriptor<ExerciseEntry>(predicate: #Predicate { $0.id == id })).first)
+        func add(_ session: WorkoutSession) throws {
+            if change == "bar" { try session.chooseBar(weight: 45, unit: .lb, for: entry) } else { try session.addSet(to: entry) }
+        }
+        var refusing = WorkoutSession(context: context)
+        refusing.persist = { _ in throw SaveFailed() }
+        #expect(throws: SaveFailed.self) { try add(refusing) }
+        #expect(entry.workout?.finishedAt == nil && entry.workout?.entries?.contains { $0 === entry } == true)
+        #expect(entry.exercise?.name == "Incline Press")
+        #expect(WorkoutSession.orderedSets(of: entry).count == 2)
+        try add(WorkoutSession(context: context)) // Try again: one row, not two.
+        let stored = try disk.open().mainContext
+        #expect(WorkoutSession.orderedSets(of: try today(stored)).map(\.order) == [0, 1, 2])
+        #expect(try stored.fetchCount(FetchDescriptor<SetRecord>()) == 5)
     }
 
     /// What was already waiting to be saved is the user's: it is saved first, and stays when the change fails. If it cannot be saved
