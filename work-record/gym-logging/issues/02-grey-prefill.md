@@ -163,6 +163,12 @@ and a bar, and on the equipment sheet. Findings 1 and 3 were first reproduced on
 Reviewed `b9b7e86d` (code at `4fd27a5b`). Round 4's three are closed: checked on migrated copies of build 24's data, on the real card (one save per type change
 or delete), and over 1,120 combinations of edits, sources, bars, units and history, where the staged edit and the row's refresh never differed.
 
+### GitHub's run on `main` — red, open
+
+Run 51596005428 on `be3195a4`, 1662/1663: `DraftSaveTests.aFailedChangeLeavesNothingBehind`, case "add set", line 231. The sets read back from the file as
+they were, but the note saved right after the refused Add Set did not. First run of this suite on GitHub (iOS 27.2; here only 27.3 is installed).
+Here: 600 repeats alone and 600 inside the whole Unit plan lost nothing. Being repeated on GitHub from throwaway `ericlee4992/diag-ci-*` branches.
+
 ### Evidence
 
 | Line of the ticket | Tests |
