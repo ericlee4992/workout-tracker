@@ -1,6 +1,6 @@
 # 02 — Last time's numbers in grey: type over them, or just log
 
-Status: in review — Codex clear in round 5 and merged to `main` 2026-12-24; a fault found by GitHub's run is fixed on the branch, Codex round 6 next; merged with [weight precision 01](../../weight-precision/issues/01-keep-unedited-weights.md); in no released build yet
+Status: done 2026-12-24 — Codex clear in round 6; merged to `main` (round 5's code first, then the fix for the fault GitHub's run found) with [weight precision 01](../../weight-precision/issues/01-keep-unedited-weights.md); in no released build yet
 Type: feature
 Driver: Orca
 Implementer: Claude; Reviewer: Codex.
@@ -174,9 +174,16 @@ is installed here, so neither the author's nor Codex's runs could show it.
   before the refusal stay. Undoing a delete, an edit, a logged set or a bar put on a draft does not do it; deleting the new row first and then rolling back does.
 - **Also there:** picking a bar when every set is logged adds a row the same way. The test had read the links, so it stayed green.
 - **Fix:** `WorkoutSession.saveNewSet`, for both: a refused save takes back exactly the new row, as `addEntry` does. `saveWhole` is for changes that insert nothing.
-  The other `rollback()`s after an insert are in contexts of their own that are then dropped (`GymCreation`, `MachineDraft`, `AIRoutine`).
+  The other `rollback()`s of a new row **linked to others** are in contexts of their own that are then dropped (`GymCreation`, `MachineDraft`, `AIRoutine`).
+  A refused check, or a rest that could not start, can also roll back a new gym memory or preferences row in the screens' context: neither is linked to an entry,
+  and the probe's refused check kept every link.
 - **Test:** `DraftSaveTests.aRefusedNewSetIsTakenBackAlone` (both cases, links unread, then one row on Try Again).
 - **Ruled out:** the test deleting its store files while open (same 30 of 30 with the files kept).
+
+### Codex round 6 — clear, [report](../reviews/codex-review-02f.md)
+
+Reviewed `e2944754` (code at `9cc55d43`). One P3, the claim about other rollbacks above, corrected. Its rule for later work: never a bare `rollback()` right after a
+new row was taken back; save first, as every caller does now.
 
 ### Evidence
 
