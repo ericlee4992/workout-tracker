@@ -73,3 +73,18 @@ means; `PlateLoading`, which way a card's open sets take), `SetRecord.weightEntr
 
 A consequence of leaving old sets alone, by design: the first set logged by one side can show **New best** over an old number that also meant one side
 (90 lb over "45"). Records count the old number as the total it is stored as.
+
+## Evidence (round 1, code at `3286e77a`)
+
+**Verified**
+- Build: exit 0. Whole Unit plan in two halves: 825/825 and 861/861, exit 0 (`/tmp/wt-gym03-u2-A.xcresult`, `-B`), `WeightEntryTests` among them.
+- `PlatesPerSideUITests` 9/9, exit 0 (`/tmp/wt-gym03-ui2-1.xcresult`, `-2`): the switch and its memory, a fold and a relaunch, the unit switch, old sets, captures.
+- `FloodlightLive`, `HistoryEditFlows`, `HistoryEditing`, `CoreLoop`, `FloodlightSystem`, `ExercisePreset`, `FloodlightFinish`, `DumbbellCounterpart`,
+  `TemplateMachines`: 34/34 and 34/34, exit 0 (`/tmp/wt-gym03-ui3-1.xcresult`, `-2`).
+- `GreyPrefill`, `LivePrefill`, `Barbell`, `FoldCard`: no failures (`/tmp/wt-gym03-ui1-1.xcresult`, `-2`), on the build **before** two last edits: the switch ignores a
+  tap on the option already shown and is hidden on a card with no sets, and the one-side sample. The two failures in `ui1-1` were that sample (it started as Total); they pass in `ui2`.
+
+**Not verified**
+- iOS 27.2: GitHub's run 51673338924 on this commit, still running when this was written. A real phone.
+
+**Known flaky:** none seen.
