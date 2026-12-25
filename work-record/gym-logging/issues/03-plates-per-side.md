@@ -1,6 +1,6 @@
 # 03 — Plate-loaded machines: type one side
 
-Status: ready-for-agent
+Status: done 2026-12-24 — Codex clear in round 6; merged to `main`; in no released build yet
 Type: feature
 Driver: Orca
 Implementer: Claude; Reviewer: Codex.
@@ -210,7 +210,7 @@ Codex agrees that the older failures belong in [refused saves 01](../../refused-
 | 1 | P1 a tap on *One side* the store refused could still empty old weights with a later save | the switch puts the open sets' values back one by one, as typing does, which also replaces what Core Data kept; so the last sentence of round 4 above no longer holds for them | `aSwitchTheStoreRefusesIsNeverWritten`: the store itself refuses; old and known numbers; a later save of a sibling or the notes; read by another container. It failed on the code before the fix |
 | 2 | P3 SPEC, comments and the new ticket said too much or too little | corrected | — |
 
-Not changed here: with **every set logged**, a refused switch can leave its new empty set for a later save, as Add Set and a bar do on `main`. It loses nothing, and is item 2 of refused saves 01.
+Not changed here: with **every set logged**, a refused switch can leave its new draft, which may carry the last logged numbers, for a later save, as Add Set and a bar do on `main`. It loses nothing, and is item 2 of refused saves 01.
 
 ### Evidence (round 6)
 
@@ -221,5 +221,21 @@ Not changed here: with **every set logged**, a refused switch can leave its new 
 
 **Not verified**
 - iOS 27.2 for this round: GitHub's run on the round's commit. The other paths a store can refuse (refused saves 01). A real phone.
+
+**Known flaky:** none seen since the receipt test was changed.
+
+## Codex round 6 (`reviews/codex-review-03f.md`): **clear**
+
+Reviewed at `17c3e837`, 432 real refusals of the switch among its checks. Two notes that do not block, both recorded in [refused saves 01](../../refused-saves/issues/01-a-refused-save-changes-nothing.md):
+cardio alerts that repeat while the store keeps refusing (typing and Add Set do it on `main` too; the switch now as well), and the draft of a refused Add Set can carry numbers (wording corrected above).
+
+**Final evidence, code `17c3e837` (later commits: records only)**
+
+**Verified**
+- Here, iOS 27.3: whole Unit plan 825/825 and 878/878 (`/tmp/wt-gym03-u12-A.xcresult`, `-B`); `PlatesPerSide` 10/10, `Barbell` and `LivePrefill` 5/5 (`/tmp/wt-gym03-ui8-1.xcresult`, `-2`).
+  On round 4's and 5's code: `GreyPrefill`, `CoreLoop`, `FloodlightFinish`, `FoldCard`, `FloodlightLive`, `TemplateMachines`, `DumbbellCounterpart`, `HistoryEditFlows`, all passed.
+- GitHub, iOS 27.2: run 51702341789, success, 1703 tests. Codex: unit 749/749, `PlatesPerSide` 10/10.
+
+**Not verified:** a real phone; VoiceOver by ear; the Lock Screen on a phone.
 
 **Known flaky:** none seen since the receipt test was changed.
