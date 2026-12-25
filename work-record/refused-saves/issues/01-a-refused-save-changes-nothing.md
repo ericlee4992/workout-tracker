@@ -11,10 +11,14 @@ Source: Codex's rounds 3 and 4 of [gym logging 03](../../gym-logging/issues/03-p
 Only when the phone refuses to write the app's data. Codex made the store read-only for one save, wrote again, and read the store with another reader:
 
 1. **Finish.** `WorkoutSession.finish` and `startWorkout` / `resumableWorkout` (a workout replaced or left over) stage the finish and save. Refused, the finish, the removed drafts
-   and heart-rate checkpoint, and an ended cardio segment stay pending, and the next save of anything writes them. The screen goes on as if nothing was saved.
-2. **New rows.** A refused new workout, Add Set or the switch's automatic set can appear after a later save, although it was taken back.
-3. **`ModelContext.saveWhole`** (gym logging 02): the same for an uncheck, a set type, a deletion, a bar or the One side / Total switch. `rollback()` restores what SwiftData shows, but Core Data
+   and heart-rate checkpoint, and an ended cardio segment stay pending, and a later save through the same context can write all or part of them. The screen goes on as if nothing was saved.
+2. **New rows.** A refused new workout stays inserted: `startWorkout` saves directly and cleans nothing up. Add Set, and the automatic set of a bar or of One side / Total with
+   every set logged, do take their row back (`saveNewSet`), and it can still appear after a later save.
+3. **`ModelContext.saveWhole`** (gym logging 02): the same for an uncheck, a set type, a deletion or a bar; also a refused check, whose callers roll back. `rollback()` restores what SwiftData shows, but Core Data
    under it can keep the change. Its tests, and `saveNewSet`'s, throw *before* the store is asked, which is why they pass.
+   It depends on the order of operations: a fetch in the same context before the later save hid it.
+   Values put back one by one instead of rolled back are safe: typing, and since gym logging 03 the One side / Total switch (`aSwitchTheStoreRefusesIsNeverWritten`,
+   whose `saveRefusedByTheStore` is the way to test this).
 4. **After a refused Finish** the heart rate, the cardio recording and the alarm stay stopped, though the workout is still running.
 5. By reading only, not reproduced: Cancel Workout, and a template's update at Finish (`TemplateDriftService.apply`).
 
@@ -30,6 +34,6 @@ Save pending edits and the rest first, then make the change in a separate contex
 
 ## Acceptance
 
-- A refusal **inside** the real save, on a store file, for each path above; then a save of something else in the same context, and a read from another container: nothing of the refused change is there.
+- A refusal **inside** the real save, on a store file, for each path above; then a save of something else in the same context, with no fetch in between, and a read from another container: nothing of the refused change is there.
 - After a refused Finish the workout goes on recording, or the user is told that it does not; a retry works.
 - Green on iOS 27.2 (GitHub) too.

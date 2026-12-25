@@ -1,3 +1,4 @@
+import CoreData
 import Foundation
 import SwiftData
 import Testing
@@ -64,9 +65,11 @@ struct WeightEntryTests {
         }
     }
 
-    private func makeRig() throws -> Rig {
+    /// `url`: a store on disk, for what a second container reads.
+    private func makeRig(at url: URL? = nil) throws -> Rig {
         let schema = WorkoutTrackerStore.schema
-        let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)])
+        let container = try ModelContainer(for: schema, configurations: [
+            url.map { ModelConfiguration(schema: schema, url: $0) } ?? ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)])
         let context = container.mainContext
         let gym = Gym(name: "Gym", defaultUnit: .lb)
         let press = Exercise(name: "Incline Press", loadType: .weighted), row = Exercise(name: "Row", loadType: .weighted)
@@ -671,6 +674,59 @@ struct WeightEntryTests {
         #expect(try saves(emptySibling: true) == saves(emptySibling: false))
     }
 
+    /// Saves while the store itself refuses the write. A closure that throws first never reaches Core Data, which can keep what it was
+    /// handed and write it with a later save (codex-review-03d #1, 03e #1).
+    private func saveRefusedByTheStore(_ context: ModelContext) throws {
+        let url = try #require(context.container.configurations.first?.url)
+        var refusing: [NSPersistentStore] = []
+        let observer = NotificationCenter.default.addObserver(
+            forName: .NSManagedObjectContextWillSave, object: nil, queue: nil) { note in
+            let stores = (note.object as? NSManagedObjectContext)?.persistentStoreCoordinator?.persistentStores ?? []
+            for store in stores where store.url == url && !store.isReadOnly {
+                store.isReadOnly = true
+                refusing.append(store)
+            }
+        }
+        defer {
+            NotificationCenter.default.removeObserver(observer)
+            for store in refusing { store.isReadOnly = false }
+        }
+        try context.save()
+        Issue.record("the store took the write")
+    }
+
+    /// codex-review-03e #1: the store refuses One side, which empties old numbers; the next save, of something else and with nothing
+    /// read in between, must not write that. The store read by another container.
+    @Test(arguments: [false, true], [false, true])
+    func aSwitchTheStoreRefusesIsNeverWritten(known: Bool, laterSaveIsNotes: Bool) throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("refused-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("test.store")
+        let rig = try makeRig(at: url)
+        let entry = try rig.today(drafts: 3), sets = rig.sets(entry), workout = try #require(entry.workout)
+        try rig.session.chooseWeightEntry(.total, for: entry)
+        for (set, reps) in zip(sets, [10, 8]) {
+            try rig.session.commitWeight("60", for: set)
+            try rig.session.commitReps("\(reps)", for: set)
+            if !known { (set.weightEntry, set.weightSource, set.repsSource) = (nil, nil, nil) }
+        }
+        try rig.context.save()
+        var refused = rig.session
+        refused.persist = saveRefusedByTheStore
+        #expect(throws: (any Error).self) { try refused.chooseWeightEntry(.perSide, for: entry) }
+        if laterSaveIsNotes { try rig.session.commitNotes("Later", for: workout) } else { try rig.session.commitReps("12", for: sets[2]) }
+
+        let schema = WorkoutTrackerStore.schema
+        let other = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: url)])
+        let stored = try ModelContext(other).fetch(FetchDescriptor<SetRecord>()).sorted { $0.order < $1.order }
+        #expect(stored.map(\.weightValue) == [60, 60, nil] && stored.map(\.reps) == [10, 8, laterSaveIsNotes ? nil : 12])
+        #expect(stored.map(\.weightEntry) == (known ? [.total, .total, .total] : [nil, nil, .total]))
+        #expect(sets.map(\.weightValue) == [60, 60, nil], "and the screen shows the same")
+        try rig.session.chooseWeightEntry(.perSide, for: entry)
+        #expect(texts(sets) == (known ? ["30", "30", ""] : ["", "", ""]), "asked again, it is done")
+    }
+
     @Test func aFailedSwitchChangesNothing() throws {
         let rig = try makeRig()
         try rig.past([(90, 10), (90, 8)], .perSide, on: rig.plates, day: 1)
@@ -678,7 +734,7 @@ struct WeightEntryTests {
         var failing = rig.session
         failing.persist = { _ in throw SaveFailed() }
         #expect(throws: SaveFailed.self) { try failing.chooseWeightEntry(.total, for: entry) }
-        #expect(rig.sets(entry).allSatisfy { $0.weightEntry == .perSide && $0.weightValue == 90 } && !rig.context.hasChanges)
+        #expect(rig.sets(entry).allSatisfy { $0.weightEntry == .perSide && $0.weightValue == 90 })
         #expect(throws: SaveFailed.self) { try failing.chooseEquipment(for: entry, machine: rig.pins, freeWeightTag: nil) }
         #expect(rig.sets(entry).allSatisfy { $0.weightEntry == .perSide && $0.weightValue == 90 } && entry.machine === rig.plates)
         for set in rig.sets(entry) { try rig.session.toggleCompletion(of: set) }

@@ -768,7 +768,8 @@ struct WorkoutSession {
 
     /// Saves a new row, or takes exactly it back. Never `rollback()`: before iOS 27.3, undoing an insert that way empties the
     /// entry's links nobody has read yet (its workout, exercise, machine and preset) until it is loaded again. What is already
-    /// pending is saved first, as in `saveWhole`; a row taken back leaves the context changed, with nothing in it to write.
+    /// pending is saved first, as in `saveWhole`; a row taken back leaves the context changed, with nothing in it to write —
+    /// except when the store itself refused the row: a later save can then still write it (work-record/refused-saves).
     @discardableResult
     private func saveNewSet(in entry: ExerciseEntry, _ fill: (SetRecord) -> Void = { _ in }) throws -> SetRecord {
         if context.hasChanges { try persist(context) }
@@ -1075,15 +1076,25 @@ struct WorkoutSession {
     }
 
     /// The card's switch, for the sets still to be logged. A number in the box stays the same weight and is only read again, as
-    /// when a bar is cleared; logged sets keep how they were entered. With every set logged it adds one, as picking a bar does.
+    /// when a bar is cleared; logged sets keep how they were entered. The exception is an old number of unknown meaning, which *One
+    /// side* empties (`PlateLoading.choose`). With every set logged it adds one, as picking a bar does.
+    ///
+    /// That emptying is why a refused save is put back value by value and not with `saveWhole`: the old numbers assigned again also
+    /// replace what Core Data may have kept of the change, which a later save wrote after a `rollback()` (codex-review-03e #1).
     func chooseWeightEntry(_ way: WeightEntry, for entry: ExerciseEntry) throws {
         guard Self.offersPerSide(entry) else { return }
         let sets = Self.orderedSets(of: entry)
         if sets.allSatisfy({ $0.completedAt != nil }) {
             try saveNewSet(in: entry) { $0.weightEntry = way }
         } else {
-            try context.saveWhole(by: persist) {
+            if context.hasChanges { try persist(context) }
+            let before = sets.filter { $0.completedAt == nil }.map { ($0, DraftValues($0)) }
+            do {
                 try PlateLoading.choose(way, for: entry, in: context)
+                if context.hasChanges { try persist(context) }
+            } catch {
+                for (set, values) in before { values.apply(to: set) }
+                throw error
             }
         }
     }

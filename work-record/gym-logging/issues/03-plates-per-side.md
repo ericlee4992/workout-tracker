@@ -200,3 +200,26 @@ What this ticket adds to the gap: a refused tap on *One side* / *Total* can be w
 - iOS 27.2 for this round: GitHub's run on the round's commit. A save the store itself refuses ([refused saves 01](../../refused-saves/issues/01-a-refused-save-changes-nothing.md)). A real phone.
 
 **Known flaky:** the receipt's light AccessibilityL capture failed once for Codex in round 4 (finding 5); its swipes were changed since, and it passed here.
+
+## Codex round 5 (`reviews/codex-review-03e.md`): not clear, two findings, both fixed
+
+Codex agrees that the older failures belong in [refused saves 01](../../refused-saves/issues/01-a-refused-save-changes-nothing.md), and that Finish, start and recovery equal `main`'s.
+
+| # | Finding | Fix | Regression test |
+|---|---|---|---|
+| 1 | P1 a tap on *One side* the store refused could still empty old weights with a later save | the switch puts the open sets' values back one by one, as typing does, which also replaces what Core Data kept; so the last sentence of round 4 above no longer holds for them | `aSwitchTheStoreRefusesIsNeverWritten`: the store itself refuses; old and known numbers; a later save of a sibling or the notes; read by another container. It failed on the code before the fix |
+| 2 | P3 SPEC, comments and the new ticket said too much or too little | corrected | — |
+
+Not changed here: with **every set logged**, a refused switch can leave its new empty set for a later save, as Add Set and a bar do on `main`. It loses nothing, and is item 2 of refused saves 01.
+
+### Evidence (round 6)
+
+**Verified**
+- Whole Unit plan: 825/825 and 878/878, exit 0 (`/tmp/wt-gym03-u12-A.xcresult`, `-B`).
+- `PlatesPerSide` 10/10; `Barbell`, `LivePrefill` 5/5, exit 0 (`/tmp/wt-gym03-ui8-1.xcresult`, `-2`).
+- iOS 27.2, round 5's code `3c490d1c`: GitHub's run 51698606140, success, 1702 tests.
+
+**Not verified**
+- iOS 27.2 for this round: GitHub's run on the round's commit. The other paths a store can refuse (refused saves 01). A real phone.
+
+**Known flaky:** none seen since the receipt test was changed.
