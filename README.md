@@ -208,7 +208,7 @@ uploaded 2026-12-21: Add Exercise opens on Machines when there is a gym, the lis
 body part (the gym page keeps a grouping you picked) with a search, a machine added from a scan keeps a small photo,
 the scan's result and New Machine pages are redrawn, Scan Machine has no permission page, and a workout opens on the
 card (or superset) with the next set and moves on as planned exercises finish. The developer's phone
-has build 23; outside testers had build 20 when last recorded. Since 20: presets added during a workout, a new
+has build 24; outside testers had build 20 when last recorded. Since 20: presets added during a workout, a new
 machine as exercise, model and category with Add and Log, a typed one-exercise machine listing its exercise first,
 and My Settings removed. App Store release later. The
 current work is in [`docs/STATE.md`](docs/STATE.md).
