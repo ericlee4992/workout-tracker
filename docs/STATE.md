@@ -11,7 +11,7 @@ Verify Git on resume.
 - **Shipped: [0.2.0 (25)](../work-record/release/0.2.0-build-25.md)**, archive `/tmp/stacked-release-0.2.0-25/Stacked-0.2.0-25-0fca534d.xcarchive`; Codex release review clear in round 3; no
   What's New; server already current. **Stored format changes** (`3ce4f926…` → `9ff1c53b…`). **Gate S: needed and skipped by the user** (2026-12-24). Next build number: **26**.
   GitHub Tests on the shipped code: success (51781052445 on `ac60d2ad`, attempt 2; two earlier runs failed on stubbed account requests that outlast 30 s on a slow runner,
-  [deferred work](../work-record/deferred-work.md)). After-upload check: step 11 is running (the record says how far).
+  [deferred work](../work-record/deferred-work.md)). **After-upload check done:** sync check clean, Fable cross-check clear in round 3. No task is running.
 - **Waiting on the user (build 25, installed 2026-12-25):** at the gym, scan machines the gym already has and note which
   machines **logged**, which **asked** and which were **wrong**. **Friends do not get a build until the user says recognition works at the gym.**
 - **Open, best before Friends get a build: [refused saves 01](../work-record/refused-saves/issues/01-a-refused-save-changes-nothing.md)** — when the phone refuses a save, a

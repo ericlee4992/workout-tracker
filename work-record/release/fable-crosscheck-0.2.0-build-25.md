@@ -317,3 +317,73 @@ of `work-record/deferred-work.md`, in progress. Not counted.
 - Builds and tests: none run here.
 
 Verdict: not clear
+
+## Round 3
+
+Checked the published state: `origin/main` = `e048d0f1` (fetched 2026-12-25 04:40 PST; `git ls-remote origin` → `main`
+and the release branch both `e048d0f1`), this worktree's HEAD the same. `git diff --stat ac60d2ad..e048d0f1` → STATE,
+deferred work, the record and this report (rounds 1 and 2 as written: 124 added lines, none removed); no code. Same
+agent as rounds 1 and 2.
+
+`scripts/release-sync-check.sh 0.2.0 25` — exit 0: 22 `ok`, 2 `WARN`, 0 `FAIL`. The warnings are the two runs this push
+started, Tests 51786471205 and Server 51786471194 on `e048d0f1`, still running; "GitHub Tests 51781052445 on ac60d2ad:
+success (newest finished run)" is among the `ok` lines. Its last line:
+
+```
+SYNC CHECK: clean (0.2.0 (25); 2 warning(s))
+```
+
+### Round 2's finding
+
+4. **The second red Tests run and what decided — fixed.**
+   - The record, `0.2.0-build-25.md:133–143`: both cancelled runs, both failures with their tests and times, the
+     reading, attempt 2, the Server runs. Each matches `gh run view`: 51781052445 attempt 1 → failure; attempt 2 →
+     completed, **success**, on `ac60d2ad`; its log: "Test run with 1703 tests in 166 suites passed after 358.493
+     seconds", "** TEST SUCCEEDED **" — the record's "1703/1703 in 358 s". `git diff --stat ac60d2ad..e048d0f1 -- .
+     ':!docs' ':!work-record'` → empty, and round 2 showed `b6a2d6f3..ac60d2ad` changes no code but the build number,
+     so "the green run on the shipped code" holds. "(below)" is gone.
+   - "The median test took 163–192 s in the red runs and 76 s in that green one": recomputed from the runs'
+     `xcodebuild-log` artifacts (`gh run download`, per-test "passed/failed after N seconds") — 192.1 s in 51778609179,
+     76.4 s in 51705435023. The 163 s of 51781052445's first attempt was not recomputed.
+   - Deferred work, `:84–87`: the suite and its cause in place of one test — both tests, the three runs
+     (51599088412, 51778609179, 51781052445) with 36, 45 and 48 s, the 30-second limit, and the fix as a change to test
+     code that needs its own review.
+   - STATE:13–14: "GitHub Tests on the shipped code: success (51781052445 on `ac60d2ad`, attempt 2; two earlier runs
+     failed …, deferred work)". True, and it names where to read on.
+   - The record:144 states round 2's result as this report does.
+
+### Findings
+
+None.
+
+### Not counted (for the closing commit)
+
+- STATE:14 "step 11 is running (the record says how far)" is true now and becomes the outcome when this verdict is
+  written into the record.
+- Tests 51786471205 on `e048d0f1` was still running, and the closing push starts another pair. The record:141–142
+  says how to read them (records only since the green run; an "unreachable" failure in `AccountTests` is the recorded
+  weakness, anything else is not). Look at the run on the final tip before telling the user, and rerun the sync check
+  there.
+- The weakness of the account tests has no ticket yet; deferred work holds it. With two red runs in one morning it
+  is likely to make `main` red again before long.
+
+### Checked and consistent (the fix and what it touched)
+
+- **Commits and checkouts:** `git worktree list` → the home checkout on `main` at `e048d0f1`, clean and level with
+  `origin/main`; `release-build` detached at `0fca534d`; the other three as before.
+- **CI:** `gh run list --branch main` → on `ac60d2ad` Tests 51781052445 and Server 51781052425 success; on `1b1ec404`
+  Tests 51781005109 cancelled, Server 51781004976 success; on `e048d0f1` both in progress.
+- **Stored format, Gate S, server, What to Test note, the phone's build, the user's next steps, open tickets:** the
+  commit changed none of the lines that state them (`git diff ac60d2ad..e048d0f1 -- docs/STATE.md` → the one CI
+  sentence added).
+- **Links:** `git cat-file -e origin/main:<path>` for every relative link — STATE 19, the record 20, deferred work 66:
+  none missing.
+- **STATE's size:** 89 lines, 8,803 bytes.
+
+### Not checked
+
+- Tests 51786471205 and Server 51786471194 on `e048d0f1` (running), and whatever the closing push starts.
+- As in rounds 1 and 2: App Store Connect, the phone, the server's deployed version, the user's words. No builds or
+  tests were run here.
+
+Verdict: clear
