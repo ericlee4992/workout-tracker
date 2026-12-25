@@ -71,15 +71,18 @@ struct WorkoutSession {
     /// first (with finish cleanup) — the UI offers Resume before calling this.
     @discardableResult
     func startWorkout(at gym: Gym?, on date: Date = .now) throws -> Workout {
-        for stray in try activeWorkouts() {
-            try finishInPlace(stray, at: date)
-        }
+        for stray in try activeWorkouts() { try finish(stray, at: date) }
         // D23: the gym's name is snapshotted here, so a later rename cannot
         // rewrite what this workout's history row says.
         let workout = Workout(
             startedAt: date, snapshotGymName: gym?.name, gym: gym)
         context.insert(workout)
-        try context.save()
+        do { try persist(context) } catch {
+            // Taken back alone, not with `rollback()`: see `saveNewSet`.
+            workout.gym = nil
+            context.delete(workout)
+            throw error
+        }
         return workout
     }
 
@@ -90,12 +93,7 @@ struct WorkoutSession {
     func resumableWorkout(at date: Date = .now) throws -> Workout? {
         let active = try activeWorkouts()
         guard let newest = active.first else { return nil }
-        let strays = active.dropFirst()
-        guard !strays.isEmpty else { return newest }
-        for stray in strays {
-            try finishInPlace(stray, at: date)
-        }
-        try context.save()
+        for stray in active.dropFirst() { try finish(stray, at: date) }
         return newest
     }
 
@@ -107,11 +105,12 @@ struct WorkoutSession {
     /// *deleted* instead of finished, and the outcome says so, so the caller
     /// can tell "here is what you logged" from "there was nothing to log"
     /// rather than confirming a save that never happened.
+    ///
+    /// Whole or not at all: after a refused save the workout is still running with its drafts, and no later save finishes it
+    /// (codex-review-03c #1, gym logging 03). Only its rest has ended, which is saved first.
     @discardableResult
     func finish(_ workout: Workout, at date: Date = .now) throws -> WorkoutFinishOutcome {
-        let outcome = try finishInPlace(workout, at: date)
-        try context.save()
-        return outcome
+        try context.saveWhole(by: persist) { try finishInPlace(workout, at: date) }
     }
 
     /// Cancel: deletes the workout and its whole graph (entries cascade to
@@ -147,7 +146,7 @@ struct WorkoutSession {
             sortBy: [SortDescriptor(\.startedAt, order: .reverse)]))
     }
 
-    @discardableResult
+    /// Stages only, and inserts nothing (`saveWhole`'s condition).
     private func finishInPlace(
         _ workout: Workout, at date: Date
     ) throws -> WorkoutFinishOutcome {
@@ -181,11 +180,6 @@ struct WorkoutSession {
         }
         workout.captureSensorCheckpoint(at: date, in: context)
         workout.finishedAt = date
-        // Which weights were typed as totals mattered while a set could still move or its machine's category change; it is stored
-        // for plate-loaded machines only (gym logging 03, D108).
-        for entry in Self.orderedEntries(of: workout) where entry.isLive && !Self.offersPerSide(entry) {
-            for set in entry.sets ?? [] where set.isLive && set.weightEntry == .total { set.weightEntry = nil }
-        }
         return .saved
     }
 
@@ -821,12 +815,8 @@ struct WorkoutSession {
             // behind (D36).
             entry: entry)
         if carryForward != nil { set.markFilled(from: .setBefore) }
-        // With the number, so it is known for a total; `PlateLoading.settle` then reads it as the card's open sets are read. One logged
-        // on a bar, on a machine that has none now, is a total too.
-        if let carryForward {
-            let wasOnBar = carryForward.barWeightValue != nil && Self.offersPerSide(entry)
-            set.weightEntry = carryForward.weightEntry ?? (wasOnBar ? .total : nil)
-        }
+        // With the number, so it is known for a total; `PlateLoading.settle` then reads it as the card's open sets are read.
+        set.weightEntry = carryForward?.weightEntry
         context.insert(set)
         return set
     }
@@ -1192,8 +1182,9 @@ struct WorkoutSession {
             guard Self.isLoggable(set) else {
                 throw WorkoutSessionError.setNotLoggable
             }
-            // The machine's category was edited since: the box took a total.
-            if set.weightEntry == .perSide, let entry = set.entry, !Self.offersPerSide(entry) { set.weightEntry = .total }
+            // How it was entered is kept for a plate-loaded machine only, and decided here once (`PlateLoading`): the machine's
+            // category can be edited later. On a bar, or where the category was edited since, the box did not ask.
+            if set.weightEntry != nil, set.barWeightValue != nil || set.entry.map(Self.offersPerSide) != true { set.weightEntry = nil }
             set.completedAt = date
             // Logged as it stood: today's numbers now, also when the user typed none of them and also after an
             // un-complete, so a change of machine or preset no longer empties them.

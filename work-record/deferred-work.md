@@ -27,6 +27,7 @@ reproduction and scope before implementation; detailed history is in the linked 
 | Scan Food camera | A camera session that stops by itself while focusing gives no message; the sheet may have to be closed and opened again (older than D99; Scan Machine gives up after ten seconds) | [machine-updates 01](machine-updates/issues/01-quick-fixes.md) |
 | CI | The hosted unit run works (first green 2026-11-14). Left: move off the `xcode-27` preview label once GitHub ships a GA image with Xcode 27; timing tests can fail on a slow runner (three on 2026-12-05, green on the rerun) | [DEVELOPMENT](../docs/DEVELOPMENT.md#ci-tooling-and-time-based-behavior) |
 | Product, not planned | Assisted machines: is a belt weight or bodyweight input needed? Reading our own JSON export back in (it is written to allow it). iCloud sync. Sets timed by duration outside cardio. RPE. Merging duplicate catalog entries. A set way to curate the catalog | [Old list in DECISIONS](../docs/archive/DECISIONS-2026-12-21-deferred-and-reviews.md) |
+| Refused saves | Cancel Workout and a template's update at Finish do not take their change back when the store refuses the save, so a later save can make it; Finish itself does since gym logging 03. Found by reading, not reproduced | [gym logging 03](gym-logging/issues/03-plates-per-side.md) |
 | Agents' tools | The backup export comparison treats newer dates as text; the secret scanner does not know the food keys | [Tool fixes](tool-fixes/issues/) |
 
 ## Phone checks nobody has reported yet

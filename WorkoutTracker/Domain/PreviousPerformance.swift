@@ -213,14 +213,10 @@ struct PerformanceHistory {
 
     /// Last time's set as it may be suggested (gym logging 03). On a plate-loaded machine a set logged before the app asked how its
     /// weight was entered may be one side or both: nothing of it is offered (the user, 2026-12-24), and PREVIOUS still shows it as
-    /// logged. Any other number is a total, which the box reads its own way; a bar it was logged on (the machine was a rack then)
-    /// stays behind.
+    /// logged. The same for one logged on a bar, when the machine was a rack: nothing says what its number meant as it was typed.
     private static func offered(_ value: PreviousSetValue, to target: SetRecord) -> PreviousSetValue? {
         guard let entry = target.entry, WorkoutSession.offersPerSide(entry) else { return value }
-        guard value.weightEntry != nil || value.barWeight != nil else { return nil }
-        var value = value
-        value.barWeight = nil
-        return value
+        return value.weightEntry == nil ? nil : value
     }
 
     /// Gives a card's open sets its way of entering the weight (`PlateLoading`), when something gave it a plate-loaded machine

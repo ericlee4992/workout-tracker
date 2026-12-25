@@ -146,3 +146,33 @@ A machine that becomes plate-loaded mid-workout now opens on Total when a weight
 - iOS 27.2 for this round: GitHub's run on the round's commit. `FloodlightLive`, `HistoryEditFlows`, `FoldCard` and round 1's other classes were not repeated. A real phone.
 
 **Known flaky:** none seen.
+
+## Codex round 3 (`reviews/codex-review-03c.md`): not clear, four findings, all fixed
+
+Round 2's rule let **Finish** take the mark off by the machine's category at that moment, which caused findings 1 (its new half) and 3. Replaced: how a set was entered is
+decided **once, when it is logged** (kept on a plate-loaded machine without a bar, dropped anywhere else); Finish no longer touches it. An unmarked number is unknown on a
+plate-loaded machine whatever else the set holds, a bar included.
+
+| # | Finding | Fix | Regression test |
+|---|---|---|---|
+| 1 | P1 a refused Finish was saved by a later save | `finish` is whole or not at all, also for a workout replaced by the next start or left over at a relaunch; a refused start takes its new row back; the screen stays, with "Couldn’t Finish", instead of reporting nothing saved. Older than this ticket | `aRefusedFinishChangesNothing` (three paths), `aRefusedStartLeavesNoWorkout` |
+| 2 | P1 a bar picked for an old number made it known | a bar proves nothing | `aBarDoesNotMakeAnOldNumberKnown` (reps corrected or not; open and logged; Add Set, switch, preset, next workout) |
+| 3 | P2 the mark depended on when the category was edited | decided at logging | `theCategoryEditedAroundFinishChangesNoLoggedSet` (rack and plate-loaded, both orders, store, both exports, next card), `otherEquipmentStoresNothingOnceLogged` |
+| 4 | P3 a settled card was saved again after Done | nothing is assigned when settled | `aSettledCardIsNotWrittenAfterDone` (three categories) |
+
+**What this costs, on purpose:** a set logged on other equipment is an old number if its machine is made Plate-loaded later, also one typed today and also one on a bar. Nothing of it is
+suggested, and un-checked, *One side* empties its weight. An open typed one stays known. Emptying the weight as a bar is picked for an unmarked number was considered and
+refused: an ordinary 135 that is logged, un-checked and given its bar would lose its weight.
+
+### Evidence (round 4)
+
+**Verified**
+- Whole Unit plan: 825/825 and 877/877, exit 0 (`/tmp/wt-gym03-u10-A.xcresult`, `-B`).
+- `PlatesPerSide`, `CoreLoop`, `FloodlightFinish`, `FoldCard`, `TemplateMachines`: 47/47; `GreyPrefill`, `Barbell`, `LivePrefill`, `DumbbellCounterpart`, `FloodlightLive`,
+  `HistoryEditFlows`: 56/56, exit 0 (`/tmp/wt-gym03-ui6-1.xcresult`, `-2`).
+- iOS 27.2, round 3's code `0cb56615`: GitHub's run 51686106736, success, 1697 tests.
+
+**Not verified**
+- iOS 27.2 for this round: GitHub's run on the round's commit. The "Couldn’t Finish" message on screen: no UI test can make the store refuse. A real phone.
+
+**Known flaky:** none seen.

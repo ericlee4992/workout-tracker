@@ -514,10 +514,10 @@ struct ExportCollector {
             presetName: entry.preset?.name)
     }
 
-    /// In a running workout a total typed on other equipment carries the mark too, until it is finished (`PlateLoading`): left out.
+    /// A logged set's as stored. An open one on other equipment can carry the mark of a typed total (`PlateLoading`): left out.
     private func weightEntry(of set: SetRecord) -> WeightEntry? {
-        guard set.weightEntry == .total, set.entry?.workout?.finishedAt == nil else { return set.weightEntry }
-        return set.barWeightValue == nil && set.entry.map(WorkoutSession.offersPerSide) == true ? .total : nil
+        if set.completedAt != nil { return set.weightEntry }
+        return set.barWeightValue == nil && set.entry.map(WorkoutSession.offersPerSide) == true ? set.weightEntry : nil
     }
 
     private func setRow(from set: SetRecord) -> ExportSnapshot.SetRow {

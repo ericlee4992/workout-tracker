@@ -76,14 +76,15 @@ extension SetRecord {
 /// carried or halved, and stays without one until the user types a weight over it. While an open set holds one of the user's own
 /// (typed before the update, or an old set un-completed), the card reads totals, which shows that number as it was typed.
 ///
-/// So that it stays unknown wherever the set goes, and a total typed today stays known, a weight typed on ANY equipment in a running
-/// workout is marked `total` as it is typed: other equipment, or a category edited later, cannot tell the two apart. Finishing takes
-/// that mark off the sets of equipment that does not ask (`WorkoutSession.finish`): it is stored for plate-loaded machines only.
+/// So that it stays unknown wherever the set goes, and a total typed today stays known, a weight typed on ANY equipment is marked
+/// `total` on the OPEN set as it is typed: other equipment, or a category edited later, cannot tell the two apart. Logging the set
+/// decides once what is kept: the way on a plate-loaded machine, nothing elsewhere (`WorkoutSession.toggleCompletion`). Nothing
+/// decides it again, so a category edited afterwards, before or after Finish, changes no logged set.
 enum PlateLoading {
-    /// Whether `set` holds a number that may be one side or both. A total on a bar (the machine was a rack) is a total for certain.
+    /// Whether `set` holds a number that may be one side or both: any without a way, on a machine that asks. A bar proves nothing
+    /// (the machine was a rack): it can be picked for a number that was already in the box (codex-review-03c #2).
     static func isUnknown(_ set: SetRecord) -> Bool {
-        guard set.isLive, set.weightEntry == nil, set.barWeightValue == nil, set.weightValue != nil, let entry = set.entry
-        else { return false }
+        guard set.isLive, set.weightEntry == nil, set.weightValue != nil, let entry = set.entry else { return false }
         return WorkoutSession.offersPerSide(entry)
     }
 
@@ -97,13 +98,14 @@ enum PlateLoading {
     /// is only read again. `way`: the one to use; nil for the card's own (`current`). Stages only: the caller saves, with the
     /// change that led here.
     static func settle(_ entry: ExerciseEntry, to way: WeightEntry? = nil, in context: ModelContext) throws {
-        let open = openSets(of: entry)
-        guard WorkoutSession.offersPerSide(entry) else {
+        let open = openSets(of: entry), offersPerSide = WorkoutSession.offersPerSide(entry)
+        // Also so that nothing is assigned: a row given the value it has is written again (codex-review-03c #4).
+        guard (offersPerSide && way != nil) || !isSettled(entry) else { return }
+        guard offersPerSide else {
             // Read as totals here; a number that was known still is.
             for set in open where set.weightEntry != nil { set.weightEntry = set.weightValue == nil ? nil : .total }
             return
         }
-        guard way != nil || !isSettled(entry) else { return }
         // This equipment has no bar (the machine was a rack). The total stays, known if it was typed.
         for set in open where set.barWeightValue != nil {
             set.barWeightValue = nil

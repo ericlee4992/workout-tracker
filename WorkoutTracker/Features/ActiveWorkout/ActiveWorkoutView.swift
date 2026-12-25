@@ -29,6 +29,8 @@ struct ActiveWorkoutView: View {
     /// A scan asked for the machine list: opened once the scan's sheet is gone (with its line, if any).
     @State private var pendingMachineList: AddExerciseLaunch?
     @State private var notThisOneFailed = false
+    /// Finish was refused by the store: the workout is still running (`WorkoutSession.finish`).
+    @State private var finishFailed = false
     @State private var showCardioPicker = false
     @State private var cardioFocus = false
     @State private var confirmingCancel = false
@@ -895,22 +897,22 @@ struct ActiveWorkoutView: View {
     // `session.finish` / `session.cancel` end the rest timer (state and
     // pending notification) themselves — call sites no longer skip first.
     private func finishWorkout() {
-        var outcome = WorkoutFinishOutcome.discardedEmpty
         do {
             stopHeartRate()
-            outcome = try session.finish(workout)
+            let outcome = try session.finish(workout)
             heartRateCoordinator.scanNotes.clear(workout.persistentModelID)
+            reportFinished(outcome)
         } catch {
             reopenActivity()
-            assertionFailure("Failed to finish workout: \(error)")
+            finishFailed = true
         }
-        reportFinished(outcome)
     }
 
     private func finishTemplatedWorkout(using resolution: TemplateDriftResolution) {
-        var outcome = WorkoutFinishOutcome.discardedEmpty
+        defer { driftTemplate = nil }
         do {
             stopHeartRate()
+            let outcome: WorkoutFinishOutcome
             if let driftTemplate {
                 outcome = try TemplateDriftService(context: modelContext).resolve(
                     resolution, workout: workout, to: driftTemplate)
@@ -918,12 +920,11 @@ struct ActiveWorkoutView: View {
                 outcome = try session.finish(workout)
             }
             heartRateCoordinator.scanNotes.clear(workout.persistentModelID)
+            reportFinished(outcome)
         } catch {
             reopenActivity()
-            assertionFailure("Failed to finish templated workout: \(error)")
+            finishFailed = true
         }
-        driftTemplate = nil
-        reportFinished(outcome)
     }
 
     /// C2/A2: hand the outcome to the presenter. A saved workout goes back so
@@ -984,6 +985,11 @@ struct ActiveWorkoutView: View {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text("The exercise is still in the workout. Try again.")
+            }
+            .alert("Couldn’t Finish", isPresented: $finishFailed) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("The workout is still running, with everything you logged. Try again.")
             }
             // D104: a scanned card's note goes for good once its entry is gone, frozen or on another machine.
             .onChange(of: scanNoteSignature) { _, _ in
