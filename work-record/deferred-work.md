@@ -34,11 +34,14 @@ reproduction and scope before implementation; detailed history is in the linked 
 
 ## Phone checks nobody has reported yet
 
-Covered by tests only, or not at all. Any of them can be tried on build 25 (uploaded 2026-12-25; the phone has 24 until the user installs it), unless the row says otherwise.
+Covered by tests only, or not at all. Any of them can be tried on build 25 (uploaded 2026-12-25 and on the user's phone since that day), unless the row says otherwise.
 
 | Check | From |
 |---|---|
 | **Machine recognition (D104, on since D106; build 25, Developer group only until the user says it works):** at the gym, scan machines you have from the workout's camera button and from Add Exercise → Add Machine… (logged, "Scanned · …" with Not this one), one you don't (the new-machine page), and from a gym's page (Already at …). Note which **logged**, which **asked** and which were **wrong**; too many that ask is a follow-up ticket with those cases | [gym logging 01](gym-logging/issues/01-turn-on-recognition.md) |
+| **From build 25:** last time's numbers in grey: readable in the gym and with Increase Contrast on, the check logs them, typing replaces them; VoiceOver by ear | [gym logging 02](gym-logging/issues/02-grey-prefill.md) |
+| **From build 25:** a weight nobody edited stays the same after its box is tapped and left, in a workout and in History's set editor; the "Couldn't Save" alert | [weight precision 01](weight-precision/issues/01-keep-unedited-weights.md) |
+| **From build 24:** type "chest", "nautilus" and "hammer" in Add Exercise → Machines at a real gym (D102) | [machine-updates 04](machine-updates/issues/04-machine-list.md) |
 | A workout with no lag while typing, scrolling and adding exercises (P1 acceptance 1–2) | [P1](performance/issues/01-workout-lag.md) |
 | Completing sets in a workout from a template with rest times, then Finish / Delete Exercise / Cancel: no crash | [tester feedback 05](tester-feedback/issues/05-set-complete-crash.md) |
 | Scan Machine started from New Machine, signed in: all three answers filled in (the user confirmed "a machine scan", not where it was started) | [scan-unknown-machine 01](scan-unknown-machine/issues/01-name-it-on-the-spot.md) |

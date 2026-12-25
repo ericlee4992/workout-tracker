@@ -1,22 +1,23 @@
 # Current project state
 
 Updated **2026-12-25: TestFlight [0.2.0 (25)](../work-record/release/0.2.0-build-25.md) was uploaded** at 03:33 PST from `main` `0fca534d` (gym logging 01–03, weight precision
-01), for the **Developer group only**. The user's phone has build 24 until they install it.
+01), for the **Developer group only**. It is on the user's phone (the user, the same day).
 The state before the 2026-12-20 rewrite is kept byte for byte:
-[STATE 2026-12-20](archive/STATE-2026-12-20-before-docs-consistency.md). Verify Git on resume.
+[STATE 2026-12-20](archive/STATE-2026-12-20-before-docs-consistency.md); the one before release 25 shortened it: [STATE 2026-12-24](archive/STATE-2026-12-24-before-release-25.md).
+Verify Git on resume.
 
 ## RESUME HERE (2026-12-25)
 
 - **Shipped: [0.2.0 (25)](../work-record/release/0.2.0-build-25.md)**, archive `/tmp/stacked-release-0.2.0-25/Stacked-0.2.0-25-0fca534d.xcarchive`; Codex release review clear in round 3; no
   What's New; server already current. **Stored format changes** (`3ce4f926…` → `9ff1c53b…`). **Gate S: needed and skipped by the user** (2026-12-24). Next build number: **26**.
   After-upload check: step 11 is running (the record says how far).
-- **Waiting on the user (build 25):** finish or cancel any open workout → after Apple's processing (10–30 min) **Developer** → Builds → + → 25 → Add → install → at the gym, note which
+- **Waiting on the user (build 25, installed 2026-12-25):** at the gym, scan machines the gym already has and note which
   machines **logged**, which **asked** and which were **wrong**. **Friends do not get a build until the user says recognition works at the gym.**
 - **Open, best before Friends get a build: [refused saves 01](../work-record/refused-saves/issues/01-a-refused-save-changes-nothing.md)** — when the phone refuses a save, a
   later one can still write that change. Older than gym logging, app-wide, not started; the user chose to release 25 without it (2026-12-24).
 - **Open too, before Friends: [gym logging 04](../work-record/gym-logging/issues/04-workout-open-across-the-update.md)** — a workout left unfinished across the update to 25 can still offer old
   numbers on a plate-loaded machine, and old reps can stay in a new workout when a machine is made Plate-loaded during it (the release review; the user, told of both,
-  2026-12-25: "Release now, fix later", "Still release now"). **Finish or cancel any open workout before installing 25.**
+  2026-12-25: "Release now, fix later", "Still release now"). Whether a workout was open when 25 was installed is not known.
 - **iOS before 27.3 behaves differently, and only 27.3 is installed here:** GitHub's run on `main` found a fault in gym logging 02 that no local run could (its ticket,
   *GitHub's run*); fixed and merged. Never `rollback()` a new row that is linked to others.
 - **Documentation corrections done** ([docs-review 03](../work-record/docs-review/issues/03-corrections.md), Codex clear in round 3). New places: review
@@ -31,10 +32,10 @@ The state before the 2026-12-20 rewrite is kept byte for byte:
 
 - iPhone 15 Pro Max, iOS 27.2.1 (2026-12-03), hardware ID in `~/.config/workouttracker/phone.env` on this Mac (taken out of the current
   records; old archive files still have it), bundle `com.ericlee4992.workouttracker`.
-- **Installed: TestFlight 0.2.0 (24)** (the user, 2026-12-24), commit `8889ed13`, stored format `3ce4f926…`
-  (`StoreFormatGuardTests.build24Fingerprint`): the Gate S baseline. Installed over 23 with Gate S skipped by the user (2026-12-21). **Build 25 needs
-  Gate S too, and the user skipped it** (2026-12-24: "Skip the backup"; N1's safety copy runs on the first open and is lost if the app is deleted).
-  Once the user says 25 is installed, this line becomes 25 / `9ff1c53b…`. The user backed up before installing 23 (said 2026-12-20; how and where was not).
+- **Installed: TestFlight 0.2.0 (25)** (the user, 2026-12-25: "it's on my phone"), commit `0fca534d`, stored format `9ff1c53b…`
+  (`StoreFormatGuardTests.approvedFingerprint` until the format changes again): the next release's Gate S baseline. Installed over 24 (`8889ed13`, `3ce4f926…`) with Gate S
+  skipped by the user (2026-12-24: "Skip the backup"); N1's safety copy runs on the first open and is lost if the app is deleted. The user backed up before installing 23 (said
+  2026-12-20; how and where was not).
 - Latest backup of the app's data with a recorded place on this Mac: `~/WorkoutTracker-Backups/2026-10-13-testflight/`
   (the app's container; its counts matched the phone's). The later ones the user reported (before builds 17 and 23) have no
   recorded location.

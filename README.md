@@ -207,7 +207,7 @@ full UI suite for broad changes. The decision log and the work record are the pa
 uploaded 2026-12-25, for the developer's own phone first: scanning recognises a machine the gym already has, last time's
 numbers are grey suggestions, and a plate-loaded machine takes the plates on one side. Build 24 (2026-12-21) reorganised the
 machine lists, kept a small photo of a scanned machine, and opens a workout on the card with the next set. The developer's phone
-has build 24; outside testers had build 20 when last recorded. Since 20: presets added during a workout, a new
+has build 25; outside testers had build 20 when last recorded. Since 20: presets added during a workout, a new
 machine as exercise, model and category with Add and Log, a typed one-exercise machine listing its exercise first,
 and My Settings removed. App Store release later. The
 current work is in [`docs/STATE.md`](docs/STATE.md).
