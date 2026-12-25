@@ -12,6 +12,8 @@ The state before the 2026-12-20 rewrite is kept byte for byte:
   at the gym.** Gate S needed (`3ce4f926…` → `9ff1c53b…`) and skipped by the user.
 - **Open, best before Friends get a build: [refused saves 01](../work-record/refused-saves/issues/01-a-refused-save-changes-nothing.md)** — when the phone refuses a save, a
   later one can still write that change. Older than gym logging, app-wide, not started; the user chose to release 25 first (2026-12-24).
+- **Open too, before Friends: [gym logging 04](../work-record/gym-logging/issues/04-workout-open-across-the-update.md)** — a workout left unfinished across the update to 25 can still offer old
+  numbers on a plate-loaded machine (the release review; the user, 2026-12-25: "Release now, fix later"). **Finish or cancel any open workout before installing 25.**
 - **iOS before 27.3 behaves differently, and only 27.3 is installed here:** GitHub's run on `main` found a fault in 02 that no local run could (the 02 ticket,
   *GitHub's run*); fixed and merged. Never `rollback()` a new row that is linked to others.
 - **Documentation corrections done** ([docs-review 03](../work-record/docs-review/issues/03-corrections.md), Codex clear in round 3). New places: review
