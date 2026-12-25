@@ -193,3 +193,127 @@ evidence.
 - **GitHub Tests 51778609179 on `839dbcaf`:** still running when this round was written (finding 2).
 
 Verdict: not clear
+
+## Round 2
+
+Checked the published state: `origin/main` = `ac60d2ade63dac2c7119d31ec7a35b52613afbe6` (fetched 2026-12-25 04:18 PST),
+the release branch and this worktree's HEAD the same; `git diff 839dbcaf..ac60d2ad` is two commits, `1b1ec404` (the
+round 1 fixes, this report) and `ac60d2ad` (the CI line corrected). Same agent as round 1. I waited for Tests
+51781052445, the run the record says decides.
+
+`scripts/release-sync-check.sh 0.2.0 25` — at 03:55, on a clean worktree: exit 1, 21 `ok`, 2 `WARN` (the two runs on
+`ac60d2ad`, then running), 1 `FAIL`: "GitHub Tests 51778609179 on 839dbcaf: failure — read it". Its last line:
+
+```
+SYNC CHECK: 1 problem(s), 2 warning(s) — fix, push, run again
+```
+
+At 04:18 it printed a second `FAIL`, "the release worktree has uncommitted changes": the release session's own edit
+of `work-record/deferred-work.md`, in progress. Not counted.
+
+### Round 1 findings
+
+1. **Step 11 in the record — fixed.** `0.2.0-build-25.md:128–132`: the sync check on `839dbcaf` ("clean, 0 FAIL, one
+   warning", as round 1 saw), this agent's ID and terminal (both match `orca agent list` / `orca terminal list`), the
+   report's link, "round 1 … **not clear**, 3 records findings" and what each was. STATE:13 is now true.
+2. **No Tests run named on the shipped code — fixed as asked; what it led to is finding 4.** `0.2.0-build-25.md:133–137`
+   names Tests 51778609179 (failure), Server 51778609172 (success), Tests 51778094739 (cancelled by the next push) and
+   Server 51778094681 (success); `gh run view` agrees with each. The failure is described rightly: `gh run view
+   51778609179 --log-failed` → "Test updateSendsOnlyWhatChangesAndNullRemovesTraining() recorded an issue at
+   AccountTests.swift:102:6: Caught error: .unreachable", "failed after 45.342 seconds", "Test run with 1703 tests in
+   166 suites failed … with 1 issue"; the saved log `/tmp/stacked-release-0.2.0-25/ci-51778609179.log` has the same
+   lines. `AccountClient.swift:79` `timeoutInterval = 30`, and `:153` turns any error of the request into
+   `.unreachable`. `git diff --stat 8889ed13..0fca534d` over `AccountClient.swift`, `AccountStore.swift` and
+   `AccountTests.swift` → empty. Run 51599088412 (2026-12-24, a `workflow_dispatch` on a diagnostic branch): failure, with the same test, "Caught
+   error: .unreachable", "failed after 36.043 seconds" (`--log-failed`; that run's other failures are its own
+   diagnostic test).
+   The record also says that `1b1ec404` called this run green and that this was wrong; both are so.
+3. **Phone checks missing from deferred work — fixed.** `work-record/deferred-work.md:42–44` adds gym logging 02's
+   grey numbers, weight precision 01 and machine updates 04's search, each in its ticket's words. STATE:28 is now true.
+
+### Findings
+
+**4. The run that "decides" failed as well, on another test; no Tests run has passed on `main` since the upload.**
+
+- Claim: `0.2.0-build-25.md:134–137` "Read as the known flake in deferred work, not a fault of this build … The next
+  Tests run on `main` decides (below)." Nothing is below it. `work-record/deferred-work.md:84–85` "**Flaky twice, on
+  GitHub (2026-12-24 and 2026-12-25):** `AccountTests/updateSendsOnlyWhatChangesAndNullRemovesTraining` …".
+- Evidence: `gh run view 51781052445 --attempt 1 --json status,conclusion` → completed, **failure** (ended 04:17 PST).
+  `gh run view 51781052445 --log-failed` → "Test deletionReadsAppleRevocationCautiously(raw:expected:) recorded an
+  issue with 2 arguments raw → "done", expected → .done at AccountTests.swift:117:6: Caught error: .unreachable",
+  "with 4 test cases failed after 48.005 seconds with 1 issue", "Test run with 1703 tests in 166 suites failed after
+  566.667 seconds with 1 issue". So: a different test of the same suite, the same error, and a test that again ran
+  longer than the client's 30-second limit (`AccountClient.swift:79`). Runs on `main` since the upload:
+
+  | Run | Workflow | Commit | Result |
+  |---|---|---|---|
+  | 51778094739 | Tests | `0fca534d` (shipped) | cancelled by the next push |
+  | 51778609179 | Tests | `839dbcaf` | failure — `updateSendsOnlyWhatChangesAndNullRemovesTraining`, 45 s; the run 537 s |
+  | 51781005109 | Tests | `1b1ec404` | cancelled by the next push |
+  | 51781052445 | Tests | `ac60d2ad` | attempt 1: failure — `deletionReadsAppleRevocationCautiously`, 48 s; the run 567 s. Attempt 2 was started at 04:18 PST (not by this agent) and is in_progress |
+  | 51778094681, 51778609172, 51781004976, 51781052425 | Server | the same four commits | success, each |
+
+  The last green Tests run, 51705435023 on `b6a2d6f3`, took 454 s (`--log`: "Test run with 1703 tests in 166 suites
+  passed after 454.137 seconds"). `git diff --stat b6a2d6f3..ac60d2ad -- WorkoutTracker WorkoutTrackerTests
+  WorkoutTrackerWidget WorkoutTrackerWatch Config server scripts .github` → empty: the app and test code of the two
+  red runs is that green run's, apart from the build number.
+- My reading, not a fact: this is the runner's speed and not build 25 — the same code passed the day before, the
+  account code is unchanged since build 24, both local Unit plan runs passed, and each failing test ran 45–48 seconds against a
+  30-second limit, which fits a stubbed request timing out (the logs show the error and the duration, not the cause;
+  `AccountClient.swift:153–154,165` gives `.unreachable` for any request error). But it is no longer one flaky test: any test of `AccountTests` that sends a
+  request can fail this way, and it did in two runs in a row.
+- Why it misleads: as published, the record leaves the question open with a pointer to a line that is not there, and
+  deferred work tells a later session to expect one named test. A session that then sees
+  `deletionReadsAppleRevocationCautiously` red takes it for a new fault; one that sees `main` red twice and "known
+  flake" in the record stops reading red runs. Step 11 cannot end either: its sync check fails until a Tests run on
+  the final tip passes.
+- Fix: write 51781052445's first attempt into the record's CI line, with the test and its 48 s, and drop "(below)" or
+  put the result there. Make deferred work's line about the suite and its cause (the uncommitted edit in this
+  worktree at 04:18 already does: "`AccountTests`' tests that send a stubbed request", three times, the runner twice
+  as slow). Close step 11 only on a Tests run that passed on the final tip — attempt 2, or the run the closing push
+  starts — and name it in the record and in STATE's first bullet. If it stays red, the change to the tests (a stubbed
+  session without the real-time limit) is its own reviewed ticket, and whether the release's records close before it
+  is the user's call; say in STATE which.
+
+### Not counted (no wrong action follows)
+
+- `0.2.0-build-25.md:15` "**Before installing 25: finish or cancel any open workout.**", `:18` "The phone has **build
+  24** installed" and `:63` "The phone has build 24 …" are the release's choices and its Gate S reasoning as they were
+  made; line 127 ("Installed on the user's phone 2026-12-25 …") and STATE:20 ("Whether a workout was open when 25 was
+  installed is not known") say what holds now.
+- `docs/archive/STATE-2026-12-24-before-release-25.md` is a byte-for-byte copy, so its relative links, written for
+  `docs/`, do not resolve from `docs/archive/` — as in the other snapshots there.
+- **For the closing commit:** STATE:13 ("step 11 is running") becomes the outcome, with the Tests and Server runs on
+  the final tip; `1b1ec404`'s message keeps "CI green" in the history, which the record already corrects.
+
+### Checked and consistent (the fixes and what they touched)
+
+- **Commits and checkouts:** `git rev-parse HEAD origin/main` → `ac60d2ad` twice; `git worktree list` → the home
+  checkout on `main` at `ac60d2ad`, `release-build` detached at `0fca534d`, the other three as in round 1. `git diff
+  --stat 839dbcaf..ac60d2ad` → README, STATE, the archive's index and new snapshot, deferred work, the record and this
+  report; no code.
+- **The phone has build 25:** STATE:3–4, :14 and :35–38 ("Installed: TestFlight 0.2.0 (25) (the user, 2026-12-25:
+  "it's on my phone"), commit `0fca534d`, stored format `9ff1c53b…`"), README's status ("has build 25"), deferred
+  work:37 and the record:127 agree. `approvedFingerprint` at `0fca534d` is `9ff1c53b…` (round 1), so STATE's "the next
+  release's Gate S baseline" is right. `git grep` for "has build 24", "until … installs" and "Once the user says 25"
+  in STATE, README, deferred work and the build's tickets → only the three record lines above, and "before installing
+  25" in gym logging 04:16, which says how the faults are avoided and stays true.
+- **The user's next steps:** STATE:14 (the gym check; not for Friends) and the record:127 ("Left from *Next*: the gym
+  check") agree. Refused saves 01 and gym logging 04 are open as before.
+- **The archive:** `git diff --quiet b6a2d6f3:docs/STATE.md origin/main:docs/archive/STATE-2026-12-24-before-release-25.md`
+  → identical, as `docs/archive/README.md:11` says; STATE:6 links it.
+- **Stored format, Gate S decision, server, What to Test note, build number, archive:** no file that states them
+  changed except STATE's phone fact; `git grep -n "Build 25 lets you" origin/main` → the record:79 only.
+- **Links:** `git cat-file -e origin/main:<path>` for every relative link — STATE 18, the record 19, deferred work 66,
+  the archive's index 24, README 4: none missing.
+- **STATE's size:** 88 lines, 8,581 bytes.
+
+### Not checked
+
+- **The user's words** "it's on my phone", and anything on the phone: that 25 opened, migrated and kept its history.
+- **App Store Connect:** which group build 25 is in.
+- **Attempt 2 of Tests 51781052445** and why GitHub's runner was slower today; only the logs' failure lines and
+  totals were read.
+- Builds and tests: none run here.
+
+Verdict: not clear

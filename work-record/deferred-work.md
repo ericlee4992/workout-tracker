@@ -81,8 +81,10 @@ As last recorded; on iOS 27.3 only the classes named in [machine-updates 01](mac
   `ExercisePresetUITests.testChangingPresetClearsPrefilledInputsBeforeTheyCanBeLogged` (once, a tap right after the keyboard),
   `FloodlightFinishUITests.testCaptureReceiptLightAccessibility` (once, 2026-12-20: its swipes did not reach the exercises),
   the warm-up launch, and a Log food capture that lands on Today.
-- **Flaky twice, on GitHub (2026-12-24 and 2026-12-25):** `AccountTests/updateSendsOnlyWhatChangesAndNullRemovesTraining`, "unreachable": it took 36 s on an overloaded runner
-  (a diagnostic run with extra tests, 51599088412), then 45 s in an ordinary run on `main` (51778609179); `AccountClient` gives up after 30 s. Worth a test that does not wait on real time.
+- **Flaky on GitHub (three times, 2026-12-24 and 25): `AccountTests`' tests that send a stubbed request**, "unreachable": `updateSendsOnlyWhatChangesAndNullRemovesTraining` (36 s in 51599088412, a
+  diagnostic run with extra tests; 45 s in 51778609179) and `deletionReadsAppleRevocationCautiously` (48 s in 51781052445). `AccountClient` gives up after 30 s, and all 1703 tests start at once
+  on a runner that was about twice as slow as in a green run (median test 163–192 s, against 76 s in 51705435023 on the same app code). Not the app: the failure moves between the
+  two. **Likely to come back as tests are added:** give the stubbed session a longer or no real-time limit (test code only; needs its own reviewed change).
 - **Flaky (2026-12-24, gym logging 02):** `FloodlightSystemUITests.testRealLiveActivityDoneLogsTheSet` and `…EndsWhenTheWorkoutIsCancelled` fail when
   the simulator's Home Screen stops answering ("App animations complete notification not received", 60 s a step): the rest has run out before the test looks.
   Old and new code alike, on a freshly restarted simulator too; count that line in the log before reading a failure as the app's.
