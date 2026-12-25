@@ -37,4 +37,5 @@ straight to whatever they get, and nobody can check that they have no workout op
 - Unit tests on `Fixtures/Build24.store` with each draft shape: reps alone; each single box edited; both typed (nothing changes); the next card after Done on the Lock Screen;
   only a weight typed afterwards.
 - The same in a new workout, the category changed before and after Add Set, with two controls whose weight was left in place.
+- In a new workout, one box edited over a carried 60 × 10 before the category change: a typed 75 leaves the 10 a marked suggestion; typed 9 reps stay and the 60 goes (it does today).
 - The user has decided 2. D108 says what happens.
