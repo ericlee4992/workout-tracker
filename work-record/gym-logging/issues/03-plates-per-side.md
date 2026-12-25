@@ -176,3 +176,27 @@ refused: an ordinary 135 that is logged, un-checked and given its bar would lose
 - iOS 27.2 for this round: GitHub's run on the round's commit. The "Couldn’t Finish" message on screen: no UI test can make the store refuse. A real phone.
 
 **Known flaky:** none seen.
+
+## Codex round 4 (`reviews/codex-review-03d.md`): not clear, five findings: two fixed here, three moved to their own ticket
+
+| # | Finding | What was done | Regression test |
+|---|---|---|---|
+| 3 | P1 a logged bar set corrected in its row got the mark back; after a category change 45 was logged as 135 | a logged set is never marked by a correction; bar sets are refused as suggestions and as the remembered way, whatever they say | `correctingALoggedSetKeepsItsWay` (three categories, weight and unit, both exports, next card logged), `aBarSetIsNeverReadAsPlates`, `anOldSetCheckedAgainIsStillOld` |
+| 5 | P3 the receipt's UI test could swipe its own sheet away | it stops when the top is in view, and checks that the sheet is open | the test itself |
+| 1, 2, 4 | P1 a write the store refuses (Finish, new rows, `saveWhole`) can be written by a later save; a refused Finish stops the recording | **not this ticket's:** on `main` before it, app-wide. [Refused saves 01](../../refused-saves/issues/01-a-refused-save-changes-nothing.md) | — |
+
+Round 3's Finish change is **taken back**: `finish`, `startWorkout`, `resumableWorkout` and the workout screen's Finish are as on `main`. It did not hold when the store itself refuses, and it left
+the screen open without its recording. This ticket no longer writes anything at Finish. Its round 3 tests for it (`aRefusedFinishChangesNothing`, `aRefusedStartLeavesNoWorkout`) went with it.
+What this ticket adds to the gap: a refused tap on *One side* / *Total* can be written by a later save. The total does not change by it, except that an unknown number's box can be emptied, as that tap does.
+
+### Evidence (round 5)
+
+**Verified**
+- Whole Unit plan: 825/825 and 877/877, exit 0 (`/tmp/wt-gym03-u11-A.xcresult`, `-B`).
+- `PlatesPerSide`, `FloodlightFinish`, `CoreLoop`: 27/27; `GreyPrefill`, `Barbell`, `LivePrefill`: 23/23, exit 0 (`/tmp/wt-gym03-ui7-1.xcresult`, `-2`).
+- iOS 27.2, round 4's code `38b1e025`: GitHub's run 51693655077, success, 1702 tests.
+
+**Not verified**
+- iOS 27.2 for this round: GitHub's run on the round's commit. A save the store itself refuses ([refused saves 01](../../refused-saves/issues/01-a-refused-save-changes-nothing.md)). A real phone.
+
+**Known flaky:** the receipt's light AccessibilityL capture failed once for Codex in round 4 (finding 5); its swipes were changed since, and it passed here.

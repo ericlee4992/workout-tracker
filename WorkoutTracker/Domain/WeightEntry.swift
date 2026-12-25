@@ -171,9 +171,13 @@ enum PlateLoading {
         guard let machineID = entry.machine?.id else { return nil }
         let exerciseID = entry.exercise?.id ?? entry.snapshotExerciseID
         let entries = try context.fetch(FetchDescriptor<ExerciseEntry>(predicate: #Predicate { $0.snapshotMachineID == machineID }))
+        // On a bar nobody was asked.
+        func isAnswer(_ set: SetRecord) -> Bool {
+            set.isLive && set.completedAt != nil && set.weightEntry != nil && set.barWeightValue == nil
+        }
         func latest(_ entries: [ExerciseEntry]) -> WeightEntry? {
             entries.filter(\.isLive).flatMap { $0.sets ?? [] }
-                .filter { $0.isLive && $0.completedAt != nil && $0.weightEntry != nil }
+                .filter(isAnswer)
                 .max { ($0.completedAt ?? .distantPast, $0.order) < ($1.completedAt ?? .distantPast, $1.order) }?.weightEntry
         }
         return latest(entries.filter { $0.snapshotExerciseID == exerciseID }) ?? latest(entries)

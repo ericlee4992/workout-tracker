@@ -50,8 +50,13 @@ final class FloodlightFinishUITests: XCTestCase {
         var scrolled = 0
         while !viewInHistory.exists && scrolled < 4 { app.swipeUp(); scrolled += 1 }
         XCTAssertTrue(viewInHistory.exists, "View in History, after the bests and the receipt")
-        // Back up exactly as far as it scrolled: a swipe down at the top would dismiss the sheet.
-        for _ in 0..<scrolled { app.swipeDown() }
+        // Back up until its top is in view: one more swipe down there dismisses the sheet (gym logging 03, codex-review-03d #5).
+        let top = any("finishedSummary")
+        func scrollToTop(atMost swipes: Int) {
+            for _ in 0..<swipes { guard !(top.exists && top.isHittable) else { break }; app.swipeDown() }
+            XCTAssertTrue(app.buttons["finishedDone"].exists, "the receipt is still open")
+        }
+        scrollToTop(atMost: scrolled)
         // Codex review 04: one line per scope, spoken with its machine / bar (the scope).
         let bests = app.descendants(matching: .any).matching(identifier: "finishNewBest")
         let best = bests.firstMatch
@@ -72,7 +77,7 @@ final class FloodlightFinishUITests: XCTestCase {
             shoot("floodlight-04-barbest-\(appearance)-\(large ? "axl" : "default")")
             return
         }
-        for _ in 0..<4 { guard !any("viewFinishedWorkout").isHittable else { break }; app.swipeDown() }
+        if !any("viewFinishedWorkout").isHittable { scrollToTop(atMost: 4) }
         let suffix = "\(appearance)-\(large ? "axl" : "default")"
         Thread.sleep(forTimeInterval: 1.5)
         shoot("floodlight-04-finish-\(suffix)-1")

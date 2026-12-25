@@ -12,6 +12,8 @@ extension ModelContext {
     /// held before, and a failed save leaves nothing pending that a later one would slip in. What is already pending is not this
     /// change's to undo, so it is saved first; if that fails, nothing changes and it stays pending.
     /// `change` must not insert: see `WorkoutSession.saveNewSet`.
+    /// **Known gap** (codex-review-03d, work-record/refused-saves): when the store itself refuses the write, Core Data can keep the
+    /// change below what `rollback()` undoes, and a later save of this context writes it.
     @discardableResult
     func saveWhole<T>(by save: (ModelContext) throws -> Void = { try $0.save() }, _ change: () throws -> T) throws -> T {
         if hasChanges { try save(self) }

@@ -214,7 +214,9 @@ struct WeightEntryTests {
         try rig.session.finish(try #require(entry.workout))
         #expect(try ExportCollector(appVersion: "test").snapshot(from: rig.context).workouts[0].entries[0].sets[0].weightEntry == nil)
         #expect(rig.sets(try rig.today()).allSatisfy { $0.weightValue == nil && $0.reps == nil && $0.weightEntry == .perSide })
-        // A weight typed over it is known.
+        // Corrected while checked it is still a logged set, as it was; a weight typed over it once open is known.
+        try rig.session.commitPerSide("80", for: set)
+        #expect(set.weightValue == 80 && set.weightEntry == nil)
         try rig.session.toggleCompletion(of: set)
         try rig.session.commitPerSide("90", for: set)
         #expect(set.weightEntry == .total)
@@ -591,6 +593,45 @@ struct WeightEntryTests {
         #expect(texts(rig.sets(try rig.today(rig.pins))) == ["", ""])
     }
 
+    /// codex-review-03d #3: a logged set corrected in its row, the weight or the unit, keeps the way it was logged with. On a bar it got
+    /// one, and next time, on the machine now plate-loaded, 45 was logged as 135.
+    @Test(arguments: [EquipmentCategory.rackOrSmith, .selectorized, .plateLoaded], [false, true])
+    func correctingALoggedSetKeepsItsWay(category: EquipmentCategory, byUnit: Bool) throws {
+        let rig = try makeRig()
+        rig.pins.equipmentType = category
+        let entry = try rig.today(rig.pins, drafts: 1), set = rig.sets(entry)[0]
+        if category == .rackOrSmith { try rig.session.chooseBar(weight: 45, unit: .lb, for: entry) }
+        if category == .plateLoaded { try rig.session.chooseWeightEntry(.total, for: entry) }
+        try rig.log("45", "10", set)
+        if byUnit { try rig.session.toggleUnit(of: set, typed: "50") } else { try rig.session.commitPerSide("50", for: set) }
+        let way: WeightEntry? = category == .plateLoaded ? .total : nil
+        #expect(try rig.stored(set).weightEntry == way)
+        if !byUnit { #expect(set.weightValue == (category == .rackOrSmith ? 145 : 50)) }
+        try rig.session.finish(try #require(entry.workout))
+        let snapshot = try ExportCollector(appVersion: "test").snapshot(from: rig.context)
+        #expect(snapshot.workouts.flatMap(\.entries).flatMap(\.sets).map(\.weightEntry) == [way])
+        #expect(ExportCSV.render(snapshot).components(separatedBy: ExportCSV.lineTerminator)[1].hasSuffix(",\(way?.rawValue ?? "")"))
+
+        rig.pins.equipmentType = .plateLoaded
+        try rig.context.save()
+        let next = try rig.today(rig.pins, drafts: 1), draft = rig.sets(next)[0]
+        #expect(draft.barWeightValue == nil && draft.weightEntry == (way ?? .perSide))
+        if way == nil { #expect(draft.weightValue == nil && draft.reps == nil) }
+        try rig.session.chooseWeightEntry(.total, for: next)
+        try rig.log("45", "10", draft)
+        #expect(try rig.stored(draft).weightValue == 45 && draft.weightEntry == .total)
+    }
+
+    /// Nor would a bar set that did say a way, whatever wrote it.
+    @Test func aBarSetIsNeverReadAsPlates() throws {
+        let rig = try makeRig()
+        let old = rig.sets(try rig.past([(135, 10)], .total, on: rig.plates, day: 1))[0]
+        (old.barWeightValue, old.barNormalizedKg) = (45, 45 * WeightMath.kilogramsPerPound)
+        try rig.context.save()
+        let set = rig.sets(try rig.today(drafts: 1))[0]
+        #expect(set.weightValue == nil && set.barWeightValue == nil && set.weightEntry == .perSide)
+    }
+
     /// The machine was a rack: a total typed on a bar, still open, is known.
     @Test func aRackThatBecomesPlateLoadedLosesTheBar() throws {
         let rig = try makeRig()
@@ -606,50 +647,6 @@ struct WeightEntryTests {
     }
 
     // MARK: Whole or not at all
-
-    /// codex-review-03c #1: a refused Finish leaves the workout running, and no later save finishes it. Finish itself, a workout
-    /// replaced by the next start, and one left over at a relaunch.
-    @Test(arguments: ["finish", "replace", "relaunch"])
-    func aRefusedFinishChangesNothing(path: String) throws {
-        let rig = try makeRig()
-        let entry = try rig.today(rig.pins), workout = try #require(entry.workout), sets = rig.sets(entry)
-        try rig.log("100", "10", sets[0])
-        try rig.session.commitWeight("110", for: sets[1])
-        if path == "relaunch" {
-            rig.context.insert(Workout(startedAt: workout.startedAt.addingTimeInterval(60), gym: rig.gym))
-            try rig.context.save()
-        }
-        let count = try rig.context.fetchCount(FetchDescriptor<Workout>())
-        var failing = rig.session
-        failing.persist = { _ in throw SaveFailed() }
-        #expect(throws: SaveFailed.self) {
-            switch path {
-            case "finish": try failing.finish(workout)
-            case "replace": _ = try failing.startWorkout(at: rig.gym)
-            default: _ = try failing.resumableWorkout()
-            }
-        }
-        #expect(workout.finishedAt == nil && rig.sets(entry).count == 2)
-        try rig.session.commitNotes("Later", for: workout)
-        let id = workout.persistentModelID, fresh = ModelContext(rig.container)
-        let stored = try #require(try fresh.fetch(FetchDescriptor<Workout>()).first { $0.persistentModelID == id })
-        let storedSets = WorkoutSession.orderedSets(of: try #require(stored.entries?.first))
-        #expect(stored.finishedAt == nil && stored.notes == "Later" && storedSets.map(\.weightValue) == [100, 110])
-        #expect(storedSets.map(\.weightEntry) == [nil, .total] && storedSets[0].completedAt != nil)
-        #expect(try fresh.fetchCount(FetchDescriptor<Workout>()) == count)
-        #expect(try rig.session.finish(workout) == .saved && workout.finishedAt != nil && rig.sets(entry).count == 1)
-    }
-
-    /// A start refused by the store leaves no workout for a later save to begin.
-    @Test func aRefusedStartLeavesNoWorkout() throws {
-        let rig = try makeRig()
-        var failing = rig.session
-        failing.persist = { _ in throw SaveFailed() }
-        #expect(throws: SaveFailed.self) { try failing.startWorkout(at: rig.gym) }
-        rig.gym.name = "Renamed"
-        try rig.context.save()
-        #expect(try ModelContext(rig.container).fetchCount(FetchDescriptor<Workout>()) == 0 && rig.gym.isLive)
-    }
 
     /// codex-review-03c #4: a card that is settled is not written again after a Done, on any equipment. Saves counted as posted.
     @Test(arguments: [EquipmentCategory.selectorized, .rackOrSmith, .plateLoaded])

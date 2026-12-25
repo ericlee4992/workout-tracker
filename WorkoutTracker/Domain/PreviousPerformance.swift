@@ -216,7 +216,7 @@ struct PerformanceHistory {
     /// logged. The same for one logged on a bar, when the machine was a rack: nothing says what its number meant as it was typed.
     private static func offered(_ value: PreviousSetValue, to target: SetRecord) -> PreviousSetValue? {
         guard let entry = target.entry, WorkoutSession.offersPerSide(entry) else { return value }
-        return value.weightEntry == nil ? nil : value
+        return value.weightEntry == nil || value.barWeight != nil ? nil : value
     }
 
     /// Gives a card's open sets its way of entering the weight (`PlateLoading`), when something gave it a plate-loaded machine

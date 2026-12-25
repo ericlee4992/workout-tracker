@@ -71,18 +71,15 @@ struct WorkoutSession {
     /// first (with finish cleanup) — the UI offers Resume before calling this.
     @discardableResult
     func startWorkout(at gym: Gym?, on date: Date = .now) throws -> Workout {
-        for stray in try activeWorkouts() { try finish(stray, at: date) }
+        for stray in try activeWorkouts() {
+            try finishInPlace(stray, at: date)
+        }
         // D23: the gym's name is snapshotted here, so a later rename cannot
         // rewrite what this workout's history row says.
         let workout = Workout(
             startedAt: date, snapshotGymName: gym?.name, gym: gym)
         context.insert(workout)
-        do { try persist(context) } catch {
-            // Taken back alone, not with `rollback()`: see `saveNewSet`.
-            workout.gym = nil
-            context.delete(workout)
-            throw error
-        }
+        try context.save()
         return workout
     }
 
@@ -93,7 +90,12 @@ struct WorkoutSession {
     func resumableWorkout(at date: Date = .now) throws -> Workout? {
         let active = try activeWorkouts()
         guard let newest = active.first else { return nil }
-        for stray in active.dropFirst() { try finish(stray, at: date) }
+        let strays = active.dropFirst()
+        guard !strays.isEmpty else { return newest }
+        for stray in strays {
+            try finishInPlace(stray, at: date)
+        }
+        try context.save()
         return newest
     }
 
@@ -105,12 +107,11 @@ struct WorkoutSession {
     /// *deleted* instead of finished, and the outcome says so, so the caller
     /// can tell "here is what you logged" from "there was nothing to log"
     /// rather than confirming a save that never happened.
-    ///
-    /// Whole or not at all: after a refused save the workout is still running with its drafts, and no later save finishes it
-    /// (codex-review-03c #1, gym logging 03). Only its rest has ended, which is saved first.
     @discardableResult
     func finish(_ workout: Workout, at date: Date = .now) throws -> WorkoutFinishOutcome {
-        try context.saveWhole(by: persist) { try finishInPlace(workout, at: date) }
+        let outcome = try finishInPlace(workout, at: date)
+        try context.save()
+        return outcome
     }
 
     /// Cancel: deletes the workout and its whole graph (entries cascade to
@@ -146,7 +147,7 @@ struct WorkoutSession {
             sortBy: [SortDescriptor(\.startedAt, order: .reverse)]))
     }
 
-    /// Stages only, and inserts nothing (`saveWhole`'s condition).
+    @discardableResult
     private func finishInPlace(
         _ workout: Workout, at date: Date
     ) throws -> WorkoutFinishOutcome {
@@ -878,7 +879,9 @@ struct WorkoutSession {
 
     /// Typed in a box that took the total, or on a bar, on any equipment: whatever the number before it meant, this one is known
     /// (`PlateLoading`). An emptied box says nothing, except on a plate-loaded machine, where it is read as the card is.
+    /// Open sets only: a logged one, corrected in its row, keeps what logging it decided (codex-review-03d #3).
     private func markTypedTotal(_ set: SetRecord) {
+        guard set.completedAt == nil else { return }
         let isAsked = set.entry.map(Self.offersPerSide) ?? false
         set.weightEntry = set.weightValue != nil || isAsked ? .total : nil
     }
