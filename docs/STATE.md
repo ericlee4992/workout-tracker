@@ -1,29 +1,31 @@
 # Current project state
 
-Updated **2026-12-24: [release 0.2.0 (25)](../work-record/release/0.2.0-build-25.md) is being prepared** (gym logging 01–03, weight precision 01), for the
-Developer group only. The newest uploaded build is [0.2.0 (24)](../work-record/release/0.2.0-build-24.md), and it is on the user's phone.
+Updated **2026-12-25: TestFlight [0.2.0 (25)](../work-record/release/0.2.0-build-25.md) was uploaded** at 03:33 PST from `main` `0fca534d` (gym logging 01–03, weight precision
+01), for the **Developer group only**. The user's phone has build 24 until they install it.
 The state before the 2026-12-20 rewrite is kept byte for byte:
 [STATE 2026-12-20](archive/STATE-2026-12-20-before-docs-consistency.md). Verify Git on resume.
 
-## RESUME HERE (2026-12-24)
+## RESUME HERE (2026-12-25)
 
-- **In progress: release 0.2.0 (25)**, in `~/orca/workspaces/Health App/release-0.2.0-25`; the [record](../work-record/release/0.2.0-build-25.md) says how far it is. The user
-  approved it ("build it and release it") and decided everything step 1 asks. **Developer group only: Friends do not get it until the user says recognition works
-  at the gym.** Gate S needed (`3ce4f926…` → `9ff1c53b…`) and skipped by the user.
+- **Shipped: [0.2.0 (25)](../work-record/release/0.2.0-build-25.md)**, archive `/tmp/stacked-release-0.2.0-25/Stacked-0.2.0-25-0fca534d.xcarchive`; Codex release review clear in round 3; no
+  What's New; server already current. **Stored format changes** (`3ce4f926…` → `9ff1c53b…`). **Gate S: needed and skipped by the user** (2026-12-24). Next build number: **26**.
+  After-upload check: step 11 is running (the record says how far).
+- **Waiting on the user (build 25):** finish or cancel any open workout → after Apple's processing (10–30 min) **Developer** → Builds → + → 25 → Add → install → at the gym, note which
+  machines **logged**, which **asked** and which were **wrong**. **Friends do not get a build until the user says recognition works at the gym.**
 - **Open, best before Friends get a build: [refused saves 01](../work-record/refused-saves/issues/01-a-refused-save-changes-nothing.md)** — when the phone refuses a save, a
-  later one can still write that change. Older than gym logging, app-wide, not started; the user chose to release 25 first (2026-12-24).
+  later one can still write that change. Older than gym logging, app-wide, not started; the user chose to release 25 without it (2026-12-24).
 - **Open too, before Friends: [gym logging 04](../work-record/gym-logging/issues/04-workout-open-across-the-update.md)** — a workout left unfinished across the update to 25 can still offer old
   numbers on a plate-loaded machine, and old reps can stay in a new workout when a machine is made Plate-loaded during it (the release review; the user, told of both,
   2026-12-25: "Release now, fix later", "Still release now"). **Finish or cancel any open workout before installing 25.**
-- **iOS before 27.3 behaves differently, and only 27.3 is installed here:** GitHub's run on `main` found a fault in 02 that no local run could (the 02 ticket,
+- **iOS before 27.3 behaves differently, and only 27.3 is installed here:** GitHub's run on `main` found a fault in gym logging 02 that no local run could (its ticket,
   *GitHub's run*); fixed and merged. Never `rollback()` a new row that is linked to others.
 - **Documentation corrections done** ([docs-review 03](../work-record/docs-review/issues/03-corrections.md), Codex clear in round 3). New places: review
   files are in each feature's `reviews/` folder; the Floodlight pictures are under the tag `design/floodlight-reference-2026-12-21`.
 - **Ready to start, the user's call:** [export dates](../work-record/tool-fixes/issues/01-export-comparison-dates.md), [secret scanner](../work-record/tool-fixes/issues/02-secret-scanner-food-keys.md).
-- **Friends (outside testers)** last had build 20 (2026-11-30); 21–24 were never given to them. The next build they get deletes their My Settings
+- **Friends (outside testers)** last had build 20 (2026-11-30); 21–25 were never given to them. The next build they get deletes their My Settings
   notes (D97), and Apple's review may flag Guideline 5.1.2(i) (D105; the fallback is in [deferred work](../work-record/deferred-work.md)).
-- **Build 24's phone checks** (machine updates 01–05) are open in [deferred work](../work-record/deferred-work.md); its [spec](../work-record/machine-updates/spec.md) and
-  [morning report](../work-record/machine-updates/report-2026-12-20.md) say what it changed.
+- **Phone checks** for builds 24 (machine updates 01–05) and 25 are open in [deferred work](../work-record/deferred-work.md); build 24's [spec](../work-record/machine-updates/spec.md) and
+  [morning report](../work-record/machine-updates/report-2026-12-20.md) say what that one changed.
 
 ## Phone facts
 
@@ -52,7 +54,7 @@ The state before the 2026-12-20 rewrite is kept byte for byte:
 ## Checkouts and simulators
 
 - Home checkout `~/orca/projects/Health App`: clean `main`. Archive checkout `~/orca/workspaces/Health App/release-build`:
-  detached at `8889ed13` (build 24). Release worktree `~/orca/workspaces/Health App/release-0.2.0-25`
+  detached at `0fca534d` (build 25). Release worktree `~/orca/workspaces/Health App/release-0.2.0-25`
   (`ericlee4992/release-0.2.0-25`): remove it from another checkout once build 25's checks are clear. `~/orca/workspaces/Health App/gym-logging`
   (`ericlee4992/gym-03-plates-per-side`, merged): can be removed. Parked: `~/orca/workspaces/Health App/public-beta` (`ericlee4992/beta-18-exercise-media`,
   exercise media, ticket 18 — keep; what it waits for is in [deferred work](../work-record/deferred-work.md)).

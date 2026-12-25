@@ -1,6 +1,6 @@
 # Faster logging at the gym (after build 24)
 
-Status: **done** — 01 done 2026-12-23, 02 and 03 done 2026-12-24; all merged, in no released build yet (tickets written 2026-12-23). Worktree `~/orca/workspaces/Health App/gym-logging`.
+Status: **01–03 done** (01 2026-12-23, 02 and 03 2026-12-24), merged and in TestFlight 0.2.0 (25), uploaded 2026-12-25, Developer group only; **04 open**, not started (tickets written 2026-12-23). Worktree `~/orca/workspaces/Health App/gym-logging`.
 
 ## What the user asked for (2026-12-23)
 

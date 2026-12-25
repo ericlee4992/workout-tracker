@@ -1,6 +1,6 @@
 # 01 — Scan a machine you already have, from the workout page: turn it on
 
-Status: **done 2026-12-23** — merged into `main`; Codex clear in round 4; server `2d6b03af` deployed and its privacy page checked live before the merge; in no released build yet (next: 25, Developer group only)
+Status: **done 2026-12-23** — merged into `main`; Codex clear in round 4; server `2d6b03af` deployed and its privacy page checked live before the merge; in TestFlight 0.2.0 (25), uploaded 2026-12-25, Developer group only
 Type: feature (turn-on)
 Driver: Orca
 Implementer: Claude; Reviewer: Codex, `term_c3c1869e-3d8e-44f6-b504-d082e1d6f4c0` (one session for all the gym-logging tickets).

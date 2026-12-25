@@ -44,7 +44,7 @@ taken 2026-11-08 (Today and Log food added with nutrition, 2026-11-11; Today ret
   by Scan Machine from a photo for you to check. In a workout, **Add and Log** saves it and starts logging on it.
   Signed in, scan a machine the gym already has (the camera beside Add Exercise): it is logged when the app is sure
   which one it is, with **Not this one** to undo until a set is done; when it isn't sure, you pick from the closest few
-  (in the source, in no released build yet). A station asks which exercise, and a machine already in the workout opens
+  (since build 25, not yet with outside testers). A station asks which exercise, and a machine already in the workout opens
   its card. A machine added from a scan is linked to the seeded catalog (1,877 equipment models from 23 manufacturers)
   when its model is there, and keeps a small copy of its photo on the iPhone, shown in its lists and on its page (replace or
   remove it there); it is never sent anywhere or exported. Machines typed in show their category's symbol.
@@ -203,11 +203,10 @@ process with captures at the default and accessibility text sizes; and tests are
 what a change can affect ([verification scope](docs/DEVELOPMENT.md#verification-scope)), with the
 full UI suite for broad changes. The decision log and the work record are the paper trail.
 
-**Status:** TestFlight beta for invited testers (since October 2026); the newest build is 0.2.0 (24),
-uploaded 2026-12-21: Add Exercise opens on Machines when there is a gym, the lists of a gym's machines are grouped by
-body part (the gym page keeps a grouping you picked) with a search, a machine added from a scan keeps a small photo,
-the scan's result and New Machine pages are redrawn, Scan Machine has no permission page, and a workout opens on the
-card (or superset) with the next set and moves on as planned exercises finish. The developer's phone
+**Status:** TestFlight beta for invited testers (since October 2026); the newest build is 0.2.0 (25),
+uploaded 2026-12-25, for the developer's own phone first: scanning recognises a machine the gym already has, last time's
+numbers are grey suggestions, and a plate-loaded machine takes the plates on one side. Build 24 (2026-12-21) reorganised the
+machine lists, kept a small photo of a scanned machine, and opens a workout on the card with the next set. The developer's phone
 has build 24; outside testers had build 20 when last recorded. Since 20: presets added during a workout, a new
 machine as exercise, model and category with Add and Log, a typed one-exercise machine listing its exercise first,
 and My Settings removed. App Store release later. The

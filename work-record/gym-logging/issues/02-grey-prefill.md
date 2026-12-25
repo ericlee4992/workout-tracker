@@ -1,6 +1,6 @@
 # 02 — Last time's numbers in grey: type over them, or just log
 
-Status: done 2026-12-24 — Codex clear in round 6; merged to `main` (round 5's code first, then the fix for the fault GitHub's run found) with [weight precision 01](../../weight-precision/issues/01-keep-unedited-weights.md); in no released build yet
+Status: done 2026-12-24 — Codex clear in round 6; merged to `main` (round 5's code first, then the fix for the fault GitHub's run found) with [weight precision 01](../../weight-precision/issues/01-keep-unedited-weights.md); in TestFlight 0.2.0 (25), uploaded 2026-12-25, Developer group only
 Type: feature
 Driver: Orca
 Implementer: Claude; Reviewer: Codex.

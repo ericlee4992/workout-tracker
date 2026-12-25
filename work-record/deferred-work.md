@@ -34,7 +34,7 @@ reproduction and scope before implementation; detailed history is in the linked 
 
 ## Phone checks nobody has reported yet
 
-Covered by tests only, or not at all. Any of them can be tried on build 24 (uploaded 2026-12-21; the phone has 23 until the user installs it), unless the row says otherwise.
+Covered by tests only, or not at all. Any of them can be tried on build 25 (uploaded 2026-12-25; the phone has 24 until the user installs it), unless the row says otherwise.
 
 | Check | From |
 |---|---|
@@ -117,9 +117,7 @@ As last recorded; on iOS 27.3 only the classes named in [machine-updates 01](mac
 - `server/scripts/feedback.mjs` against the production database since its refactor (tester feedback 03).
 - Orca putting a workspace to sleep with a real session in it.
 - A Gate S wizard was proposed (agent-skills 02) and never built; worth it before the next stored-format change (build
-  24's, machine updates 05, went out with Gate S skipped by the user).
-- D104's privacy words for the machine list are drafted (overnight log), not in `pages.ts`; 05's and D105's words were
-  deployed 2026-12-21, effective December 21, 2026 ([release 0.2.0 (24)](release/0.2.0-build-24.md)).
+  24's and build 25's went out with Gate S skipped by the user).
 - **If Apple's review flags Guideline 5.1.2(i) (D105)** — sharing personal data with a third-party AI without asking
   first — on a Beta App Review or the App Store review: the fallback is the user's option 2, one line of small text on
   the Scan Machine camera page saying the photo goes to OpenAI (scan-no-consent 01).

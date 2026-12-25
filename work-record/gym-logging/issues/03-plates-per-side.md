@@ -1,6 +1,6 @@
 # 03 — Plate-loaded machines: type one side
 
-Status: done 2026-12-24 — Codex clear in round 6; merged to `main`; in no released build yet
+Status: done 2026-12-24 — Codex clear in round 6; merged to `main`; in TestFlight 0.2.0 (25), uploaded 2026-12-25, Developer group only
 Type: feature
 Driver: Orca
 Implementer: Claude; Reviewer: Codex.
